@@ -36,6 +36,11 @@ Small commits, pushed at least once a day.
 - Feature code lives in `frontend/src/features/<module>`, shared UI in `frontend/src/components`.
 - No hard-coded visible text: add keys to `en` and `si`, and the same key to `ta`.
 
+## Code quality
+CI builds, tests and runs SonarQube on every PR; the SonarQube quality gate must pass.
+Before pushing, run `./mvnw spring-javaformat:apply` and `./mvnw verify` (backend), and
+`npm run lint`, `npm run typecheck` and `npm test` (frontend). Details: [docs/ci-and-code-quality.md](docs/ci-and-code-quality.md).
+
 ## Secrets
 Never put passwords, API keys or real user data in code, commits, chat, screenshots or AI tools.
 Use the team password manager, GitHub environment secrets and the server `.env` file.
