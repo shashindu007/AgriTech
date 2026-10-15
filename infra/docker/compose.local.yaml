@@ -5,7 +5,7 @@
 #
 # Ports are bound to 127.0.0.1, so only this computer can connect (not other devices on the network).
 # Details: infra/README.md
-name: agritech-connect
+name: agritech
 
 services:
   postgres:
