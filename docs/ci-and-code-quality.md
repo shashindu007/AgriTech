@@ -30,7 +30,7 @@ Frontend (`cd frontend`):
 
 | Command | What it does |
 |---------|--------------|
-| `npm run lint` | oxlint. Warnings fail CI, so keep it at zero |
+| `npm run lint` | ESLint. Warnings fail CI, so keep it at zero |
 | `npm run typecheck` | TypeScript check |
 | `npm test` / `npm run test:watch` | Vitest, once / in watch mode |
 | `npm run test:coverage` | Tests + coverage report in `frontend/coverage/` |

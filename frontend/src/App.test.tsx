@@ -1,3 +1,5 @@
+// Example tests, kept so `npm test` has something to run and new members
+// have a working pattern to copy for their own feature tests.
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
