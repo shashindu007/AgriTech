@@ -1,0 +1,12 @@
+{
+  // VS Code suggests these when the repo is opened. Use one Java language server only:
+  // the Red Hat one (Extension Pack for Java), which the Spring Boot tools build on.
+  "recommendations": [
+    "vscjava.vscode-java-pack",
+    "vmware.vscode-boot-dev-pack",
+    "sonarsource.sonarlint-vscode",
+    "oxc.oxc-vscode",
+    "editorconfig.editorconfig"
+  ],
+  "unwantedRecommendations": ["oracle.oracle-java"]
+}
