@@ -1,0 +1,43 @@
+name: User story
+description: One story from Product Backlog v1.1 (one card per story)
+title: "ATC-XXX: "
+labels: ["story"]
+body:
+  - type: input
+    id: story
+    attributes:
+      label: Story
+      placeholder: As a farmer, I want ... so that ...
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: Copy them exactly from the backlog
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Backend module
+      options: [identity, farm, crop, finance, weather, guidance, pricing, marketplace, inputs, notification, admin, shared]
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [Must, Should, Could, Later]
+  - type: dropdown
+    id: release
+    attributes:
+      label: Release
+      options: [Release 1, Release 2, Future]
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      options: [Small (1 task), Medium (2 tasks), Large (3 tasks)]
+  - type: input
+    id: owner
+    attributes:
+      label: Owner and planned dates (Work Plan section 7)

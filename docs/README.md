@@ -1,0 +1,9 @@
+# docs
+
+| Folder / file          | What goes here                                                                 |
+|------------------------|--------------------------------------------------------------------------------|
+| `requirements/`        | Project Proposal, Product Backlog v1.1, Development Work Plan v1.2, Architecture Design v2.0 (PDF) |
+| `architecture/`        | Module map and diagrams. Generated module diagrams: run the backend tests, then see `backend/target/spring-modulith-docs` |
+| `adr/`                 | Architecture Decision Records. Keep the numbers used in Architecture Design v2.0 (for example ADR-006 generated API types, ADR-008 hosting) |
+| `runbook/`             | How to deploy, restart, read logs, restore a backup, rotate secrets (written Mon 26 Oct) |
+| `ai-prompts.md`        | Shared AI prompt template (Work Plan 8.2)                                       |
