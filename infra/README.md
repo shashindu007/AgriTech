@@ -12,3 +12,41 @@ files in this folder and a pull request, never by editing files by hand on the V
 
 Secrets never go in this folder. Use `.env.example` with fake values; real values live in GitHub
 environment secrets and the server `.env` file only.
+
+## Local database and cache
+
+`docker/compose.local.yaml` runs PostgreSQL 17 + PostGIS and Valkey for development.
+
+```bash
+cp infra/docker/.env.example infra/docker/.env      # once; then change the passwords in .env
+docker compose -f infra/docker/compose.local.yaml up -d --wait
+docker compose -f infra/docker/compose.local.yaml ps      # both services "healthy"
+```
+
+The backend reads the same `infra/docker/.env`, so `cd backend && ./mvnw spring-boot:run` connects
+without extra setup. Flyway creates the tables on startup.
+
+"Ports are not available" on `up`: something else (often PostgreSQL or Redis installed directly on
+Windows) already uses 5432 or 6379. Set another port in `.env`, e.g. `POSTGRES_PORT=5433`, and run `up` again.
+
+| Task | Command (from the repository root) |
+|------|---------|
+| Stop (keep data) | `docker compose -f infra/docker/compose.local.yaml down` |
+| Reset everything (deletes all local data) | `docker compose -f infra/docker/compose.local.yaml down -v` |
+| SQL shell as admin | `docker compose -f infra/docker/compose.local.yaml exec postgres psql -U postgres -d agritech` |
+| SQL shell as the app user | `docker compose -f infra/docker/compose.local.yaml exec postgres psql -h localhost -U agritech_app -d agritech` (asks for `AGRITECH_APP_PASSWORD`) |
+| Valkey shell | `docker compose -f infra/docker/compose.local.yaml exec valkey valkey-cli` then `AUTH <VALKEY_PASSWORD>` |
+
+### Database users
+`docker/postgres/init/01-roles-and-schema.sh` creates two users (plus the `postgres` superuser):
+
+| User | Used by | Can do |
+|------|---------|--------|
+| `agritech_migrator` | Flyway, at application startup | Owns schema `agritech`: create, change and drop tables |
+| `agritech_app` | The running application | Read and write rows only (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) |
+
+So even a bug or SQL injection in the application cannot drop or change tables. New tables need no
+extra `GRANT`: default privileges give `agritech_app` access to every table the migrator creates.
+
+The init script only runs when the database volume is **empty** (the first `up`). After changing the
+script or the passwords in `.env`, reset with `down -v` and start again.

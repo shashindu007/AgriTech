@@ -79,6 +79,8 @@ lk/agritech/connect/marketplace/
 
 ## Database
 - One PostgreSQL + PostGIS database. Flyway migrations live in `backend/src/main/resources/db/migration`.
+- All tables live in schema `agritech`, owned by `agritech_migrator` (Flyway). The application connects as
+  `agritech_app` and can only read and write rows. See [infra/README.md](../../infra/README.md#database-users).
 - Prefix table names with the module so ownership is clear: `farm_plot`, `crop_cycle`, `mkt_offer`.
 - Migration file names: `V<yyyyMMddHHmm>__<module>_<what>.sql`, e.g. `V202610261400__farm_create_plot.sql`.
   A timestamp avoids two members picking the same version number on the same day.

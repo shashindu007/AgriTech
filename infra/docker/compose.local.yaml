@@ -1,0 +1,53 @@
+# Local development services: PostgreSQL + PostGIS and Valkey.
+#
+#   cp infra/docker/.env.example infra/docker/.env      # once, then change the passwords
+#   docker compose -f infra/docker/compose.local.yaml up -d
+#
+# Ports are bound to 127.0.0.1, so only this computer can connect (not other devices on the network).
+# Details: infra/README.md
+name: agritech-connect
+
+services:
+  postgres:
+    # Same image as the Testcontainers tests (backend/src/test/.../TestcontainersConfiguration.java)
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agritech
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/docker/.env}
+      # Read by postgres/init/01-roles-and-schema.sh to create the two application users
+      AGRITECH_MIGRATOR_PASSWORD: ${AGRITECH_MIGRATOR_PASSWORD:?set AGRITECH_MIGRATOR_PASSWORD in infra/docker/.env}
+      AGRITECH_APP_PASSWORD: ${AGRITECH_APP_PASSWORD:?set AGRITECH_APP_PASSWORD in infra/docker/.env}
+    ports:
+      # Host port from .env (POSTGRES_PORT): use 5433 if a Postgres installed on Windows already uses 5432
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Scripts here run only once: on the first start, when the data volume is empty
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agritech"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:8
+    restart: unless-stopped
+    command: ["valkey-server", "--requirepass", "${VALKEY_PASSWORD:?set VALKEY_PASSWORD in infra/docker/.env}", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${VALKEY_PORT:-6379}:6379"
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a \"$$VALKEY_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+
+volumes:
+  postgres-data:
+  valkey-data:
