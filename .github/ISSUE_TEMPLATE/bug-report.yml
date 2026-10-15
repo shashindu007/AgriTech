@@ -1,0 +1,26 @@
+name: Bug report
+description: Something does not work as the story says
+labels: ["bug"]
+body:
+  - type: input
+    id: story
+    attributes:
+      label: Related story (ATC-XXX)
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Sign in as farmer\n2. Open ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual result
+    validations:
+      required: true
+  - type: dropdown
+    id: env
+    attributes:
+      label: Where
+      options: [local, staging, production]
