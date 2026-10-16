@@ -119,8 +119,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # --ignore-scripts: packages may not run their own install scripts (blocks supply-chain attacks).
+      # Nothing we use needs them (only fsevents has one, and it is macOS-only).
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Lint
         run: npm run lint
