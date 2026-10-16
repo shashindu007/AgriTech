@@ -58,8 +58,12 @@ Prerequisites: JDK 25, Node.js 24, Docker Desktop, Git.
 cd backend
 ./mvnw test                     # Windows PowerShell: .\mvnw.cmd test
 
-# Backend: run the app locally with throw-away containers (until infra/docker compose is ready)
-./mvnw spring-boot:test-run
+# Local database + cache (PostGIS, Valkey) - see infra/README.md
+cp ../infra/docker/.env.example ../infra/docker/.env     # once; change the passwords
+docker compose -f ../infra/docker/compose.local.yaml up -d --wait
+
+# Backend: run the app (Flyway creates the tables on startup)
+./mvnw spring-boot:run          # or ./mvnw spring-boot:test-run for throw-away containers
 
 # Frontend
 cd frontend
