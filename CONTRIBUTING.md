@@ -2,6 +2,10 @@
 
 Short version of Development Work Plan v1.2, section 8. Read it before your first pull request.
 
+## Team rules
+The full rules for code, APIs, naming and UI design are in [docs/rules/](docs/rules/README.md).
+Every pull request follows them.
+
 ## Daily routine (2.5 hours)
 | Time        | Do this |
 |-------------|---------|
@@ -30,7 +34,7 @@ Small commits, pushed at least once a day.
 - Code goes into its module (`backend/src/main/java/lk/agritech/connect/<module>`); see `docs/architecture/module-map.md`.
 - Other modules may only use a module's root package (public API) and its `events` package. Never import from another module's `internal`.
 - `ModularityTests` enforces this. If you need a new dependency between modules, agree it with the team and update `allowedDependencies` in `package-info.java` in the same PR.
-- Database changes only as new Flyway files: `V<number>__<what>.sql`. Never edit a migration that is already on `main`.
+- Database changes only as new Flyway files: `V<yyyyMMddHHmm>__<module>_<what>.sql`. Never edit a migration that is already on `main`.
 
 ## Frontend rules
 - Feature code lives in `frontend/src/features/<module>`, shared UI in `frontend/src/components`.

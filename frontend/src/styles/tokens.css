@@ -1,0 +1,72 @@
+/* AgriTech Connect · Final UI "Paddy Green, Rounded" · v1.0 (15 Oct 2026)
+   The only place colours, shadows and shape sizes are defined.
+   Components and screens use var(--...) and never raw hex codes. */
+
+:root {
+  /* Brand */
+  --color-primary: #1D6B3C;
+  --color-primary-dark: #14502C;
+  --color-primary-tint: #E3F1E6;
+  --color-harvest: #F2B705;
+
+  /* Surfaces and lines */
+  --color-surface: #FFFFFF;
+  --color-ground: #F5F7F2;
+  --color-border: #DDE5DC;
+  --color-divider: #EDF1EC;
+
+  /* Text and neutrals */
+  --color-text: #1C2A21;
+  --color-text-soft: #33463A;
+  --color-text-nav: #3F5045;
+  --color-text-muted: #5B6B60;
+  --color-text-disabled: #7C8A80;
+  --color-track: #E6ECE5;
+
+  /* Status */
+  --color-error: #B42318;
+  --color-error-tint: #FDECEA;
+  --color-alert: #FFF4D6;
+  --color-alert-text: #5C4300;
+  --color-alert-icon: #8A6400;
+  --color-ready: #FFE9A8;
+  --color-ready-border: #F2D77A;
+  --color-sun: #B88A00;
+
+  /* Shadows (only header, phone nav and primary button) */
+  --shadow-header: 0 8px 24px rgba(28, 42, 33, 0.06);
+  --shadow-nav: 0 8px 24px rgba(28, 42, 33, 0.10);
+  --shadow-primary: 0 8px 20px rgba(29, 107, 60, 0.22);
+
+  /* Shapes (phone first; PC values below) */
+  --radius-card: 24px;
+  --radius-tile: 18px;
+  --radius-input: 16px;
+  --radius-pill: 999px;
+  --button-height: 54px;
+  --chip-height: 36px;
+  --tap-min: 44px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-7: 28px;
+  --space-9: 36px;
+
+  /* Type */
+  --font-body: "Figtree", "Noto Sans Sinhala", system-ui, sans-serif;
+  --font-sinhala: "Noto Sans Sinhala", "Figtree", sans-serif;
+  --weight-heading: 800;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --radius-card: 28px;
+    --radius-tile: 20px;
+    --button-height: 56px;
+    --chip-height: 40px;
+  }
+}

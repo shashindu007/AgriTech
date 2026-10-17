@@ -1,0 +1,67 @@
+# Frontend rules
+
+React + TypeScript + Vite, TanStack Query, Zustand, React Hook Form + Zod, react-i18next,
+Leaflet + OpenStreetMap, Recharts. Built with npm (Node 24). Screen design rules are in [ui-design.md](ui-design.md).
+
+## Folders
+
+```
+frontend/src/
+  app/              App, router (role guards), providers, layout
+  api/client.ts     adds the access token, renews it once, shows clear errors
+  api/generated/    generated from OpenAPI, never edited by hand
+  stores/           Zustand: session (short pass in memory only), preferences (language)
+  features/         one folder per feature
+    auth/ profile/ farms/ crops/ calendar/ weather/ guidance/
+    prices/ marketplace/ inputshop/ notifications/ admin/
+  components/ui/    shared design-system components (see ui-design.md)
+  i18n/locales/     en/ si/ ta/
+  styles/tokens.css colours, shadows and sizes
+```
+
+Inside one feature:
+
+```
+features/marketplace/
+  routes.tsx
+  pages/          ListingSearchPage.tsx, CompareOffersPage.tsx, ...
+  components/     ListingForm.tsx, OfferTable.tsx, ...
+  api/            queries.ts (read), mutations.ts (change)
+  schemas/        Zod form rules
+  __tests__/
+  index.ts        what this feature exports
+```
+
+- A feature may import from `components/`, `api/`, `stores/` and its own folder only.
+  Never import from inside another feature.
+
+## Data
+- Server data goes through TanStack Query (loading, errors, caching).
+- Zustand keeps only browser state: who is signed in, the short-lived access token and the chosen language.
+- The access token lives in memory only. Never in `localStorage` or `sessionStorage`.
+- Use the generated API types. Never write API types by hand.
+
+## Forms
+- React Hook Form + Zod. One schema gives both the checks and the error messages.
+- Every field has a visible label. Error messages say how to fix the problem.
+
+## Languages
+- All visible text lives in the i18n files. No hard-coded text in components.
+- Sinhala (`si`) and English (`en`) in Release 1. Every key also exists in `ta`; until Tamil text is
+  ready, English is shown with a "Not yet available in Tamil" label.
+- Untranslated text is never shown as translated.
+- Dates, numbers and units look the same in every language. Money is shown as Rs.
+
+## Maps and charts
+- Leaflet + OpenStreetMap with the OpenStreetMap attribution visible.
+- Never show an exact farm or plot location to other users; use the district and a rounded point.
+- Recharts only when enough real data exists. Never invent missing periods.
+
+## Phone first and accessibility
+- Design for the phone first. No sideways scrolling.
+- Everything works with a keyboard. Contrast meets the design system.
+
+## Tests
+- Vitest + React Testing Library for components and screens.
+- Playwright for whole journeys (two users at once for list -> offer -> accept).
+- Before pushing: `npm run lint`, `npm run typecheck`, `npm test`.

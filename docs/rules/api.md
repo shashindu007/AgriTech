@@ -1,0 +1,43 @@
+# API rules
+
+The website talks to the server only through `/api`. In production a Cloudflare Pages Function forwards
+`/api` to the server, so the website and API share one address (needed for the HttpOnly refresh cookie).
+In development, Vite forwards `/api` to `localhost:8080`.
+
+## URLs
+- Pattern: `/api/<module>/<things>`, with the module name first and plural nouns after it.
+  - `GET /api/farms/plots` – list my plots
+  - `GET /api/farms/plots/12` – one plot
+  - `POST /api/marketplace/listings` – create a listing
+  - `POST /api/marketplace/offers/17/accept` – an action that is not plain create/update/delete
+- Lowercase, words joined with `-` (for example `/api/prices/market-prices`).
+- IDs in the path are the `bigint` IDs from the database.
+- Admin screens use `/api/admin/...`.
+
+## Methods and status codes
+
+| Method | Use | Success |
+|--------|-----|---------|
+| `GET` | Read | `200` |
+| `POST` | Create, or an action such as `/accept` | `201` with the new record, or `200` for an action |
+| `PUT` / `PATCH` | Change a record | `200` |
+| `DELETE` | Remove or archive | `204` |
+
+Errors: `400` invalid input, `401` not signed in, `403` signed in but not allowed, `404` not found
+(also used when the record belongs to someone else, so IDs are not leaked), `409` conflict
+(for example, not enough quantity left), `429` too many attempts.
+
+## Requests and responses
+- Request records: `<Action><Thing>Request`, for example `CreatePlotRequest`.
+- Response records: `<Thing>Response`, for example `PlotResponse`. Never return an entity.
+- JSON field names in `camelCase`. Dates and times in ISO-8601. Reminders use Sri Lanka time.
+- Every request body is validated (Jakarta Validation). Error messages are simple and say how to fix the problem.
+- Every module returns the same error format, defined once in `shared/error`.
+- Responses never contain private data the caller may not see (phone, email, exact farm location).
+
+## OpenAPI and generated types (ADR-006)
+- The OpenAPI description is generated from the code by springdoc 3.x.
+- Frontend TypeScript types are generated from it into `frontend/src/api/generated/`.
+  Never write or edit these types by hand. The build generates them again, so they are not committed.
+- Give every endpoint a short summary and the right tag (the module name), so the docs stay readable.
+- Changing an API, its generated types and the screen that uses it happens in the same pull request.
