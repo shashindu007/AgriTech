@@ -1,5 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+// Fonts from the design: Figtree for English, Noto Sans Sinhala for Sinhala (self-hosted)
+import '@fontsource-variable/figtree'
+import '@fontsource-variable/noto-sans-sinhala'
 import './index.css'
 import App from './App.tsx'
 

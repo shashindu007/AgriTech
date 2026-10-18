@@ -1,0 +1,32 @@
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--chip-height);
+  min-width: var(--tap-min);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-nav);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The chip looks 36px tall on phone, but the tap area is still 44px (docs/rules/ui-design.md) */
+.chip::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--chip-height) - var(--tap-min)) / 2) 0;
+}
+
+.chip:hover {
+  background: var(--color-ground);
+}
+
+.selected,
+.selected:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-surface);
+}
