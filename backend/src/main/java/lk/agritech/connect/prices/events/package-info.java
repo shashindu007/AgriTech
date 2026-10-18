@@ -3,6 +3,6 @@
  * these.
  */
 @NamedInterface("events")
-package lk.agritech.connect.pricing.events;
+package lk.agritech.connect.prices.events;
 
 import org.springframework.modulith.NamedInterface;
