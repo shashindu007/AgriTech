@@ -69,12 +69,15 @@ The current code (merged before these rules) differs from the design documents i
 The rules follow the design documents unless the last column says otherwise. The team must agree on each
 row, then fix the code or this file in one pull request.
 
+Rows 1 to 4 were decided by the whole team on 18 Oct 2026. The code and `module-map.md` were changed in
+the same pull request.
+
 | # | Topic | Design documents | Current code | Rule for now |
 |---|-------|------------------|--------------|--------------|
-| 1 | Backend module names | `accounts`, `farms`, `crops`, `prices`, `inputshop`, `notifications` | `identity`, `farm`, `crop`, `pricing`, `inputs`, `notification` | Design documents (`module-map.md` already says to align with Architecture v2.0) |
-| 2 | `finance` module | None: `farm_income` belongs to `crops` | Separate `finance` module | Design documents |
-| 3 | Where events live | `shared/events` | `<module>/events` | Design documents |
-| 4 | URL style | `/api/farms/plots/12` | `module-map.md` says `/api/v1/plots` | Design documents |
+| 1 | Backend module names | `accounts`, `farms`, `crops`, `prices`, `inputshop`, `notifications` | Was `identity`, `farm`, `crop`, `pricing`, `inputs`, `notification` | **Decided: design documents.** Packages renamed |
+| 2 | `finance` module | None: `farm_income` belongs to `crops` | Separate `finance` module | **Decided: current code.** `finance` owns `farm_income`. If `crops` listened to `OrderCompleted`, `crops` and `marketplace` would depend on each other (a cycle) |
+| 3 | Where events live | `shared/events` | `<module>/events` | **Decided: current code.** Each module keeps the events it sends in its own `events` package (needed for row 2) |
+| 4 | URL style | `/api/farms/plots/12` | `module-map.md` said `/api/v1/plots` | **Decided: design documents.** `/api/<module>/<things>`, no version |
 | 5 | Table names | Exactly as in the ER diagram (`produce_listings`) | `module-map.md` says module prefix (`mkt_offer`) | ER diagram |
 | 6 | ID type | `bigint` identity | `module-map.md` mentions `UUID plotId` | ER diagram |
 | 7 | Migration file names | `V2026_10_16_0900__<module>_<what>.sql` | `V202610161000__shared_event_publication.sql` | **Current code.** Flyway reads `_` in a version as a dot, so `2026.10.16.0900` would sort before the existing `202610161000` and break the order |

@@ -8,7 +8,8 @@
  * modules. Events: types in {@code .events} can be listened to by other modules.
  * Everything under {@code .internal} is private to this module.
  */
-@ApplicationModule(displayName = "Crop Cycles", allowedDependencies = { "shared", "identity", "farm", "notification" })
-package lk.agritech.connect.crop;
+@ApplicationModule(displayName = "Crop Cycles",
+		allowedDependencies = { "shared", "accounts", "farms", "notifications" })
+package lk.agritech.connect.crops;
 
 import org.springframework.modulith.ApplicationModule;

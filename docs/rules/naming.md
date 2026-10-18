@@ -5,7 +5,7 @@
 | Java package | Module name first | `lk.agritech.connect.crops.internal.service` |
 | Entity class | Singular form of the ER table | table `crop_cycles` -> `CropCycle` |
 | Public module API | `<Module>Api` | `FarmsApi` |
-| Event | Past tense, in `shared/events` | `OrderCompleted` |
+| Event | Past tense, in the sending module's `events` package | `marketplace.events.OrderCompleted` |
 | Request / response | `<Action><Thing>Request`, `<Thing>Response` | `CreatePlotRequest`, `PlotResponse` |
 | URL | `/api/<module>/<things>` | `/api/farms/plots/12` |
 | Database table and column | Exactly as in the ER diagram, `snake_case` | `produce_listings.quantity_available` |

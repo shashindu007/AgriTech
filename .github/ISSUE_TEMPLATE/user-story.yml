@@ -21,7 +21,7 @@ body:
     id: module
     attributes:
       label: Backend module
-      options: [identity, farm, crop, finance, weather, guidance, pricing, marketplace, inputs, notification, admin, shared]
+      options: [accounts, farms, crops, finance, weather, guidance, prices, marketplace, inputshop, notifications, admin, shared]
   - type: dropdown
     id: priority
     attributes:

@@ -13,7 +13,8 @@ A module writes only its own tables.
 | `shared` | 01, 02, 09 | districts, units, files, audit_logs, job_runs | R1 |
 | `accounts` | 01 | users, roles, user_roles, farmer_profiles, buyer_profiles, dealer_profiles, officer_profiles, verification_requests, verification_request_files, sessions, verification_codes | R1 |
 | `farms` | 02 | farms, plots, plot_changes | R1 |
-| `crops` | 03 | crops, crop_varieties, quality_grades, crop_cycles, crop_stage_changes, farm_activities, input_usages, expenses, harvests, farm_income, record_photos, farm_reminders + view `crop_cycle_summary` | R1 |
+| `crops` | 03 | crops, crop_varieties, quality_grades, crop_cycles, crop_stage_changes, farm_activities, input_usages, expenses, harvests, record_photos, farm_reminders + view `crop_cycle_summary` | R1 |
+| `finance` | 03 | farm_income | R1 |
 | `weather` | 04 | weather_forecasts, weather_warnings, weather_warning_districts, weather_alert_rules, weather_alerts | R1 |
 | `guidance` | 05 | guidance_articles, guidance_article_districts, announcements | R1 basic, R2 officer tools |
 | `prices` | 06 | price_sources, markets, price_imports, market_prices, price_alerts | R1 (alerts R2) |
@@ -22,7 +23,7 @@ A module writes only its own tables.
 | `notifications` | 09 | notifications, notification_deliveries, notification_preferences, push_subscriptions | R1 in-app, R2 email/push |
 | `admin` | 09 | reports, moderation_actions | R1 |
 
-See [README.md](README.md#open-decisions) for the names the current code uses.
+`finance` is a separate module, not part of `crops` (see [README.md](README.md#open-decisions), row 2).
 
 ## Inside one module
 
@@ -46,14 +47,15 @@ marketplace/
 ## How modules talk
 - **Ask:** call another module's public interface, for example `FarmsApi.findPlot(plotId)`.
 - **Tell:** publish an event (Spring Modulith outbox: the event is saved in the same transaction as the change).
-  Events that other modules listen to live in `shared/events`.
+  Each event lives in the `events` package of the module that sends it, for example
+  `marketplace/events/OrderCompleted.java`. Other modules may use only that package, never `internal`.
 
 | Event | Sent by | Listeners |
 |-------|---------|-----------|
 | `OfferSubmitted`, `OfferUpdated`, `OfferWithdrawn` | marketplace | notifications |
 | `OfferAccepted`, `OfferRejected`, `OfferExpiring` | marketplace | notifications |
 | `OrderStatusChanged` | marketplace | notifications |
-| `OrderCompleted` | marketplace | crops, notifications |
+| `OrderCompleted` | marketplace | finance, notifications |
 | `ListingRemoved` | marketplace | notifications |
 | `ReminderDue` | crops | notifications |
 | `WeatherAlertRaised` | weather | notifications |
@@ -84,7 +86,7 @@ The Spring Modulith test fails the build when:
 - **Accept an offer (ATC-061, ATC-066):** one transaction. Lock the listing row (`SELECT ... FOR UPDATE`),
   check `quantity_available >= offer.quantity`, subtract it, mark the offer `ACCEPTED`, create the order,
   save the `OfferAccepted` event, commit. If there is not enough quantity, roll back. Never allow double-selling.
-- **Order completed (ATC-072):** marketplace saves the status and `OrderCompleted`; crops listens and inserts
+- **Order completed (ATC-072):** marketplace saves the status and `OrderCompleted`; finance listens and inserts
   the `farm_income` row. Unique `order_id` means income is never added twice.
 - **Sign in (ATC-002):** JWT access token for 15 minutes, kept in browser memory only. Refresh token in an
   HttpOnly cookie. Only token hashes are stored in `sessions`. Reusing an old refresh token ends all of

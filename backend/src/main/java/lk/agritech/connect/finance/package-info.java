@@ -9,7 +9,7 @@
  * Everything under {@code .internal} is private to this module.
  */
 @ApplicationModule(displayName = "Farm Finance",
-		allowedDependencies = { "shared", "identity", "farm", "crop", "marketplace :: events" })
+		allowedDependencies = { "shared", "accounts", "farms", "crops", "marketplace :: events" })
 package lk.agritech.connect.finance;
 
 import org.springframework.modulith.ApplicationModule;

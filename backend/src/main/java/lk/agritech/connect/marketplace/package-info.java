@@ -9,7 +9,7 @@
  * Everything under {@code .internal} is private to this module.
  */
 @ApplicationModule(displayName = "Produce Marketplace",
-		allowedDependencies = { "shared", "identity", "farm", "crop", "notification" })
+		allowedDependencies = { "shared", "accounts", "farms", "crops", "notifications" })
 package lk.agritech.connect.marketplace;
 
 import org.springframework.modulith.ApplicationModule;
