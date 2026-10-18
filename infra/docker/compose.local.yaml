@@ -1,7 +1,9 @@
-# Local development services: PostgreSQL + PostGIS and Valkey.
+# Local development services: PostgreSQL + PostGIS and Valkey, plus (optional) the whole app.
 #
 #   cp infra/docker/.env.example infra/docker/.env      # once, then change the passwords
-#   docker compose -f infra/docker/compose.local.yaml up -d
+#
+#   docker compose -f infra/docker/compose.local.yaml up -d --wait                          # database + cache only (for coding)
+#   docker compose -f infra/docker/compose.local.yaml --profile app up -d --build --wait    # + backend + website
 #
 # Ports are bound to 127.0.0.1, so only this computer can connect (not other devices on the network).
 # Details: infra/README.md
@@ -47,6 +49,42 @@ services:
       retries: 10
     environment:
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+
+  # --- The app itself: only started with "--profile app" ----------------------------------
+
+  backend:
+    profiles: ["app"]
+    build: ../../backend
+    image: agritech-backend:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    environment:
+      # Inside Docker the services find each other by name (postgres, valkey), always on their own ports
+      DB_URL: jdbc:postgresql://postgres:5432/agritech
+      AGRITECH_APP_PASSWORD: ${AGRITECH_APP_PASSWORD}
+      AGRITECH_MIGRATOR_PASSWORD: ${AGRITECH_MIGRATOR_PASSWORD}
+      VALKEY_HOST: valkey
+      VALKEY_PORT: "6379"
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+    ports:
+      # Host port from .env (BACKEND_PORT): change it if ./mvnw spring-boot:run already uses 8080
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+
+  frontend:
+    profiles: ["app"]
+    build: ../../frontend
+    image: agritech-frontend:local
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # Open the website at http://localhost:3000 (or WEB_PORT from .env)
+      - "127.0.0.1:${WEB_PORT:-3000}:8080"
 
 volumes:
   postgres-data:

@@ -1,0 +1,10 @@
+# Files Docker does not copy into the image build (smaller, faster, no local junk)
+node_modules/
+dist/
+coverage/
+*.log
+.vscode/
+.idea/
+# Generated API types are made fresh, never copied from a laptop
+src/api/generated/*
+!src/api/generated/.gitkeep

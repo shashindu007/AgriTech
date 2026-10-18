@@ -68,8 +68,15 @@ docker compose -f ../infra/docker/compose.local.yaml up -d --wait
 # Frontend
 cd frontend
 npm install
-npm run dev                     # http://localhost:5173
+npm run dev                     # http://localhost:5173 (sends /api to the backend on 8080)
 ```
+
+Or run the whole app in Docker, without Java or Node on your computer (from the repository root,
+after creating `infra/docker/.env` as above):
+```bash
+docker compose -f infra/docker/compose.local.yaml --profile app up -d --build --wait   # http://localhost:3000
+```
+Details: [infra/README.md](infra/README.md#run-the-whole-app-in-docker).
 
 ## How we work
 Branches, commits, pull requests and the daily routine: [CONTRIBUTING.md](CONTRIBUTING.md).
