@@ -1,0 +1,126 @@
+.shell {
+  min-height: 100vh;
+  /* Bottom space so the floating phone menu never covers the end of the page */
+  padding: var(--space-3) var(--space-4) calc(var(--tap-min) + var(--space-9) + var(--space-9));
+}
+
+/* Hidden until a keyboard user presses Tab */
+.skipLink {
+  position: absolute;
+  left: var(--space-4);
+  top: -100px;
+  z-index: 20;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.skipLink:focus {
+  top: var(--space-3);
+}
+
+/* Floating white pill, 12-20px from the top (Final UI) */
+.header {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-header);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  color: var(--color-primary);
+  font-size: var(--text-card-title);
+  font-weight: var(--weight-heading);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: var(--radius-input);
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+/* The header menu is only on PC; the phone uses the bottom menu */
+.nav {
+  display: none;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-nav);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.navLink:hover {
+  background: var(--color-ground);
+}
+
+/* Active item: always a filled green pill */
+.active,
+.active:hover {
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: 700;
+}
+
+.headerEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding-top: var(--space-7);
+}
+
+.main:focus {
+  outline: none;
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    padding: var(--space-5) var(--space-9) var(--space-9);
+  }
+
+  .nav {
+    display: flex;
+    gap: var(--space-2);
+    margin: 0 auto;
+  }
+
+  .headerEnd {
+    margin-left: 0;
+  }
+
+  .main {
+    padding-top: var(--space-9);
+  }
+}
