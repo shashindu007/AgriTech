@@ -1,0 +1,75 @@
+package lk.agritech.connect.shared.error;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+
+/**
+ * Every kind of error the API can return. The website reads {@code code} from the error
+ * body to choose the message to show (in Sinhala, English or Tamil), so a code never
+ * changes once it is used.
+ */
+public enum ErrorCode {
+
+	/**
+	 * Request body or parameters failed the checks; see {@code errors} for each field.
+	 */
+	VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Invalid input"),
+
+	/**
+	 * Request could not be read, for example broken JSON or a word where a number is
+	 * needed.
+	 */
+	BAD_REQUEST(HttpStatus.BAD_REQUEST, "Bad request"),
+
+	/** Not signed in. */
+	UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "Sign-in needed"),
+
+	/** Signed in, but this role may not do this. */
+	FORBIDDEN(HttpStatus.FORBIDDEN, "Not allowed"),
+
+	/** Not found, or it belongs to someone else (same answer, so IDs are not leaked). */
+	NOT_FOUND(HttpStatus.NOT_FOUND, "Not found"),
+
+	/** The HTTP method is not supported for this URL. */
+	METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed"),
+
+	/** The request breaks a business rule, for example not enough quantity left. */
+	CONFLICT(HttpStatus.CONFLICT, "Conflict"),
+
+	/** Too many attempts in a short time (sign-in, password reset). */
+	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts"),
+
+	/** Unexpected problem on the server. Details are only in the server log. */
+	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Server error");
+
+	private final HttpStatus status;
+
+	private final String title;
+
+	ErrorCode(HttpStatus status, String title) {
+		this.status = status;
+		this.title = title;
+	}
+
+	public HttpStatus status() {
+		return this.status;
+	}
+
+	public String title() {
+		return this.title;
+	}
+
+	/**
+	 * The code for an HTTP status, used for errors that Spring itself creates (for
+	 * example 404 for an unknown URL).
+	 */
+	public static ErrorCode fromStatus(HttpStatusCode status) {
+		for (ErrorCode code : values()) {
+			if (code != VALIDATION_FAILED && code.status.value() == status.value()) {
+				return code;
+			}
+		}
+		return status.is5xxServerError() ? INTERNAL_ERROR : BAD_REQUEST;
+	}
+
+}
