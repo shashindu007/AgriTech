@@ -8,3 +8,4 @@
 | `rules/`               | Team rules: backend, API, naming, frontend, UI design, Definition of Done      |
 | `runbook/`             | How to deploy, restart, read logs, restore a backup, rotate secrets (written Mon 26 Oct) |
 | `ai-prompts.md`        | Shared AI prompt template (Work Plan 8.2)                                       |
+| `testing.md`           | How to write backend tests: `@IntegrationTest`, `@ModuleTest`, coverage report |
