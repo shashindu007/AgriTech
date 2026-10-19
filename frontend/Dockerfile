@@ -8,7 +8,7 @@
 # Tests and lint are not run here: CI runs them on every pull request.
 
 # ---- Stage 1: build the website -----------------------------------------------
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 
 # Dependencies first: cached until package.json or package-lock.json changes.
