@@ -83,5 +83,5 @@ the same pull request.
 | 7 | Migration file names | `V2026_10_16_0900__<module>_<what>.sql` | `V202610161000__shared_event_publication.sql` | **Current code.** Flyway reads `_` in a version as a dot, so `2026.10.16.0900` would sort before the existing `202610161000` and break the order |
 | 8 | Commit messages | Work Plan: `ATC-047: add price list API`. File Structure: `feat(marketplace): accept offer (ATC-066)` | `chore: ...` | Work Plan (same as CONTRIBUTING.md) |
 | 9 | Shared UI components | File Structure: `src/shared/components` | `src/components/ui` | **Current code** (also used by the design system) |
-| 10 | Frontend feature folders | `auth`, `profile`, `farms`, `crops`, `calendar`, `prices`, ... | `identity`, `farm`, `crop`, `pricing`, ... | Design documents |
+| 10 | Frontend feature folders | `auth`, `profile`, `farms`, `crops`, `calendar`, `prices`, ... | Was `identity`, `farm`, `crop`, `pricing`, ... | **Current code.** One folder per backend module, same name (`accounts`, `farms`, `crops`, `finance`, ...) |
 | 11 | Tailwind | File Structure lists `tailwind.config.ts` | Not installed | Not used. Styles use `tokens.css` variables only |
