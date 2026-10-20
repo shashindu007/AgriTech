@@ -108,3 +108,4 @@ The Spring Modulith test fails the build when:
 - The Spring Modulith boundary test runs in every build.
 - JaCoCo: at least 75 % coverage per module.
 - Before pushing: `./mvnw spring-javaformat:apply` and `./mvnw verify`.
+- How to write them (`@IntegrationTest`, `@ModuleTest`, coverage report): [docs/testing.md](../testing.md).
