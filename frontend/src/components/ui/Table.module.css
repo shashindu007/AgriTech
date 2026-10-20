@@ -1,0 +1,82 @@
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 var(--space-2);
+}
+
+.caption {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-card-title);
+  font-weight: var(--weight-heading);
+  text-align: start;
+}
+
+.table th {
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  text-align: start;
+}
+
+/* Rows are tiles, not lines (docs/rules/ui-design.md) */
+.table td {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-ground);
+}
+
+.table td:first-child {
+  border-radius: var(--radius-tile) 0 0 var(--radius-tile);
+}
+
+.table td:last-child {
+  border-radius: 0 var(--radius-tile) var(--radius-tile) 0;
+}
+
+.table [data-align='end'] {
+  text-align: end;
+}
+
+/* Phone: each row is one tile with "Header  value" lines */
+@media (max-width: 639px) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+  }
+
+  .table tr {
+    margin-bottom: var(--space-2);
+    padding: var(--space-2) 0;
+    border-radius: var(--radius-tile);
+    background: var(--color-ground);
+  }
+
+  .table td,
+  .table td:first-child,
+  .table td:last-child {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-1) var(--space-4);
+    border-radius: 0;
+    background: transparent;
+    text-align: end;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-weight: 600;
+    text-align: start;
+  }
+}

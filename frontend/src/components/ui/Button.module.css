@@ -1,0 +1,84 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: var(--button-height);
+  min-width: var(--tap-min);
+  padding: 0 var(--space-7);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-body);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.primary {
+  background: var(--color-primary);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-primary);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.secondary {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--color-ground);
+}
+
+.button:disabled {
+  background: var(--color-track);
+  border-color: transparent;
+  color: var(--color-text-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+/* With an icon the pill hugs the icon circle on that side */
+.button:has(.iconCircle) {
+  padding: 0 var(--space-2);
+}
+
+.primary:has(.iconCircle) {
+  padding-left: var(--space-7);
+}
+
+.secondary:has(.iconCircle) {
+  padding-right: var(--space-7);
+}
+
+.iconCircle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: var(--radius-pill);
+}
+
+.primary .iconCircle {
+  background: var(--color-primary-dark);
+  color: var(--color-surface);
+}
+
+.secondary .iconCircle {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.button:disabled .iconCircle {
+  background: transparent;
+  color: var(--color-text-disabled);
+}
