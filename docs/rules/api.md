@@ -35,6 +35,44 @@ Errors: `400` invalid input, `401` not signed in, `403` signed in but not allowe
 - Every module returns the same error format, defined once in `shared/error`.
 - Responses never contain private data the caller may not see (phone, email, exact farm location).
 
+## Error format
+Every error, from every module, has the same JSON shape (RFC 9457 "problem details",
+content type `application/problem+json`). It is built in `shared/error`.
+
+```json
+{
+  "status": 400,
+  "title": "Invalid input",
+  "detail": "Please fix the marked fields.",
+  "code": "VALIDATION_FAILED",
+  "errors": [
+    { "field": "quantity", "message": "Enter a quantity above 0." }
+  ]
+}
+```
+
+- `code` says what went wrong. The website uses it to pick the message in the user's language.
+  Codes are listed in `shared/error/ErrorCode.java` and never change once used:
+  `VALIDATION_FAILED`, `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`,
+  `CONFLICT`, `TOO_MANY_REQUESTS`, `INTERNAL_ERROR`.
+- `errors` is only there for `VALIDATION_FAILED`: one entry per field that failed a check.
+- `detail` is a short English message for the user. Write it in simple words and say how to fix the problem.
+- A `500` never shows what happened inside the server. The details go only to the server log.
+
+In a service, throw instead of building the answer yourself:
+
+| Situation | Throw | Status |
+|-----------|-------|--------|
+| Not found, or it belongs to someone else | `new NotFoundException("Plot")` | 404 |
+| Breaks a business rule now (not enough quantity, offer expired) | `new ConflictException("Only 100 kg is left. Lower the quantity.")` | 409 |
+| Any other case with its own code | `new ApiException(ErrorCode.X, "message")` | from the code |
+
+For input checks, put Jakarta Validation annotations with a clear message on the request record,
+for example `@Positive(message = "Enter a quantity above 0.") int quantity`, and add `@Valid` in the controller.
+The 401 and 403 answers come from Spring Security, not from a controller. When the security setup is
+added, its handlers must build the same format with `ApiProblem.of(ErrorCode.UNAUTHORIZED, ...)` and
+`ApiProblem.of(ErrorCode.FORBIDDEN, ...)`.
+
 ## OpenAPI and generated types (ADR-006)
 - The OpenAPI description is generated from the code by springdoc 3.x.
 - Frontend TypeScript types are generated from it into `frontend/src/api/generated/`.
