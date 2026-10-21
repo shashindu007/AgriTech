@@ -27,12 +27,17 @@ class SecurityConfig {
 	static final String[] PUBLIC_ANY = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/actuator/health/**",
 			"/error" };
 
+	/**
+	 * S4502 (CSRF disabled) reviewed as safe: CSRF needs credentials the browser attaches
+	 * by itself (cookies, sessions). Here there is no session and the token travels only
+	 * in the {@code Authorization} header, which a cross-site request cannot set. Revisit
+	 * when the refresh-token cookie is added.
+	 */
 	@Bean
+	@SuppressWarnings("java:S4502")
 	SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemAuthenticationEntryPoint entryPoint,
 			ProblemAccessDeniedHandler accessDeniedHandler) {
 		http.sessionManagement((session) -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-			// No CSRF tokens: the browser never sends the access token by itself.
-			// Revisit when the refresh-token cookie is added.
 			.csrf(AbstractHttpConfigurer::disable)
 			.httpBasic(AbstractHttpConfigurer::disable)
 			.formLogin(AbstractHttpConfigurer::disable)

@@ -17,7 +17,9 @@ class JwtTokenTests {
 
 	private static final String SECRET = "test-only-jwt-secret-0123456789-abcdefghij";
 
-	private final JwtProperties properties = new JwtProperties(SECRET, "agritech-connect", Duration.ofMinutes(15));
+	private static final Duration TTL = Duration.ofMinutes(15);
+
+	private final JwtProperties properties = new JwtProperties(SECRET, "agritech-connect", TTL);
 
 	private final JwtConfig config = new JwtConfig();
 
@@ -28,12 +30,10 @@ class JwtTokenTests {
 
 	@Test
 	void secretMustBeAtLeast32Bytes() {
-		assertThatIllegalStateException()
-			.isThrownBy(() -> new JwtProperties("too-short", "agritech-connect", Duration.ofMinutes(15)))
+		assertThatIllegalStateException().isThrownBy(() -> new JwtProperties("too-short", "agritech-connect", TTL))
 			.withMessageContaining("JWT_SECRET")
 			.withMessageNotContaining("too-short");
-		assertThatIllegalStateException()
-			.isThrownBy(() -> new JwtProperties(null, "agritech-connect", Duration.ofMinutes(15)));
+		assertThatIllegalStateException().isThrownBy(() -> new JwtProperties(null, "agritech-connect", TTL));
 	}
 
 	@Test
@@ -51,7 +51,7 @@ class JwtTokenTests {
 		assertThat(jwt.getSubject()).isEqualTo("7");
 		assertThat(jwt.getClaimAsStringList("roles")).containsExactly("FARMER");
 		assertThat(jwt.getClaimAsString("iss")).isEqualTo("agritech-connect");
-		assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofMinutes(15));
+		assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(TTL);
 		assertThat(jwt.getExpiresAt()).isEqualTo(token.expiresAt());
 	}
 

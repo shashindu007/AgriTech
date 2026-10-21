@@ -2,7 +2,7 @@ package lk.agritech.connect.shared.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -55,9 +55,9 @@ class SecurityTests {
 
 	@Test
 	void tokenSignedWithAnotherKeyIs401() {
-		JwtEncoder otherEncoder = NimbusJwtEncoder
-			.withSecretKey(new SecretKeySpec(
-					"another-secret-that-is-at-least-32-bytes".getBytes(StandardCharsets.UTF_8), "HmacSHA256"))
+		byte[] otherKey = new byte[32];
+		new SecureRandom().nextBytes(otherKey);
+		JwtEncoder otherEncoder = NimbusJwtEncoder.withSecretKey(new SecretKeySpec(otherKey, "HmacSHA256"))
 			.algorithm(JwtConfig.ALGORITHM)
 			.build();
 
@@ -122,9 +122,12 @@ class SecurityTests {
 	}
 
 	private static void assertUnauthorized(MvcTestResult result) {
-		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
-		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
-		assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo(ProblemAuthenticationEntryPoint.DETAIL);
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED)
+			.hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+			.bodyJson()
+			.hasPathSatisfying("$.code", (code) -> assertThat(code).isEqualTo("UNAUTHORIZED"))
+			.hasPathSatisfying("$.detail",
+					(detail) -> assertThat(detail).isEqualTo(ProblemAuthenticationEntryPoint.DETAIL));
 	}
 
 }
