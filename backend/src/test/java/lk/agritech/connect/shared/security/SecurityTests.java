@@ -34,6 +34,8 @@ class SecurityTests {
 
 	private static final String PROTECTED_PATH = "/api/farms/plots";
 
+	private static final SecureRandom RANDOM = new SecureRandom();
+
 	@Autowired
 	private MockMvcTester mvc;
 
@@ -56,7 +58,7 @@ class SecurityTests {
 	@Test
 	void tokenSignedWithAnotherKeyIs401() {
 		byte[] otherKey = new byte[32];
-		new SecureRandom().nextBytes(otherKey);
+		RANDOM.nextBytes(otherKey);
 		JwtEncoder otherEncoder = NimbusJwtEncoder.withSecretKey(new SecretKeySpec(otherKey, "HmacSHA256"))
 			.algorithm(JwtConfig.ALGORITHM)
 			.build();

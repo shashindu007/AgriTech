@@ -27,7 +27,9 @@ final class ProblemResponses {
 			throws IOException {
 		problem.setInstance(URI.create(request.getRequestURI()));
 		response.setStatus(problem.getStatus());
-		CONVERTER.write(problem, MediaType.APPLICATION_PROBLEM_JSON, new ServletServerHttpResponse(response));
+		try (ServletServerHttpResponse output = new ServletServerHttpResponse(response)) {
+			CONVERTER.write(problem, MediaType.APPLICATION_PROBLEM_JSON, output);
+		}
 	}
 
 }
