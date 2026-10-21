@@ -124,12 +124,9 @@ class SecurityTests {
 	}
 
 	private static void assertUnauthorized(MvcTestResult result) {
-		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED)
-			.hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
-			.bodyJson()
-			.hasPathSatisfying("$.code", (code) -> assertThat(code).isEqualTo("UNAUTHORIZED"))
-			.hasPathSatisfying("$.detail",
-					(detail) -> assertThat(detail).isEqualTo(ProblemAuthenticationEntryPoint.DETAIL));
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+		assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo(ProblemAuthenticationEntryPoint.DETAIL);
 	}
 
 }
