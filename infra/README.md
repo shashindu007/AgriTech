@@ -78,3 +78,30 @@ docker compose -f infra/docker/compose.local.yaml --profile app up -d --build --
 The images are built from [backend/Dockerfile](../backend/Dockerfile) and
 [frontend/Dockerfile](../frontend/Dockerfile). Both run as a normal user (not root), and both base
 images exist for amd64 and arm64 (the Oracle Ampere server).
+
+## Backend image in GHCR (for the Ampere server)
+
+CI builds the backend image for `linux/arm64` and pushes it to
+`ghcr.io/shashindu007/agritech-backend` (tags and releases: [docs/ci-and-code-quality.md](../docs/ci-and-code-quality.md#image-and-releases)).
+The server pulls that image instead of building it.
+
+The repository is private, so the image is private too. To pull it, the server logs in once with a
+token that can **only read packages**:
+
+1. A maintainer creates a GitHub personal access token (classic) with only the `read:packages` scope
+   and saves it in the team password manager. Never in Git, chat or screenshots.
+2. On the server, log in (the token is read from the terminal, so it does not end up in the shell history):
+
+   ```bash
+   docker login ghcr.io -u <github-username> --password-stdin
+   ```
+
+3. Pull a fixed version or commit, never a moving tag:
+
+   ```bash
+   docker pull ghcr.io/shashindu007/agritech-backend:v0.1.0
+   docker pull ghcr.io/shashindu007/agritech-backend:sha-1a2b3c4
+   ```
+
+Docker keeps the login in `~/.docker/config.json` on the server. When the token expires, create a new
+one and log in again.

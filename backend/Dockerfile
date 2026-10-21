@@ -4,11 +4,15 @@
 # The base images exist for amd64 (laptops, CI) and arm64 (Oracle Ampere server).
 #
 #   docker build -t agritech-backend backend/
+#   docker buildx build --platform linux/arm64 -t agritech-backend:arm64 --load backend/
 #
 # Tests are not run here: CI runs them on every pull request.
 
 # ---- Stage 1: build the jar ---------------------------------------------------
-FROM eclipse-temurin:25-jdk-noble AS build
+# Runs on the build machine's own CPU ($BUILDPLATFORM), also when the image is for arm64:
+# the jar is plain Java bytecode (no native libraries), so it runs on any CPU. Only stage 2
+# is arm64, which keeps the arm64 build fast on amd64 CI runners (no emulated Maven build).
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk-noble AS build
 WORKDIR /workspace
 
 # Dependencies first: this slow step is cached and only runs again when pom.xml changes
