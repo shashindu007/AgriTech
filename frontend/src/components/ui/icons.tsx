@@ -70,3 +70,52 @@ export function CheckIcon(props: IconProps) {
     </Icon>
   )
 }
+
+// --- Menu icons (header and phone menu) ---
+
+export function HomeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 11 12 4l8 7" />
+      <path d="M6 10v10h12V10" />
+    </Icon>
+  )
+}
+
+/** The sprout: logo and "Farm" */
+export function SproutIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 21v-9" />
+      <path d="M12 12c0-4 3-6 7-6 0 4-3 6-7 6Z" />
+      <path d="M12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5Z" />
+    </Icon>
+  )
+}
+
+export function MarketIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 9h16l-1.5 11h-13L4 9Z" />
+      <path d="M8 9V7a4 4 0 0 1 8 0v2" />
+    </Icon>
+  )
+}
+
+export function PricesIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 20h16" />
+      <path d="m5 15 4-4 3 3 6-7" />
+    </Icon>
+  )
+}
+
+export function ProfileIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+    </Icon>
+  )
+}

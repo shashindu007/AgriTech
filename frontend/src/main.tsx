@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/figtree'
 import '@fontsource-variable/noto-sans-sinhala'
 import './index.css'
-import App from './App.tsx'
+import { App } from './app/App'
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {
