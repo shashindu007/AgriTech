@@ -11,7 +11,7 @@
 | Database table and column | Exactly as in the ER diagram, `snake_case` | `produce_listings.quantity_available` |
 | Flyway migration | `V<yyyyMMddHHmm>__<module>_<what>.sql` | `V202610261400__farms_create_plots.sql` |
 | React component | `PascalCase` file name | `OfferTable.tsx` |
-| Frontend feature folder | Same as the feature, lowercase | `features/marketplace` |
+| Frontend feature folder | Same name as the backend module | `features/marketplace` |
 | Translation key | `<feature>:<page>.<item>` | `marketplace:compare.acceptButton` |
 | CSS variable | Only the names in `tokens.css` | `var(--color-primary)` |
 | Branch for a story | `feature/ATC-<id>-<short-name>` | `feature/ATC-066-accept-offer` |

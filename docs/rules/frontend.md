@@ -11,12 +11,18 @@ frontend/src/
   api/client.ts     adds the access token, renews it once, shows clear errors
   api/generated/    generated from OpenAPI, never edited by hand
   stores/           Zustand: session (short pass in memory only), preferences (language)
-  features/         one folder per feature
-    auth/ profile/ farms/ crops/ calendar/ weather/ guidance/
+  features/         one folder per backend module, same name
+    accounts/ farms/ crops/ finance/ weather/ guidance/
     prices/ marketplace/ inputshop/ notifications/ admin/
-  components/ui/    shared design-system components (see ui-design.md)
+  components/       shared parts used by many features
+    ui/             design-system components (see ui-design.md)
+    form/           shared form fields
+    layout/         app layout pieces
+    map/            shared Leaflet map
+  lib/              small helpers (money, dates, units)
   i18n/locales/     en/ si/ ta/
   styles/tokens.css colours, shadows and sizes
+  test/setup.ts     test setup for Vitest
 ```
 
 Inside one feature:
@@ -26,13 +32,14 @@ features/marketplace/
   routes.tsx
   pages/          ListingSearchPage.tsx, CompareOffersPage.tsx, ...
   components/     ListingForm.tsx, OfferTable.tsx, ...
+  hooks/          React hooks used only by this feature
   api/            queries.ts (read), mutations.ts (change)
   schemas/        Zod form rules
   __tests__/
   index.ts        what this feature exports
 ```
 
-- A feature may import from `components/`, `api/`, `stores/` and its own folder only.
+- A feature may import from `components/`, `api/`, `stores/`, `lib/` and its own folder only.
   Never import from inside another feature.
 
 ## Data

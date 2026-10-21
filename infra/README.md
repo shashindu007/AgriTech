@@ -50,3 +50,31 @@ extra `GRANT`: default privileges give `agritech_app` access to every table the 
 
 The init script only runs when the database volume is **empty** (the first `up`). After changing the
 script or the passwords in `.env`, reset with `down -v` and start again.
+
+## Run the whole app in Docker
+
+Use this to try the app without Java or Node on your computer, or to test the Docker images.
+For daily coding, keep running only the database + cache (above) and start the backend with
+`./mvnw spring-boot:run` and the website with `npm run dev`.
+
+```bash
+docker compose -f infra/docker/compose.local.yaml --profile app up -d --build --wait
+```
+
+| What | Where |
+|------|-------|
+| Website | <http://localhost:3000> (`WEB_PORT` in `.env`) |
+| Backend | <http://localhost:8080> (`BACKEND_PORT` in `.env`) |
+| Backend health | <http://localhost:8080/actuator/health> |
+
+- `--build` builds the images again from your code. The first build takes a few minutes (it downloads
+  Java, Node and all libraries); later builds reuse the cache and are much faster.
+- The website container forwards `/api` to the backend container, like the Cloudflare Pages Function
+  does in production.
+- Stop everything: `docker compose -f infra/docker/compose.local.yaml --profile app down`.
+- "Port is already allocated" for 8080: `./mvnw spring-boot:run` is still running. Stop it, or set
+  another `BACKEND_PORT` in `.env`.
+
+The images are built from [backend/Dockerfile](../backend/Dockerfile) and
+[frontend/Dockerfile](../frontend/Dockerfile). Both run as a normal user (not root), and both base
+images exist for amd64 and arm64 (the Oracle Ampere server).

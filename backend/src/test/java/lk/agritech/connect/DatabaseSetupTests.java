@@ -9,8 +9,6 @@ import java.util.UUID;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -18,8 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Checks the database setup: Flyway migrates as the migration user, the application runs
  * as the app user, and the app user can work with rows but cannot change the schema.
  */
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
+@IntegrationTest
 class DatabaseSetupTests {
 
 	/** PostgreSQL error code "insufficient_privilege". */

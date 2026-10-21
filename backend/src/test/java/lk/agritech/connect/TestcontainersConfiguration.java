@@ -18,13 +18,16 @@ import org.testcontainers.utility.MountableFile;
  * The database is set up exactly like {@code infra/docker/compose.local.yaml}: the same
  * init script creates {@code agritech_migrator} (used by Flyway) and {@code agritech_app}
  * (used by the application), so tests run with the real permissions.
+ * <p>
+ * Public so tests in every module can use it. Most tests do not import it directly but
+ * use {@link IntegrationTest} or {@link ModuleTest}.
  */
 @TestConfiguration(proxyBeanMethods = false)
-class TestcontainersConfiguration {
+public class TestcontainersConfiguration {
 
-	static final String MIGRATOR_USER = "agritech_migrator";
+	public static final String MIGRATOR_USER = "agritech_migrator";
 
-	static final String APP_USER = "agritech_app";
+	public static final String APP_USER = "agritech_app";
 
 	private static final String MIGRATOR_PASSWORD = "test-migrator-password";
 

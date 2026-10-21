@@ -8,6 +8,7 @@ Spring Boot 4.1 + Spring Modulith 2.1 modular monolith on Java 25.
 | `./mvnw spring-boot:test-run`   | Starts the app with throw-away PostGIS + Valkey containers instead (Docker required) |
 | `./mvnw test`                   | Unit tests, Testcontainers tests (PostGIS, Valkey) and the module boundary check |
 | `./mvnw verify`                 | Full build, as CI runs it |
+| `docker build -t agritech-backend .` | Builds the Docker image ([Dockerfile](Dockerfile)). To run it with the database, see [../infra/README.md](../infra/README.md#run-the-whole-app-in-docker) |
 
 ## Database
 - Schema changes only through Flyway files in `src/main/resources/db/migration`
