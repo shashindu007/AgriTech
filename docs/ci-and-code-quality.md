@@ -7,8 +7,9 @@ A PR can only be merged when the **CI result** check is green and one teammate h
 
 | Job          | Runs when                          | Steps |
 |--------------|------------------------------------|-------|
-| Backend      | `backend/**` changed (always on `main`) | format check, compile, tests (Testcontainers), JaCoCo coverage, SonarQube analysis + quality gate |
-| Frontend     | `frontend/**` changed (always on `main`) | `npm ci`, lint, type check, tests + coverage, build, SonarQube analysis + quality gate |
+| Backend      | `backend/**` changed (always on `main` and version tags) | format check, compile, tests (Testcontainers), JaCoCo coverage + [coverage gate](#coverage-gate), SonarQube analysis + quality gate |
+| Frontend     | `frontend/**` changed (always on `main` and version tags) | `npm ci`, lint, type check, tests + coverage, build, SonarQube analysis + quality gate |
+| Backend image | after Backend passed           | builds the `linux/arm64` image and checks that Java starts in it. Pushes it to GHCR only on `main` and version tags ([Image and releases](#image-and-releases)) |
 | CI result    | always                             | fails if any job above failed. This is the required status check |
 
 Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens weekly PRs for Maven, npm and
@@ -39,6 +40,62 @@ Tests live next to the code they test: `Something.tsx` -> `Something.test.tsx`.
 
 IDE support: install **SonarQube for IDE** (VS Code / IntelliJ) and connect it to the SonarQube Cloud
 project ("connected mode"). You will see the same issues while you type.
+
+## Coverage gate
+
+`./mvnw verify` (locally and in CI) fails when less than **75 % of the lines** are covered by tests
+([rules/backend.md](rules/backend.md#tests)). It is checked twice, both in `backend/pom.xml`:
+
+- for the whole backend (without `AgritechConnectApplication`, as in Sonar), and
+- for each module on its own (`check-accounts`, `check-farms`, ...), so a well-tested module cannot
+  hide an untested one. A module without classes yet passes.
+
+A failure looks like this. The name in brackets is the module that is too low:
+
+```
+[WARNING] Rule violated for bundle agritech-connect: lines covered ratio is 0.62, but expected minimum is 0.75
+[ERROR] Failed to execute goal org.jacoco:jacoco-maven-plugin:0.8.15:check (check-farms) ...
+```
+
+Fix it by writing tests for the lines that are red in `backend/target/site/jacoco/index.html`
+(in CI: download the `backend-test-reports` artifact of the failed run). Never lower the limit or
+exclude code to get a PR through. 75 % is the floor for a whole module; Sonar's quality gate
+still asks for 80 % on the new lines of each PR.
+
+## Image and releases
+
+The **Backend image** job builds [backend/Dockerfile](../backend/Dockerfile) for `linux/arm64`
+(the Oracle Ampere server). Maven runs natively on the CI runner; only the final stage is arm64, so the
+build stays fast.
+
+| Event | Pushed to GHCR? | Tags on `ghcr.io/shashindu007/agritech-backend` |
+|-------|-----------------|------------------------------------------------|
+| Pull request | No, only built and smoke-tested | - |
+| Merge to `main` | Yes | `sha-1a2b3c4` (the commit), `main` (the newest `main` build) |
+| Version tag `v1.2.3` | Yes | `v1.2.3`, `sha-1a2b3c4` |
+
+- There is no `latest` tag. Deploy a version tag (production) or a `sha-` tag (staging), so you always
+  know which code runs and can go back to the one before.
+- The image is pushed only after the backend tests, the coverage gate and the Sonar quality gate passed.
+- Pushed images come with provenance and an SBOM (list of the libraries inside).
+
+Release a version (maintainers only, from an up-to-date `main` with a green CI):
+
+```bash
+git checkout main && git pull
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Then check the **Backend image** job of that run: its summary lists the pushed tags and the digest.
+How the server pulls the image: [infra/README.md](../infra/README.md#backend-image-in-ghcr-for-the-ampere-server).
+
+Build the same image on your computer (Docker Desktop):
+
+```bash
+docker buildx build --platform linux/arm64 -t agritech-backend:arm64 --load backend
+docker run --rm --platform linux/arm64 --entrypoint java agritech-backend:arm64 -version
+```
 
 ## Quality gate
 
@@ -72,3 +129,11 @@ SonarQube Cloud is free for this private repo up to 50k lines of code.
    a warning instead of failing.
 6. Re-run CI on `main` (Actions -> CI -> Run workflow) to create the first baseline.
 7. In the `protect-main` ruleset, enable **Require status checks to pass** and add **CI result**.
+
+Backend image (GHCR):
+
+1. Nothing to create: the workflow logs in with its own `GITHUB_TOKEN`. The first push to `main` creates
+   the package `agritech-backend` under the account, linked to this repository. Leave it **private**.
+2. **Settings -> Rules -> Rulesets -> New tag ruleset**: target `v*`, restrict creation, update and
+   deletion to maintainers, so only they can release a version (and nobody can move a released tag).
+3. For the server: a token with only `read:packages` (see [infra/README.md](../infra/README.md#backend-image-in-ghcr-for-the-ampere-server)).
