@@ -85,4 +85,12 @@ describe('App layout and pages', () => {
     expect(screen.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/')
     expect(phoneMenu()).toBeInTheDocument()
   })
+
+  it('has the language switch in the header', () => {
+    renderAt('/')
+
+    const header = screen.getByRole('banner')
+    expect(within(header).getByRole('group', { name: 'Language' })).toBeInTheDocument()
+    expect(within(header).getByRole('button', { name: 'සිංහල' })).toBeInTheDocument()
+  })
 })
