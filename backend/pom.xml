@@ -20,6 +20,8 @@
 
 		<!-- Code quality tooling -->
 		<jacoco.version>0.8.15</jacoco.version>
+		<!-- Coverage gate: lowest share of covered lines, for the whole backend and per module -->
+		<jacoco.line.minimum>0.75</jacoco.line.minimum>
 		<sonar-maven-plugin.version>5.8.0.7211</sonar-maven-plugin.version>
 		<spring-javaformat.version>0.0.48</spring-javaformat.version>
 
@@ -207,6 +209,25 @@
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<version>${jacoco.version}</version>
+				<!--
+					Coverage gate (docs/rules/backend.md): at least 75 % of lines covered, for the whole
+					backend and for each module on its own. Every "check-<module>" execution below uses this
+					rule. A module without classes yet has nothing to check and passes.
+				-->
+				<configuration>
+					<rules>
+						<rule>
+							<element>BUNDLE</element>
+							<limits>
+								<limit>
+									<counter>LINE</counter>
+									<value>COVEREDRATIO</value>
+									<minimum>${jacoco.line.minimum}</minimum>
+								</limit>
+							</limits>
+						</rule>
+					</rules>
+				</configuration>
 				<executions>
 					<execution>
 						<id>prepare-agent</id>
@@ -220,6 +241,164 @@
 						<goals>
 							<goal>report</goal>
 						</goals>
+					</execution>
+					<!-- Whole backend. Same exclusion as sonar.coverage.exclusions (package-info has no code) -->
+					<execution>
+						<id>check</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<excludes>
+								<exclude>lk/agritech/connect/AgritechConnectApplication.class</exclude>
+							</excludes>
+						</configuration>
+					</execution>
+					<!-- One check per Spring Modulith module (top-level package) -->
+					<execution>
+						<id>check-accounts</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/accounts/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-admin</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/admin/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-crops</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/crops/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-farms</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/farms/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-finance</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/finance/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-guidance</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/guidance/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-inputshop</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/inputshop/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-marketplace</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/marketplace/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-notifications</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/notifications/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-prices</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/prices/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-shared</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/shared/**</include>
+							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-weather</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>lk/agritech/connect/weather/**</include>
+							</includes>
+						</configuration>
 					</execution>
 				</executions>
 			</plugin>
