@@ -1,0 +1,225 @@
+# Continuous deployment of the backend image that CI built, tested, scanned and pushed to GHCR.
+#
+#   merge to main  -> CI green -> staging     gets sha-<7>   (automatic)
+#   tag v1.2.3     -> CI green -> production  gets v1.2.3    (after a reviewer approves the
+#                                                             "production" environment; backup first)
+#   Run workflow   -> any environment + existing tag: manual deploy or rollback. "dry_run" (default)
+#                     only checks the plan and that the image exists, without SSH or secrets.
+#
+# A failed or cancelled CI run never deploys. On the server, ssh-entry.sh only lets the key run
+# deploy.sh / backup.sh for its own environment; deploy.sh checks health and rolls back by itself.
+# Server setup and secrets: docs/runbook/deploy.md. Release flow: docs/ci-and-code-quality.md.
+#
+# Note: GitHub runs workflow_run workflows only from the copy of this file on the default branch.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+      tag:
+        description: Image tag already in GHCR (sha-1a2b3c4 for staging, v1.2.3 for staging or production)
+        type: string
+        required: true
+      dry_run:
+        description: Only check the plan and the image, do not connect to the server
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan
+    # Only CI runs that passed and came from a push (main or a version tag) of this repository
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read # check that the image exists in GHCR
+    outputs:
+      environment: ${{ steps.plan.outputs.environment }}
+      tag: ${{ steps.plan.outputs.tag }}
+      dry_run: ${{ steps.plan.outputs.dry_run }}
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/agritech-backend
+    steps:
+      - name: Decide environment and tag
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            environment="$INPUT_ENVIRONMENT"
+            tag="$INPUT_TAG"
+            dry_run="$INPUT_DRY_RUN"
+          elif [ "$HEAD_BRANCH" = "main" ]; then
+            environment=staging
+            tag="sha-${HEAD_SHA:0:7}"
+            dry_run=false
+          elif [[ "$HEAD_BRANCH" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            environment=production
+            tag="$HEAD_BRANCH"
+            dry_run=false
+          else
+            echo "Not main and not a version tag: nothing to deploy."
+            exit 0
+          fi
+
+          # Same rules as deploy.sh, so a bad request fails here and not on the server
+          if [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            :
+          elif [[ "$tag" =~ ^sha-[0-9a-f]{7}$ ]]; then
+            if [ "$environment" != "staging" ]; then
+              echo "::error::Production only runs released versions (vX.Y.Z), got '$tag'."
+              exit 1
+            fi
+          else
+            echo "::error::Tag must be sha-<7 hex chars> or vX.Y.Z, got '$tag'. Never main or latest."
+            exit 1
+          fi
+
+          {
+            echo "environment=$environment"
+            echo "tag=$tag"
+            echo "dry_run=$dry_run"
+          } >> "$GITHUB_OUTPUT"
+          echo "Plan: $tag -> $environment (dry run: $dry_run)"
+
+      - name: Check the image exists in GHCR
+        if: steps.plan.outputs.tag != ''
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin >/dev/null
+          if ! docker buildx imagetools inspect "$IMAGE:$TAG" > "$RUNNER_TEMP/image.txt"; then
+            echo "::error::$IMAGE:$TAG is not in GHCR. Only tags pushed by CI can be deployed."
+            exit 1
+          fi
+          grep -q 'linux/arm64' "$RUNNER_TEMP/image.txt" \
+            || { echo "::error::$IMAGE:$TAG has no linux/arm64 image."; exit 1; }
+          docker logout ghcr.io >/dev/null
+          echo "$IMAGE:$TAG exists (linux/arm64)."
+
+      - name: Dry run summary
+        if: steps.plan.outputs.dry_run == 'true'
+        env:
+          ENVIRONMENT: ${{ steps.plan.outputs.environment }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          {
+            echo "### Dry run: nothing was deployed"
+            echo
+            echo "- Environment: \`$ENVIRONMENT\`"
+            echo "- Image: \`$IMAGE:$TAG\` (exists, linux/arm64)"
+            if [ "$ENVIRONMENT" = "production" ]; then
+              echo "- Would run on the server: \`backup production\`, then \`deploy production $TAG\`"
+            else
+              echo "- Would run on the server: \`deploy $ENVIRONMENT $TAG\`"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy ${{ needs.plan.outputs.tag }} to ${{ needs.plan.outputs.environment }}
+    needs: plan
+    if: needs.plan.outputs.tag != '' && needs.plan.outputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Secrets come from this GitHub environment; "production" also waits for a required reviewer
+    environment:
+      name: ${{ needs.plan.outputs.environment }}
+    # One deploy per environment at a time; a running deploy is never cancelled half-way
+    concurrency:
+      group: deploy-${{ needs.plan.outputs.environment }}
+      cancel-in-progress: false
+    permissions: {}
+    env:
+      ENVIRONMENT: ${{ needs.plan.outputs.environment }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          for name in SSH_PRIVATE_KEY SSH_KNOWN_HOSTS SSH_HOST SSH_USER; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name is not set in the '$ENVIRONMENT' environment (docs/runbook/deploy.md)."
+              exit 1
+            fi
+          done
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The server's host key is pinned in SSH_KNOWN_HOSTS: an unknown or changed key fails the job
+          cat > ~/.ssh/config <<EOF
+          Host deploy-target
+            HostName $SSH_HOST
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            UserKnownHostsFile ~/.ssh/known_hosts
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 20
+            ServerAliveInterval 30
+            ServerAliveCountMax 6
+          EOF
+          chmod 600 ~/.ssh/config
+
+      - name: Backup before deploy
+        if: env.ENVIRONMENT == 'production'
+        # The values are expanded here on purpose; the server only accepts them through ssh-entry.sh
+        run: |
+          # shellcheck disable=SC2029
+          ssh deploy-target "backup $ENVIRONMENT"
+
+      - name: Deploy (health check and automatic rollback on the server)
+        run: |
+          set -o pipefail
+          status=0
+          # shellcheck disable=SC2029
+          ssh deploy-target "deploy $ENVIRONMENT $TAG" 2>&1 | tee "$RUNNER_TEMP/deploy.log" || status=$?
+          result="$(grep '^DEPLOY_RESULT ' "$RUNNER_TEMP/deploy.log" | tail -n 1 || true)"
+          field() { sed -n "s/.* $1=\([^ ]*\).*/\1/p" <<< "$result"; }
+          {
+            echo "### Deploy to $ENVIRONMENT: $(field result || true)"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Requested | \`$TAG\` |"
+            echo "| Previous | \`$(field previous)\` |"
+            echo "| Result | \`$(field result)\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$(field result)" in
+            deployed) exit 0 ;;
+            rolled_back) echo "::error::$TAG was unhealthy. $ENVIRONMENT was rolled back to $(field previous)." ;;
+            rollback_failed) echo "::error::$TAG was unhealthy AND the rollback failed: $ENVIRONMENT is down. Follow docs/runbook/deploy.md, 'Rollback failed'." ;;
+            *) echo "::error::Deploy failed (exit $status). See the log above." ;;
+          esac
+          exit 1
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -rf ~/.ssh

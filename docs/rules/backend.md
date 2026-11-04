@@ -72,6 +72,13 @@ The Spring Modulith test fails the build when:
 - Tables and columns follow the ER diagram exactly.
 - Change the schema only with new Flyway SQL files in `backend/src/main/resources/db/migration`.
   Never edit a migration that is on `main`; add a new file to fix it. Hibernate runs with `ddl-auto=validate`.
+- **Every migration must also work with the previous app version** (expand, then contract). A failed
+  deploy goes back to the previous image, but the migration stays applied
+  ([runbook/deploy.md](../runbook/deploy.md)). So, in one release only *add*: new tables, new nullable
+  columns (or with a default), new indexes. Remove or rename in a *later* release, once no running
+  version uses the old name. To rename `a` to `b`: release 1 adds `b` and writes both; release 2 reads
+  `b` only; release 3 drops `a`. Never drop, rename or tighten (`NOT NULL`, new `CHECK`) a column that
+  the previous version still writes.
 - Money is `numeric(12,2)` in rupees. Quantities are `numeric(12,3)`. IDs are `bigint` identity columns.
 - Plot area is always also stored as `plots.area_sq_m`.
 - Profit is the view `crop_cycle_summary`, never a stored number.
