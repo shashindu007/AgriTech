@@ -1,0 +1,15 @@
+# HTTPS for staging and production on the one Oracle server. Caddy gets free certificates by itself.
+# Only ports 80 and 443 are open on the server.
+#
+# Caddy runs on the server itself (not in a container), so 127.0.0.1 reaches the backend ports.
+# The ports must match BACKEND_PORT in each environment's .env (docs/runbook/deploy.md).
+#
+# Before the first use: replace the two CHANGE-ME names with the real DuckDNS names.
+
+CHANGE-ME-staging.duckdns.org {
+	reverse_proxy 127.0.0.1:8081
+}
+
+CHANGE-ME.duckdns.org {
+	reverse_proxy 127.0.0.1:8080
+}
