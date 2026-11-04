@@ -1,0 +1,13 @@
+# Nightly backup at 02:00 Sri Lanka time (20:30 UTC). Persistent: a run missed while the server was
+# off starts as soon as it is back.
+#   sudo systemctl enable --now agritech-backup@production.timer
+[Unit]
+Description=Nightly AgriTech Connect database backup (%i)
+
+[Timer]
+OnCalendar=*-*-* 20:30:00 UTC
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
