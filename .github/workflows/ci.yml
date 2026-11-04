@@ -4,9 +4,11 @@
 # job failed, so it works with path filtering: skipped jobs (no changes in that folder) count as passed.
 #
 # Backend image: pull requests only build it. Pushes to main and version tags (v1.2.3) also push it
-# to GHCR, after the backend tests pass. See docs/ci-and-code-quality.md, "Image and releases".
+# to GHCR, after the backend tests pass and Trivy finds no fixable CRITICAL vulnerability.
+# See docs/ci-and-code-quality.md, "Image and releases" and "Security scans".
 #
 # Third-party actions are pinned to a commit SHA (with the version in a comment); Dependabot updates them.
+# The scanners run from images pinned by digest (env below); Dependabot does not see those, update by hand.
 name: CI
 
 on:
@@ -24,6 +26,10 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 
 jobs:
   changes:
@@ -48,6 +54,7 @@ jobs:
             backend:
               - 'backend/**'
               - '.github/workflows/ci.yml'
+              - '.trivyignore.yaml'
             frontend:
               - 'frontend/**'
               - '.github/workflows/ci.yml'
@@ -206,20 +213,18 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Maven runs natively (FROM --platform=$BUILDPLATFORM); only the runtime stage is arm64.
-      # Pull requests load the image locally for the smoke test instead of pushing it. Docker cannot
-      # load an image with attestations, so provenance and SBOM are only added to pushed images.
-      - name: Build (and push) linux/arm64 image
-        id: build
+      # Always built into the local Docker first, so the smoke test and the Trivy scan run BEFORE
+      # anything is published. Docker cannot load an image with attestations, so provenance and
+      # SBOM are only added in the push step below.
+      - name: Build linux/arm64 image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: backend
           platforms: linux/arm64
-          push: ${{ env.PUSH == 'true' }}
-          load: ${{ env.PUSH != 'true' }}
+          load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          provenance: ${{ env.PUSH == 'true' && 'mode=max' || 'false' }}
-          sbom: ${{ env.PUSH == 'true' }}
+          provenance: false
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
 
@@ -227,16 +232,8 @@ jobs:
       - name: Smoke test
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
-          DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          if [ "$PUSH" = "true" ]; then
-            ref="$IMAGE@$DIGEST"
-            docker buildx imagetools inspect "$ref"
-            docker buildx imagetools inspect "$ref" | grep -q 'linux/arm64' \
-              || { echo "::error::The pushed image has no linux/arm64 manifest."; exit 1; }
-          else
-            ref="$(echo "$TAGS" | head -n 1)"
-          fi
+          ref="$(echo "$TAGS" | head -n 1)"
           arch="$(docker run --rm --platform linux/arm64 --entrypoint uname "$ref" -m)"
           if [ "$arch" != "aarch64" ]; then
             echo "::error::Expected an aarch64 image, got '$arch'."
@@ -244,11 +241,69 @@ jobs:
           fi
           docker run --rm --platform linux/arm64 --entrypoint java "$ref" -version
 
+      # Report: every HIGH and CRITICAL vulnerability goes to the job summary.
+      # Gate: fail on a CRITICAL one that has a fixed version (unfixed ones cannot be acted on yet).
+      # Accepted findings: .trivyignore.yaml (each with a reason and an expiry date).
+      - name: Vulnerability scan (Trivy)
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          ref="$(echo "$TAGS" | head -n 1)"
+          cache="$RUNNER_TEMP/trivy-cache"
+          mkdir -p "$cache"
+          trivy() {
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$cache:/root/.cache/trivy" \
+              -v "$GITHUB_WORKSPACE:/work:ro" -w /work \
+              "$TRIVY_IMAGE" image --scanners vuln --ignorefile .trivyignore.yaml "$@" "$ref"
+          }
+          trivy --severity HIGH,CRITICAL --format table --exit-code 0 > "$RUNNER_TEMP/image-scan.txt"
+          {
+            echo "### Trivy image scan (HIGH, CRITICAL)"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/image-scan.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          trivy --skip-db-update --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet --format table || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Trivy::The image has a CRITICAL vulnerability with a fix available. Update the base image or library (see the job summary)."
+            exit "$status"
+          fi
+
+      # Same inputs as the build above, so every layer comes from the cache: the pushed image is the
+      # one that was just tested and scanned, plus provenance and SBOM.
+      - name: Push image to GHCR
+        if: env.PUSH == 'true'
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=backend
+
+      - name: Check pushed image
+        if: env.PUSH == 'true'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          ref="$IMAGE@$DIGEST"
+          docker buildx imagetools inspect "$ref"
+          docker buildx imagetools inspect "$ref" | grep -q 'linux/arm64' \
+            || { echo "::error::The pushed image has no linux/arm64 manifest."; exit 1; }
+
       - name: Summary
         if: env.PUSH == 'true'
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
-          DIGEST: ${{ steps.build.outputs.digest }}
+          DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           {
             echo "### Backend image pushed (linux/arm64)"
@@ -261,10 +316,76 @@ jobs:
             done <<< "$TAGS"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Runs on every event, whatever changed: a secret can be added anywhere.
+  # Pull requests: only the PR's own commits. main, tags and manual runs: the whole history.
+  # --redact keeps the secret itself out of the log.
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: gitleaks
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          range=()
+          if [ "$EVENT" = "pull_request" ]; then
+            range=(--log-opts "$BASE_SHA..$HEAD_SHA")
+          fi
+          status=0
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            "$GITLEAKS_IMAGE" git /repo --config /repo/.gitleaks.toml "${range[@]}" \
+            --redact --no-banner --verbose --exit-code 1 || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=gitleaks::A secret was found (see the log, values are redacted). Remove it from the commits and rotate it: it is already exposed."
+            echo "### gitleaks: secret found. Rotate it, then remove it from history." >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          fi
+          echo "### gitleaks: no secrets found" >> "$GITHUB_STEP_SUMMARY"
+
+  # Dockerfile misconfigurations (Trivy does not check Compose files or workflows; actionlint and
+  # review cover those). Runs on every event: it is fast and covers files outside backend/ and frontend/.
+  config-scan:
+    name: Config scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Trivy misconfiguration scan
+        run: |
+          status=0
+          docker run --rm -v "$GITHUB_WORKSPACE:/work:ro" -w /work "$TRIVY_IMAGE" config \
+            --ignorefile .trivyignore.yaml --severity HIGH,CRITICAL --exit-code 1 --format table . \
+            > "$RUNNER_TEMP/config-scan.txt" || status=$?
+          cat "$RUNNER_TEMP/config-scan.txt"
+          {
+            echo "### Trivy config scan (HIGH, CRITICAL)"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/config-scan.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Trivy::A Dockerfile has a HIGH or CRITICAL misconfiguration (see the job summary)."
+            exit "$status"
+          fi
+
   ci-result:
     name: CI result
     if: always()
-    needs: [changes, backend, frontend, backend-image]
+    needs: [changes, backend, frontend, backend-image, secret-scan, config-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -1,0 +1,20 @@
+# Findings the team has accepted, read by both Trivy scans in .github/workflows/ci.yml.
+#
+# Every entry MUST have:
+#   statement   why it is safe to accept (or why it cannot be fixed yet) and who accepted it
+#   expired_at  a date at most 3 months away. After it, Trivy reports the finding again, so it is
+#               looked at again instead of being ignored forever.
+# Add entries only in a reviewed PR. Never add one just to make CI green.
+# Format: https://trivy.dev/latest/docs/configuration/filtering/#trivyignoreyaml
+
+vulnerabilities: []
+
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - "frontend/Dockerfile"
+    statement: >-
+      False positive: the runtime base image nginxinc/nginx-unprivileged already sets USER 101 (nginx),
+      Trivy only reads this Dockerfile's own text. Fix: Kalshan adds an explicit "USER 101" (or
+      "USER nginx") to frontend/Dockerfile, then this entry is removed. Accepted by Winuka, Nov 2026.
+    expired_at: 2027-01-31
