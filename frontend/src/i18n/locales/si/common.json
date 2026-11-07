@@ -1,0 +1,24 @@
+{
+  "app": {
+    "name": "AgriTech Connect"
+  },
+  "language": {
+    "label": "භාෂාව",
+    "si": "සිංහල",
+    "en": "English"
+  },
+  "layout": {
+    "skipToContent": "පිටුවට යන්න",
+    "mainMenu": "ප්‍රධාන මෙනුව",
+    "phoneMenu": "මෙනුව"
+  },
+  "nav": {
+    "home": "මුල් පිටුව",
+    "myFarm": "මගේ ගොවිපළ",
+    "farm": "ගොවිපළ",
+    "market": "වෙළඳපොළ",
+    "prices": "මිල ගණන්",
+    "guidance": "උපදෙස්",
+    "profile": "මගේ ගිණුම"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "app": {
+    "name": "AgriTech Connect"
+  },
+  "language": {
+    "label": "Language",
+    "si": "සිංහල",
+    "en": "English"
+  },
+  "layout": {
+    "skipToContent": "Skip to the page",
+    "mainMenu": "Main menu",
+    "phoneMenu": "Menu"
+  },
+  "nav": {
+    "home": "Home",
+    "myFarm": "My farm",
+    "farm": "Farm",
+    "market": "Market",
+    "prices": "Prices",
+    "guidance": "Guidance",
+    "profile": "Profile"
+  }
+}
