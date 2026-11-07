@@ -11,6 +11,17 @@ import { useSessionStore } from '../stores/session'
 // Placeholder until sign-in (ATC-002) exists. Confirm the path and response with the accounts owner.
 export const REFRESH_URL = '/api/accounts/auth/refresh'
 
+// A 401 from these means "wrong details" or "no valid refresh cookie", not "access token expired",
+// so the client must not try to refresh. Sign-in and register are the real paths from
+// SecurityConfig; anything under /api/accounts/auth/ covers refresh and sign-out (ATC-002).
+const NO_REFRESH_PATHS = new Set(['/api/accounts/sign-in', '/api/accounts/register', REFRESH_URL])
+const NO_REFRESH_PREFIX = '/api/accounts/auth/'
+
+function isAuthPath(path: string): boolean {
+  const pathOnly = path.split('?')[0]
+  return NO_REFRESH_PATHS.has(pathOnly) || pathOnly.startsWith(NO_REFRESH_PREFIX)
+}
+
 export class ApiError extends Error {
   // 0 means the server was not reached (no internet, server down).
   readonly status: number
@@ -81,7 +92,9 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
     })
   } catch (error) {
     // A cancelled request (TanStack Query does this when a screen closes) is not an error to show.
-    if (error instanceof DOMException && error.name === 'AbortError') {
+    // Check the signal first: when abort() is given a custom reason, fetch rejects with that
+    // reason instead of a DOMException.
+    if (options.signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
       throw error
     }
     throw new ApiError(0, 'The server could not be reached.', 'NETWORK_ERROR')
@@ -107,7 +120,7 @@ async function toApiError(response: Response): Promise<ApiError> {
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   let response = await send(path, options)
 
-  if (response.status === 401 && path !== REFRESH_URL && (await refreshAccessToken())) {
+  if (response.status === 401 && !isAuthPath(path) && (await refreshAccessToken())) {
     response = await send(path, options)
   }
 

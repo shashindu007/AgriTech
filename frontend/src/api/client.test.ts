@@ -113,6 +113,16 @@ describe('api client', () => {
     expect(calledUrls().filter((url) => url === REFRESH_URL)).toHaveLength(1)
   })
 
+  it.each(['/api/accounts/sign-in', '/api/accounts/register', '/api/accounts/auth/sign-out'])(
+    'does not renew the token when %s returns 401',
+    async (path) => {
+      fetchMock.mockResolvedValueOnce(json(401, { title: 'Unauthorized' }))
+
+      await expect(api.post(path, {})).rejects.toMatchObject({ status: 401 })
+      expect(calledUrls()).toEqual([path])
+    },
+  )
+
   it('turns a problem-details body into an ApiError', async () => {
     fetchMock.mockResolvedValueOnce(
       json(409, {
@@ -139,6 +149,17 @@ describe('api client', () => {
       status: 0,
       code: 'NETWORK_ERROR',
     })
+  })
+
+  it('passes on a cancelled request with a custom reason instead of a network error', async () => {
+    const controller = new AbortController()
+    const reason = new Error('screen closed')
+    fetchMock.mockImplementationOnce(async () => {
+      controller.abort(reason)
+      throw reason
+    })
+
+    await expect(api.get('/api/weather/forecast', controller.signal)).rejects.toBe(reason)
   })
 
   it('returns undefined for 204 No Content', async () => {
