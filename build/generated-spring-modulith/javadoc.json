@@ -1,1 +1,0 @@
-[{"name":"lk.agritech.connect.ModularityTests","comment":"Architecture guard for the modular monolith. <p> Fails the build when a module uses another module's {@code internal} package, uses a module that is not in its {@code allowedDependencies}, or when modules form a cycle."}]
