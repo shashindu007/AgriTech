@@ -1,7 +1,7 @@
 # ADR-008: Hosting, and how we work while we have no server
 
-- **Status:** Proposed
-- **Date:** 2026-11-04
+- **Status:** Accepted
+- **Date:** 2026-11-04 (proposed), 2026-11-12 (accepted: host at the end of implementation)
 - **Deciders:** Winuka, Kalshan, Gayash
 
 
@@ -38,10 +38,13 @@ servers have about 1 GB. Ampere is an **ARM** computer, so our images are built 
    that must be typed on the server wait.
 3. **Keep trying to get the Ampere VM**: try once or twice a day, early morning is best. Each member may
    try from their **own** Oracle account; whoever gets it shares access through the team password manager.
-4. **Decide by Wed 11 Nov** (the end-of-Week-4 speed check in the Work Plan): if there is still no Ampere VM,
-   the team picks a Plan B (see Options) instead of waiting longer.
-5. **Hard deadline:** a real server must run before Release 1 hardening (Mon 21 Dec). The pilot
-   (Thu 7 Jan) cannot run on laptops.
+4. **Host at the end of implementation (team decision, 12 Nov).** We keep the Work Plan, but nothing
+   goes live until the features are built. Until then there is no staging server, no auto-deploy and no
+   weekly ops duty. The server (Ampere, or Plan B from Options) is chosen and set up at that time.
+5. **Auto-deploy stays off until the server exists.** The deploy workflow must not run on every merge
+   to main while there is no server, or every merge shows a failed run.
+6. **Hard deadline:** the first real deploy must be done before the pilot (Thu 7 Jan). Keep at least
+   2 free days for it; do not plan it for the last day. The pilot cannot run on laptops.
 
 ### What is ready without a server, and what waits
 
