@@ -1,0 +1,141 @@
+// The one place where the website talks to the server. Every screen uses `api` (usually through
+// TanStack Query), so tokens, the refresh cookie and error handling are written only once.
+//
+// What a request does:
+// 1. adds "Authorization: Bearer <access token>" when someone is signed in;
+// 2. sends cookies (credentials: 'include') so the HttpOnly refresh cookie goes with it;
+// 3. on 401, asks for a new access token ONCE and repeats the request ONCE;
+// 4. turns any failure into an ApiError, so screens handle errors the same way.
+import { useSessionStore } from '../stores/session'
+
+// Placeholder until sign-in (ATC-002) exists. Confirm the path and response with the accounts owner.
+export const REFRESH_URL = '/api/accounts/auth/refresh'
+
+// A 401 from these means "wrong details" or "no valid refresh cookie", not "access token expired",
+// so the client must not try to refresh. Sign-in and register are the real paths from
+// SecurityConfig; anything under /api/accounts/auth/ covers refresh and sign-out (ATC-002).
+const NO_REFRESH_PATHS = new Set(['/api/accounts/sign-in', '/api/accounts/register', REFRESH_URL])
+const NO_REFRESH_PREFIX = '/api/accounts/auth/'
+
+function isAuthPath(path: string): boolean {
+  const pathOnly = path.split('?')[0]
+  return NO_REFRESH_PATHS.has(pathOnly) || pathOnly.startsWith(NO_REFRESH_PREFIX)
+}
+
+export class ApiError extends Error {
+  // 0 means the server was not reached (no internet, server down).
+  readonly status: number
+  // Machine-readable code from the server's error body, if it sends one.
+  readonly code: string | undefined
+  // The parsed error body, for screens that show field errors.
+  readonly body: unknown
+
+  constructor(status: number, message: string, code?: string, body?: unknown) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.body = body
+  }
+}
+
+type RequestOptions = {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  body?: unknown
+  signal?: AbortSignal
+}
+
+// While one refresh is running, other requests that get 401 wait for it instead of starting their own.
+let refreshInFlight: Promise<boolean> | null = null
+
+function refreshAccessToken(): Promise<boolean> {
+  refreshInFlight ??= (async () => {
+    const session = useSessionStore.getState()
+    try {
+      const response = await fetch(REFRESH_URL, { method: 'POST', credentials: 'include' })
+      const data = response.ok ? ((await response.json()) as { accessToken?: string }) : null
+      if (!data?.accessToken) {
+        session.clear()
+        return false
+      }
+      session.setAccessToken(data.accessToken)
+      return true
+    } catch {
+      session.clear()
+      return false
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+  return refreshInFlight
+}
+
+async function send(path: string, options: RequestOptions): Promise<Response> {
+  const headers = new Headers({ Accept: 'application/json' })
+  const token = useSessionStore.getState().accessToken
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+  let body: string | undefined
+  if (options.body !== undefined) {
+    headers.set('Content-Type', 'application/json')
+    body = JSON.stringify(options.body)
+  }
+
+  try {
+    return await fetch(path, {
+      method: options.method ?? 'GET',
+      headers,
+      body,
+      credentials: 'include',
+      signal: options.signal,
+    })
+  } catch (error) {
+    // A cancelled request (TanStack Query does this when a screen closes) is not an error to show.
+    // Check the signal first: when abort() is given a custom reason, fetch rejects with that
+    // reason instead of a DOMException.
+    if (options.signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+      throw error
+    }
+    throw new ApiError(0, 'The server could not be reached.', 'NETWORK_ERROR')
+  }
+}
+
+// Reads the error body. Spring sends "problem details": { title, detail, status, ... }.
+async function toApiError(response: Response): Promise<ApiError> {
+  let body: unknown = null
+  try {
+    body = await response.json()
+  } catch {
+    // No JSON body (for example a proxy error page); fall back to the status text.
+  }
+  const problem = (body ?? {}) as { title?: string; detail?: string; code?: string }
+  const message =
+    problem.detail ??
+    problem.title ??
+    (response.statusText || `Request failed (${response.status})`)
+  return new ApiError(response.status, message, problem.code, body)
+}
+
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  let response = await send(path, options)
+
+  if (response.status === 401 && !isAuthPath(path) && (await refreshAccessToken())) {
+    response = await send(path, options)
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response)
+  }
+  // 204 No Content (for example after DELETE) has no body.
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
+}
+
+export const api = {
+  get: <T>(path: string, signal?: AbortSignal) => request<T>(path, { signal }),
+  post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body }),
+  put: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PUT', body }),
+  patch: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body }),
+  delete: <T = void>(path: string) => request<T>(path, { method: 'DELETE' }),
+}

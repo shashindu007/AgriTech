@@ -1,0 +1,170 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSessionStore } from '../stores/session'
+import { ApiError, REFRESH_URL, api } from './client'
+
+const fetchMock = vi.fn<typeof fetch>()
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function sentHeaders(callIndex: number): Headers {
+  return new Headers(fetchMock.mock.calls[callIndex][1]?.headers)
+}
+
+function calledUrls(): string[] {
+  return fetchMock.mock.calls.map(([url]) => String(url))
+}
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchMock)
+  useSessionStore.getState().clear()
+})
+
+afterEach(() => {
+  fetchMock.mockReset()
+  vi.unstubAllGlobals()
+})
+
+describe('api client', () => {
+  it('adds the access token and sends cookies when signed in', async () => {
+    useSessionStore.getState().setAccessToken('token-1')
+    fetchMock.mockResolvedValueOnce(json(200, { id: 12 }))
+
+    const plot = await api.get<{ id: number }>('/api/farms/plots/12')
+
+    expect(plot).toEqual({ id: 12 })
+    expect(sentHeaders(0).get('Authorization')).toBe('Bearer token-1')
+    expect(fetchMock.mock.calls[0][1]?.credentials).toBe('include')
+  })
+
+  it('sends no Authorization header when signed out', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, []))
+
+    await api.get('/api/prices/market-prices')
+
+    expect(sentHeaders(0).has('Authorization')).toBe(false)
+  })
+
+  it('sends the body as JSON', async () => {
+    fetchMock.mockResolvedValueOnce(json(201, { id: 5 }))
+
+    await api.post('/api/farms/plots', { name: 'Plot A' })
+
+    const init = fetchMock.mock.calls[0][1]
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe('{"name":"Plot A"}')
+    expect(sentHeaders(0).get('Content-Type')).toBe('application/json')
+  })
+
+  it('renews the token once on 401 and repeats the request', async () => {
+    useSessionStore.getState().setAccessToken('old-token')
+    fetchMock
+      .mockResolvedValueOnce(json(401, { title: 'Unauthorized' }))
+      .mockResolvedValueOnce(json(200, { accessToken: 'new-token' }))
+      .mockResolvedValueOnce(json(200, { ok: true }))
+
+    const result = await api.get('/api/farms/plots')
+
+    expect(result).toEqual({ ok: true })
+    expect(calledUrls()).toEqual(['/api/farms/plots', REFRESH_URL, '/api/farms/plots'])
+    expect(sentHeaders(2).get('Authorization')).toBe('Bearer new-token')
+    expect(useSessionStore.getState().accessToken).toBe('new-token')
+  })
+
+  it('signs out and throws when the token cannot be renewed', async () => {
+    useSessionStore.getState().setAccessToken('old-token')
+    fetchMock
+      .mockResolvedValueOnce(json(401, { title: 'Unauthorized' }))
+      .mockResolvedValueOnce(json(401, { title: 'Unauthorized' }))
+
+    const error = await api.get('/api/farms/plots').catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(401)
+    expect(useSessionStore.getState().accessToken).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not renew again when the repeated request is also 401', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(401, {}))
+      .mockResolvedValueOnce(json(200, { accessToken: 'new-token' }))
+      .mockResolvedValueOnce(json(401, {}))
+
+    await expect(api.get('/api/farms/plots')).rejects.toMatchObject({ status: 401 })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('uses one renewal for requests that fail at the same time', async () => {
+    fetchMock.mockImplementation(async (url) => {
+      if (url === REFRESH_URL) {
+        return json(200, { accessToken: 'new-token' })
+      }
+      const headers = new Headers(fetchMock.mock.calls.at(-1)?.[1]?.headers)
+      return headers.get('Authorization') === 'Bearer new-token' ? json(200, {}) : json(401, {})
+    })
+
+    await Promise.all([api.get('/api/farms/plots'), api.get('/api/crops/cycles')])
+
+    expect(calledUrls().filter((url) => url === REFRESH_URL)).toHaveLength(1)
+  })
+
+  it.each(['/api/accounts/sign-in', '/api/accounts/register', '/api/accounts/auth/sign-out'])(
+    'does not renew the token when %s returns 401',
+    async (path) => {
+      fetchMock.mockResolvedValueOnce(json(401, { title: 'Unauthorized' }))
+
+      await expect(api.post(path, {})).rejects.toMatchObject({ status: 401 })
+      expect(calledUrls()).toEqual([path])
+    },
+  )
+
+  it('turns a problem-details body into an ApiError', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(409, {
+        title: 'Conflict',
+        detail: 'Not enough quantity left.',
+        code: 'QUANTITY_TOO_HIGH',
+      }),
+    )
+
+    const error = (await api
+      .post('/api/marketplace/offers/17/accept')
+      .catch((e: unknown) => e)) as ApiError
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(409)
+    expect(error.message).toBe('Not enough quantity left.')
+    expect(error.code).toBe('QUANTITY_TOO_HIGH')
+  })
+
+  it('reports a network failure with status 0', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    await expect(api.get('/api/weather/forecast')).rejects.toMatchObject({
+      status: 0,
+      code: 'NETWORK_ERROR',
+    })
+  })
+
+  it('passes on a cancelled request with a custom reason instead of a network error', async () => {
+    const controller = new AbortController()
+    const reason = new Error('screen closed')
+    fetchMock.mockImplementationOnce(async () => {
+      controller.abort(reason)
+      throw reason
+    })
+
+    await expect(api.get('/api/weather/forecast', controller.signal)).rejects.toBe(reason)
+  })
+
+  it('returns undefined for 204 No Content', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    await expect(api.delete('/api/farms/plots/12')).resolves.toBeUndefined()
+  })
+})
