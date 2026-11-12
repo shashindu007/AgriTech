@@ -1,0 +1,48 @@
+/* A price row: the Tile from the design system with crop on the left and price on the right.
+   Colours and sizes only through tokens (docs/rules/ui-design.md). */
+.row {
+  min-height: var(--tap-min);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.crop {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.variety {
+  font-weight: 400;
+  color: var(--color-text-soft);
+}
+
+.details,
+.range {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.price {
+  flex: none;
+  text-align: end;
+}
+
+.amount {
+  font-weight: var(--weight-heading);
+  white-space: nowrap;
+}

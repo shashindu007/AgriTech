@@ -50,6 +50,8 @@ jobs:
               - '.github/workflows/ci.yml'
             frontend:
               - 'frontend/**'
+              # The frontend's API types are generated from the backend (ADR-006)
+              - 'backend/**'
               - '.github/workflows/ci.yml'
 
   backend:
@@ -133,6 +135,23 @@ jobs:
       # Nothing we use needs them (only fsevents has one, and it is macOS-only).
       - name: Install dependencies
         run: npm ci --ignore-scripts
+
+      # API types (ADR-006): the backend writes its OpenAPI description to backend/target/openapi.json
+      # in one small test, and openapi-typescript turns it into src/api/generated/schema.d.ts.
+      # The generated file is not committed, so lint, type check and build need this step first.
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Write the OpenAPI description
+        working-directory: backend
+        run: ./mvnw -B -ntp test -Dtest=OpenApiDocsTests -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Generate API types
+        run: npm run generate:api
 
       - name: Lint
         run: npm run lint
