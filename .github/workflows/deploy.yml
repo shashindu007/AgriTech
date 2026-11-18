@@ -141,7 +141,11 @@ jobs:
   deploy:
     name: Deploy ${{ needs.plan.outputs.tag }} to ${{ needs.plan.outputs.environment }}
     needs: plan
-    if: needs.plan.outputs.tag != '' && needs.plan.outputs.dry_run != 'true'
+    # Off until the server exists: set the repository variable DEPLOY_ENABLED=true to turn it on
+    # (docs/runbook/deploy.md). Plan and dry runs still work without it.
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      needs.plan.outputs.tag != '' && needs.plan.outputs.dry_run != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Secrets come from this GitHub environment; "production" also waits for a required reviewer

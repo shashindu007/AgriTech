@@ -7,7 +7,7 @@ Owner: Winuka. Alerts on failed backups: Gayash (monitoring). Server: Kalshan.
 | Backup script | [infra/scripts/backup.sh](../../infra/scripts/backup.sh) |
 | Restore script | [infra/scripts/restore.sh](../../infra/scripts/restore.sh) |
 | Nightly schedule | [infra/scripts/systemd/](../../infra/scripts/systemd/) |
-| Run history | table `job_runs` in each environment's database (`job_name = 'db_backup'`) |
+| Run history | table `job_runs` in each environment's database (`job_name = 'DB_BACKUP'`) |
 
 ## What is backed up
 
@@ -69,8 +69,8 @@ journalctl -u agritech-backup@production.service -n 50          # its log
 ## Is the last backup OK?
 
 ```sql
-select id, status, started_at, finished_at, error, details
-from job_runs where job_name = 'db_backup' order by started_at desc limit 5;
+select id, status, started_at, finished_at, error_message, details
+from job_runs where job_name = 'DB_BACKUP' order by started_at desc limit 5;
 ```
 
 ### Alert rule (for Gayash)
@@ -80,13 +80,13 @@ Any row = alert, with the text in `problem`:
 
 ```sql
 with latest as (
-    select status, started_at, error from job_runs
-    where job_name = 'db_backup' order by started_at desc limit 1),
+    select status, started_at, error_message from job_runs
+    where job_name = 'DB_BACKUP' order by started_at desc limit 1),
 last_success as (
-    select max(finished_at) as at from job_runs where job_name = 'db_backup' and status = 'SUCCESS')
+    select max(finished_at) as at from job_runs where job_name = 'DB_BACKUP' and status = 'SUCCEEDED')
 select case
          when latest.status is null then 'no backup has ever run'
-         when latest.status = 'FAILED' then 'latest backup FAILED: ' || coalesce(latest.error, '?')
+         when latest.status = 'FAILED' then 'latest backup FAILED: ' || coalesce(latest.error_message, '?')
          when latest.status = 'RUNNING' and latest.started_at < now() - interval '3 hours'
            then 'backup started at ' || latest.started_at || ' and never finished (killed?)'
          else 'no successful backup since ' || coalesce(last_success.at::text, 'ever')
@@ -135,7 +135,7 @@ Afterwards, remove the drill database and write a line in the log below:
 cd /opt/agritech/production && BACKEND_TAG=x docker compose exec postgres dropdb -U postgres agritech_restore_drill
 ```
 
-In the restored database, the newest `db_backup` row in `job_runs` is `RUNNING`: it is the run that
+In the restored database, the newest `DB_BACKUP` row in `job_runs` is `RUNNING`: it is the run that
 made the backup (it was still running when the dump was taken). That is expected.
 
 ### Real recovery (the live database is lost or broken)
