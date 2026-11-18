@@ -13,7 +13,7 @@
 #  4. The first good backup of each ISO week is also kept as <env>/weekly/YYYY-Www.dump.age.
 #  5. Keeps the newest 7 daily and 4 weekly backups and deletes older ones. Counted, not dated:
 #     if backups stop for a week, the last good ones are never deleted.
-#  6. Sets the row to SUCCESS or FAILED (with the error), also when the script fails half-way,
+#  6. Sets the row to SUCCEEDED or FAILED (with the error), also when the script fails half-way,
 #     and exits non-zero on failure, so systemd and monitoring see it.
 #
 # Settings come from $AGRITECH_HOME/<env>/.env, see docs/runbook/backup-restore.md.
@@ -25,7 +25,7 @@ source "$(dirname "$(readlink -f "$0")")/lib.sh"
 
 KEEP_DAILY=7
 KEEP_WEEKLY=4
-JOB_NAME=db_backup
+JOB_NAME=DB_BACKUP
 
 usage() {
 	echo "usage: backup.sh <staging|production>" >&2
@@ -56,7 +56,7 @@ DETAILS="{}"
 finish_run() {
 	pg_sql agritech_app agritech -v id="$RUN_ID" -v status="$1" -v error="$2" -v details="$DETAILS" >/dev/null <<-'SQL'
 		update job_runs
-		set status = :'status', finished_at = now(), error = nullif(:'error', ''),
+		set status = :'status', finished_at = now(), error_message = nullif(:'error', ''),
 		    details = coalesce(details, '{}'::jsonb) || :'details'::jsonb
 		where id = :id;
 	SQL
@@ -67,7 +67,7 @@ on_exit() {
 	rm -rf "$WORK"
 	if [[ -n "$RUN_ID" ]]; then
 		if ((code == 0)); then
-			finish_run SUCCESS "" || { log "backup uploaded, but job_runs row $RUN_ID could not be set to SUCCESS"; code=1; }
+			finish_run SUCCEEDED "" || { log "backup uploaded, but job_runs row $RUN_ID could not be set to SUCCEEDED"; code=1; }
 		else
 			finish_run FAILED "$(printf '%s' "${LAST_ERROR:-exit code $code}" | redact | head -c 2000)" \
 				|| log "job_runs row $RUN_ID could not be set to FAILED"

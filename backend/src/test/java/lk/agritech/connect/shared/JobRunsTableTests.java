@@ -31,12 +31,12 @@ class JobRunsTableTests {
 	@Test
 	void appUserRecordsAndFinishesARun() {
 		Long id = this.jdbc.queryForObject(
-				"insert into job_runs (job_name, details) values ('db_backup', '{\"env\": \"staging\"}') returning id",
+				"insert into job_runs (job_name, details) values ('DB_BACKUP', '{\"env\": \"staging\"}') returning id",
 				Long.class);
 
 		int updated = this.jdbc.update("""
 				update job_runs
-				set status = 'SUCCESS', finished_at = now(), details = details || '{"bytes": 1234}'::jsonb
+				set status = 'SUCCEEDED', finished_at = now(), details = details || '{"bytes": 1234}'::jsonb
 				where id = ?
 				""", id);
 		Map<String, Object> row = this.jdbc.queryForMap(
@@ -44,7 +44,7 @@ class JobRunsTableTests {
 				id);
 
 		assertThat(updated).isOne();
-		assertThat(row).containsEntry("status", "SUCCESS")
+		assertThat(row).containsEntry("status", "SUCCEEDED")
 			.containsEntry("env", "staging")
 			.containsEntry("bytes", "1234");
 		assertThat(row.get("started_at")).isNotNull();
@@ -54,7 +54,7 @@ class JobRunsTableTests {
 	@Test
 	void newRunStartsAsRunning() {
 		String status = this.jdbc
-			.queryForObject("insert into job_runs (job_name) values ('db_backup') returning status", String.class);
+			.queryForObject("insert into job_runs (job_name) values ('DB_BACKUP') returning status", String.class);
 
 		assertThat(status).isEqualTo("RUNNING");
 	}
@@ -62,21 +62,21 @@ class JobRunsTableTests {
 	@Test
 	void unknownStatusIsRejected() {
 		assertThat(sqlStateOf(() -> this.jdbc
-			.update("insert into job_runs (job_name, status, finished_at) values ('db_backup', 'DONE', now())")))
+			.update("insert into job_runs (job_name, status, finished_at) values ('DB_BACKUP', 'DONE', now())")))
 			.isEqualTo(CHECK_VIOLATION);
 	}
 
 	@Test
 	void finishedRunNeedsAnEndTime() {
 		assertThat(sqlStateOf(
-				() -> this.jdbc.update("insert into job_runs (job_name, status) values ('db_backup', 'FAILED')")))
+				() -> this.jdbc.update("insert into job_runs (job_name, status) values ('DB_BACKUP', 'FAILED')")))
 			.isEqualTo(CHECK_VIOLATION);
 	}
 
 	@Test
 	void runningRunHasNoEndTime() {
 		assertThat(sqlStateOf(() -> this.jdbc
-			.update("insert into job_runs (job_name, status, finished_at) values ('db_backup', 'RUNNING', now())")))
+			.update("insert into job_runs (job_name, status, finished_at) values ('DB_BACKUP', 'RUNNING', now())")))
 			.isEqualTo(CHECK_VIOLATION);
 	}
 

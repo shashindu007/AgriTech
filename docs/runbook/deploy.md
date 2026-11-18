@@ -128,6 +128,13 @@ Environment settings:
 
 Then put the private key files in the team password manager (or delete them). Never commit or paste them.
 
+### Turn on deploys (repo admin)
+
+The Deploy job is skipped until the server is ready, so merges to `main` do not fail on missing
+secrets. When the steps above are done: **Settings -> Secrets and variables -> Actions -> Variables**,
+add the repository variable `DEPLOY_ENABLED` with the value `true`. Remove it (or set it to `false`)
+to pause all deploys. The Plan job and dry runs keep running either way.
+
 ## Manual deploy and rollback
 
 From GitHub (preferred: logged, uses the same checks):
