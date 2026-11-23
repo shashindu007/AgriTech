@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.2.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>lk.agritech</groupId>
@@ -15,14 +15,14 @@
 	<description>AgriTech Connect backend - Spring Modulith modular monolith</description>
 	<properties>
 		<java.version>25</java.version>
-		<spring-modulith.version>2.1.2</spring-modulith.version>
+		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<springdoc.version>3.2.0</springdoc.version>
 
 		<!-- Code quality tooling -->
 		<jacoco.version>0.8.16</jacoco.version>
 		<!-- Coverage gate: lowest share of covered lines, for the whole backend and per module -->
 		<jacoco.line.minimum>0.75</jacoco.line.minimum>
-		<sonar-maven-plugin.version>5.8.0.7211</sonar-maven-plugin.version>
+		<sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
 		<spring-javaformat.version>0.0.48</spring-javaformat.version>
 
 		<!-- SonarQube Cloud: see docs/ci-and-code-quality.md -->
