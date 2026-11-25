@@ -5,8 +5,9 @@ import * as Sentry from '@sentry/react'
 import type { Breadcrumb, ErrorEvent } from '@sentry/react'
 
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g
-// Sri Lankan phone numbers: +94 or 0, then 9 digits (spaces or dashes allowed)
-const PHONE = /(?:\+94|\b0)(?:[\s-]?\d){9}\b/g
+// Sri Lankan phone numbers: +94, 94 or 0, then 9 digits (spaces or dashes allowed).
+// A bare 9 digits (771234567) is not matched: it would also hide normal numbers such as IDs.
+const PHONE = /(?:\+94|\b94|\b0)(?:[\s-]?\d){9}\b/g
 // Map points such as 6.927079 (4 or more decimals = an exact location)
 const COORDINATE = /-?\d{1,3}\.\d{4,}/g
 
@@ -30,6 +31,9 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
     delete event.request.query_string
     delete event.request.cookies
     delete event.request.data
+    // Second layer: dataCollection already collects no headers, but a Referer header
+    // can hold a URL with a phone number in its query string
+    delete event.request.headers
   }
   if (event.message) {
     event.message = scrubText(event.message)
@@ -47,16 +51,22 @@ export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
   if (breadcrumb.message) {
     breadcrumb.message = scrubText(breadcrumb.message)
   }
-  const url = breadcrumb.data?.url
-  if (typeof url === 'string') {
-    breadcrumb.data = { ...breadcrumb.data, url: stripQuery(url) }
+  if (breadcrumb.data) {
+    const data = { ...breadcrumb.data }
+    // Console breadcrumbs keep the raw logged values: console.log(phone) would send the
+    // phone number. The cleaned message above is enough.
+    delete data.arguments
+    if (typeof data.url === 'string') {
+      data.url = stripQuery(data.url)
+    }
+    breadcrumb.data = data
   }
   return breadcrumb
 }
 
 /**
- * Starts Sentry once, before React. Does nothing without a DSN.
- * Returns true when Sentry is on.
+ * Starts Sentry once. Called from app/instrument.ts, which main.tsx imports first.
+ * Does nothing without a DSN. Returns true when Sentry is on.
  */
 export function initSentry(): boolean {
   const dsn = import.meta.env.VITE_SENTRY_DSN

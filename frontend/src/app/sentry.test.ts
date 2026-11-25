@@ -25,6 +25,7 @@ describe('scrubText', () => {
   it('removes Sri Lankan phone numbers', () => {
     expect(scrubText('Call 0771234567 now')).toBe('Call [phone] now')
     expect(scrubText('Call +94 77 123 4567')).toBe('Call [phone]')
+    expect(scrubText('Call 94771234567')).toBe('Call [phone]')
   })
 
   it('removes email addresses', () => {
@@ -51,13 +52,14 @@ describe('stripQuery', () => {
 })
 
 describe('scrubEvent', () => {
-  it('removes the user, cookies, body and query string', () => {
+  it('removes the user, cookies, headers, body and query string', () => {
     const event = {
       user: { id: '5', email: 'farmer.one@example.com' },
       request: {
         url: 'https://example.test/market?phone=0771234567',
         query_string: 'phone=0771234567',
         cookies: { refresh: 'secret' },
+        headers: { Referer: 'https://example.test/profile?phone=0771234567' },
         data: '{"phone":"0771234567"}',
       },
     } as unknown as ErrorEvent
@@ -92,6 +94,19 @@ describe('scrubBreadcrumb', () => {
     expect(clean.message).toBe('Saved [location]')
     expect(clean.data).toEqual({ method: 'GET', url: '/api/farms/plots' })
   })
+
+  it('drops the raw values of a console.log', () => {
+    const clean = scrubBreadcrumb({
+      category: 'console',
+      level: 'log',
+      message: 'Buyer 0771234567',
+      data: { arguments: ['Buyer', '0771234567'], logger: 'console' },
+    })
+
+    expect(clean.message).toBe('Buyer [phone]')
+    expect(clean.data).toEqual({ logger: 'console' })
+    expect(JSON.stringify(clean)).not.toContain('0771234567')
+  })
 })
 
 describe('initSentry', () => {
@@ -115,6 +130,18 @@ describe('initSentry', () => {
         beforeSend: scrubEvent,
       }),
     )
+  })
+})
+
+describe('instrument', () => {
+  it('starts Sentry as soon as it is imported', async () => {
+    vi.stubEnv('VITE_SENTRY_DSN', 'https://key@o1.ingest.de.sentry.io/1')
+    vi.resetModules()
+
+    const { sentryOn } = await import('./instrument')
+
+    expect(sentryOn).toBe(true)
+    expect(Sentry.init).toHaveBeenCalledOnce()
   })
 })
 
