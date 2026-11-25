@@ -164,6 +164,160 @@ class MarketPriceApiTests {
 		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
 	}
 
+	@Test
+	void filtersByCrop() {
+		Prices prices = addFilterTestPrices();
+
+		MvcTestResult result = get(PATH + "?cropId=" + prices.carrot(), "FARMER");
+
+		assertThat(result).hasStatusOk();
+		assertThat(result).bodyJson().extractingPath("$.items[*].crop.nameEn").asArray().containsOnly("Carrot");
+		assertThat(result).bodyJson().extractingPath("$.totalItems").isEqualTo(1);
+	}
+
+	@Test
+	void filtersByMarket() {
+		Prices prices = addFilterTestPrices();
+
+		MvcTestResult result = get(PATH + "?marketId=" + prices.meegoda(), "FARMER");
+
+		assertThat(result).bodyJson().extractingPath("$.items[*].market.name").asArray().containsOnly("Meegoda DEC");
+		assertThat(result).bodyJson().extractingPath("$.totalItems").isEqualTo(1);
+	}
+
+	@Test
+	void filtersByPriceTypeSoWholesaleAndRetailAreNotMixed() {
+		addFilterTestPrices();
+
+		MvcTestResult result = get(PATH + "?priceType=RETAIL", "FARMER");
+
+		assertThat(result).bodyJson().extractingPath("$.items[*].priceType").asArray().containsOnly("RETAIL");
+		assertThat(result).bodyJson().extractingPath("$.totalItems").isEqualTo(1);
+	}
+
+	@Test
+	void dateRangeIncludesBothEndDays() {
+		addFilterTestPrices();
+
+		MvcTestResult result = get(PATH + "?from=2026-11-09&to=2026-11-10", "FARMER");
+
+		assertThat(result).bodyJson()
+			.extractingPath("$.items[*].reportDate")
+			.asArray()
+			.containsOnly("2026-11-09", "2026-11-10");
+		assertThat(result).bodyJson().extractingPath("$.totalItems").isEqualTo(4);
+	}
+
+	@Test
+	void allFiltersTogetherAndThePageCountFitsTheFilter() {
+		Prices prices = addFilterTestPrices();
+
+		MvcTestResult result = get(PATH + "?cropId=" + prices.beans() + "&marketId=" + prices.dambulla()
+				+ "&priceType=WHOLESALE&from=2026-11-09&size=1", "BUYER");
+
+		assertThat(result).hasStatusOk();
+		assertThat(result).bodyJson().extractingPath("$.items[*].reportDate").asArray().containsExactly("2026-11-10");
+		assertThat(result).bodyJson().extractingPath("$.totalItems").isEqualTo(2);
+		assertThat(result).bodyJson().extractingPath("$.totalPages").isEqualTo(2);
+	}
+
+	@Test
+	void unknownCropGivesAnEmptyList() {
+		addFilterTestPrices();
+
+		MvcTestResult result = get(PATH + "?cropId=999999", "FARMER");
+
+		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.items").asArray().isEmpty();
+		assertThat(result).bodyJson().extractingPath("$.totalPages").isEqualTo(0);
+	}
+
+	@Test
+	void dateRangeThatEndsBeforeItStartsIs400() {
+		MvcTestResult result = get(PATH + "?from=2026-11-25&to=2026-11-01", "FARMER");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("BAD_REQUEST");
+		assertThat(result).bodyJson()
+			.extractingPath("$.detail")
+			.isEqualTo("The 'from' date must be on or before the 'to' date.");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "?from=25-11-2026", "?to=2026-13-01", "?priceType=CHEAP", "?cropId=beans" })
+	void filterInWrongFormatIs400(String query) {
+		MvcTestResult result = get(PATH + query, "FARMER");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("BAD_REQUEST");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "?cropId=0", "?marketId=-1" })
+	void idBelowOneIs400(String query) {
+		MvcTestResult result = get(PATH + query, "FARMER");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+	}
+
+	@Test
+	void filterOptionsListOnlyCropsAndMarketsWithPricesByName() {
+		addFilterTestPrices();
+		this.data.crop("Aubergine");
+		this.data.market("Colombo Manning Market");
+
+		MvcTestResult result = get(PATH + "/filter-options", "FARMER");
+
+		assertThat(result).hasStatusOk();
+		assertThat(result).bodyJson().extractingPath("$.crops[*].nameEn").asArray().containsExactly("Beans", "Carrot");
+		assertThat(result).bodyJson()
+			.extractingPath("$.markets[*].name")
+			.asArray()
+			.containsExactly("Dambulla DEC", "Meegoda DEC");
+		assertThat(result).bodyJson().extractingPath("$.markets[0].districtId").isEqualTo(5);
+	}
+
+	@Test
+	void filterOptionsNeedSignIn() {
+		MvcTestResult result = this.mvc.get().uri(PATH + "/filter-options").exchange();
+
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+	}
+
+	@Test
+	void filterOptionsAreForbiddenForRolesWithoutAccess() {
+		assertThat(get(PATH + "/filter-options", "OFFICER")).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	/**
+	 * Five made-up prices:
+	 * <ul>
+	 * <li>Beans, Dambulla, wholesale: 8, 9 and 10 Nov</li>
+	 * <li>Beans, Dambulla, retail: 10 Nov</li>
+	 * <li>Carrot, Meegoda, wholesale: 9 Nov</li>
+	 * </ul>
+	 */
+	private Prices addFilterTestPrices() {
+		int beans = this.data.crop("Beans");
+		int carrot = this.data.crop("Carrot");
+		int dambulla = this.data.market("Dambulla DEC");
+		int meegoda = this.data.market("Meegoda DEC");
+		LocalDate sunday = MONDAY.minusDays(1);
+		long sundayReport = this.data.priceImport(sunday);
+		long mondayReport = this.data.priceImport(MONDAY);
+		long tuesdayReport = this.data.priceImport(TUESDAY);
+		this.data.price(beans, null, dambulla, sundayReport, "WHOLESALE", sunday, null, null, "340.00");
+		this.data.price(beans, null, dambulla, mondayReport, "WHOLESALE", MONDAY, null, null, "350.00");
+		this.data.price(beans, null, dambulla, tuesdayReport, "WHOLESALE", TUESDAY, null, null, "380.00");
+		this.data.price(beans, null, dambulla, tuesdayReport, "RETAIL", TUESDAY, null, null, "450.00");
+		this.data.price(carrot, null, meegoda, mondayReport, "WHOLESALE", MONDAY, null, null, "200.00");
+		return new Prices(beans, carrot, dambulla, meegoda);
+	}
+
+	private record Prices(int beans, int carrot, int dambulla, int meegoda) {
+
+	}
+
 	private MvcTestResult get(String uri, String role) {
 		String token = this.issuer.issue(1, Set.of(role)).value();
 		return this.mvc.get().uri(uri).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
