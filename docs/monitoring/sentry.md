@@ -2,15 +2,15 @@
 
 Owner: Gayash. Work Plan v1.2, Sat 24 Oct ("Sentry for server + website").
 
-When the website crashes for a user, Sentry saves the error (which file and line, which
-version, which page) and emails us. We see bugs before users tell us.
+When the website or the server crashes for a user, Sentry saves the error (which file and
+line, which version, which page or endpoint) and emails us. We see bugs before users tell us.
 
-Status: **website done.** The backend (Spring Boot) follows in its own pull request.
+Status: **website and backend done.**
 
 ## Where to look
 
 - Sentry organization: `agritech-connect` at sentry.io (data stored in the EU).
-- Projects: `agritech-web` (website) and `agritech-api` (backend, not connected yet).
+- Projects: `agritech-web` (website) and `agritech-api` (backend).
 - Ask Gayash for an invite. Every member gets their own login; do not share one.
 - Free plan: 5,000 errors a month. Error monitoring only: no Session Replay (it records
   the user's screen), no tracing, no logs (logs go to Loki, metrics to Prometheus).
@@ -92,6 +92,56 @@ back to our real files, so Sentry shows `PriceRow.tsx:42` instead of `index.js:1
 5. In Sentry -> Issues, the error appears within a minute as `... call [phone]`, with
    environment `local`. Resolve it afterwards.
 6. Put `#` in front of the DSN line again, so everyday local errors do not use up the free plan.
+
+## How it works in the backend
+
+| File | What it does |
+|------|--------------|
+| `backend/pom.xml` | `sentry-spring-boot-4-starter` and `sentry-logback` (version in `sentry.version`) |
+| `backend/src/main/resources/application.properties` | Sentry settings, all under `sentry.` |
+| `backend/.../shared/config/SentryConfig.java` | Removes personal data before an error is sent. Same rules as the website |
+| `infra/docker/compose.staging.yaml`, `compose.prod.yaml` | Pass `SENTRY_DSN`, the environment and the release to the backend |
+
+Our `GlobalExceptionHandler` turns every unexpected error into a friendly 500, so Sentry
+never sees the error itself. It does see the log: every `log.error(...)` line becomes a
+Sentry issue (`sentry-logback`). This also covers background jobs and event listeners.
+Lower log lines (`info`, `warn`) are attached to the issue as breadcrumbs, the steps
+before the error.
+
+So: **log real problems with `log.error(...)` and pass the exception** as the last
+argument (`log.error("Price import failed", ex)`), so Sentry gets the stack trace.
+Expected problems (bad input, not found, conflict) are `ApiException`s and never reach Sentry.
+
+Sentry is **off** when `SENTRY_DSN` is empty: on laptops, in CI and in tests.
+Error monitoring only, like the website: no tracing, no Sentry logs.
+
+### Privacy
+
+`send-default-pii=false`: no user, IP address, cookies, headers or request bodies.
+On top of that, `SentryConfig` removes phone numbers, emails, exact map points and
+query strings from messages, exceptions and breadcrumbs, and drops the raw values of a
+log line (`log.error("SMS to {} failed", phone)` is sent as `SMS to [phone] failed`).
+The tests in `SentryConfigTests` prove this. Never put personal data in a tag or in
+`Sentry.setUser()`.
+
+### Settings (server `.env`)
+
+| Name | Value | Secret? |
+|------|-------|---------|
+| `SENTRY_DSN` | DSN of `agritech-api` (Sentry -> Project settings -> Client Keys) | Keep it in the server `.env` only. It only lets someone send errors, but it is not public like the website's |
+
+`SENTRY_ENVIRONMENT` (`staging` or `production`) and `SENTRY_RELEASE` (the deployed image
+tag, `BACKEND_TAG`) are set in the compose files. No source maps are needed: Java stack
+traces already show our real files and lines.
+
+### Try it on your laptop
+
+1. In `infra/docker/.env`, set `SENTRY_DSN=<DSN of agritech-api>`.
+2. Start the backend (`./mvnw spring-boot:run` in `backend/`). Environment is `local`.
+3. Make any endpoint throw an unexpected error (for example a temporary
+   `throw new IllegalStateException("Sentry test, call 0771234567")` in a controller), and call it.
+4. In Sentry -> Issues the error appears as `... call [phone]`. Resolve it, remove the test
+   code, and empty `SENTRY_DSN` again.
 
 ## When an error comes in
 
