@@ -20,5 +20,11 @@
     "prices": "Prices",
     "guidance": "Guidance",
     "profile": "Profile"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "text": "This page stopped working. Reload the page, or go back to Home.",
+    "reload": "Reload page",
+    "home": "Go to Home"
   }
 }
