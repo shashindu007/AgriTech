@@ -3,6 +3,19 @@
     "title": "Reference prices",
     "intro": "A reference price, not an offer. These prices come from verified market reports."
   },
+  "filters": {
+    "label": "Filter prices",
+    "crop": "Crop",
+    "allCrops": "All crops",
+    "market": "Market",
+    "allMarkets": "All markets",
+    "priceType": "Price type",
+    "allPriceTypes": "All price types",
+    "from": "From",
+    "to": "To",
+    "clear": "Clear filters",
+    "datesBackwards": "Choose a 'To' date on or after the 'From' date."
+  },
   "group": {
     "listLabel": "Prices reported on {{date}}",
     "updated": "updated {{frequency}}",
@@ -46,7 +59,11 @@
     "errorText": "Check your internet connection and try again.",
     "noAccessTitle": "Sign in to see prices",
     "noAccessText": "Reference prices are for signed-in farmers and buyers.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "noMatchTitle": "No prices match these filters",
+    "noMatchText": "Try another crop, market, price type or date, or clear the filters.",
+    "datesTitle": "Check the dates",
+    "datesText": "The 'To' date is before the 'From' date, so no price can match."
   },
   "pager": {
     "label": "Price pages",

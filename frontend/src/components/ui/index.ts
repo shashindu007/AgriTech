@@ -11,6 +11,7 @@ export { EmptyState } from './EmptyState'
 export { Input } from './Input'
 export { PageHeader } from './PageHeader'
 export { ProgressBar } from './ProgressBar'
+export { Select } from './Select'
 export { Table, type TableColumn } from './Table'
 export {
   ArrowRightIcon,

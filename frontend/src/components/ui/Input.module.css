@@ -18,6 +18,12 @@
   color: var(--color-text);
 }
 
+/* Select uses the input look; the browser arrow stays, with room so text never runs under it */
+.select {
+  padding-right: var(--space-7);
+  cursor: pointer;
+}
+
 .input::placeholder {
   color: var(--color-text-muted);
 }
