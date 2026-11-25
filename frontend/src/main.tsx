@@ -1,3 +1,6 @@
+// Must stay the first import: starts Sentry before the rest of the app loads (app/instrument.ts)
+import { sentryOn } from './app/instrument'
+import { reactRootErrorOptions } from './app/sentry'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -17,7 +20,7 @@ if (!rootElement) {
   throw new Error('Root element #root not found in index.html')
 }
 
-createRoot(rootElement).render(
+createRoot(rootElement, reactRootErrorOptions(sentryOn)).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
