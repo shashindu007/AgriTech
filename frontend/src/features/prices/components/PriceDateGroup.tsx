@@ -34,9 +34,12 @@ export function PriceDateGroup({ group }: Readonly<{ group: ReportDateGroup }>) 
       source.code === 'HARTI' || source.code === 'ADMIN_MANUAL'
         ? t(`source.${source.code}`)
         : source.name
-    return source.updateFrequency
-      ? `${name} · ${t('group.updated', { frequency: t(`group.frequency.${source.updateFrequency}`) })}`
-      : name
+    // Always say how often the source updates (ATC-050). A source without a fixed schedule,
+    // such as a report an administrator types in, says so instead of saying nothing.
+    const frequency = source.updateFrequency
+      ? t('group.updated', { frequency: t(`group.frequency.${source.updateFrequency}`) })
+      : t('group.noSchedule')
+    return `${name} · ${frequency}`
   }
 
   return (
