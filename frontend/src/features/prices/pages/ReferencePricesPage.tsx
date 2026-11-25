@@ -5,27 +5,47 @@ import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
 import { useReferencePrices } from '../api/queries'
 import { groupByReportDate } from '../components/groupByReportDate'
 import { PriceDateGroup } from '../components/PriceDateGroup'
+import { PriceFilterPanel } from '../components/PriceFilterPanel'
 import { PriceListSkeleton } from '../components/PriceListSkeleton'
 import { PricePager } from '../components/PricePager'
+import { usePriceFilters } from '../hooks/usePriceFilters'
 import styles from './ReferencePricesPage.module.css'
 
 /**
- * Reference price list (ATC-047). Every price shows its source and report date, and the page
- * says clearly that these are reference prices, not offers and not live prices.
+ * Reference price list (ATC-047) with filters (ATC-048). Every price shows its source and
+ * report date, and the page says clearly that these are reference prices, not offers and
+ * not live prices.
  */
 export function ReferencePricesPage() {
   const { t } = useTranslation('prices')
-  const [page, setPage] = useState(0)
-  const prices = useReferencePrices(page)
+  const { filters, setFilter, clearFilters, hasFilters, datesBackwards } = usePriceFilters()
+
+  // The page number belongs to one set of filters. When the filters change, the list starts
+  // again at page 1, so a short filtered list is never shown as an empty page 5.
+  const filterKey = JSON.stringify(filters)
+  const [paging, setPaging] = useState({ filterKey, page: 0 })
+  const page = paging.filterKey === filterKey ? paging.page : 0
+
+  const prices = useReferencePrices(page, filters, !datesBackwards)
 
   return (
     <div className={styles.page}>
       <PageHeader title={t('page.title')} subtitle={t('page.intro')} />
+      <PriceFilterPanel
+        filters={filters}
+        onChange={setFilter}
+        onClear={clearFilters}
+        hasFilters={hasFilters}
+        datesBackwards={datesBackwards}
+      />
       <PricesContent
         query={prices}
         onRetry={() => void prices.refetch()}
         page={page}
-        onPageChange={setPage}
+        onPageChange={(next) => setPaging({ filterKey, page: next })}
+        hasFilters={hasFilters}
+        onClearFilters={clearFilters}
+        datesBackwards={datesBackwards}
       />
     </div>
   )
@@ -36,10 +56,30 @@ type PricesContentProps = {
   onRetry: () => void
   page: number
   onPageChange: (page: number) => void
+  hasFilters: boolean
+  onClearFilters: () => void
+  datesBackwards: boolean
 }
 
-function PricesContent({ query, onRetry, page, onPageChange }: Readonly<PricesContentProps>) {
+function PricesContent({
+  query,
+  onRetry,
+  page,
+  onPageChange,
+  hasFilters,
+  onClearFilters,
+  datesBackwards,
+}: Readonly<PricesContentProps>) {
   const { t } = useTranslation('prices')
+
+  // No request is sent for dates the wrong way round: the server would only say "bad request"
+  if (datesBackwards) {
+    return (
+      <Alert tone="warning" title={t('state.datesTitle')}>
+        {t('state.datesText')}
+      </Alert>
+    )
+  }
 
   if (query.isPending) {
     return <PriceListSkeleton />
@@ -64,7 +104,20 @@ function PricesContent({ query, onRetry, page, onPageChange }: Readonly<PricesCo
 
   const items = query.data.items ?? []
   if (items.length === 0) {
-    return <EmptyState title={t('state.emptyTitle')} text={t('state.emptyText')} />
+    // "Nothing matches your filters" is different from "no prices at all"
+    return hasFilters ? (
+      <EmptyState
+        title={t('state.noMatchTitle')}
+        text={t('state.noMatchText')}
+        action={
+          <Button variant="secondary" onClick={onClearFilters}>
+            {t('filters.clear')}
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState title={t('state.emptyTitle')} text={t('state.emptyText')} />
+    )
   }
 
   return (

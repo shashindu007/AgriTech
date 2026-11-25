@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
-import type { MarketPrice, PriceList } from '../api/queries'
+import type { MarketPrice, PriceFilterOptions, PriceList } from '../api/queries'
 import { ReferencePricesPage } from '../pages/ReferencePricesPage'
 
 const beans: MarketPrice = {
@@ -45,11 +46,28 @@ function json(status: number, body: unknown): Response {
   })
 }
 
+// The crops and markets the filter lists offer. The server sorts by English name.
+const filterOptions: PriceFilterOptions = {
+  crops: [
+    { id: 3, nameEn: 'Beans', nameSi: 'බෝංචි' },
+    { id: 4, nameEn: 'Carrot' },
+  ],
+  markets: [
+    { id: 2, name: 'Dambulla DEC', districtId: 5 },
+    { id: 7, name: 'Meegoda DEC', districtId: 1 },
+  ],
+}
+
+/** Answers the price list requests. The filter lists are answered separately below. */
 let fetchMock: Mock
 
 beforeEach(() => {
   fetchMock = vi.fn()
-  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
+    String(path).includes('/filter-options')
+      ? json(200, filterOptions)
+      : (fetchMock(path, init) as Promise<Response>),
+  )
   vi.stubGlobal('scrollTo', vi.fn())
   // "Today" is the day after the test reports, so they are new. Only Date is faked, so
   // timers still run for TanStack Query and userEvent.
@@ -62,17 +80,32 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderPage() {
+/** Opens the page at an address, for example "/prices?cropId=3". Returns the router. */
+function renderPage(path = '/prices') {
   // No retries, so error tests do not wait
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter([{ path: '/prices', element: <ReferencePricesPage /> }], {
+    initialEntries: [path],
+  })
   render(
     <QueryClientProvider client={client}>
-      <ReferencePricesPage />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return router
 }
 
-/** The path of the n-th request (0 = first) */
+/** Finds text in the price list, not in the filter lists (crop names are in both) */
+const inList = { ignore: 'script, style, option' }
+
+/** The crop list, once its choices have arrived from the server */
+async function cropSelect() {
+  const select = screen.getByLabelText('Crop')
+  await waitFor(() => expect(select).toBeEnabled())
+  return select
+}
+
+/** The path of the n-th price list request (0 = first) */
 const requestedPath = (call: number) => String(fetchMock.mock.calls[call][0])
 
 describe('Reference prices page', () => {
@@ -82,7 +115,7 @@ describe('Reference prices page', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Reference prices' })).toBeInTheDocument()
     expect(screen.getByText(/A reference price, not an offer/)).toBeInTheDocument()
-    await screen.findByText('Beans')
+    await screen.findByText('Beans', inList)
     expect(document.body.textContent).not.toMatch(/live|real-time/i)
   })
 
@@ -91,14 +124,14 @@ describe('Reference prices page', () => {
     renderPage()
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading reference prices…')
-    await screen.findByText('Beans')
+    await screen.findByText('Beans', inList)
   })
 
   it('shows crop, market, price type, price, range, date and source', async () => {
     fetchMock.mockResolvedValue(json(200, list([beans])))
     renderPage()
 
-    const row = (await screen.findByText('Beans')).closest('li') as HTMLElement
+    const row = (await screen.findByText('Beans', inList)).closest('li') as HTMLElement
     expect(row).toHaveTextContent('Green')
     expect(row).toHaveTextContent('Dambulla DEC · Wholesale')
     expect(row).toHaveTextContent('Rs 380 /kg')
@@ -115,7 +148,7 @@ describe('Reference prices page', () => {
     fetchMock.mockResolvedValue(json(200, list([beans])))
     renderPage()
 
-    await screen.findByText('Beans')
+    await screen.findByText('Beans', inList)
     expect(screen.getByText('Old price')).toBeInTheDocument()
   })
 
@@ -128,7 +161,7 @@ describe('Reference prices page', () => {
     fetchMock.mockResolvedValue(json(200, list([weekly])))
     renderPage()
 
-    await screen.findByText('Beans')
+    await screen.findByText('Beans', inList)
     expect(screen.queryByText('Old price')).not.toBeInTheDocument()
   })
 
@@ -136,7 +169,7 @@ describe('Reference prices page', () => {
     fetchMock.mockResolvedValue(json(200, list([{ ...beans, reportDate: '2025-10-14' }])))
     renderPage()
 
-    await screen.findByText('Beans')
+    await screen.findByText('Beans', inList)
     expect(screen.getByRole('heading', { name: 'Tue 14 Oct 2025' })).toBeInTheDocument()
     expect(screen.getByText('Old price')).toBeInTheDocument()
   })
@@ -149,7 +182,7 @@ describe('Reference prices page', () => {
     fetchMock.mockResolvedValue(json(200, list([bunch])))
     renderPage()
 
-    const row = (await screen.findByText('Beans')).closest('li') as HTMLElement
+    const row = (await screen.findByText('Beans', inList)).closest('li') as HTMLElement
     expect(row).toHaveTextContent('Rs 380 /bunch')
   })
 
@@ -157,7 +190,7 @@ describe('Reference prices page', () => {
     fetchMock.mockResolvedValue(json(200, list([beans, carrot])))
     renderPage()
 
-    await screen.findByText('Beans')
+    await screen.findByText('Beans', inList)
     const dates = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
     expect(dates).toEqual(['Wed 14 Oct', 'Tue 13 Oct'])
     const tuesday = screen.getByRole('list', { name: 'Prices reported on Tue 13 Oct' })
@@ -168,7 +201,7 @@ describe('Reference prices page', () => {
     fetchMock.mockResolvedValue(json(200, list([carrot])))
     renderPage()
 
-    const row = (await screen.findByText('Carrot')).closest('li') as HTMLElement
+    const row = (await screen.findByText('Carrot', inList)).closest('li') as HTMLElement
     expect(row).toHaveTextContent('Rs 280 – 300 /kg')
     expect(row).toHaveTextContent('Dambulla DEC · Retail')
     expect(row).not.toHaveTextContent('Lowest to highest')
@@ -179,10 +212,10 @@ describe('Reference prices page', () => {
     fetchMock.mockResolvedValue(json(200, list([beans, carrot])))
     renderPage()
 
-    expect(await screen.findByText('බෝංචි')).toBeInTheDocument()
+    expect(await screen.findByText('බෝංචි', inList)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'යොමු මිල ගණන්' })).toBeInTheDocument()
     // No Sinhala name yet: English is shown, never a made-up translation
-    expect(screen.getByText('Carrot')).toBeInTheDocument()
+    expect(screen.getByText('Carrot', inList)).toBeInTheDocument()
   })
 
   it('explains when there are no prices yet', async () => {
@@ -201,7 +234,7 @@ describe('Reference prices page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Prices could not be loaded')
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByText('Beans')).toBeInTheDocument()
+    expect(await screen.findByText('Beans', inList)).toBeInTheDocument()
   })
 
   it('asks the user to sign in when the server says no access', async () => {
@@ -220,17 +253,160 @@ describe('Reference prices page', () => {
     )
     renderPage()
 
-    await screen.findByText('Beans')
+    await screen.findByText('Beans', inList)
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
-    expect(await screen.findByText('Carrot')).toBeInTheDocument()
+    expect(await screen.findByText('Carrot', inList)).toBeInTheDocument()
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
     expect(requestedPath(1)).toBe('/api/prices/market-prices?page=1&size=20')
 
     await userEvent.click(screen.getByRole('button', { name: 'Previous' }))
-    expect(await screen.findByText('Beans')).toBeInTheDocument()
+    expect(await screen.findByText('Beans', inList)).toBeInTheDocument()
+  })
+})
+
+describe('Price filters', () => {
+  it('offers only the crops and markets the server sends, with "All" first', async () => {
+    fetchMock.mockResolvedValue(json(200, list([beans])))
+    renderPage()
+
+    const crop = await cropSelect()
+    expect(
+      within(crop)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['All crops', 'Beans', 'Carrot'])
+    const market = screen.getByLabelText('Market')
+    expect(
+      within(market)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['All markets', 'Dambulla DEC', 'Meegoda DEC'])
+    expect(screen.getByLabelText('Price type')).toHaveTextContent('Farm gate')
+    // Nothing to clear yet
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+  })
+
+  it('shows crop names in Sinhala, sorted in Sinhala', async () => {
+    usePreferencesStore.setState({ language: 'si' })
+    fetchMock.mockResolvedValue(json(200, list([beans])))
+    renderPage()
+
+    const crop = screen.getByLabelText('බෝගය')
+    await waitFor(() => expect(crop).toBeEnabled())
+    const names = within(crop)
+      .getAllByRole('option')
+      .map((option) => option.textContent)
+    // No Sinhala name for Carrot yet, so it stays in English (never a made-up translation)
+    expect(names).toContain('බෝංචි')
+    expect(names).toContain('Carrot')
+  })
+
+  it('asks the server for the chosen crop and keeps it in the page address', async () => {
+    fetchMock.mockImplementation(async () => json(200, list([beans])))
+    const router = renderPage()
+
+    await userEvent.selectOptions(await cropSelect(), 'Carrot')
+
+    await waitFor(() =>
+      expect(requestedPath(fetchMock.mock.calls.length - 1)).toBe(
+        '/api/prices/market-prices?page=0&size=20&cropId=4',
+      ),
+    )
+    expect(router.state.location.search).toBe('?cropId=4')
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument()
+  })
+
+  it('opens a shared link with its filters already chosen', async () => {
+    fetchMock.mockImplementation(async () => json(200, list([carrot])))
+    renderPage('/prices?cropId=4&marketId=2&priceType=RETAIL&from=2026-10-01&to=2026-10-14')
+
+    await screen.findByText('Carrot', inList)
+    expect(requestedPath(0)).toBe(
+      '/api/prices/market-prices?page=0&size=20&cropId=4&marketId=2&priceType=RETAIL&from=2026-10-01&to=2026-10-14',
+    )
+    expect(await cropSelect()).toHaveValue('4')
+    expect(screen.getByLabelText('Market')).toHaveValue('2')
+    expect(screen.getByLabelText('Price type')).toHaveValue('RETAIL')
+    expect(screen.getByLabelText('From')).toHaveValue('2026-10-01')
+    expect(screen.getByLabelText('To')).toHaveValue('2026-10-14')
+  })
+
+  it('ignores broken values in the address instead of showing an error', async () => {
+    fetchMock.mockImplementation(async () => json(200, list([beans])))
+    renderPage('/prices?cropId=abc&marketId=0&priceType=CHEAP&from=2026-13-01&to=14-10-2026')
+
+    await screen.findByText('Beans', inList)
+    expect(requestedPath(0)).toBe('/api/prices/market-prices?page=0&size=20')
+  })
+
+  it('filters by price type and dates', async () => {
+    fetchMock.mockImplementation(async () => json(200, list([carrot])))
+    renderPage()
+    await screen.findByText('Carrot', inList)
+
+    await userEvent.selectOptions(screen.getByLabelText('Price type'), 'Retail')
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-01' } })
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-10-14' } })
+
+    await waitFor(() =>
+      expect(requestedPath(fetchMock.mock.calls.length - 1)).toBe(
+        '/api/prices/market-prices?page=0&size=20&priceType=RETAIL&from=2026-10-01&to=2026-10-14',
+      ),
+    )
+  })
+
+  it('starts again at page 1 when a filter changes', async () => {
+    fetchMock.mockImplementation(async (path: string) =>
+      path.includes('page=1')
+        ? json(200, list([carrot], { page: 1, totalItems: 21, totalPages: 2 }))
+        : json(200, list([beans], { totalItems: 21, totalPages: 2 })),
+    )
+    renderPage()
+    await screen.findByText('Beans', inList)
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument()
+
+    await userEvent.selectOptions(await cropSelect(), 'Beans')
+
+    await waitFor(() =>
+      expect(requestedPath(fetchMock.mock.calls.length - 1)).toBe(
+        '/api/prices/market-prices?page=0&size=20&cropId=3',
+      ),
+    )
+    expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument()
+  })
+
+  it('says when nothing matches the filters and clears them', async () => {
+    fetchMock.mockImplementation(async (path: string) =>
+      path.includes('cropId') ? json(200, list([], { totalPages: 0 })) : json(200, list([beans])),
+    )
+    const router = renderPage('/prices?cropId=4')
+
+    expect(await screen.findByText('No prices match these filters')).toBeInTheDocument()
+    // Different from "no prices at all"
+    expect(screen.queryByText('No reference prices yet')).not.toBeInTheDocument()
+
+    // One "Clear filters" in the panel and one in the message; the message's is the last
+    const clearButtons = screen.getAllByRole('button', { name: 'Clear filters' })
+    await userEvent.click(clearButtons[clearButtons.length - 1])
+
+    expect(await screen.findByText('Beans', inList)).toBeInTheDocument()
+    expect(router.state.location.search).toBe('')
+    expect(await cropSelect()).toHaveValue('')
+  })
+
+  it('asks for dates the right way round and sends no request for wrong ones', async () => {
+    fetchMock.mockImplementation(async () => json(200, list([beans])))
+    renderPage('/prices?from=2026-10-14&to=2026-10-01')
+
+    expect(await screen.findByText('Check the dates')).toBeInTheDocument()
+    expect(screen.getByLabelText('To')).toHaveAccessibleDescription(
+      "Choose a 'To' date on or after the 'From' date.",
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

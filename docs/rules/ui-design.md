@@ -43,6 +43,6 @@
 
 ## Components
 - Shared components live in `frontend/src/components/ui/`:
-  Button, Chip, Badge, Card, Tile, Input, Alert, ProgressBar, DayRing, PageHeader, AppLayout, BottomNav.
+  Button, Chip, Badge, Card, Tile, Input, Select, Alert, ProgressBar, DayRing, PageHeader, AppLayout, BottomNav.
 - Feature screens import these. They never restyle them or make their own copies.
 - If a screen needs a new part, add it to `components/ui/` in its own small pull request first.
