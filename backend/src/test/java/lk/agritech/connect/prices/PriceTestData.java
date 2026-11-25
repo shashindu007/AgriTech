@@ -1,0 +1,71 @@
+package lk.agritech.connect.prices;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * Adds made-up test rows for the price tables and removes them again. Only for tests:
+ * real crops, markets and prices are never invented (docs/rules/README.md).
+ */
+class PriceTestData {
+
+	static final short HARTI = 1;
+
+	static final short KG = 5;
+
+	static final short MATALE = 5;
+
+	private final JdbcTemplate jdbc;
+
+	PriceTestData(JdbcTemplate jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	int crop(String nameEn) {
+		return this.jdbc.queryForObject("insert into crops (name_en, category) values (?, 'VEGETABLE') returning id",
+				Integer.class, nameEn);
+	}
+
+	int variety(int cropId, String name) {
+		return this.jdbc.queryForObject("insert into crop_varieties (crop_id, name) values (?, ?) returning id",
+				Integer.class, cropId, name);
+	}
+
+	int market(String name) {
+		return this.jdbc.queryForObject(
+				"insert into markets (name, district_id, market_type) values (?, ?, 'ECONOMIC_CENTRE') returning id",
+				Integer.class, name, MATALE);
+	}
+
+	long priceImport(LocalDate reportDate) {
+		return this.jdbc.queryForObject("insert into price_imports (source_id, report_date, method, status) "
+				+ "values (?, ?, 'MANUAL', 'SUCCEEDED') returning id", Long.class, HARTI, reportDate);
+	}
+
+	/** Adds one price and returns its ID. {@code varietyId} may be {@code null}. */
+	long price(int cropId, Integer varietyId, int marketId, long importId, String priceType, LocalDate reportDate,
+			String min, String max, String avg) {
+		return this.jdbc.queryForObject("""
+				insert into market_prices (crop_id, variety_id, market_id, source_id, import_id, price_type, unit_id,
+				                           price_min_lkr, price_max_lkr, price_avg_lkr, report_date)
+				values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
+				""", Long.class, cropId, varietyId, marketId, HARTI, importId, priceType, KG, decimal(min),
+				decimal(max), decimal(avg), reportDate);
+	}
+
+	/** Removes every row the tests added, children first. Seed rows are kept. */
+	void deleteAll() {
+		this.jdbc.update("delete from market_prices");
+		this.jdbc.update("delete from price_imports");
+		this.jdbc.update("delete from markets");
+		this.jdbc.update("delete from crop_varieties");
+		this.jdbc.update("delete from crops");
+	}
+
+	private static BigDecimal decimal(String value) {
+		return (value != null) ? new BigDecimal(value) : null;
+	}
+
+}
