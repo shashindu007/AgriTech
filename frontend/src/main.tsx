@@ -1,3 +1,5 @@
+// Error tracking first, so it also catches errors while the rest of the app loads
+import { initSentry, reactRootErrorOptions } from './app/sentry'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -10,6 +12,7 @@ import './i18n'
 import { App } from './app/App'
 import { createQueryClient } from './app/queryClient'
 
+const sentryOn = initSentry()
 const queryClient = createQueryClient()
 
 const rootElement = document.getElementById('root')
@@ -17,7 +20,7 @@ if (!rootElement) {
   throw new Error('Root element #root not found in index.html')
 }
 
-createRoot(rootElement).render(
+createRoot(rootElement, reactRootErrorOptions(sentryOn)).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
