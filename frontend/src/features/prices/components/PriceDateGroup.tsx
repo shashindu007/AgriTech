@@ -3,6 +3,7 @@ import { Badge, Card } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import type { MarketPrice } from '../api/queries'
 import type { ReportDateGroup } from './groupByReportDate'
+import { isOldReport } from './isOldReport'
 import { PriceRow } from './PriceRow'
 import styles from './PriceDateGroup.module.css'
 
@@ -26,6 +27,7 @@ function sourcesOf(prices: readonly MarketPrice[]): Source[] {
 export function PriceDateGroup({ group }: Readonly<{ group: ReportDateGroup }>) {
   const { t } = useTranslation('prices')
   const date = group.reportDate ? formatReportDate(group.reportDate) : ''
+  const old = isOldReport(group.reportDate, group.prices)
 
   const sourceLabel = (source: Source) => {
     const name =
@@ -42,6 +44,7 @@ export function PriceDateGroup({ group }: Readonly<{ group: ReportDateGroup }>) 
       title={date}
       action={
         <span className={styles.sources}>
+          {old && <Badge tone="alert">{t('group.old')}</Badge>}
           {sourcesOf(group.prices).map((source) => (
             <Badge key={source.code} tone="green">
               {sourceLabel(source)}

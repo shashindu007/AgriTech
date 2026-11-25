@@ -51,9 +51,14 @@ beforeEach(() => {
   fetchMock = vi.fn()
   vi.stubGlobal('fetch', fetchMock)
   vi.stubGlobal('scrollTo', vi.fn())
+  // "Today" is the day after the test reports, so they are new. Only Date is faked, so
+  // timers still run for TanStack Query and userEvent.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 9, 15, 9, 0))
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -100,7 +105,52 @@ describe('Reference prices page', () => {
     expect(row).toHaveTextContent('Lowest to highest: Rs 360 – 400')
     expect(screen.getByRole('heading', { name: 'Wed 14 Oct' })).toBeInTheDocument()
     expect(screen.getByText('HARTI · updated daily')).toBeInTheDocument()
+    expect(screen.queryByText('Old price')).not.toBeInTheDocument()
     expect(requestedPath(0)).toBe('/api/prices/market-prices?page=0&size=20')
+  })
+
+  it('labels an old report as old', async () => {
+    // A daily source with no new report for more than a week
+    vi.setSystemTime(new Date(2026, 9, 22, 9, 0))
+    fetchMock.mockResolvedValue(json(200, list([beans])))
+    renderPage()
+
+    await screen.findByText('Beans')
+    expect(screen.getByText('Old price')).toBeInTheDocument()
+  })
+
+  it('does not call a weekly report old after one week', async () => {
+    vi.setSystemTime(new Date(2026, 9, 22, 9, 0))
+    const weekly = {
+      ...beans,
+      source: { code: 'ADMIN_MANUAL', name: 'Manual', updateFrequency: 'WEEKLY' },
+    } as MarketPrice
+    fetchMock.mockResolvedValue(json(200, list([weekly])))
+    renderPage()
+
+    await screen.findByText('Beans')
+    expect(screen.queryByText('Old price')).not.toBeInTheDocument()
+  })
+
+  it('shows the year for a report from another year', async () => {
+    fetchMock.mockResolvedValue(json(200, list([{ ...beans, reportDate: '2025-10-14' }])))
+    renderPage()
+
+    await screen.findByText('Beans')
+    expect(screen.getByRole('heading', { name: 'Tue 14 Oct 2025' })).toBeInTheDocument()
+    expect(screen.getByText('Old price')).toBeInTheDocument()
+  })
+
+  it('uses the server name for a unit the page does not know', async () => {
+    const bunch = {
+      ...beans,
+      unit: { code: 'BUNCH', nameEn: 'bunch', nameSi: 'මිටිය' },
+    } as unknown as MarketPrice
+    fetchMock.mockResolvedValue(json(200, list([bunch])))
+    renderPage()
+
+    const row = (await screen.findByText('Beans')).closest('li') as HTMLElement
+    expect(row).toHaveTextContent('Rs 380 /bunch')
   })
 
   it('puts each report date in its own group, newest first', async () => {

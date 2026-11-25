@@ -6,6 +6,7 @@
   "group": {
     "listLabel": "{{date}} දින වාර්තා කළ මිල ගණන්",
     "updated": "{{frequency}} යාවත්කාලීන වේ",
+    "old": "පැරණි මිලකි",
     "frequency": {
       "DAILY": "දිනපතා",
       "WEEKLY": "සතිපතා",

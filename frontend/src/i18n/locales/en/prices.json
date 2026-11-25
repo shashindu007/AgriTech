@@ -6,6 +6,7 @@
   "group": {
     "listLabel": "Prices reported on {{date}}",
     "updated": "updated {{frequency}}",
+    "old": "Old price",
     "frequency": {
       "DAILY": "daily",
       "WEEKLY": "weekly",

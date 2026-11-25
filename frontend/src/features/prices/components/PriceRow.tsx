@@ -24,8 +24,11 @@ export function PriceRow({ price }: Readonly<{ price: MarketPrice }>) {
   // Sinhala name when the screen is in Sinhala and the name exists. Otherwise English, so an
   // untranslated name is never shown as translated (docs/rules/frontend.md).
   const cropName = (i18n.language === 'si' && price.crop?.nameSi) || price.crop?.nameEn
+  // Known units get a short label ("/kg"). A unit added later uses the name the server sends,
+  // so it shows correctly without a change here.
   const unitCode = price.unit?.code
-  const unit = isUnitCode(unitCode) ? t(`unit.${unitCode}`) : (unitCode ?? '').toLowerCase()
+  const serverUnitName = (i18n.language === 'si' && price.unit?.nameSi) || price.unit?.nameEn
+  const unit = isUnitCode(unitCode) ? t(`unit.${unitCode}`) : (serverUnitName ?? unitCode ?? '')
 
   const { priceMinLkr: min, priceMaxLkr: max, priceAvgLkr: avg } = price
   const range =

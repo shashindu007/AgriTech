@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { formatAmount, formatReportDate, formatRupees } from './format'
+import { daysSince, formatAmount, formatReportDate, formatRupees } from './format'
+
+// A fixed "today", so the tests do not change with the real date
+const today = new Date(2026, 10, 25) // Wed 25 Nov 2026
 
 describe('formatRupees', () => {
   it('shows whole rupees without cents', () => {
@@ -23,10 +26,28 @@ describe('formatAmount', () => {
 
 describe('formatReportDate', () => {
   it('shows the day like the Home prices card', () => {
-    expect(formatReportDate('2026-10-14')).toBe('Wed 14 Oct')
+    expect(formatReportDate('2026-10-14', today)).toBe('Wed 14 Oct')
   })
 
   it('never moves the date to another day', () => {
-    expect(formatReportDate('2026-01-01')).toBe('Thu 1 Jan')
+    expect(formatReportDate('2026-01-01', today)).toBe('Thu 1 Jan')
+  })
+
+  it('adds the year when the date is not from this year', () => {
+    expect(formatReportDate('2025-10-14', today)).toBe('Tue 14 Oct 2025')
+  })
+})
+
+describe('daysSince', () => {
+  it('is 0 for today', () => {
+    expect(daysSince('2026-11-25', today)).toBe(0)
+  })
+
+  it('counts whole days back', () => {
+    expect(daysSince('2026-11-18', today)).toBe(7)
+  })
+
+  it('counts across a year end', () => {
+    expect(daysSince('2026-12-30', new Date(2027, 0, 2))).toBe(3)
   })
 })
