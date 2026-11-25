@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router'
 import { pricesRoutes } from '../features/prices'
 import { pageTitles } from './navigation'
+import { ErrorPage } from './pages/ErrorPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { RootLayout } from './RootLayout'
@@ -13,14 +14,22 @@ import { RootLayout } from './RootLayout'
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
+    // The layout itself crashed: show the error page alone
+    errorElement: <ErrorPage />,
     children: [
-      { index: true, element: <PlaceholderPage title={pageTitles.home} /> },
-      { path: 'farm', element: <PlaceholderPage title={pageTitles.farm} /> },
-      { path: 'market', element: <PlaceholderPage title={pageTitles.market} /> },
-      { path: 'prices', children: pricesRoutes },
-      { path: 'guidance', element: <PlaceholderPage title={pageTitles.guidance} /> },
-      { path: 'profile', element: <PlaceholderPage title={pageTitles.profile} /> },
-      { path: '*', element: <NotFoundPage /> },
+      {
+        // A page crashed: show the error page inside the layout, so the menu still works
+        errorElement: <ErrorPage />,
+        children: [
+          { index: true, element: <PlaceholderPage title={pageTitles.home} /> },
+          { path: 'farm', element: <PlaceholderPage title={pageTitles.farm} /> },
+          { path: 'market', element: <PlaceholderPage title={pageTitles.market} /> },
+          { path: 'prices', children: pricesRoutes },
+          { path: 'guidance', element: <PlaceholderPage title={pageTitles.guidance} /> },
+          { path: 'profile', element: <PlaceholderPage title={pageTitles.profile} /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ]
