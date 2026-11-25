@@ -60,6 +60,10 @@ services:
       VALKEY_PORT: "6379"
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env, at least 32 characters}
+      # Error tracking (docs/monitoring/sentry.md). Empty DSN = Sentry off.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: production
+      SENTRY_RELEASE: ${BACKEND_TAG}
     ports:
       # Localhost only; Caddy proxies to it. deploy.sh health-checks this same address.
       - "127.0.0.1:${BACKEND_PORT:?set BACKEND_PORT in .env, e.g. 8080 for production}:8080"
