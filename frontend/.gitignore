@@ -27,3 +27,6 @@ coverage
 # Generated API types (npm run generate:api), never committed
 src/api/generated/*
 !src/api/generated/.gitkeep
+
+# Cloudflare Wrangler local state (made by `wrangler pages dev`)
+.wrangler
