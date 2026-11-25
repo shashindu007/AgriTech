@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest'
+import { daysSince, formatAmount, formatReportDate, formatRupees } from './format'
+
+// A fixed "today", so the tests do not change with the real date
+const today = new Date(2026, 10, 25) // Wed 25 Nov 2026
+
+describe('formatRupees', () => {
+  it('shows whole rupees without cents', () => {
+    expect(formatRupees(380)).toBe('Rs 380')
+  })
+
+  it('adds thousands separators', () => {
+    expect(formatRupees(1250)).toBe('Rs 1,250')
+  })
+
+  it('shows cents with two digits when there are any', () => {
+    expect(formatRupees(380.5)).toBe('Rs 380.50')
+  })
+})
+
+describe('formatAmount', () => {
+  it('is the number without "Rs"', () => {
+    expect(formatAmount(1400)).toBe('1,400')
+  })
+})
+
+describe('formatReportDate', () => {
+  it('shows the day like the Home prices card', () => {
+    expect(formatReportDate('2026-10-14', today)).toBe('Wed 14 Oct')
+  })
+
+  it('never moves the date to another day', () => {
+    expect(formatReportDate('2026-01-01', today)).toBe('Thu 1 Jan')
+  })
+
+  it('adds the year when the date is not from this year', () => {
+    expect(formatReportDate('2025-10-14', today)).toBe('Tue 14 Oct 2025')
+  })
+})
+
+describe('daysSince', () => {
+  it('is 0 for today', () => {
+    expect(daysSince('2026-11-25', today)).toBe(0)
+  })
+
+  it('counts whole days back', () => {
+    expect(daysSince('2026-11-18', today)).toBe(7)
+  })
+
+  it('counts across a year end', () => {
+    expect(daysSince('2026-12-30', new Date(2027, 0, 2))).toBe(3)
+  })
+})

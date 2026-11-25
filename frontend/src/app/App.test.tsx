@@ -1,9 +1,25 @@
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
+import { createQueryClient } from './queryClient'
 import { routes } from './router'
+
+// Feature pages load data (for example /prices). The server answers with an empty price list.
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      Response.json({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
+    ),
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 // The test browser (jsdom) acts like a phone-sized screen, so the CSS hides the PC header
 // menu there, as it should. A hidden element has no accessible name, so the PC menu is
@@ -14,7 +30,11 @@ const phoneMenu = () => screen.getByRole('navigation', { name: 'Menu' })
 /** Opens the website at one address, without a real browser */
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
-  render(<RouterProvider router={router} />)
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
   return router
 }
 

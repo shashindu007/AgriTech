@@ -30,8 +30,8 @@ backend. The mistake then shows up only when a user opens the screen, not when w
 ## Consequences
 - Easier: a backend change that breaks the frontend shows up as a TypeScript error during `npm run typecheck`.
 - To generate types locally: run `./mvnw test -Dtest=OpenApiDocsTests` in `backend/`, then `npm run generate:api` in `frontend/`.
-- Follow-up: once frontend code imports these types (API client, Day 3), the frontend CI job must generate them
-  first, either by running the backend test before it or by sharing `openapi.json` between the CI jobs.
-  The team decides this with the CI owner.
+- Done (ATC-047, the first screen that imports these types): the frontend CI job runs `OpenApiDocsTests` in
+  `backend/` and then `npm run generate:api`, before lint, type check and build. A backend change also runs
+  the frontend job, so a breaking API change is caught in the same pull request.
 - Follow-up: decide whether `/v3/api-docs` and Swagger UI stay switched on in production
   (`springdoc.api-docs.enabled`, `springdoc.swagger-ui.enabled`).

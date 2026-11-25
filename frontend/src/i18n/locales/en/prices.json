@@ -1,0 +1,57 @@
+{
+  "page": {
+    "title": "Reference prices",
+    "intro": "A reference price, not an offer. These prices come from verified market reports."
+  },
+  "group": {
+    "listLabel": "Prices reported on {{date}}",
+    "updated": "updated {{frequency}}",
+    "old": "Old price",
+    "frequency": {
+      "DAILY": "daily",
+      "WEEKLY": "weekly",
+      "MONTHLY": "monthly"
+    }
+  },
+  "source": {
+    "HARTI": "HARTI",
+    "ADMIN_MANUAL": "Verified report"
+  },
+  "row": {
+    "perUnit": "{{price}} /{{unit}}",
+    "range": "{{min}} – {{max}}",
+    "rangeLabel": "Lowest to highest"
+  },
+  "priceType": {
+    "WHOLESALE": "Wholesale",
+    "RETAIL": "Retail",
+    "PRODUCER": "Farm gate"
+  },
+  "unit": {
+    "ACRE": "acre",
+    "HECTARE": "ha",
+    "PERCH": "perch",
+    "SQ_M": "m²",
+    "KG": "kg",
+    "G": "g",
+    "TONNE": "t",
+    "L": "L",
+    "PIECE": "piece"
+  },
+  "state": {
+    "loading": "Loading reference prices…",
+    "emptyTitle": "No reference prices yet",
+    "emptyText": "Prices appear here after an administrator adds a verified market report.",
+    "errorTitle": "Prices could not be loaded",
+    "errorText": "Check your internet connection and try again.",
+    "noAccessTitle": "Sign in to see prices",
+    "noAccessText": "Reference prices are for signed-in farmers and buyers.",
+    "retry": "Try again"
+  },
+  "pager": {
+    "label": "Price pages",
+    "previous": "Previous",
+    "next": "Next",
+    "status": "Page {{page}} of {{total}}"
+  }
+}

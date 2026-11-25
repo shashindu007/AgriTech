@@ -1,0 +1,25 @@
+/* One column on phone and PC. On PC the list stays narrow so each row is easy to read. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 880px;
+}
+
+.list,
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.error {
+  align-items: flex-start;
+}
+
+@media (min-width: 1024px) {
+  .page,
+  .list {
+    gap: var(--space-7);
+  }
+}
