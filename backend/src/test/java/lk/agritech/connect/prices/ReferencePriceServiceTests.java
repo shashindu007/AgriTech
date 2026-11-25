@@ -1,6 +1,8 @@
 package lk.agritech.connect.prices;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
@@ -13,13 +15,17 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import lk.agritech.connect.prices.internal.domain.PriceFilter;
 import lk.agritech.connect.prices.internal.domain.PriceType;
 import lk.agritech.connect.prices.internal.domain.UpdateFrequency;
 import lk.agritech.connect.prices.internal.repository.MarketPriceQueries;
 import lk.agritech.connect.prices.internal.repository.MarketPriceRow;
 import lk.agritech.connect.prices.internal.service.ReferencePriceService;
 import lk.agritech.connect.prices.internal.web.dto.MarketPriceResponse;
+import lk.agritech.connect.prices.internal.web.dto.PriceFilterOptionsResponse;
 import lk.agritech.connect.prices.internal.web.dto.PriceListResponse;
+import lk.agritech.connect.shared.error.ApiException;
+import lk.agritech.connect.shared.error.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +36,10 @@ import org.junit.jupiter.api.Test;
 class ReferencePriceServiceTests {
 
 	private static final Instant SAVED_AT = Instant.parse("2026-11-10T04:30:00Z");
+
+	private static final LocalDate NOV_1 = LocalDate.of(2026, 11, 1);
+
+	private static final LocalDate NOV_25 = LocalDate.of(2026, 11, 25);
 
 	private MarketPriceQueries queries;
 
@@ -43,10 +53,10 @@ class ReferencePriceServiceTests {
 
 	@Test
 	void copiesEveryFieldOfARowIntoTheResponse() {
-		given(this.queries.count()).willReturn(1L);
-		given(this.queries.findPage(20, 0)).willReturn(List.of(beansRow()));
+		given(this.queries.count(PriceFilter.NONE)).willReturn(1L);
+		given(this.queries.findPage(PriceFilter.NONE, 20, 0)).willReturn(List.of(beansRow()));
 
-		MarketPriceResponse price = this.service.list(0, 20).items().get(0);
+		MarketPriceResponse price = this.service.list(PriceFilter.NONE, 0, 20).items().get(0);
 
 		assertThat(price.id()).isEqualTo(7L);
 		assertThat(price.crop()).isEqualTo(new MarketPriceResponse.Crop(3, "Beans", "බෝංචි", null));
@@ -68,10 +78,10 @@ class ReferencePriceServiceTests {
 		MarketPriceRow onlyAverage = new MarketPriceRow(8, 3, "Beans", null, null, null, 2, "Dambulla DEC", (short) 5,
 				PriceType.RETAIL, "KG", "Kilogram", null, null, null, null, new BigDecimal("420.00"),
 				LocalDate.of(2026, 11, 9), "ADMIN_MANUAL", "Admin report", null, SAVED_AT);
-		given(this.queries.count()).willReturn(1L);
-		given(this.queries.findPage(20, 0)).willReturn(List.of(onlyAverage));
+		given(this.queries.count(PriceFilter.NONE)).willReturn(1L);
+		given(this.queries.findPage(PriceFilter.NONE, 20, 0)).willReturn(List.of(onlyAverage));
 
-		MarketPriceResponse price = this.service.list(0, 20).items().get(0);
+		MarketPriceResponse price = this.service.list(PriceFilter.NONE, 0, 20).items().get(0);
 
 		assertThat(price.varietyName()).isNull();
 		assertThat(price.priceMinLkr()).isNull();
@@ -82,10 +92,10 @@ class ReferencePriceServiceTests {
 
 	@Test
 	void asksForTheRightRowsOfTheRequestedPage() {
-		given(this.queries.count()).willReturn(45L);
-		given(this.queries.findPage(20, 40)).willReturn(List.of(beansRow()));
+		given(this.queries.count(PriceFilter.NONE)).willReturn(45L);
+		given(this.queries.findPage(PriceFilter.NONE, 20, 40)).willReturn(List.of(beansRow()));
 
-		PriceListResponse list = this.service.list(2, 20);
+		PriceListResponse list = this.service.list(PriceFilter.NONE, 2, 20);
 
 		assertThat(list.page()).isEqualTo(2);
 		assertThat(list.size()).isEqualTo(20);
@@ -96,14 +106,59 @@ class ReferencePriceServiceTests {
 
 	@Test
 	void anEmptyListHasNoPagesAndSkipsTheRowQuery() {
-		given(this.queries.count()).willReturn(0L);
+		given(this.queries.count(PriceFilter.NONE)).willReturn(0L);
 
-		PriceListResponse list = this.service.list(0, 20);
+		PriceListResponse list = this.service.list(PriceFilter.NONE, 0, 20);
 
 		assertThat(list.items()).isEmpty();
 		assertThat(list.totalItems()).isZero();
 		assertThat(list.totalPages()).isZero();
-		then(this.queries).should(never()).findPage(anyInt(), anyLong());
+		then(this.queries).should(never()).findPage(any(), anyInt(), anyLong());
+	}
+
+	@Test
+	void usesTheSameFilterForTheCountAndTheRows() {
+		PriceFilter beansInNovember = new PriceFilter(3, 2, PriceType.WHOLESALE, NOV_1, NOV_25);
+		given(this.queries.count(beansInNovember)).willReturn(1L);
+		given(this.queries.findPage(beansInNovember, 20, 0)).willReturn(List.of(beansRow()));
+
+		PriceListResponse list = this.service.list(beansInNovember, 0, 20);
+
+		assertThat(list.totalItems()).isEqualTo(1);
+		assertThat(list.items()).hasSize(1);
+		then(this.queries).should().count(beansInNovember);
+		then(this.queries).should().findPage(beansInNovember, 20, 0);
+	}
+
+	@Test
+	void rejectsADateRangeThatEndsBeforeItStartsWithoutAskingTheDatabase() {
+		PriceFilter backwards = new PriceFilter(null, null, null, NOV_25, NOV_1);
+
+		assertThatExceptionOfType(ApiException.class).isThrownBy(() -> this.service.list(backwards, 0, 20))
+			.satisfies((ex) -> assertThat(ex.code()).isEqualTo(ErrorCode.BAD_REQUEST))
+			.withMessage("The 'from' date must be on or before the 'to' date.");
+		then(this.queries).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void allowsARangeOfOneDay() {
+		PriceFilter oneDay = new PriceFilter(null, null, null, NOV_25, NOV_25);
+		given(this.queries.count(oneDay)).willReturn(0L);
+
+		assertThat(this.service.list(oneDay, 0, 20).items()).isEmpty();
+	}
+
+	@Test
+	void filterOptionsListTheCropsAndMarketsThatHavePrices() {
+		given(this.queries.findFilterCrops())
+			.willReturn(List.of(new MarketPriceQueries.CropOption(3, "Beans", "බෝංචි", null)));
+		given(this.queries.findFilterMarkets())
+			.willReturn(List.of(new MarketPriceQueries.MarketOption(2, "Dambulla DEC", (short) 5)));
+
+		PriceFilterOptionsResponse options = this.service.filterOptions();
+
+		assertThat(options.crops()).containsExactly(new MarketPriceResponse.Crop(3, "Beans", "බෝංචි", null));
+		assertThat(options.markets()).containsExactly(new MarketPriceResponse.Market(2, "Dambulla DEC", (short) 5));
 	}
 
 	private static MarketPriceRow beansRow() {
