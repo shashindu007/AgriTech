@@ -14,7 +14,8 @@
     "from": "From",
     "to": "To",
     "clear": "Clear filters",
-    "datesBackwards": "Choose a 'To' date on or after the 'From' date."
+    "datesBackwards": "Choose a 'To' date on or after the 'From' date.",
+    "listsError": "Crops and markets could not be loaded. Reload the page to try again."
   },
   "group": {
     "listLabel": "Prices reported on {{date}}",

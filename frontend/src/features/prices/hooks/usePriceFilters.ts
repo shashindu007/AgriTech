@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router'
-import type { PriceFilters, PriceType } from '../api/queries'
+import type { PriceFilterOptions, PriceFilters, PriceType } from '../api/queries'
 
 export const PRICE_TYPES = [
   'WHOLESALE',
@@ -63,6 +63,25 @@ export function datesBackwards({ from, to }: PriceFilters): boolean {
 }
 
 /**
+ * The crop and market filters that are not in the filter lists, for example from an old link
+ * (`?cropId=999`) or a crop that has no prices any more. The list would be filtered by them
+ * while the drop-down shows "All crops", so the page removes them.
+ */
+export function unknownFilters(
+  { cropId, marketId }: PriceFilters,
+  options: PriceFilterOptions,
+): FilterName[] {
+  const unknown: FilterName[] = []
+  if (cropId !== undefined && !(options.crops ?? []).some((crop) => crop.id === cropId)) {
+    unknown.push('cropId')
+  }
+  if (marketId !== undefined && !(options.markets ?? []).some((market) => market.id === marketId)) {
+    unknown.push('marketId')
+  }
+  return unknown
+}
+
+/**
  * The price filters (ATC-048), kept in the page address (for example
  * /prices?cropId=3&from=2026-11-01). A reload or a shared link shows the same prices.
  * Changes replace the address instead of adding to the history, so typing a date does not
@@ -90,20 +109,28 @@ export function usePriceFilters() {
     [setSearchParams],
   )
 
-  const clearFilters = useCallback(() => {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        FILTER_NAMES.forEach((name) => next.delete(name))
-        return next
-      },
-      { replace: true },
-    )
-  }, [setSearchParams])
+  // One address change for all names. Two setSearchParams calls in a row are not safe: the
+  // second one starts from the same old address and undoes the first.
+  const removeFilters = useCallback(
+    (names: readonly FilterName[]) => {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current)
+          names.forEach((name) => next.delete(name))
+          return next
+        },
+        { replace: true },
+      )
+    },
+    [setSearchParams],
+  )
+
+  const clearFilters = useCallback(() => removeFilters(FILTER_NAMES), [removeFilters])
 
   return {
     filters,
     setFilter,
+    removeFilters,
     clearFilters,
     hasFilters: Object.keys(filters).length > 0,
     datesBackwards: datesBackwards(filters),

@@ -285,7 +285,16 @@ describe('Price filters', () => {
         .getAllByRole('option')
         .map((option) => option.textContent),
     ).toEqual(['All markets', 'Dambulla DEC', 'Meegoda DEC'])
-    expect(screen.getByLabelText('Price type')).toHaveTextContent('Farm gate')
+    const priceType = screen.getByLabelText('Price type')
+    expect(
+      within(priceType)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['All price types', 'Wholesale', 'Retail', 'Farm gate'])
+    // Nothing chosen yet: "All" is selected
+    expect(crop).toHaveValue('')
+    expect(market).toHaveValue('')
+    expect(priceType).toHaveValue('')
     // Nothing to clear yet
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
   })
@@ -378,6 +387,68 @@ describe('Price filters', () => {
       ),
     )
     expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument()
+  })
+
+  it('does not bring back an old page when the filters go back to earlier ones', async () => {
+    fetchMock.mockImplementation(async (path: string) =>
+      path.includes('page=1')
+        ? json(200, list([carrot], { page: 1, totalItems: 21, totalPages: 2 }))
+        : json(200, list([beans], { totalItems: 21, totalPages: 2 })),
+    )
+    renderPage()
+    await screen.findByText('Beans', inList)
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument()
+    await userEvent.selectOptions(await cropSelect(), 'Beans')
+    expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument()
+
+    // Back to "no filters", where the user was on page 2 before
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+    await waitFor(() =>
+      expect(requestedPath(fetchMock.mock.calls.length - 1)).toBe(
+        '/api/prices/market-prices?page=0&size=20',
+      ),
+    )
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+  })
+
+  it('removes a crop or market from the link that is not in the filter lists', async () => {
+    fetchMock.mockImplementation(async () => json(200, list([carrot])))
+    // Crop 999 and market 888 have no prices (old or edited link); the price type is fine
+    const router = renderPage('/prices?cropId=999&marketId=888&priceType=RETAIL')
+
+    // Both are removed in one step; the other filter stays
+    await waitFor(() => expect(router.state.location.search).toBe('?priceType=RETAIL'))
+    expect(await cropSelect()).toHaveValue('')
+    expect(screen.getByLabelText('Market')).toHaveValue('')
+    await waitFor(() =>
+      expect(requestedPath(fetchMock.mock.calls.length - 1)).toBe(
+        '/api/prices/market-prices?page=0&size=20&priceType=RETAIL',
+      ),
+    )
+  })
+
+  it('says why crop and market cannot be chosen when their lists fail to load', async () => {
+    fetchMock.mockImplementation(async () => json(200, list([beans])))
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
+      String(path).includes('/filter-options')
+        ? json(500, { title: 'Server error' })
+        : (fetchMock(path, init) as Promise<Response>),
+    )
+    renderPage()
+
+    const crop = screen.getByLabelText('Crop')
+    await waitFor(() =>
+      expect(crop).toHaveAccessibleDescription(
+        'Crops and markets could not be loaded. Reload the page to try again.',
+      ),
+    )
+    expect(crop).toBeDisabled()
+    expect(screen.getByLabelText('Market')).toBeDisabled()
+    // The prices and the other filters still work
+    expect(await screen.findByText('Beans', inList)).toBeInTheDocument()
+    expect(screen.getByLabelText('Price type')).toBeEnabled()
   })
 
   it('says when nothing matches the filters and clears them', async () => {

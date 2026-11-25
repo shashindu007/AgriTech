@@ -1,14 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
-import { useReferencePrices } from '../api/queries'
+import { usePriceFilterOptions, useReferencePrices } from '../api/queries'
 import { groupByReportDate } from '../components/groupByReportDate'
 import { PriceDateGroup } from '../components/PriceDateGroup'
 import { PriceFilterPanel } from '../components/PriceFilterPanel'
 import { PriceListSkeleton } from '../components/PriceListSkeleton'
 import { PricePager } from '../components/PricePager'
-import { usePriceFilters } from '../hooks/usePriceFilters'
+import { unknownFilters, usePriceFilters } from '../hooks/usePriceFilters'
 import styles from './ReferencePricesPage.module.css'
 
 /**
@@ -18,13 +18,32 @@ import styles from './ReferencePricesPage.module.css'
  */
 export function ReferencePricesPage() {
   const { t } = useTranslation('prices')
-  const { filters, setFilter, clearFilters, hasFilters, datesBackwards } = usePriceFilters()
+  const { filters, setFilter, removeFilters, clearFilters, hasFilters, datesBackwards } =
+    usePriceFilters()
 
-  // The page number belongs to one set of filters. When the filters change, the list starts
-  // again at page 1, so a short filtered list is never shown as an empty page 5.
+  // The page number belongs to one set of filters. When the filters change, for any reason
+  // (a filter, "Clear filters", the menu link), the list starts again at page 1, so a short
+  // filtered list is never shown as an empty page 5. The new filters are saved at once, so
+  // going back to earlier filters does not bring back their old page.
   const filterKey = JSON.stringify(filters)
   const [paging, setPaging] = useState({ filterKey, page: 0 })
+  if (paging.filterKey !== filterKey) {
+    setPaging({ filterKey, page: 0 })
+  }
   const page = paging.filterKey === filterKey ? paging.page : 0
+
+  // A crop or market that is not in the filter lists (an old or edited link) is removed, so
+  // the drop-downs and the list always agree. Same query as the filter panel, so no extra request.
+  const options = usePriceFilterOptions()
+  useEffect(() => {
+    if (!options.data) {
+      return
+    }
+    const unknown = unknownFilters(filters, options.data)
+    if (unknown.length > 0) {
+      removeFilters(unknown)
+    }
+  }, [options.data, filters, removeFilters])
 
   const prices = useReferencePrices(page, filters, !datesBackwards)
 
