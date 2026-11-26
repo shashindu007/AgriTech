@@ -119,6 +119,23 @@ describe('Reference prices page', () => {
     expect(document.body.textContent).not.toMatch(/live|real-time/i)
   })
 
+  it('labels every date card as reference prices, never as an asking price or offer', async () => {
+    fetchMock.mockResolvedValue(json(200, list([beans, carrot])))
+    renderPage()
+
+    await screen.findByText('Beans', inList)
+    // Two report dates, so two cards, and each says what its prices are
+    const cards = screen
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.closest('section'))
+    expect(cards).toHaveLength(2)
+    for (const card of cards) {
+      expect(within(card as HTMLElement).getByText('Reference price')).toBeInTheDocument()
+    }
+    expect(screen.queryByText('Asking price')).not.toBeInTheDocument()
+    expect(screen.queryByText('Buyer offer')).not.toBeInTheDocument()
+  })
+
   it('shows a loading message until the prices arrive', async () => {
     fetchMock.mockResolvedValue(json(200, list([beans])))
     renderPage()
