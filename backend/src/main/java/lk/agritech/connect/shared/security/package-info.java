@@ -4,8 +4,10 @@
  * <h2>Public paths (no token needed)</h2>
  * <ul>
  * <li>{@code POST /api/accounts/register}, {@code POST /api/accounts/sign-in}</li>
- * <li>{@code /v3/api-docs/**}, {@code /swagger-ui/**}, {@code /actuator/health}</li>
+ * <li>{@code /v3/api-docs/**}, {@code /swagger-ui/**}, {@code /health}</li>
  * </ul>
+ * Actuator endpoints ({@code /actuator/prometheus}) are open only on the private
+ * management port 9091, which is never published; on the public port they need a token.
  * Everything else needs {@code Authorization: Bearer <access token>}. Without a valid
  * token the answer is 401 {@code UNAUTHORIZED}; with a token but the wrong role, 403
  * {@code FORBIDDEN}. Both use the shared error format. To make a new path public, add it

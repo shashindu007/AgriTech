@@ -1,5 +1,6 @@
 package lk.agritech.connect.shared.security;
 
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -24,8 +25,7 @@ class SecurityConfig {
 	/** Open without a token. Register and sign-in endpoints are added by accounts. */
 	static final String[] PUBLIC_POST = { "/api/accounts/register", "/api/accounts/sign-in" };
 
-	static final String[] PUBLIC_ANY = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/actuator/health/**",
-			"/error" };
+	static final String[] PUBLIC_ANY = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/health", "/error" };
 
 	/**
 	 * S4502 (CSRF disabled) reviewed as safe: CSRF needs credentials the browser attaches
@@ -46,6 +46,10 @@ class SecurityConfig {
 			.authorizeHttpRequests((requests) -> requests.requestMatchers(HttpMethod.POST, PUBLIC_POST)
 				.permitAll()
 				.requestMatchers(PUBLIC_ANY)
+				.permitAll()
+				// Only on the private management port, which is never published.
+				// On the public port /actuator/** stays closed.
+				.requestMatchers(EndpointRequest.toAnyEndpoint())
 				.permitAll()
 				.anyRequest()
 				.authenticated())

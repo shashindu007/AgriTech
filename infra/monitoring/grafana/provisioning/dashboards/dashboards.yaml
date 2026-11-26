@@ -1,0 +1,11 @@
+# Grafana loads every dashboard JSON in infra/monitoring/grafana/dashboards on start.
+# Change a dashboard in Git, not in the Grafana screen: screen changes are not saved here.
+apiVersion: 1
+
+providers:
+  - name: agritech
+    folder: AgriTech Connect
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
