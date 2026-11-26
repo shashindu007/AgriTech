@@ -65,7 +65,8 @@ docker compose -f infra/docker/compose.local.yaml --profile app up -d --build --
 |------|-------|
 | Website | <http://localhost:3000> (`WEB_PORT` in `.env`) |
 | Backend | <http://localhost:8080> (`BACKEND_PORT` in `.env`) |
-| Backend health | <http://localhost:8080/actuator/health> |
+| Backend health | <http://localhost:8080/health> |
+| Backend metrics (private port) | <http://localhost:9091/actuator/prometheus> when started with `./mvnw spring-boot:run` |
 
 - `--build` builds the images again from your code. The first build takes a few minutes (it downloads
   Java, Node and all libraries); later builds reuse the cache and are much faster.
