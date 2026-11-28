@@ -6,7 +6,7 @@
 | `architecture/`        | Module map and diagrams. Generated module diagrams: run the backend tests, then see `backend/target/spring-modulith-docs` |
 | `adr/`                 | Architecture Decision Records. Keep the numbers used in Architecture Design v2.0 (for example ADR-006 generated API types, ADR-008 hosting) |
 | `rules/`               | Team rules: backend, API, naming, frontend, UI design, Definition of Done      |
-| `monitoring/`          | How we watch the live system: error tracking (Sentry). Metrics and logs follow |
+| `monitoring/`          | How we watch the live system: error tracking (Sentry), metrics (Prometheus + Grafana). Logs follow |
 | `runbook/`             | How to deploy, restart, read logs, restore a backup, rotate secrets (written Mon 26 Oct) |
 | `ai-prompts.md`        | Shared AI prompt template (Work Plan 8.2)                                       |
 | `testing.md`           | How to write backend tests: `@IntegrationTest`, `@ModuleTest`, coverage report |

@@ -45,10 +45,10 @@ EXPOSE 8080
 # Use up to 75% of the container's memory; stop (and get restarted) instead of limping on after OutOfMemory
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 
-# Healthy = /actuator/health answers "200" (the app is up and can reach PostgreSQL and Valkey;
-# it answers 503 if not). It is the only endpoint open without login, and it shows no details.
+# Healthy = /health answers "200" (the app is up and can reach PostgreSQL and Valkey; it answers
+# 503 if not). It shows no details. Metrics stay on the private port 9091 (docs/monitoring/metrics.md).
 # The JRE image has no curl, so bash's built-in /dev/tcp sends the request (no extra packages).
 HEALTHCHECK --interval=10s --timeout=3s --start-period=90s --retries=5 \
-	CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+	CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
 
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

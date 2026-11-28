@@ -94,7 +94,13 @@ class SecurityTests {
 	@Test
 	void apiDocsAndHealthArePublic() {
 		assertThat(this.mvc.get().uri("/v3/api-docs").exchange()).hasStatusOk();
-		assertThat(this.mvc.get().uri("/actuator/health").exchange()).hasStatusOk();
+		assertThat(this.mvc.get().uri("/health").exchange()).hasStatusOk();
+	}
+
+	@Test
+	void actuatorIsClosedOnThePublicPort() {
+		assertUnauthorized(this.mvc.get().uri("/actuator/prometheus").exchange());
+		assertUnauthorized(this.mvc.get().uri("/actuator/health").exchange());
 	}
 
 	@Test
