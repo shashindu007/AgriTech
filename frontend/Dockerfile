@@ -3,7 +3,12 @@
 # Website image for running the whole app locally in Docker (infra/docker/compose.local.yaml).
 # In production the website is hosted on Cloudflare Pages, not in this container.
 #
-#   docker build -t agritech-frontend frontend/
+#   cd backend && ./mvnw test -Dtest=OpenApiDocsTests && cd ..    (writes backend/target/openapi.json)
+#   docker build --build-context openapi=backend/target -t agritech-frontend frontend/
+#
+# The API types are generated here from openapi.json, as in CI (ADR-006). The OpenAPI file comes
+# from a backend test that needs Docker (Testcontainers), so it cannot run inside this build: run
+# it first. compose.local.yaml passes backend/target as the "openapi" build context for you.
 #
 # Tests and lint are not run here: CI runs them on every pull request.
 
@@ -17,6 +22,11 @@ COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no-fund
 
 COPY . .
+
+# API types (never committed): npm run generate:api reads ../backend/target/openapi.json
+COPY --from=openapi openapi.json /backend/target/openapi.json
+RUN npm run generate:api
+
 RUN npm run build
 
 # ---- Stage 2: serve the built files -------------------------------------------

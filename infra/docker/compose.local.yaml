@@ -77,7 +77,12 @@ services:
 
   frontend:
     profiles: ["app"]
-    build: ../../frontend
+    build:
+      context: ../../frontend
+      # The website build makes its API types from backend/target/openapi.json (ADR-006).
+      # Write that file first: in backend/, run ./mvnw test -Dtest=OpenApiDocsTests
+      additional_contexts:
+        openapi: ../../backend/target
     image: agritech-frontend:local
     restart: unless-stopped
     depends_on:
