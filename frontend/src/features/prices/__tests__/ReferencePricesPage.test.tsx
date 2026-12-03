@@ -124,14 +124,13 @@ describe('Reference prices page', () => {
     renderPage()
 
     await screen.findByText('Beans', inList)
-    // Two report dates, so two cards, and each says what its prices are
-    const cards = screen
-      .getAllByRole('heading', { level: 3 })
-      .map((heading) => heading.closest('section'))
-    expect(cards).toHaveLength(2)
-    for (const card of cards) {
-      expect(within(card as HTMLElement).getByText('Reference price')).toBeInTheDocument()
+    // Two report dates, so two cards. Find each card by its date, and check it says what its
+    // prices are
+    for (const date of ['Wed 14 Oct', 'Tue 13 Oct']) {
+      const card = screen.getByRole('heading', { name: date }).closest('section') as HTMLElement
+      expect(within(card).getByText('Reference price')).toBeInTheDocument()
     }
+    expect(screen.getAllByText('Reference price')).toHaveLength(2)
     expect(screen.queryByText('Asking price')).not.toBeInTheDocument()
     expect(screen.queryByText('Buyer offer')).not.toBeInTheDocument()
   })
