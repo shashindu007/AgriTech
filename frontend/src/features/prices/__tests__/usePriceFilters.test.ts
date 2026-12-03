@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { priceListPath } from '../api/queries'
-import { datesBackwards, readPriceFilters } from '../hooks/usePriceFilters'
+import { datesBackwards, readPriceFilters, unknownFilters } from '../hooks/usePriceFilters'
 
 const read = (query: string) => readPriceFilters(new URLSearchParams(query))
 
@@ -41,6 +41,28 @@ describe('datesBackwards', () => {
     expect(datesBackwards({ from: '2026-11-25', to: '2026-11-01' })).toBe(true)
     expect(datesBackwards({ from: '2026-11-01', to: '2026-11-01' })).toBe(false)
     expect(datesBackwards({ from: '2026-11-01' })).toBe(false)
+  })
+})
+
+describe('unknownFilters', () => {
+  const options = {
+    crops: [{ id: 3, nameEn: 'Beans' }],
+    markets: [{ id: 2, name: 'Dambulla DEC', districtId: 5 }],
+  }
+
+  it('finds a crop or market that is not in the filter lists', () => {
+    expect(unknownFilters({ cropId: 999, marketId: 2 }, options)).toEqual(['cropId'])
+    expect(unknownFilters({ cropId: 3, marketId: 888 }, options)).toEqual(['marketId'])
+    expect(unknownFilters({ cropId: 999, marketId: 888 }, options)).toEqual(['cropId', 'marketId'])
+  })
+
+  it('keeps known IDs and the other filters', () => {
+    expect(unknownFilters({ cropId: 3, marketId: 2, priceType: 'RETAIL' }, options)).toEqual([])
+    expect(unknownFilters({ from: '2026-11-01' }, options)).toEqual([])
+  })
+
+  it('treats every ID as unknown when there are no lists at all', () => {
+    expect(unknownFilters({ cropId: 3, marketId: 2 }, {})).toEqual(['cropId', 'marketId'])
   })
 })
 

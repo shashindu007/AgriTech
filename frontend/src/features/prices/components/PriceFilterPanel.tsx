@@ -35,6 +35,9 @@ export function PriceFilterPanel({
     .map((crop) => ({ id: crop.id, name: (language === 'si' && crop.nameSi) || crop.nameEn }))
     .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', language))
   const markets = options.data?.markets ?? []
+  // Without the lists the two drop-downs would only offer "All", with no reason given. They stay
+  // off and say why. TanStack Query tries again when the page opens again or the tab gets focus.
+  const listsUnavailable = options.isPending || options.isError
 
   return (
     <Card className={styles.panel} aria-label={t('filters.label')}>
@@ -42,7 +45,8 @@ export function PriceFilterPanel({
         <Select
           label={t('filters.crop')}
           value={filters.cropId ?? ''}
-          disabled={options.isPending}
+          disabled={listsUnavailable}
+          hint={options.isError ? t('filters.listsError') : undefined}
           onChange={(event) => onChange('cropId', event.target.value)}
         >
           <option value="">{t('filters.allCrops')}</option>
@@ -55,7 +59,7 @@ export function PriceFilterPanel({
         <Select
           label={t('filters.market')}
           value={filters.marketId ?? ''}
-          disabled={options.isPending}
+          disabled={listsUnavailable}
           onChange={(event) => onChange('marketId', event.target.value)}
         >
           <option value="">{t('filters.allMarkets')}</option>
