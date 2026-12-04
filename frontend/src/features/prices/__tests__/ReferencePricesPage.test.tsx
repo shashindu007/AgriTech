@@ -63,10 +63,13 @@ let fetchMock: Mock
 
 beforeEach(() => {
   fetchMock = vi.fn()
+  // The trend chart (ATC-049) has its own tests; here it gets an empty answer
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
     String(path).includes('/filter-options')
       ? json(200, filterOptions)
-      : (fetchMock(path, init) as Promise<Response>),
+      : String(path).includes('/trend')
+        ? json(200, { minimumPoints: 3, series: [] })
+        : (fetchMock(path, init) as Promise<Response>),
   )
   vi.stubGlobal('scrollTo', vi.fn())
   // "Today" is the day after the test reports, so they are new. Only Date is faked, so
@@ -191,7 +194,11 @@ describe('Reference prices page', () => {
     renderPage()
 
     await screen.findByText('Beans', inList)
-    const dates = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+    // Only the date cards; the price trend card has a heading too
+    const dates = screen
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent)
+      .filter((text) => text !== 'Price trend')
     expect(dates).toEqual(['Wed 14 Oct', 'Tue 13 Oct'])
     const tuesday = screen.getByRole('list', { name: 'Prices reported on Tue 13 Oct' })
     expect(within(tuesday).getByText('Carrot')).toBeInTheDocument()
