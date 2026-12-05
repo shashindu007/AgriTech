@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+import lk.agritech.connect.prices.internal.domain.ImportMethod;
 import lk.agritech.connect.prices.internal.domain.ImportStatus;
 import lk.agritech.connect.prices.internal.domain.NewPrice;
 import lk.agritech.connect.prices.internal.domain.PriceCsv;
@@ -117,12 +118,12 @@ public class PriceImportService {
 
 		PriceImportRules.Result checked = new PriceImportRules(this.queries.loadLookup(sourceId, reportDate))
 			.check(rows);
-		long importId = this.queries.startImport(sourceId, reportDate, importedBy);
+		long importId = this.queries.startImport(sourceId, reportDate, ImportMethod.FILE_UPLOAD, importedBy);
 		List<PriceRowError> errors = new ArrayList<>(checked.errors());
 		int imported = 0;
 		int rejected = checked.rejectedRows();
 		for (NewPrice price : checked.good()) {
-			if (this.queries.insertPrice(price, importId, sourceId, reportDate)) {
+			if (this.queries.insertPrice(price, importId, sourceId, reportDate).isPresent()) {
 				imported++;
 			}
 			else {

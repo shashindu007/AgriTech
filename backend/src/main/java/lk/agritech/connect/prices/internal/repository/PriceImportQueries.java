@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import lk.agritech.connect.prices.internal.domain.ImportMethod;
 import lk.agritech.connect.prices.internal.domain.ImportStatus;
 import lk.agritech.connect.prices.internal.domain.NewPrice;
 import lk.agritech.connect.prices.internal.domain.PriceKey;
@@ -45,7 +46,7 @@ public class PriceImportQueries {
 
 	private static final String INSERT_IMPORT = """
 			insert into price_imports (source_id, report_date, method, status, imported_by)
-			values (:sourceId, :reportDate, 'FILE_UPLOAD', 'RUNNING', :importedBy)
+			values (:sourceId, :reportDate, :method, 'RUNNING', :importedBy)
 			returning id
 			""";
 
@@ -59,6 +60,7 @@ public class PriceImportQueries {
 			values (:cropId, :varietyId, :marketId, :sourceId, :importId, :priceType, :unitId,
 			        :min, :max, :avg, :reportDate)
 			on conflict on constraint market_prices_report_uk do nothing
+			returning id
 			""";
 
 	private static final String FINISH_IMPORT = """
@@ -120,20 +122,22 @@ public class PriceImportQueries {
 		return new PriceLookup(crops, varieties, markets, units, saved);
 	}
 
-	/** Starts an import of an uploaded file and returns its ID. */
-	public long startImport(short sourceId, LocalDate reportDate, Long importedBy) {
+	/** Starts an import (an uploaded file or a typed price) and returns its ID. */
+	public long startImport(short sourceId, LocalDate reportDate, ImportMethod method, Long importedBy) {
 		Map<String, Object> params = new HashMap<>();
 		params.put("sourceId", sourceId);
 		params.put("reportDate", reportDate);
+		params.put("method", method.name());
 		params.put("importedBy", importedBy);
 		return this.jdbc.sql(INSERT_IMPORT).params(params).query(Long.class).single();
 	}
 
 	/**
 	 * Saves one price of the import.
-	 * @return false when the same price was already saved for this report
+	 * @return the ID of the new price, or empty when the same price was already saved for
+	 * this report
 	 */
-	public boolean insertPrice(NewPrice price, long importId, short sourceId, LocalDate reportDate) {
+	public Optional<Long> insertPrice(NewPrice price, long importId, short sourceId, LocalDate reportDate) {
 		// HashMap, because Map.of does not allow null values (variety and prices can be
 		// empty)
 		Map<String, Object> params = new HashMap<>();
@@ -148,7 +152,7 @@ public class PriceImportQueries {
 		params.put("max", price.maxLkr());
 		params.put("avg", price.avgLkr());
 		params.put("reportDate", reportDate);
-		return this.jdbc.sql(INSERT_PRICE).params(params).update() == 1;
+		return this.jdbc.sql(INSERT_PRICE).params(params).query(Long.class).optional();
 	}
 
 	/** Records how the import ended. */

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import lk.agritech.connect.prices.internal.domain.ImportMethod;
 import lk.agritech.connect.prices.internal.domain.ImportStatus;
 import lk.agritech.connect.prices.internal.domain.NewPrice;
 import lk.agritech.connect.prices.internal.domain.PriceLookup;
@@ -62,8 +63,8 @@ class PriceImportServiceTests {
 		when(this.queries.findSourceId("HARTI")).thenReturn(Optional.of(HARTI));
 		when(this.queries.loadLookup(HARTI, TODAY)).thenReturn(
 				new PriceLookup(Map.of("beans", 3), Map.of(), Map.of("dambulla dec", 2), Map.of("kg", KG), Set.of()));
-		when(this.queries.startImport(eq(HARTI), any(), any())).thenReturn(IMPORT_ID);
-		when(this.queries.insertPrice(any(), anyLong(), anyShort(), any())).thenReturn(true);
+		when(this.queries.startImport(eq(HARTI), any(), any(), any())).thenReturn(IMPORT_ID);
+		when(this.queries.insertPrice(any(), anyLong(), anyShort(), any())).thenReturn(Optional.of(1L));
 	}
 
 	@Test
@@ -78,7 +79,7 @@ class PriceImportServiceTests {
 		assertThat(response.rowsImported()).isEqualTo(2);
 		assertThat(response.rowsRejected()).isZero();
 		assertThat(response.errors()).isEmpty();
-		verify(this.queries).startImport(HARTI, TODAY, 7L);
+		verify(this.queries).startImport(HARTI, TODAY, ImportMethod.FILE_UPLOAD, 7L);
 		verify(this.queries).finishImport(IMPORT_ID, ImportStatus.SUCCEEDED, 2, 0, null);
 	}
 
@@ -105,14 +106,15 @@ class PriceImportServiceTests {
 
 		assertThat(response.status()).isEqualTo(ImportStatus.FAILED);
 		assertThat(response.rowsImported()).isZero();
-		verify(this.queries).startImport(HARTI, TODAY, 7L);
+		verify(this.queries).startImport(HARTI, TODAY, ImportMethod.FILE_UPLOAD, 7L);
 		verify(this.queries, never()).insertPrice(any(), anyLong(), anyShort(), any());
 		verify(this.queries).finishImport(eq(IMPORT_ID), eq(ImportStatus.FAILED), eq(0), eq(1), any());
 	}
 
 	@Test
 	void aPriceSavedByAnotherUploadInTheMeantimeIsReportedNotLost() {
-		when(this.queries.insertPrice(any(), anyLong(), anyShort(), any())).thenReturn(false, true);
+		when(this.queries.insertPrice(any(), anyLong(), anyShort(), any())).thenReturn(Optional.empty(),
+				Optional.of(2L));
 
 		PriceImportResponse response = upload(
 				HEADER + "Beans,,Dambulla DEC,WHOLESALE,KG,,,380\n" + "Beans,,Dambulla DEC,RETAIL,KG,,,420\n");
@@ -141,7 +143,7 @@ class PriceImportServiceTests {
 				bytes(HEADER + "Beans,,Dambulla DEC," + "WHOLESALE,KG,,,380\n"), " harti ", TODAY, null);
 
 		assertThat(response.sourceCode()).isEqualTo("HARTI");
-		verify(this.queries).startImport(eq(HARTI), eq(TODAY), isNull());
+		verify(this.queries).startImport(eq(HARTI), eq(TODAY), eq(ImportMethod.FILE_UPLOAD), isNull());
 	}
 
 	@Test
@@ -244,7 +246,7 @@ class PriceImportServiceTests {
 	void nothingIsSavedWhenTheFileCannotBeRead() {
 		assertBadRequest(() -> upload("crop,price\n"), PriceImportService.WRONG_HEADER);
 
-		verify(this.queries, never()).startImport(anyShort(), any(), any());
+		verify(this.queries, never()).startImport(anyShort(), any(), any(), any());
 		verify(this.queries, never()).finishImport(anyLong(), any(), anyInt(), anyInt(), any());
 	}
 
