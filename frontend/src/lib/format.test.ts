@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysSince, formatAmount, formatReportDate, formatRupees } from './format'
+import { daysSince, formatAmount, formatReportDate, formatRupees, todayInSriLanka } from './format'
 
 // A fixed "today", so the tests do not change with the real date
 const today = new Date(2026, 10, 25) // Wed 25 Nov 2026
@@ -49,5 +49,13 @@ describe('daysSince', () => {
 
   it('counts across a year end', () => {
     expect(daysSince('2026-12-30', new Date(2027, 0, 2))).toBe(3)
+  })
+})
+
+describe('todayInSriLanka', () => {
+  it('uses the Sri Lanka day, which can be a day ahead of UTC', () => {
+    // 20:00 UTC on 24 Nov is already 01:30 on 25 Nov in Sri Lanka
+    expect(todayInSriLanka(new Date('2026-11-24T20:00:00Z'))).toBe('2026-11-25')
+    expect(todayInSriLanka(new Date('2026-11-24T10:00:00Z'))).toBe('2026-11-24')
   })
 })

@@ -71,5 +71,116 @@
     "previous": "Previous",
     "next": "Next",
     "status": "Page {{page}} of {{total}}"
+  },
+  "admin": {
+    "page": {
+      "title": "Add reference prices",
+      "intro": "Add prices from a verified market report. Farmers and buyers see them as reference prices, not offers."
+    },
+    "state": {
+      "noAccessTitle": "Only administrators can add prices",
+      "noAccessText": "Sign in with an administrator account to add reference prices.",
+      "listsError": "The source, crop, market and unit lists could not be loaded. Reload the page to try again.",
+      "sendErrorTitle": "Could not send",
+      "sendErrorText": "Check your internet connection and try again."
+    },
+    "field": {
+      "source": "Price source",
+      "reportDate": "Report date",
+      "reportDateHint": "The date printed on the report. It cannot be in the future.",
+      "crop": "Crop",
+      "variety": "Variety",
+      "noVariety": "No variety",
+      "market": "Market",
+      "priceType": "Price type",
+      "unit": "Unit",
+      "priceMin": "Lowest price (Rs)",
+      "priceMax": "Highest price (Rs)",
+      "priceAvg": "Average price (Rs)",
+      "pricesHint": "Rupees, for example 350 or 350.50. Fill in at least one price.",
+      "choose": "Choose…"
+    },
+    "upload": {
+      "title": "Upload a price file",
+      "intro": "One price on each line. Good lines are saved, and every other line is listed with its problem.",
+      "file": "CSV file",
+      "fileHint": "Save it as CSV UTF-8, at most 1 MB. The first line must be the column names:",
+      "submit": "Upload file",
+      "sending": "Uploading…",
+      "fileErrorTitle": "The file could not be read",
+      "fileErrorText": "Check that the first line is the column names, the file has price lines, and it is saved as CSV UTF-8."
+    },
+    "result": {
+      "succeededTitle": "All prices saved",
+      "partialTitle": "Some prices saved",
+      "failedTitle": "No price saved",
+      "counts": "Prices saved: {{imported}}. Lines with problems: {{rejected}}.",
+      "fixAndUpload": "Fix the lines below, then upload only those lines again.",
+      "tableCaption": "Lines with problems",
+      "line": "Line",
+      "column": "Column",
+      "problem": "Problem",
+      "wholeLine": "Whole line",
+      "notShown": "More problems are not shown: {{count}}. Fix these first, then upload again."
+    },
+    "column": {
+      "crop": "Crop",
+      "variety": "Variety",
+      "market": "Market",
+      "price_type": "Price type",
+      "unit": "Unit",
+      "price_min": "Lowest price",
+      "price_max": "Highest price",
+      "price_avg": "Average price"
+    },
+    "problem": {
+      "BROKEN_QUOTES": "A quote (\") is opened but not closed. Check the quotes on this line.",
+      "WRONG_COLUMN_COUNT": "This line does not have the 8 values of the first line.",
+      "MISSING_VALUE": "This value is empty. Fill it in.",
+      "UNKNOWN_CROP": "This crop is not in the crop list. Use the English crop name from the list.",
+      "UNKNOWN_VARIETY": "This is not a variety of the crop. Use a variety from the list, or leave it empty.",
+      "UNKNOWN_MARKET": "This market is not in the market list. Use the market name from the list.",
+      "UNKNOWN_PRICE_TYPE": "Use WHOLESALE, RETAIL or PRODUCER.",
+      "UNKNOWN_UNIT": "This is not a unit. Use a unit code such as KG.",
+      "UNIT_NOT_FOR_PRICES": "This is an area unit. Give the price per weight, volume or piece, for example KG.",
+      "PRICE_NOT_A_NUMBER": "This is not a price. Write only the rupees as a number, for example 350 or 350.50.",
+      "PRICE_NOT_ABOVE_ZERO": "A price must be above 0.",
+      "PRICE_TOO_LARGE": "This price is too large.",
+      "NO_PRICE": "Enter at least one price: lowest, highest or average.",
+      "MIN_ABOVE_MAX": "The lowest price is above the highest price. Check the two values.",
+      "AVERAGE_OUTSIDE_RANGE": "The average price must be between the lowest and the highest price.",
+      "DUPLICATE_IN_FILE": "An earlier line already has a price for this crop, variety, market and price type. Keep only one.",
+      "ALREADY_SAVED": "This price is already saved for this source and report date. Remove the line."
+    },
+    "entry": {
+      "title": "Add one price",
+      "intro": "For a single price from a report. It gets the same checks as a line in a file.",
+      "submit": "Save price",
+      "sending": "Saving…",
+      "savedTitle": "Price saved",
+      "saved": "{{crop}} at {{market}}, report date {{date}}.",
+      "alreadyTitle": "Already saved",
+      "already": "This price is already saved for this source and report date. Correct the saved price instead."
+    },
+    "errors": {
+      "sourceRequired": "Choose a price source.",
+      "dateRequired": "Enter the report date.",
+      "dateFuture": "The report date cannot be in the future.",
+      "fileRequired": "Choose the CSV file with the prices.",
+      "fileNotCsv": "Choose a .csv file. In Excel, use Save As and choose CSV UTF-8.",
+      "fileTooBig": "The file is larger than 1 MB. Split it into smaller files.",
+      "fileEmpty": "The file is empty. Choose the CSV file with the prices.",
+      "cropRequired": "Choose a crop.",
+      "marketRequired": "Choose a market.",
+      "priceTypeRequired": "Choose a price type.",
+      "unitRequired": "Choose a unit.",
+      "priceFormat": "Write only the rupees as a number, for example 350 or 350.50.",
+      "priceAboveZero": "A price must be above 0.",
+      "priceTooLarge": "This price is too large.",
+      "priceNeeded": "Enter at least one price: lowest, highest or average.",
+      "minAboveMax": "The lowest price is above the highest price.",
+      "averageOutsideRange": "The average must be between the lowest and the highest price.",
+      "serverInvalid": "The server did not accept this value. Check it and try again."
+    }
   }
 }

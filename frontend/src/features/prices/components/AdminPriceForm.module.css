@@ -1,0 +1,72 @@
+/* The two admin price forms (ATC-051). Phone first: one field per row; wider screens put the
+   fields side by side, like the price filters. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.intro {
+  margin: 0;
+  color: var(--color-text-soft);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.fields {
+  display: grid;
+  /* minmax(0, 1fr): a wide field (the file input) shrinks to the card instead of pushing out */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.fields > * {
+  min-width: 0;
+}
+
+/* The column names a file must start with: long, so it may wrap anywhere */
+.columns {
+  display: block;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-tile);
+  background: var(--color-ground);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.submit {
+  align-self: flex-start;
+}
+
+.tableTitle {
+  margin: 0;
+  font-weight: 800;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (min-width: 600px) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* A field that needs the whole row, for example the file */
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .fields.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
