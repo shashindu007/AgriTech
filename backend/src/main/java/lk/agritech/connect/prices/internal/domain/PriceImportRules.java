@@ -207,7 +207,7 @@ public final class PriceImportRules {
 			return null;
 		}
 		if (value.startsWith("-")) {
-			problems.add(error(line, column, RowProblem.PRICE_NEGATIVE, "A price cannot be below 0."));
+			problems.add(error(line, column, RowProblem.PRICE_NOT_ABOVE_ZERO, "A price must be above 0."));
 			return null;
 		}
 		if (!PRICE.matcher(value).matches()) {
@@ -216,6 +216,10 @@ public final class PriceImportRules {
 			return null;
 		}
 		BigDecimal price = new BigDecimal(value);
+		if (price.signum() == 0) {
+			problems.add(error(line, column, RowProblem.PRICE_NOT_ABOVE_ZERO, "A price must be above 0."));
+			return null;
+		}
 		if (price.precision() - price.scale() > MAX_WHOLE_DIGITS) {
 			problems.add(error(line, column, RowProblem.PRICE_TOO_LARGE, shown(value) + " is too large for a price."));
 			return null;

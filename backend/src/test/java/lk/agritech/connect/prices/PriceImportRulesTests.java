@@ -136,7 +136,9 @@ class PriceImportRulesTests {
 			Beans,,Dambulla DEC,WHOLESALE,KG,,1 250,  | price_max | PRICE_NOT_A_NUMBER
 			Beans,,Dambulla DEC,WHOLESALE,KG,,,380.555 | price_avg | PRICE_NOT_A_NUMBER
 			Beans,,Dambulla DEC,WHOLESALE,KG,,,Rs 380 | price_avg | PRICE_NOT_A_NUMBER
-			Beans,,Dambulla DEC,WHOLESALE,KG,-5,,380  | price_min | PRICE_NEGATIVE
+			Beans,,Dambulla DEC,WHOLESALE,KG,-5,,380  | price_min | PRICE_NOT_ABOVE_ZERO
+			Beans,,Dambulla DEC,WHOLESALE,KG,0,,380   | price_min | PRICE_NOT_ABOVE_ZERO
+			Beans,,Dambulla DEC,WHOLESALE,KG,,0.00,   | price_max | PRICE_NOT_ABOVE_ZERO
 			Beans,,Dambulla DEC,WHOLESALE,KG,,,12345678901 | price_avg | PRICE_TOO_LARGE
 			Beans,,Dambulla DEC,WHOLESALE,KG,400,360,  | price_min | MIN_ABOVE_MAX
 			Beans,,Dambulla DEC,WHOLESALE,KG,360,400,420 | price_avg | AVERAGE_OUTSIDE_RANGE
@@ -164,7 +166,7 @@ class PriceImportRulesTests {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "0", "0.5", "9999999999.99" })
+	@ValueSource(strings = { "0.01", "0.5", "9999999999.99" })
 	void acceptsEdgePrices(String price) {
 		assertThat(check("Beans,,Dambulla DEC,WHOLESALE,KG,,," + price).good()).hasSize(1);
 	}

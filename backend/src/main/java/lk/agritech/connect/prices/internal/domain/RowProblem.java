@@ -38,8 +38,8 @@ public enum RowProblem {
 	/** The price is not a plain number with up to 2 decimals. */
 	PRICE_NOT_A_NUMBER,
 
-	/** The price is below 0. */
-	PRICE_NEGATIVE,
+	/** The price is 0 or below 0. A price must be above 0. */
+	PRICE_NOT_ABOVE_ZERO,
 
 	/** The price does not fit the database (more than 10 digits before the point). */
 	PRICE_TOO_LARGE,
