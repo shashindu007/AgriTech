@@ -116,8 +116,11 @@ type TrendTooltipProps = {
   unit: string
 }
 
-/** The report under the finger or mouse: date, average and range. Breaks show nothing. */
-function TrendTooltip({ active, payload, unit }: TrendTooltipProps) {
+/**
+ * The report under the finger or mouse: date, average and range. Breaks show nothing.
+ * Exported for tests: jsdom cannot hover the chart, so the tooltip is tested on its own.
+ */
+export function TrendTooltip({ active, payload, unit }: TrendTooltipProps) {
   const { t } = useTranslation('prices')
   const point = payload?.[0]?.payload as ChartPoint | undefined
   if (!active || !point || point.isBreak) {

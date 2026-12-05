@@ -167,6 +167,26 @@ describe('Price trend card', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
+  it('uses the names the server sends when the website has no text for them', async () => {
+    const other = line({
+      source: { code: 'OTHER', name: 'District office' },
+      unit: { code: 'BAG' },
+      enoughHistory: false,
+      points: [{ reportDate: '2026-11-08', priceAvgLkr: 900 }],
+    })
+    trendMock.mockResolvedValue(json(200, { series: [other] }))
+    renderCard({ cropId: 99, marketId: 2, priceType: 'WHOLESALE' })
+
+    // An unknown crop leaves no empty "·"; the unit code stands in for its name
+    expect(
+      await screen.findByText('Dambulla DEC · Wholesale · average price in Rs per BAG'),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/^District office ·/)).toBeInTheDocument()
+    // No dates from the server: no date line. No minimum from the server: 3 is used.
+    expect(screen.queryByText(/Reports from/)).not.toBeInTheDocument()
+    expect(screen.getByText(/a trend needs at least 3/)).toBeInTheDocument()
+  })
+
   it('says so when there are no prices for this choice', async () => {
     trendMock.mockResolvedValue(json(200, { minimumPoints: 3, series: [] }))
     renderCard()

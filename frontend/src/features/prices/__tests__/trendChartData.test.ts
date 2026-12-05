@@ -31,6 +31,15 @@ describe('trend chart data', () => {
     expect(points[0]).toMatchObject({ avg: null, min: 330, max: 370 })
   })
 
+  it('skips a report without a date, because it has no place on the time line', () => {
+    const points = toChartPoints([
+      { priceAvgLkr: 340 },
+      { reportDate: '2026-11-09', priceAvgLkr: 350 },
+    ])
+
+    expect(points.map((point) => point.reportDate)).toEqual(['2026-11-09'])
+  })
+
   it('shows axis dates the same way in every language', () => {
     const time = dayTime('2026-10-14')
 
