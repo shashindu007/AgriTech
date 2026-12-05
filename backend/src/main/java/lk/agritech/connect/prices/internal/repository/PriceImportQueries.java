@@ -1,8 +1,10 @@
 package lk.agritech.connect.prices.internal.repository;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -70,6 +72,21 @@ public class PriceImportQueries {
 			where id = :id
 			""";
 
+	private static final String SELECT_FORM_SOURCES = "select code, name from price_sources order by id";
+
+	private static final String SELECT_FORM_CROPS = "select id, name_en, name_si, name_ta from crops order by name_en, id";
+
+	private static final String SELECT_FORM_VARIETIES = "select crop_id, name from crop_varieties order by name, id";
+
+	private static final String SELECT_FORM_MARKETS = "select id, name, district_id from markets order by name, id";
+
+	/**
+	 * Area units are left out: a price per acre makes no sense
+	 * ({@code PriceLookup.Unit}).
+	 */
+	private static final String SELECT_FORM_UNITS = "select code, name_en, name_si, name_ta from units "
+			+ "where kind <> 'AREA' order by id";
+
 	private final JdbcClient jdbc;
 
 	PriceImportQueries(JdbcClient jdbc) {
@@ -122,6 +139,38 @@ public class PriceImportQueries {
 		return new PriceLookup(crops, varieties, markets, units, saved);
 	}
 
+	/**
+	 * Every source, crop (with its varieties), market and price unit, for the drop-downs
+	 * of the admin price form. Not only the ones with prices, as the price filters are.
+	 */
+	public FormLists loadFormLists() {
+		List<SourceOption> sources = this.jdbc.sql(SELECT_FORM_SOURCES)
+			.query((row, number) -> new SourceOption(row.getString("code"), row.getString("name")))
+			.list();
+
+		Map<Integer, List<String>> varieties = new HashMap<>();
+		this.jdbc.sql(SELECT_FORM_VARIETIES)
+			.query((RowCallbackHandler) (row) -> varieties
+				.computeIfAbsent(row.getInt("crop_id"), (cropId) -> new ArrayList<>())
+				.add(row.getString("name")));
+		List<CropOption> crops = this.jdbc.sql(SELECT_FORM_CROPS)
+			.query((row, number) -> new CropOption(row.getInt("id"), row.getString("name_en"), row.getString("name_si"),
+					row.getString("name_ta"), List.copyOf(varieties.getOrDefault(row.getInt("id"), List.of()))))
+			.list();
+
+		List<MarketOption> markets = this.jdbc.sql(SELECT_FORM_MARKETS)
+			.query((row, number) -> new MarketOption(row.getInt("id"), row.getString("name"),
+					row.getShort("district_id")))
+			.list();
+
+		List<UnitOption> units = this.jdbc.sql(SELECT_FORM_UNITS)
+			.query((row, number) -> new UnitOption(row.getString("code"), row.getString("name_en"),
+					row.getString("name_si"), row.getString("name_ta")))
+			.list();
+
+		return new FormLists(sources, crops, markets, units);
+	}
+
 	/** Starts an import (an uploaded file or a typed price) and returns its ID. */
 	public long startImport(short sourceId, LocalDate reportDate, ImportMethod method, Long importedBy) {
 		Map<String, Object> params = new HashMap<>();
@@ -164,6 +213,32 @@ public class PriceImportQueries {
 		params.put("rejected", rejected);
 		params.put("errorMessage", errorMessage);
 		this.jdbc.sql(FINISH_IMPORT).params(params).update();
+	}
+
+	/** The lists for the admin price form. */
+	public record FormLists(List<SourceOption> sources, List<CropOption> crops, List<MarketOption> markets,
+			List<UnitOption> units) {
+
+	}
+
+	/** A price source, for example HARTI. */
+	public record SourceOption(String code, String name) {
+
+	}
+
+	/** A crop and the names of its varieties. */
+	public record CropOption(int id, String nameEn, String nameSi, String nameTa, List<String> varieties) {
+
+	}
+
+	/** A market where prices are reported. */
+	public record MarketOption(int id, String name, short districtId) {
+
+	}
+
+	/** A unit a price can be given in. */
+	public record UnitOption(String code, String nameEn, String nameSi, String nameTa) {
+
 	}
 
 }

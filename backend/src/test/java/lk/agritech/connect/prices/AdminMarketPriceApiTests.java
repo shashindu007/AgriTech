@@ -166,6 +166,40 @@ class AdminMarketPriceApiTests {
 		assertThat(importCount()).isOne();
 	}
 
+	@Test
+	void formOptionsListEverythingTheFormCanOffer() {
+		MvcTestResult result = getFormOptions("ADMIN");
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		assertThat(result).bodyJson().extractingPath("$.sources[0].code").isEqualTo("HARTI");
+		assertThat(result).bodyJson().extractingPath("$.sources[1].code").isEqualTo("ADMIN_MANUAL");
+		// Beans has no price yet, but the form still offers it
+		assertThat(result).bodyJson().extractingPath("$.crops[0].nameEn").isEqualTo("Beans");
+		assertThat(result).bodyJson().extractingPath("$.crops[0].varieties[0]").isEqualTo("Green");
+		assertThat(result).bodyJson().extractingPath("$.markets[0].name").isEqualTo("Dambulla DEC");
+	}
+
+	@Test
+	void formOptionsLeaveOutAreaUnits() {
+		MvcTestResult result = getFormOptions("ADMIN");
+
+		assertThat(result).bodyJson().extractingPath("$.units[*].code").asArray().contains("KG").doesNotContain("ACRE");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "FARMER", "BUYER", "OFFICER" })
+	void onlyAdminsMayReadTheFormOptions(String role) {
+		assertThat(getFormOptions(role)).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	private MvcTestResult getFormOptions(String role) {
+		String token = this.issuer.issue(1, Set.of(role)).value();
+		return this.mvc.get()
+			.uri("/api/admin/prices/form-options")
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.exchange();
+	}
+
 	private MvcTestResult post(String json, String role) {
 		String token = this.issuer.issue(1, Set.of(role)).value();
 		return this.mvc.post()

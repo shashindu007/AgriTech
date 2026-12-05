@@ -18,6 +18,7 @@ import lk.agritech.connect.prices.internal.repository.MarketPriceQueries;
 import lk.agritech.connect.prices.internal.repository.PriceImportQueries;
 import lk.agritech.connect.prices.internal.web.dto.CreatePriceRequest;
 import lk.agritech.connect.prices.internal.web.dto.MarketPriceResponse;
+import lk.agritech.connect.prices.internal.web.dto.PriceFormOptionsResponse;
 import lk.agritech.connect.shared.error.ApiException;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.InvalidField;
@@ -98,6 +99,31 @@ public class PriceEntryService {
 		return this.priceQueries.findById(priceId)
 			.map(ReferencePriceService::toResponse)
 			.orElseThrow(() -> new IllegalStateException("Price " + priceId + " was saved but cannot be read"));
+	}
+
+	/** Every source, crop, market and price unit, for the drop-downs of the form. */
+	@Transactional(readOnly = true)
+	public PriceFormOptionsResponse formOptions() {
+		PriceImportQueries.FormLists lists = this.importQueries.loadFormLists();
+		return new PriceFormOptionsResponse(
+				lists.sources()
+					.stream()
+					.map((source) -> new PriceFormOptionsResponse.Source(source.code(), source.name()))
+					.toList(),
+				lists.crops()
+					.stream()
+					.map((crop) -> new PriceFormOptionsResponse.Crop(crop.id(), crop.nameEn(), crop.nameSi(),
+							crop.nameTa(), crop.varieties()))
+					.toList(),
+				lists.markets()
+					.stream()
+					.map((market) -> new MarketPriceResponse.Market(market.id(), market.name(), market.districtId()))
+					.toList(),
+				lists.units()
+					.stream()
+					.map((unit) -> new PriceFormOptionsResponse.Unit(unit.code(), unit.nameEn(), unit.nameSi(),
+							unit.nameTa()))
+					.toList());
 	}
 
 	/**

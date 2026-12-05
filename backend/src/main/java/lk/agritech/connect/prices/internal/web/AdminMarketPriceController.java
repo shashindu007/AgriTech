@@ -6,11 +6,13 @@ import jakarta.validation.Valid;
 import lk.agritech.connect.prices.internal.service.PriceEntryService;
 import lk.agritech.connect.prices.internal.web.dto.CreatePriceRequest;
 import lk.agritech.connect.prices.internal.web.dto.MarketPriceResponse;
+import lk.agritech.connect.prices.internal.web.dto.PriceFormOptionsResponse;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,10 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Admin entry of one reference price from a verified report (ATC-051), for a price that
- * is not worth a file. Only administrators may add prices.
+ * is not worth a file, and the lists its form offers. Only administrators may add prices.
  */
 @RestController
-@RequestMapping("/api/admin/prices/market-prices")
+@RequestMapping("/api/admin/prices")
 @Tag(name = "prices")
 class AdminMarketPriceController {
 
@@ -32,7 +34,7 @@ class AdminMarketPriceController {
 		this.service = service;
 	}
 
-	@PostMapping
+	@PostMapping("/market-prices")
 	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasRole('ADMIN')")
 	@Operation(summary = "Add one reference price from a verified report",
@@ -43,6 +45,14 @@ class AdminMarketPriceController {
 	MarketPriceResponse create(@Valid @RequestBody CreatePriceRequest request, @AuthenticationPrincipal Jwt admin) {
 		// The subject of our access tokens is the user ID (AccessTokenIssuer)
 		return this.service.addPrice(request, Long.valueOf(admin.getSubject()));
+	}
+
+	@GetMapping("/form-options")
+	@PreAuthorize("hasRole('ADMIN')")
+	@Operation(summary = "Sources, crops, markets and units for the admin price form",
+			description = "Every one of them, also those without prices yet. Area units are left out.")
+	PriceFormOptionsResponse formOptions() {
+		return this.service.formOptions();
 	}
 
 }
