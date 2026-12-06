@@ -1,0 +1,247 @@
+package lk.agritech.connect.guidance;
+
+import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import com.jayway.jsonpath.JsonPath;
+import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.security.AccessTokenIssuer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Browsing published guidance (ATC-039) from the outside: real tokens, the whole security
+ * filter chain and a real database. Made-up crops and test text only, never real advice
+ * (docs/rules/README.md).
+ */
+@IntegrationTest
+@AutoConfigureMockMvc
+class GuidanceApiTests {
+
+	private static final String PATH = "/api/guidance/articles";
+
+	@Autowired
+	private MockMvcTester mvc;
+
+	@Autowired
+	private AccessTokenIssuer issuer;
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	private GuidanceTestData data;
+
+	private int beans;
+
+	private int carrot;
+
+	@BeforeEach
+	void createTestData() {
+		this.data = new GuidanceTestData(this.jdbc);
+		this.data.deleteAll();
+		this.beans = this.data.crop("Beans", "බෝංචි");
+		this.carrot = this.data.crop("Carrot", null);
+	}
+
+	@AfterEach
+	void removeTestData() {
+		this.data.deleteAll();
+	}
+
+	@Test
+	void noTokenIs401() {
+		MvcTestResult result = this.mvc.get().uri(PATH).exchange();
+
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+	}
+
+	@Test
+	void buyersDoNotBrowseFarmingGuidance() {
+		assertThat(get(PATH, "BUYER")).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "FARMER", "OFFICER", "ADMIN" })
+	void farmersOfficersAndAdminsMayRead(String role) {
+		assertThat(get(PATH, role)).hasStatus(HttpStatus.OK);
+	}
+
+	@Test
+	void showsOnlyPublishedGuidance() {
+		this.data.published(GuidanceTestData.group(), "EN", "Published", this.beans, null, "PLANTING");
+		for (String status : new String[] { "DRAFT", "IN_REVIEW", "ARCHIVED" }) {
+			this.data.article(GuidanceTestData.group(), "EN", status, this.beans, null, "PLANTING", status);
+		}
+
+		MvcTestResult result = get(PATH + "?language=EN", "FARMER");
+
+		assertThat(result).bodyJson().extractingPath("$.totalItems").isEqualTo(1);
+		assertThat(result).bodyJson().extractingPath("$.items[0].title").isEqualTo("Published");
+	}
+
+	@Test
+	void showsTheSourceAndDateOfEachArticle() {
+		this.data.published(GuidanceTestData.group(), "EN", "Planting beans", this.beans, "PLANTING", "PLANTING");
+
+		MvcTestResult result = get(PATH + "?language=EN", "FARMER");
+
+		assertThat(result).bodyJson().extractingPath("$.items[0].source.name").isEqualTo(GuidanceTestData.SOURCE);
+		assertThat(result).bodyJson().extractingPath("$.items[0].source.url").isEqualTo("https://example.org/test");
+		assertThat(result).bodyJson().extractingPath("$.items[0].source.publishedOn").isEqualTo("2026-10-01");
+		assertThat(result).bodyJson().extractingPath("$.items[0].publishedAt").isNotNull();
+		assertThat(result).bodyJson().extractingPath("$.items[0].crop.nameEn").isEqualTo("Beans");
+		assertThat(result).bodyJson().extractingPath("$.items[0].cropStage").isEqualTo("PLANTING");
+		// A list shows titles only; the text comes with one article
+		assertThat(result).bodyJson().doesNotHavePath("$.items[0].body");
+	}
+
+	@Test
+	void filtersByCropStageAndTopic() {
+		this.data.published(GuidanceTestData.group(), "EN", "Beans planting", this.beans, "PLANTING", "PLANTING");
+		this.data.published(GuidanceTestData.group(), "EN", "Beans harvest", this.beans, "HARVESTING", "HARVEST");
+		this.data.published(GuidanceTestData.group(), "EN", "Carrot planting", this.carrot, "PLANTING", "PLANTING");
+		this.data.published(GuidanceTestData.group(), "EN", "Any crop irrigation", null, null, "IRRIGATION");
+
+		assertThat(titles("cropId=" + this.beans)).containsExactly("Beans planting", "Beans harvest");
+		assertThat(titles("stage=PLANTING")).containsExactly("Beans planting", "Carrot planting");
+		assertThat(titles("topic=IRRIGATION")).containsExactly("Any crop irrigation");
+		assertThat(titles("cropId=" + this.beans + "&topic=HARVEST")).containsExactly("Beans harvest");
+	}
+
+	@Test
+	void aCropFilterDoesNotClaimGeneralAdviceIsForThatCrop() {
+		this.data.published(GuidanceTestData.group(), "EN", "Any crop irrigation", null, null, "IRRIGATION");
+
+		assertThat(titles("cropId=" + this.beans)).isEmpty();
+	}
+
+	@Test
+	void listsTopicsInTheOrderOfFarmWork() {
+		this.data.published(GuidanceTestData.group(), "EN", "Harvest", null, null, "HARVEST");
+		this.data.published(GuidanceTestData.group(), "EN", "Fertilizer", null, null, "FERTILIZER");
+		this.data.published(GuidanceTestData.group(), "EN", "Land", null, null, "LAND_PREP");
+
+		assertThat(titles("")).containsExactly("Land", "Fertilizer", "Harvest");
+	}
+
+	@Test
+	void showsEachArticleOnceInTheReadersLanguage() {
+		UUID both = GuidanceTestData.group();
+		this.data.published(both, "EN", "Planting (English)", this.beans, null, "PLANTING");
+		this.data.published(both, "SI", "Planting (Sinhala)", this.beans, null, "PLANTING");
+		this.data.published(GuidanceTestData.group(), "EN", "Watering (English only)", this.beans, null, "IRRIGATION");
+
+		assertThat(titles("language=SI")).containsExactly("Planting (Sinhala)", "Watering (English only)");
+		assertThat(titles("language=EN")).containsExactly("Planting (English)", "Watering (English only)");
+		// The page counts articles, not language versions
+		assertThat(get(PATH + "?language=SI", "FARMER")).bodyJson().extractingPath("$.totalItems").isEqualTo(2);
+	}
+
+	@Test
+	void anArticleNotTranslatedYetSaysWhichLanguageItIsIn() {
+		this.data.published(GuidanceTestData.group(), "EN", "English only", null, null, "PLANTING");
+
+		MvcTestResult result = get(PATH + "?language=SI", "FARMER");
+
+		assertThat(result).bodyJson().extractingPath("$.items[0].language").isEqualTo("EN");
+	}
+
+	@Test
+	void pagesThroughTheList() {
+		this.data.published(GuidanceTestData.group(), "EN", "Land", null, null, "LAND_PREP");
+		this.data.published(GuidanceTestData.group(), "EN", "Planting", null, null, "PLANTING");
+		this.data.published(GuidanceTestData.group(), "EN", "Harvest", null, null, "HARVEST");
+
+		MvcTestResult result = get(PATH + "?language=EN&page=1&size=2", "FARMER");
+
+		assertThat(result).bodyJson().extractingPath("$.totalItems").isEqualTo(3);
+		assertThat(result).bodyJson().extractingPath("$.totalPages").isEqualTo(2);
+		assertThat(result).bodyJson().extractingPath("$.items[0].title").isEqualTo("Harvest");
+	}
+
+	@Test
+	void badFiltersAre400() {
+		assertThat(get(PATH + "?topic=WEEDING", "FARMER")).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(get(PATH + "?cropId=0", "FARMER")).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(get(PATH + "?size=101", "FARMER")).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
+	void oneArticleHasItsTextAndLanguages() {
+		UUID group = GuidanceTestData.group();
+		long english = this.data.published(group, "EN", "Planting", this.beans, "PLANTING", "PLANTING");
+		this.data.published(group, "SI", "Planting (Sinhala)", this.beans, "PLANTING", "PLANTING");
+		this.data.article(group, "TA", "Planting (Tamil draft)", this.beans, "PLANTING", "PLANTING", "DRAFT");
+
+		MvcTestResult result = get(PATH + "/" + english, "FARMER");
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		assertThat(result).bodyJson().extractingPath("$.body").isEqualTo("Test step 1.\nTest step 2.");
+		assertThat(result).bodyJson().extractingPath("$.source.name").isEqualTo(GuidanceTestData.SOURCE);
+		assertThat(result).bodyJson().extractingPath("$.crop.nameSi").isEqualTo("බෝංචි");
+		// The Tamil draft is not published, so it is not offered
+		assertThat(result).bodyJson().extractingPath("$.languages").asArray().containsExactly("EN", "SI");
+	}
+
+	@Test
+	void aDraftIsNotFound() {
+		long draft = this.data.article(GuidanceTestData.group(), "EN", "Draft", null, null, "PLANTING", "DRAFT");
+
+		MvcTestResult result = get(PATH + "/" + draft, "FARMER");
+
+		assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+	}
+
+	@Test
+	void anUnknownArticleIsNotFound() {
+		assertThat(get(PATH + "/999999", "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void filterOptionsOfferOnlyCropsWithPublishedGuidance() {
+		this.data.published(GuidanceTestData.group(), "EN", "Beans planting", this.beans, null, "PLANTING");
+		this.data.article(GuidanceTestData.group(), "EN", "Carrot draft", this.carrot, null, "PLANTING", "DRAFT");
+
+		MvcTestResult result = get(PATH + "/filter-options", "FARMER");
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		assertThat(result).bodyJson().extractingPath("$.crops").asArray().hasSize(1);
+		assertThat(result).bodyJson().extractingPath("$.crops[0].nameEn").isEqualTo("Beans");
+	}
+
+	/** The titles of the list, in order, for a query such as "topic=HARVEST". */
+	private List<String> titles(String query) {
+		try {
+			String body = get(PATH + "?size=100&" + query, "FARMER").getResponse()
+				.getContentAsString(StandardCharsets.UTF_8);
+			return JsonPath.read(body, "$.items[*].title");
+		}
+		catch (UnsupportedEncodingException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
+	private MvcTestResult get(String uri, String role) {
+		String token = this.issuer.issue(2, Set.of(role)).value();
+		return this.mvc.get().uri(uri).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
+	}
+
+}

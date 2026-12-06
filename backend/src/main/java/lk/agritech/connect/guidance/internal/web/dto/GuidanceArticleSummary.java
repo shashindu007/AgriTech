@@ -1,0 +1,25 @@
+package lk.agritech.connect.guidance.internal.web.dto;
+
+import java.time.Instant;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lk.agritech.connect.guidance.internal.domain.ArticleType;
+import lk.agritech.connect.guidance.internal.domain.CropStage;
+import lk.agritech.connect.guidance.internal.domain.GuidanceLanguage;
+import lk.agritech.connect.guidance.internal.domain.GuidanceTopic;
+
+/**
+ * A published guidance article in a list: what it is about and where it comes from,
+ * without its text. Always shown with its source and date (ATC-040).
+ *
+ * @param language the language of this version: the reader's, or English when it is not
+ * translated yet
+ */
+@Schema(description = "Published guidance in a list. Always shown with its source and date.")
+public record GuidanceArticleSummary(long id, ArticleType articleType,
+		@Schema(nullable = true, description = "Empty when the article is not for one crop.") GuidanceCrop crop,
+		@Schema(nullable = true, description = "Empty when the article is not for one stage.") CropStage cropStage,
+		GuidanceTopic topic, GuidanceLanguage language, String title, GuidanceSource source,
+		@Schema(description = "When it was published in AgriTech Connect.") Instant publishedAt) {
+
+}
