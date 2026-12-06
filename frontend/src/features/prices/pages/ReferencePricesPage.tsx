@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
-import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
+import { Alert, Button, EmptyState, PageHeader, Pager } from '../../../components/ui'
 import { usePriceFilterOptions, useReferencePrices } from '../api/queries'
 import { groupByReportDate } from '../components/groupByReportDate'
 import { PriceDateGroup } from '../components/PriceDateGroup'
 import { PriceFilterPanel } from '../components/PriceFilterPanel'
 import { PriceListSkeleton } from '../components/PriceListSkeleton'
-import { PricePager } from '../components/PricePager'
 import { unknownFilters, usePriceFilters } from '../hooks/usePriceFilters'
 import styles from './ReferencePricesPage.module.css'
 
@@ -144,12 +143,18 @@ function PricesContent({
       {groupByReportDate(items).map((group) => (
         <PriceDateGroup key={group.reportDate} group={group} />
       ))}
-      <PricePager
+      <Pager
         page={page}
         totalPages={query.data.totalPages ?? 1}
         onChange={(next) => {
           onPageChange(next)
           window.scrollTo({ top: 0 })
+        }}
+        labels={{
+          nav: t('pager.label'),
+          previous: t('pager.previous'),
+          next: t('pager.next'),
+          status: t('pager.status', { page: page + 1, total: query.data.totalPages ?? 1 }),
         }}
       />
     </div>

@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../../../api/client'
-import { Alert, Button, Card, EmptyState, PageHeader } from '../../../components/ui'
+import { Button, Card, EmptyState, PageHeader, Pager } from '../../../components/ui'
 import { guidanceLanguage, useGuidanceList } from '../api/queries'
 import { GuidanceFilterPanel } from '../components/GuidanceFilterPanel'
-import { GuidancePager } from '../components/GuidancePager'
+import { GuidanceStatus } from '../components/GuidanceStatus'
 import { GuidanceTile } from '../components/GuidanceTile'
 import { useGuidanceFilters } from '../hooks/useGuidanceFilters'
 import styles from './GuidancePages.module.css'
@@ -68,28 +67,13 @@ function ListContent({
 }: Readonly<ListContentProps>) {
   const { t } = useTranslation('guidance')
 
-  if (query.isPending) {
+  if (query.isPending || query.isError) {
     return (
-      <p role="status" className={styles.loading}>
-        {t('state.loading')}
-      </p>
-    )
-  }
-
-  if (query.isError) {
-    const noAccess =
-      query.error instanceof ApiError && (query.error.status === 401 || query.error.status === 403)
-    return (
-      <div className={styles.error}>
-        <Alert tone="error" title={t(noAccess ? 'state.noAccessTitle' : 'state.errorTitle')}>
-          {t(noAccess ? 'state.noAccessText' : 'state.errorText')}
-        </Alert>
-        {!noAccess && (
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            {t('state.retry')}
-          </Button>
-        )}
-      </div>
+      <GuidanceStatus
+        pending={query.isPending}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
     )
   }
 
@@ -120,7 +104,17 @@ function ListContent({
           ))}
         </ul>
       </Card>
-      <GuidancePager page={page} totalPages={query.data.totalPages ?? 1} onChange={onPageChange} />
+      <Pager
+        page={page}
+        totalPages={query.data.totalPages ?? 1}
+        onChange={onPageChange}
+        labels={{
+          nav: t('pager.label'),
+          previous: t('pager.previous'),
+          next: t('pager.next'),
+          status: t('pager.status', { page: page + 1, total: query.data.totalPages ?? 1 }),
+        }}
+      />
     </div>
   )
 }

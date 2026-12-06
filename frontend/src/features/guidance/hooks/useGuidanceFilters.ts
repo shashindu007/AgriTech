@@ -61,34 +61,31 @@ export function useGuidanceFilters() {
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => readGuidanceFilters(searchParams), [searchParams])
 
-  const setFilter = useCallback(
-    (name: FilterName, value: string) => {
+  // One address change for every name given: '' removes a filter. Changes replace the
+  // address, so the Back button does not fill with one step per filter.
+  const update = useCallback(
+    (changes: Partial<Record<FilterName, string>>) =>
       setSearchParams(
         (current) => {
           const next = new URLSearchParams(current)
-          if (value) {
-            next.set(name, value)
-          } else {
-            next.delete(name)
+          for (const [name, value] of Object.entries(changes)) {
+            if (value) next.set(name, value)
+            else next.delete(name)
           }
           return next
         },
         { replace: true },
-      )
-    },
+      ),
     [setSearchParams],
   )
-
-  const clearFilters = useCallback(() => {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        FILTER_NAMES.forEach((name) => next.delete(name))
-        return next
-      },
-      { replace: true },
-    )
-  }, [setSearchParams])
+  const setFilter = useCallback(
+    (name: FilterName, value: string) => update({ [name]: value }),
+    [update],
+  )
+  const clearFilters = useCallback(
+    () => update(Object.fromEntries(FILTER_NAMES.map((name) => [name, '']))),
+    [update],
+  )
 
   return { filters, setFilter, clearFilters, hasFilters: Object.keys(filters).length > 0 }
 }

@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../../../api/client'
-import { Alert, Badge, Button, Card, PageHeader, Tile } from '../../../components/ui'
+import { Alert, Badge, Card, PageHeader, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { guidanceLanguage, useGuidanceArticle } from '../api/queries'
 import { formatPublishedDay } from '../components/dates'
+import { GuidanceStatus } from '../components/GuidanceStatus'
 import styles from './GuidancePages.module.css'
 
 /** The ID in the address, or undefined when it is not a whole number from 1. */
@@ -50,34 +51,15 @@ export function GuidanceArticlePage() {
     )
   }
 
-  if (article.isPending) {
+  if (article.isPending || article.isError) {
     return (
       <div className={styles.page}>
         {back}
-        <p role="status" className={styles.loading}>
-          {t('state.loading')}
-        </p>
-      </div>
-    )
-  }
-
-  if (article.isError) {
-    const noAccess =
-      article.error instanceof ApiError &&
-      (article.error.status === 401 || article.error.status === 403)
-    return (
-      <div className={styles.page}>
-        {back}
-        <div className={styles.error}>
-          <Alert tone="error" title={t(noAccess ? 'state.noAccessTitle' : 'state.errorTitle')}>
-            {t(noAccess ? 'state.noAccessText' : 'state.errorText')}
-          </Alert>
-          {!noAccess && (
-            <Button variant="secondary" onClick={() => void article.refetch()}>
-              {t('state.retry')}
-            </Button>
-          )}
-        </div>
+        <GuidanceStatus
+          pending={article.isPending}
+          error={article.error}
+          onRetry={() => void article.refetch()}
+        />
       </div>
     )
   }

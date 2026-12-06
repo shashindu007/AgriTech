@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import lk.agritech.connect.guidance.internal.domain.ArticleType;
 import lk.agritech.connect.guidance.internal.domain.CropStage;
@@ -32,10 +31,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class GuidanceQueries {
 
-	/** Topics in the order of the work on a farm, for sorting. */
-	private static final String TOPIC_ORDER = Arrays.stream(GuidanceTopic.values())
-		.map((topic) -> "'" + topic.name() + "'")
-		.collect(Collectors.joining(", ", "array[", "]::varchar[]"));
+	/**
+	 * Topics in the order of the work on a farm, for sorting: the order of
+	 * {@link GuidanceTopic}. Written out so every SQL text here is a fixed constant (a
+	 * test checks it still matches the enum).
+	 */
+	static final String TOPIC_ORDER = "array['LAND_PREP', 'PLANTING', 'IRRIGATION', 'FERTILIZER', 'PEST_DISEASE', "
+			+ "'SAFE_HANDLING', 'HARVEST']::varchar[]";
 
 	/**
 	 * The filters. Each line is skipped when its value is null; the casts tell PostgreSQL
