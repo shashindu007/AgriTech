@@ -227,6 +227,31 @@ public final class PriceImportRules {
 		return price;
 	}
 
+	/**
+	 * Three prices with their checks, for example the new prices of a correction.
+	 *
+	 * @param errors every problem found; the prices are {@code null} when there is one
+	 */
+	public record CheckedPrices(BigDecimal min, BigDecimal max, BigDecimal avg, List<PriceRowError> errors) {
+
+	}
+
+	/**
+	 * The same price checks as a row of a file: each price on its own, then the three
+	 * together. An empty text is a price that is not given.
+	 */
+	public static CheckedPrices checkPrices(String min, String max, String avg) {
+		List<PriceRowError> problems = new ArrayList<>();
+		BigDecimal checkedMin = price(0, MIN, min.strip(), problems);
+		BigDecimal checkedMax = price(0, MAX, max.strip(), problems);
+		BigDecimal checkedAvg = price(0, AVG, avg.strip(), problems);
+		if (problems.isEmpty()) {
+			checkPricesFit(0, checkedMin, checkedMax, checkedAvg, problems);
+		}
+		return problems.isEmpty() ? new CheckedPrices(checkedMin, checkedMax, checkedAvg, List.of())
+				: new CheckedPrices(null, null, null, List.copyOf(problems));
+	}
+
 	/** The checks between the three prices, once each one is a good number. */
 	private static void checkPricesFit(int line, BigDecimal min, BigDecimal max, BigDecimal avg,
 			List<PriceRowError> problems) {

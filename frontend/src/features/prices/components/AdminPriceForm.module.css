@@ -43,6 +43,12 @@
   align-self: flex-start;
 }
 
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 .tableTitle {
   margin: 0;
   font-weight: 800;

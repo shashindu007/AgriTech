@@ -9,8 +9,9 @@ export type Option = { value: string; label: string }
 
 export type AdminPriceOptions = {
   sources: Option[]
-  crops: (Option & { varieties: string[] })[]
-  markets: Option[]
+  /** id is for filters; value (the English name) is what a new price sends */
+  crops: (Option & { id: number; varieties: string[] })[]
+  markets: (Option & { id: number })[]
   units: Option[]
 }
 
@@ -33,12 +34,14 @@ export function adminPriceOptions(
     })),
     crops: (lists?.crops ?? [])
       .map((crop) => ({
+        id: crop.id ?? 0,
         value: crop.nameEn ?? '',
         label: localName(language, crop.nameEn, crop.nameSi),
         varieties: crop.varieties ?? [],
       }))
       .sort(byLabel),
     markets: (lists?.markets ?? []).map((market) => ({
+      id: market.id ?? 0,
       value: market.name ?? '',
       label: market.name ?? '',
     })),

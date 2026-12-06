@@ -35,6 +35,8 @@ function formField(field: string | undefined): FieldName {
 type PriceEntryCardProps = {
   options: AdminPriceOptions
   listsUnavailable: boolean
+  /** Opens the correction of a price that is already saved */
+  onCorrect?: (saved: NewPrice) => void
 }
 
 /**
@@ -42,7 +44,11 @@ type PriceEntryCardProps = {
  * gets the same checks as a line in a price file. After a save, the report fields stay, so the
  * next price from the same report needs only the crop and prices.
  */
-export function PriceEntryCard({ options, listsUnavailable }: Readonly<PriceEntryCardProps>) {
+export function PriceEntryCard({
+  options,
+  listsUnavailable,
+  onCorrect,
+}: Readonly<PriceEntryCardProps>) {
   const { t, i18n } = useTranslation('prices')
   const today = todayInSriLanka()
   const schema = useMemo(() => priceEntrySchema(today), [today])
@@ -216,7 +222,14 @@ export function PriceEntryCard({ options, listsUnavailable }: Readonly<PriceEntr
         </Button>
       </form>
       {addPrice.isSuccess && <Saved price={addPrice.data} language={i18n.language} />}
-      {addPrice.isError && <SaveError error={addPrice.error} />}
+      {addPrice.isError && (
+        <SaveError
+          error={addPrice.error}
+          onCorrect={
+            onCorrect && addPrice.variables ? () => onCorrect(addPrice.variables) : undefined
+          }
+        />
+      )}
     </Card>
   )
 }
@@ -236,7 +249,7 @@ function Saved({ price, language }: Readonly<{ price: MarketPrice; language: str
 }
 
 /** Field problems are on the fields; the other failures get one message here. */
-function SaveError({ error }: Readonly<{ error: Error }>) {
+function SaveError({ error, onCorrect }: Readonly<{ error: Error; onCorrect?: () => void }>) {
   const { t } = useTranslation('prices')
   const status = error instanceof ApiError ? error.status : 0
   if (status === 400) {
@@ -252,7 +265,12 @@ function SaveError({ error }: Readonly<{ error: Error }>) {
   if (status === 409) {
     return (
       <Alert tone="warning" title={t('admin.entry.alreadyTitle')}>
-        {t('admin.entry.already')}
+        <p>{t('admin.entry.already')}</p>
+        {onCorrect && (
+          <Button variant="secondary" onClick={onCorrect}>
+            {t('admin.correct.fromEntry')}
+          </Button>
+        )}
       </Alert>
     )
   }

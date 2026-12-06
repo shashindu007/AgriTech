@@ -48,15 +48,32 @@ function json(status: number, body: unknown): Response {
 /** Answers everything but the form lists, which are answered by formOptionsAnswer. */
 let fetchMock: Mock
 let formOptionsAnswer: () => Response
+/** The saved prices the correction card lists; each request is kept for the tests */
+let savedPrices: MarketPrice[]
+let listRequests: string[]
 
 beforeEach(() => {
   fetchMock = vi.fn()
   formOptionsAnswer = () => json(200, formOptions)
-  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
-    String(path).endsWith('/form-options')
-      ? formOptionsAnswer()
-      : (fetchMock(path, init) as Promise<Response>),
-  )
+  savedPrices = []
+  listRequests = []
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const address = String(path)
+    if (address.endsWith('/form-options')) {
+      return formOptionsAnswer()
+    }
+    if (address.startsWith('/api/prices/market-prices?')) {
+      listRequests.push(address)
+      return json(200, {
+        items: savedPrices,
+        page: 0,
+        size: 20,
+        totalItems: savedPrices.length,
+        totalPages: 1,
+      })
+    }
+    return fetchMock(path, init) as Promise<Response>
+  })
   // 20:00 UTC on 24 Nov is already 25 Nov in Sri Lanka. Only Date is faked, so timers still
   // run for TanStack Query and userEvent.
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -91,6 +108,7 @@ function card(title: string): HTMLElement {
 
 const uploadCard = () => card('Upload a price file')
 const entryCard = () => card('Add one price')
+const correctionCard = () => card('Correct a saved price')
 
 /** Waits until the lists have arrived and the forms can be used. */
 async function ready() {
@@ -291,8 +309,10 @@ describe('Admin prices page', () => {
       usePreferencesStore.setState({ language: 'si' })
       renderPage()
 
-      expect(await screen.findByRole('option', { name: 'බෝංචි' })).toHaveValue('Beans')
-      expect(screen.getByRole('option', { name: 'කිලෝග්‍රෑම්' })).toHaveValue('KG')
+      // The one-price card, by its Sinhala title
+      const entry = await waitFor(() => card('එක් මිලක් එක් කරන්න'))
+      expect(await within(entry).findByRole('option', { name: 'බෝංචි' })).toHaveValue('Beans')
+      expect(within(entry).getByRole('option', { name: 'කිලෝග්‍රෑම්' })).toHaveValue('KG')
     })
 
     it('needs at least one price', async () => {
@@ -378,6 +398,121 @@ describe('Admin prices page', () => {
         await within(card).findByText(/The server did not accept this value/),
       ).toBeInTheDocument()
       expect(within(card).getByLabelText('Crop')).toHaveAttribute('aria-invalid', 'true')
+    })
+  })
+
+  describe('correction', () => {
+    /** The typed-in mistake: 3800 instead of 380 */
+    const mistake: MarketPrice = {
+      ...savedBeans,
+      priceMinLkr: 360,
+      priceMaxLkr: 400,
+      priceAvgLkr: 3800,
+      reportDate: '2026-11-25',
+    }
+
+    function setIn(container: HTMLElement, label: string, value: string) {
+      fireEvent.change(within(container).getByLabelText(label), { target: { value } })
+    }
+
+    async function openCorrection(
+      user: ReturnType<typeof userEvent.setup>,
+      saved: MarketPrice = mistake,
+    ) {
+      savedPrices = [saved]
+      renderPage()
+      await ready()
+      const card = correctionCard()
+      await user.click(
+        await within(card).findByRole('button', { name: 'Correct Beans (Green) at Dambulla DEC' }),
+      )
+      return card
+    }
+
+    it('lists the saved prices of the report date', async () => {
+      savedPrices = [mistake]
+      renderPage()
+      await ready()
+      const card = correctionCard()
+
+      const table = await within(card).findByRole('table', { name: 'Saved prices for this date' })
+      expect(within(table).getByText('Beans (Green)')).toBeInTheDocument()
+      expect(within(table).getByText(/Rs 3,800/)).toBeInTheDocument()
+      // Today in Sri Lanka, from and to the same day
+      expect(listRequests.at(-1)).toContain('from=2026-11-25&to=2026-11-25')
+    })
+
+    it('sends the corrected values with the reason and says it worked', async () => {
+      fetchMock.mockResolvedValue(json(200, { ...mistake, priceAvgLkr: 380 }))
+      const user = userEvent.setup()
+      const card = await openCorrection(user)
+
+      // The form starts with the saved values
+      expect(within(card).getByLabelText('Average price (Rs)')).toHaveValue('3800')
+      setIn(card, 'Average price (Rs)', '380')
+      setIn(card, 'Reason for the correction', 'Typed 3800 instead of 380.')
+      await user.click(within(card).getByRole('button', { name: 'Save correction' }))
+
+      expect(await within(card).findByText('Price corrected')).toBeInTheDocument()
+      const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+      expect(path).toBe('/api/admin/prices/market-prices/9')
+      expect(init.method).toBe('PATCH')
+      expect(JSON.parse(init.body as string)).toEqual({
+        unit: 'KG',
+        priceMin: 360,
+        priceMax: 400,
+        priceAvg: 380,
+        reason: 'Typed 3800 instead of 380.',
+      })
+    })
+
+    it('needs a reason and a change before sending', async () => {
+      const user = userEvent.setup()
+      // A saved price that keeps every rule, so only "nothing changed" is left
+      const card = await openCorrection(user, { ...mistake, priceAvgLkr: 380 })
+
+      await user.click(within(card).getByRole('button', { name: 'Save correction' }))
+      expect(await within(card).findByText('Say why the price is corrected.')).toBeInTheDocument()
+
+      setIn(card, 'Reason for the correction', 'Check')
+      await user.click(within(card).getByRole('button', { name: 'Save correction' }))
+      expect(await within(card).findByText(/These are the saved values/)).toBeInTheDocument()
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('says when the price no longer exists', async () => {
+      fetchMock.mockResolvedValue(json(404, { status: 404, code: 'NOT_FOUND' }))
+      const user = userEvent.setup()
+      const card = await openCorrection(user)
+
+      setIn(card, 'Average price (Rs)', '380')
+      setIn(card, 'Reason for the correction', 'Typed 3800 instead of 380.')
+      await user.click(within(card).getByRole('button', { name: 'Save correction' }))
+
+      expect(await within(card).findByText('Price not found')).toBeInTheDocument()
+    })
+
+    it('opens the correction of a price that is already saved', async () => {
+      fetchMock.mockResolvedValue(json(409, { status: 409, code: 'CONFLICT', detail: 'x' }))
+      const user = userEvent.setup()
+      renderPage()
+      await ready()
+      const entry = entryCard()
+      setIn(entry, 'Price source', 'HARTI')
+      setIn(entry, 'Market', 'Dambulla DEC')
+      setIn(entry, 'Crop', 'Beans')
+      setIn(entry, 'Price type', 'WHOLESALE')
+      setIn(entry, 'Unit', 'KG')
+      setIn(entry, 'Average price (Rs)', '380')
+      await user.click(within(entry).getByRole('button', { name: 'Save price' }))
+
+      await user.click(
+        await within(entry).findByRole('button', { name: 'Correct the saved price' }),
+      )
+
+      await waitFor(() => expect(listRequests.at(-1)).toContain('cropId=3'))
+      expect(listRequests.at(-1)).toContain('marketId=2')
+      expect(within(correctionCard()).getByLabelText('Crop')).toHaveValue('3')
     })
   })
 })

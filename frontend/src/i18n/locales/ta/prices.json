@@ -180,7 +180,34 @@
       "priceNeeded": "Enter at least one price: lowest, highest or average.",
       "minAboveMax": "The lowest price is above the highest price.",
       "averageOutsideRange": "The average must be between the lowest and the highest price.",
-      "serverInvalid": "The server did not accept this value. Check it and try again."
+      "serverInvalid": "The server did not accept this value. Check it and try again.",
+      "reasonRequired": "Say why the price is corrected.",
+      "reasonTooLong": "Keep the reason under 300 characters.",
+      "nothingChanged": "These are the saved values. Change a price or the unit."
+    },
+    "correct": {
+      "title": "Correct a saved price",
+      "intro": "Find a price that was saved with a mistake and fix it. Only the unit and the prices can be changed. Every correction is kept in the history with your reason.",
+      "anyCrop": "All crops",
+      "anyMarket": "All markets",
+      "listCaption": "Saved prices for this date",
+      "none": "No saved prices match. Check the date, crop and market.",
+      "more": "Only the first {{shown}} of {{total}} prices are shown. Choose a crop or market to find the right one.",
+      "loadError": "Saved prices could not be loaded. Check your internet connection and try again.",
+      "price": "Price",
+      "action": "Correct",
+      "actionLabel": "Correct {{crop}} at {{market}}",
+      "editing": "Correcting: {{crop}} at {{market}}, {{type}}",
+      "reason": "Reason for the correction",
+      "reasonHint": "For example: typed 3800 instead of 380. This is kept in the history.",
+      "submit": "Save correction",
+      "sending": "Saving…",
+      "cancel": "Cancel",
+      "savedTitle": "Price corrected",
+      "saved": "{{crop}} at {{market}} now shows the corrected price.",
+      "goneTitle": "Price not found",
+      "gone": "This price no longer exists. Reload the page to see the saved prices.",
+      "fromEntry": "Correct the saved price"
     }
   }
 }

@@ -55,3 +55,15 @@ export function useAddPrice() {
     onSuccess: () => refresh(),
   })
 }
+
+export type PriceCorrectionValues = components['schemas']['CorrectPriceRequest']
+
+/** Corrects a saved price (unit and prices only). The server records who, when and why. */
+export function useCorrectPrice() {
+  const refresh = useRefreshPriceLists()
+  return useMutation({
+    mutationFn: ({ id, ...values }: PriceCorrectionValues & { id: number }) =>
+      api.patch<MarketPrice>(`/api/admin/prices/market-prices/${id}`, values),
+    onSuccess: () => refresh(),
+  })
+}

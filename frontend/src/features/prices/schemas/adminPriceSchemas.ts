@@ -32,6 +32,9 @@ export type ErrorKey =
   | 'minAboveMax'
   | 'averageOutsideRange'
   | 'serverInvalid'
+  | 'reasonRequired'
+  | 'reasonTooLong'
+  | 'nothingChanged'
 
 const message = (key: ErrorKey) => ({ message: key })
 
@@ -77,6 +80,27 @@ export function priceValue(text: string): number | null {
   return text.trim() === '' ? null : Number(text)
 }
 
+/** At least one price, lowest not above highest, average in between. Same as the server. */
+function checkPricesFit(
+  values: { priceMin: string; priceMax: string; priceAvg: string },
+  context: z.RefinementCtx,
+) {
+  const min = priceValue(values.priceMin)
+  const max = priceValue(values.priceMax)
+  const avg = priceValue(values.priceAvg)
+  if (min === null && max === null && avg === null) {
+    context.addIssue({ code: 'custom', path: ['priceAvg'], ...message('priceNeeded') })
+    return
+  }
+  if (min !== null && max !== null && min > max) {
+    context.addIssue({ code: 'custom', path: ['priceMin'], ...message('minAboveMax') })
+    return
+  }
+  if (avg !== null && ((min !== null && avg < min) || (max !== null && avg > max))) {
+    context.addIssue({ code: 'custom', path: ['priceAvg'], ...message('averageOutsideRange') })
+  }
+}
+
 /** The fields of the one-price form. Names are sent, as in a price file. */
 export function priceEntrySchema(today: string) {
   return z
@@ -98,22 +122,29 @@ export function priceEntrySchema(today: string) {
       priceMax: price,
       priceAvg: price,
     })
-    .superRefine((values, context) => {
-      const min = priceValue(values.priceMin)
-      const max = priceValue(values.priceMax)
-      const avg = priceValue(values.priceAvg)
-      if (min === null && max === null && avg === null) {
-        context.addIssue({ code: 'custom', path: ['priceAvg'], ...message('priceNeeded') })
-        return
-      }
-      if (min !== null && max !== null && min > max) {
-        context.addIssue({ code: 'custom', path: ['priceMin'], ...message('minAboveMax') })
-        return
-      }
-      if (avg !== null && ((min !== null && avg < min) || (max !== null && avg > max))) {
-        context.addIssue({ code: 'custom', path: ['priceAvg'], ...message('averageOutsideRange') })
-      }
-    })
+    .superRefine((values, context) => checkPricesFit(values, context))
 }
 
 export type PriceEntryValues = z.input<ReturnType<typeof priceEntrySchema>>
+
+/** Longest reason the server keeps. */
+export const MAX_REASON_LENGTH = 300
+
+/** The fields of a correction: the unit, the three prices and why. */
+export function priceCorrectionSchema() {
+  return z
+    .object({
+      unit: z.string().min(1, message('unitRequired')),
+      priceMin: price,
+      priceMax: price,
+      priceAvg: price,
+      reason: z
+        .string()
+        .trim()
+        .min(1, message('reasonRequired'))
+        .max(MAX_REASON_LENGTH, message('reasonTooLong')),
+    })
+    .superRefine((values, context) => checkPricesFit(values, context))
+}
+
+export type PriceCorrectionFormValues = z.input<ReturnType<typeof priceCorrectionSchema>>
