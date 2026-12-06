@@ -1,0 +1,259 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { usePreferencesStore } from '../../../stores/preferences'
+import type { GuidanceArticle, GuidanceList, GuidanceSummary } from '../api/queries'
+import { readGuidanceFilters } from '../hooks/useGuidanceFilters'
+import { guidanceRoutes } from '../routes'
+
+// Made-up crops and test text only, never real farming advice (docs/rules/README.md)
+const planting: GuidanceSummary = {
+  id: 11,
+  articleType: 'GUIDE',
+  crop: { id: 3, nameEn: 'Beans', nameSi: 'බෝංචි' },
+  cropStage: 'PLANTING',
+  topic: 'PLANTING',
+  language: 'EN',
+  title: 'Test planting guide',
+  source: { name: 'Test source', url: 'https://example.org/test', publishedOn: '2026-10-01' },
+  publishedAt: '2026-11-01T02:30:00Z',
+}
+
+const article: GuidanceArticle = {
+  ...planting,
+  body: 'Test step one.\n\nTest step two.\n',
+  languages: ['EN'],
+}
+
+function list(items: GuidanceSummary[], extra: Partial<GuidanceList> = {}): GuidanceList {
+  return { items, page: 0, size: 20, totalItems: items.length, totalPages: 1, ...extra }
+}
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': status < 400 ? 'application/json' : 'application/problem+json' },
+  })
+}
+
+/** Answers the list and article requests; the crop list is answered separately. */
+let fetchMock: Mock
+
+beforeEach(() => {
+  fetchMock = vi.fn()
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
+    String(path).endsWith('/filter-options')
+      ? json(200, { crops: [{ id: 3, nameEn: 'Beans', nameSi: 'බෝංචි' }] })
+      : (fetchMock(path, init) as Promise<Response>),
+  )
+  vi.stubGlobal('scrollTo', vi.fn())
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 7, 9, 0))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+function renderAt(path: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter([{ path: '/guidance', children: guidanceRoutes }], {
+    initialEntries: [path],
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return router
+}
+
+const requested = (call: number) => String(fetchMock.mock.calls[call][0])
+
+describe('Guidance list', () => {
+  it('lists published guidance with its topic, stage, crop, source and date', async () => {
+    fetchMock.mockResolvedValue(json(200, list([planting])))
+    usePreferencesStore.setState({ language: 'en' })
+    renderAt('/guidance')
+
+    const link = await screen.findByRole('link', { name: /Test planting guide/ })
+    expect(link).toHaveAttribute('href', '/guidance/11')
+    expect(link).toHaveTextContent('Planting')
+    expect(link).toHaveTextContent('Beans')
+    expect(link).toHaveTextContent('Source: Test source')
+    expect(link).toHaveTextContent('Published Sun 1 Nov')
+    // The screen is in English, so no "In English" label
+    expect(link).not.toHaveTextContent('In English')
+    expect(requested(0)).toContain('language=EN')
+  })
+
+  it('says when an article is not in the screen language', async () => {
+    fetchMock.mockResolvedValue(json(200, list([planting])))
+    usePreferencesStore.setState({ language: 'si' })
+    renderAt('/guidance')
+
+    const link = await screen.findByRole('link', { name: /Test planting guide/ })
+    expect(link).toHaveTextContent('ඉංග්‍රීසියෙන්')
+    expect(link).toHaveTextContent('බෝංචි')
+    expect(requested(0)).toContain('language=SI')
+  })
+
+  it('filters by topic chip, crop and stage, and keeps them in the address', async () => {
+    fetchMock.mockResolvedValue(json(200, list([planting])))
+    const user = userEvent.setup()
+    const router = renderAt('/guidance')
+    await screen.findByRole('link', { name: /Test planting guide/ })
+
+    const topics = screen.getByRole('group', { name: 'Topic' })
+    await user.click(within(topics).getByRole('button', { name: 'Irrigation' }))
+    await waitFor(() =>
+      expect(requested(fetchMock.mock.calls.length - 1)).toContain('topic=IRRIGATION'),
+    )
+    expect(within(topics).getByRole('button', { name: 'Irrigation' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    const crop = screen.getByLabelText('Crop')
+    await waitFor(() => expect(crop).toBeEnabled())
+    await user.selectOptions(crop, '3')
+    await user.selectOptions(screen.getByLabelText('Crop stage'), 'FLOWERING')
+
+    await waitFor(() => {
+      const last = requested(fetchMock.mock.calls.length - 1)
+      expect(last).toContain('cropId=3')
+      expect(last).toContain('stage=FLOWERING')
+      expect(last).toContain('topic=IRRIGATION')
+    })
+    expect(router.state.location.search).toContain('topic=IRRIGATION')
+  })
+
+  it('tapping the selected topic again shows all topics', async () => {
+    fetchMock.mockResolvedValue(json(200, list([planting])))
+    const user = userEvent.setup()
+    renderAt('/guidance?topic=PLANTING')
+    await screen.findByRole('link', { name: /Test planting guide/ })
+
+    await user.click(screen.getByRole('button', { name: 'Planting' }))
+
+    await waitFor(() => expect(requested(fetchMock.mock.calls.length - 1)).not.toContain('topic='))
+    expect(screen.getByRole('button', { name: 'All topics' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('says there is no guidance yet when nothing is published', async () => {
+    fetchMock.mockResolvedValue(json(200, list([])))
+    renderAt('/guidance')
+
+    expect(await screen.findByText('No guidance yet')).toBeInTheDocument()
+    expect(screen.getByText(/reviewed and published from approved sources/)).toBeInTheDocument()
+  })
+
+  it('offers to clear filters when nothing matches them', async () => {
+    fetchMock.mockResolvedValue(json(200, list([])))
+    const user = userEvent.setup()
+    const router = renderAt('/guidance?topic=HARVEST')
+
+    expect(await screen.findByText('No guidance matches these filters')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
+
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+  })
+
+  it('asks a signed-out user to sign in, without a retry', async () => {
+    fetchMock.mockResolvedValue(json(401, { status: 401, code: 'UNAUTHORIZED' }))
+    renderAt('/guidance')
+
+    expect(await screen.findByText('Sign in to see guidance')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('shows a retry when the list fails', async () => {
+    fetchMock.mockResolvedValueOnce(json(500, { status: 500, code: 'INTERNAL_ERROR' }))
+    renderAt('/guidance')
+
+    expect(await screen.findByText('Guidance could not be loaded')).toBeInTheDocument()
+    fetchMock.mockResolvedValueOnce(json(200, list([planting])))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('link', { name: /Test planting guide/ })).toBeInTheDocument()
+  })
+
+  it('shows the next page from the pager', async () => {
+    fetchMock.mockResolvedValue(json(200, list([planting], { totalItems: 25, totalPages: 2 })))
+    const user = userEvent.setup()
+    renderAt('/guidance')
+    await screen.findByRole('link', { name: /Test planting guide/ })
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    await waitFor(() => expect(requested(fetchMock.mock.calls.length - 1)).toContain('page=1'))
+  })
+})
+
+describe('Guidance article', () => {
+  it('shows the steps, the source and both dates', async () => {
+    fetchMock.mockResolvedValue(json(200, article))
+    renderAt('/guidance/11')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Test planting guide' }),
+    ).toBeInTheDocument()
+    const steps = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')
+    // Empty lines are not steps
+    expect(steps.map((step) => step.textContent)).toEqual(['1Test step one.', '2Test step two.'])
+    expect(screen.getByText('Test source')).toBeInTheDocument()
+    expect(screen.getByText('Thu 1 Oct')).toBeInTheDocument()
+    expect(screen.getByText('Sun 1 Nov')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open the original' })).toHaveAttribute(
+      'href',
+      'https://example.org/test',
+    )
+    expect(requested(0)).toBe('/api/guidance/articles/11')
+  })
+
+  it('labels English text on a Sinhala screen', async () => {
+    usePreferencesStore.setState({ language: 'si' })
+    fetchMock.mockResolvedValue(json(200, article))
+    renderAt('/guidance/11')
+
+    expect(await screen.findByText('ඉංග්‍රීසියෙන් පමණක් ලබා ගත හැක')).toBeInTheDocument()
+  })
+
+  it('says when an article is not found', async () => {
+    fetchMock.mockResolvedValue(json(404, { status: 404, code: 'NOT_FOUND' }))
+    renderAt('/guidance/99')
+
+    expect(await screen.findByText('Guidance not found')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to guidance' })).toHaveAttribute(
+      'href',
+      '/guidance',
+    )
+  })
+
+  it('does not ask the server for an address that is not an ID', async () => {
+    renderAt('/guidance/abc')
+
+    expect(await screen.findByText('Guidance not found')).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('readGuidanceFilters', () => {
+  it('keeps valid filters and drops broken ones', () => {
+    expect(
+      readGuidanceFilters(new URLSearchParams('cropId=3&stage=FLOWERING&topic=HARVEST')),
+    ).toEqual({
+      cropId: 3,
+      stage: 'FLOWERING',
+      topic: 'HARVEST',
+    })
+    expect(readGuidanceFilters(new URLSearchParams('cropId=0&stage=SOWING&topic=WEEDING'))).toEqual(
+      {},
+    )
+  })
+})
