@@ -85,9 +85,23 @@ describe('Guidance list', () => {
     expect(link).toHaveTextContent('Beans')
     expect(link).toHaveTextContent('Source: Test source')
     expect(link).toHaveTextContent('Published Sun 1 Nov')
+    // Not changed since it was published, so no update date
+    expect(link).not.toHaveTextContent('Updated')
     // The screen is in English, so no "In English" label
     expect(link).not.toHaveTextContent('In English')
     expect(requested(0)).toContain('language=EN')
+  })
+
+  it('shows the update date of an article corrected after publishing, as a Sri Lanka day', async () => {
+    // 20:00 UTC on 20 Nov is already 21 Nov in Sri Lanka
+    fetchMock.mockResolvedValue(
+      json(200, list([{ ...planting, updatedAt: '2026-11-20T20:00:00Z' }])),
+    )
+    usePreferencesStore.setState({ language: 'en' })
+    renderAt('/guidance')
+
+    const link = await screen.findByRole('link', { name: /Test planting guide/ })
+    expect(link).toHaveTextContent('Published Sun 1 Nov · Updated Sat 21 Nov')
   })
 
   it('says when an article is not in the screen language', async () => {
@@ -209,11 +223,37 @@ describe('Guidance article', () => {
     expect(screen.getByText('Test source')).toBeInTheDocument()
     expect(screen.getByText('Thu 1 Oct')).toBeInTheDocument()
     expect(screen.getByText('Sun 1 Nov')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open the original' })).toHaveAttribute(
+    expect(
+      screen.getByText(/Checked by an authorised officer or administrator/),
+    ).toBeInTheDocument()
+    // Not changed since it was published, so no update row
+    expect(screen.queryByText('Updated in AgriTech Connect')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open the original on example.org' })).toHaveAttribute(
       'href',
       'https://example.org/test',
     )
     expect(requested(0)).toBe('/api/guidance/articles/11')
+  })
+
+  it('shows the update date of an article corrected after publishing', async () => {
+    fetchMock.mockResolvedValue(json(200, { ...article, updatedAt: '2026-11-20T05:00:00Z' }))
+    renderAt('/guidance/11')
+
+    const updated = await screen.findByText('Updated in AgriTech Connect')
+    expect(updated.nextElementSibling).toHaveTextContent('Fri 20 Nov')
+    // The first publish date is still shown
+    expect(screen.getByText('Published in AgriTech Connect').nextElementSibling).toHaveTextContent(
+      'Sun 1 Nov',
+    )
+  })
+
+  it('says when the source gave no date, and offers no link without one', async () => {
+    fetchMock.mockResolvedValue(json(200, { ...article, source: { name: 'Test source' } }))
+    renderAt('/guidance/11')
+
+    const sourceDate = await screen.findByText('Source date')
+    expect(sourceDate.nextElementSibling).toHaveTextContent('Not given by the source')
+    expect(screen.queryByRole('link', { name: /Open the original/ })).not.toBeInTheDocument()
   })
 
   it('labels English text on a Sinhala screen', async () => {

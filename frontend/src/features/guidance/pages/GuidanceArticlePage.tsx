@@ -4,7 +4,7 @@ import { ApiError } from '../../../api/client'
 import { Alert, Badge, Card, PageHeader, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { guidanceLanguage, useGuidanceArticle } from '../api/queries'
-import { formatPublishedDay } from '../components/dates'
+import { formatSriLankaDay } from '../components/dates'
 import { GuidanceStatus } from '../components/GuidanceStatus'
 import styles from './GuidancePages.module.css'
 
@@ -24,8 +24,26 @@ function stepsOf(body: string | undefined): string[] {
 }
 
 /**
+ * The website a source link goes to ("www.doa.gov.lk"), so the farmer sees where it leads
+ * before tapping it. Undefined when there is no link, or it is not a web address (the server
+ * allows only http and https; this is a second check).
+ */
+function hostOf(url: string | null | undefined): string | undefined {
+  if (!url) {
+    return undefined
+  }
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.host : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * One published guidance article (ATC-039): its step-by-step text, and where the advice comes
- * from, with the source's date and the publish date (ATC-040).
+ * from (ATC-040): the source, the source's date (or that it is not known), the publish date,
+ * the update date when it was corrected after publishing, and the website of the original.
  */
 export function GuidanceArticlePage() {
   const { t, i18n } = useTranslation('guidance')
@@ -70,6 +88,7 @@ export function GuidanceArticlePage() {
     : t('list.allCrops')
   const notTranslated = data.language !== guidanceLanguage(i18n.language)
   const steps = stepsOf(data.body)
+  const sourceHost = hostOf(data.source?.url)
 
   return (
     <article className={styles.page}>
@@ -113,32 +132,42 @@ export function GuidanceArticlePage() {
       </Card>
 
       <Card title={t('article.sourceTitle')}>
+        <p className={styles.reviewed}>{t('article.reviewedNote')}</p>
         <dl className={styles.source}>
           <div>
             <dt>{t('article.sourceName')}</dt>
             <dd>{data.source?.name}</dd>
           </div>
-          {data.source?.publishedOn && (
-            <div>
-              <dt>{t('article.sourceDate')}</dt>
+          <div>
+            <dt>{t('article.sourceDate')}</dt>
+            {/* A missing date is said out loud, so the farmer knows it is unknown, not hidden */}
+            {data.source?.publishedOn ? (
               <dd>{formatReportDate(data.source.publishedOn)}</dd>
-            </div>
-          )}
+            ) : (
+              <dd className={styles.missing}>{t('article.sourceDateMissing')}</dd>
+            )}
+          </div>
           {data.publishedAt && (
             <div>
               <dt>{t('article.published')}</dt>
-              <dd>{formatPublishedDay(data.publishedAt)}</dd>
+              <dd>{formatSriLankaDay(data.publishedAt)}</dd>
+            </div>
+          )}
+          {data.updatedAt && (
+            <div>
+              <dt>{t('article.updated')}</dt>
+              <dd>{formatSriLankaDay(data.updatedAt)}</dd>
             </div>
           )}
         </dl>
-        {data.source?.url && (
+        {sourceHost && (
           <a
-            href={data.source.url}
+            href={data.source?.url ?? undefined}
             target="_blank"
             rel="noopener noreferrer"
             className={styles.back}
           >
-            {t('article.sourceLink')}
+            {t('article.sourceLink', { host: sourceHost })}
           </a>
         )}
       </Card>

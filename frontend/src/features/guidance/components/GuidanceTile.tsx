@@ -2,13 +2,14 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Badge } from '../../../components/ui'
 import { guidanceLanguage, type GuidanceSummary } from '../api/queries'
-import { formatPublishedDay } from './dates'
+import { formatSriLankaDay } from './dates'
 import styles from './GuidanceTile.module.css'
 
 /**
  * One published article in the list: a tile you tap to read it. Topic, stage and crop are
- * written out, and the source and date are always shown (ATC-040). An article that is not in
- * the screen's language says so, so English text is never shown as if it were translated.
+ * written out, and the source and publish date are always shown, with the update date when it
+ * was corrected after publishing (ATC-040). An article that is not in the screen's language
+ * says so, so English text is never shown as if it were translated.
  */
 export function GuidanceTile({ article }: Readonly<{ article: GuidanceSummary }>) {
   const { t, i18n } = useTranslation('guidance')
@@ -34,7 +35,9 @@ export function GuidanceTile({ article }: Readonly<{ article: GuidanceSummary }>
         <span className={styles.meta}>
           {t('list.source', { name: article.source?.name ?? '' })}
           {article.publishedAt &&
-            ` · ${t('list.published', { date: formatPublishedDay(article.publishedAt) })}`}
+            ` · ${t('list.published', { date: formatSriLankaDay(article.publishedAt) })}`}
+          {article.updatedAt &&
+            ` · ${t('list.updated', { date: formatSriLankaDay(article.updatedAt) })}`}
         </span>
       </Link>
     </li>

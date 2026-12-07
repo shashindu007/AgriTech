@@ -72,6 +72,17 @@
   overflow-wrap: anywhere;
 }
 
+/* "Not given by the source": plain text, so it does not look like a date */
+.source dd.missing {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.reviewed {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
 /* A text link that is easy to tap */
 .back {
   display: inline-flex;
