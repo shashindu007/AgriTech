@@ -42,7 +42,24 @@ services:
       - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
       - loki-data:/loki
     ports:
+      # Only for debugging on your laptop (curl Loki directly). Grafana and Alloy reach Loki
+      # inside Docker's network.
       - "127.0.0.1:${LOKI_PORT:-3100}:3100"
+
+  # The only container that touches the Docker socket. Whoever can use the socket controls
+  # Docker (root on the server), and ":ro" does not change that. This proxy lets through only
+  # what Alloy needs: list containers, inspect them and read their logs. Every write (POST,
+  # DELETE: start, stop, exec, ...) is refused. docs/monitoring/logs.md
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    mem_limit: 64m
+    environment:
+      CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-api
 
   alloy:
     image: grafana/alloy:v1.22.0
@@ -50,6 +67,7 @@ services:
     mem_limit: 256m
     depends_on:
       - loki
+      - docker-proxy
     command:
       - run
       - --server.http.listen-addr=0.0.0.0:12345
@@ -57,10 +75,11 @@ services:
       - /etc/alloy/config.alloy
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
-      # Read-only: Alloy only lists containers and reads their output. config.alloy keeps
-      # only the backend's lines.
-      - /var/run/docker.sock:/var/run/docker.sock:ro
       - alloy-data:/var/lib/alloy/data
+    networks:
+      # default: to send lines to Loki. docker-api: to reach the socket proxy.
+      - default
+      - docker-api
 
   grafana:
     image: grafana/grafana:13.3.2
@@ -96,3 +115,9 @@ volumes:
   loki-data:
   alloy-data:
   grafana-data:
+
+networks:
+  default:
+  # Private network for the socket proxy: only Alloy joins it. "internal" means no internet.
+  docker-api:
+    internal: true

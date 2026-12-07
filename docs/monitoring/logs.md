@@ -18,8 +18,9 @@ backend (JSON line on its console) -> Alloy (reads the container's output) -> Lo
 - In Docker the backend writes **one JSON object per line** (ECS format), because the compose
   files set `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs`. On a laptop with `./mvnw spring-boot:run`
   the logs stay plain text, which is easier to read.
-- **Alloy** reads the output of our `backend` containers only, through the Docker socket
-  (mounted read-only). It adds the labels `service`, `project` and `level`.
+- **Alloy** reads the output of our `backend` containers only. It adds the labels `service`,
+  `project` and `level`. It reads them through a **socket proxy**, never the Docker socket
+  itself (see "Docker socket" below).
 - **Loki** keeps the lines for 14 days. Only `service`, `project` and `level` are labels;
   everything else (the request id, the logger) stays inside the line, so Loki's index stays small.
 
@@ -44,9 +45,42 @@ stack trace, request id) through `shared/privacy/PersonalData`, the same rules a
 phone numbers -> `[phone]`, emails -> `[email]`, exact map points -> `[location]`.
 `JsonLogsTests` proves it with Spring Boot's real encoder and our real settings.
 
+The location rule hides any number with 4 or more decimals, so a line like "took 1.23456 s"
+shows `took [location] s`. That is expected (Sentry does the same), not a bug.
+
 Still, **do not log personal data on purpose.** Log ids, not names, phones or places:
 `log.info("Plot {} created", plotId)`, never `log.info("Plot for {}", farmer.phone())`.
 Plain text logs on a laptop are not cleaned; they never leave your computer.
+
+## Docker socket
+
+Alloy has to ask Docker which containers run and read their output. Docker answers through
+its socket (`/var/run/docker.sock`). **Whoever can use that socket controls Docker, which means
+root on the server.** Mounting it with `:ro` does not help: it only stops the file itself from
+being changed, not the commands sent through it.
+
+So only one small container touches the socket: `docker-proxy`
+(`tecnativa/docker-socket-proxy`). It lets through only reading containers and their logs
+(`CONTAINERS=1`) and refuses every write (start, stop, exec, delete). It sits on its own
+private network (`docker-api`, no internet), and only Alloy joins it.
+
+Do not give the socket to any other container, and do not turn on more proxy settings
+without asking the team.
+
+## Memory
+
+| Container | `mem_limit` |
+|-----------|-------------|
+| Prometheus | 512 MB |
+| Loki | 512 MB |
+| Alloy | 256 MB |
+| Grafana | 256 MB |
+| docker-proxy | 64 MB |
+| **Total** | **about 1.6 GB** |
+
+Work Plan v1.2 (3.3) planned 1.2 GB for monitoring. Logs need more, so this is about 0.4 GB
+over the plan. It still fits on the server (about 3.2 GB stays free). If memory gets tight,
+lower Loki and Prometheus to 384 MB first.
 
 ## The "Backend logs" dashboard
 
@@ -74,6 +108,7 @@ For your own searches use Grafana -> Explore -> Loki, for example
 | `backend/.../shared/privacy/PersonalData.java` | The phone, email and location rules (also used by Sentry) |
 | `backend/src/main/resources/application.properties` | Request id in plain text lines; the customizer |
 | `infra/docker/compose.*.yaml` | `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` for the backend |
+| `infra/monitoring/compose.monitoring.yaml` | Loki, Alloy and the socket proxy (with Prometheus and Grafana) |
 | `infra/monitoring/loki/loki.yaml` | Loki: local disk, 14 days |
 | `infra/monitoring/alloy/config.alloy` | Which containers Alloy reads, and the labels |
 | `infra/monitoring/grafana/dashboards/backend-logs.json` | The dashboard |
@@ -95,7 +130,8 @@ docker compose -f infra/monitoring/compose.monitoring.yaml --env-file infra/dock
 4. Stop: the same compose commands with `down` (add `-v` to delete stored logs and numbers).
 
 Alloy has no published port. Windows reserves some port ranges, and Alloy's own web page
-is only needed for debugging.
+is only needed for debugging. Loki is published on `127.0.0.1:3100` only for debugging on your
+laptop; Grafana and Alloy reach it inside Docker's network.
 
 ## On the server (when it exists)
 

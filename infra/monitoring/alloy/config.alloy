@@ -1,9 +1,10 @@
 // Alloy picks up the backend's log lines from Docker and sends them to Loki.
 // docs/monitoring/logs.md
 
-// Every running container, read through the Docker socket (mounted read-only)
+// Every running container, read through the socket proxy (compose.monitoring.yaml), which
+// allows only reading: Alloy never touches the Docker socket itself
 discovery.docker "containers" {
-  host = "unix:///var/run/docker.sock"
+  host = "tcp://docker-proxy:2375"
 }
 
 // Keep only our backend containers, and name them with short labels
@@ -29,7 +30,7 @@ discovery.relabel "backend" {
 }
 
 loki.source.docker "backend" {
-  host          = "unix:///var/run/docker.sock"
+  host          = "tcp://docker-proxy:2375"
   targets       = discovery.relabel.backend.output
   relabel_rules = discovery.relabel.backend.rules
   forward_to    = [loki.process.backend.receiver]
