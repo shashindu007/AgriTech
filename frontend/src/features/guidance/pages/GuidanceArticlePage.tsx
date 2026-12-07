@@ -6,6 +6,7 @@ import { formatReportDate } from '../../../lib/format'
 import { guidanceLanguage, useGuidanceArticle } from '../api/queries'
 import { formatSriLankaDay } from '../components/dates'
 import { GuidanceStatus } from '../components/GuidanceStatus'
+import { stepsOf } from '../components/steps'
 import styles from './GuidancePages.module.css'
 
 /** The ID in the address, or undefined when it is not a whole number from 1. */
@@ -13,14 +14,6 @@ function readId(value: string | undefined): number | undefined {
   return value !== undefined && /^\d{1,18}$/.test(value) && Number(value) >= 1
     ? Number(value)
     : undefined
-}
-
-/** The text split into steps: one step per non-empty line. */
-function stepsOf(body: string | undefined): string[] {
-  return (body ?? '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
 }
 
 /**
