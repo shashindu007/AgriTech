@@ -13,7 +13,7 @@
 # Tests and lint are not run here: CI runs them on every pull request.
 
 # ---- Stage 1: build the website -----------------------------------------------
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 
 # Dependencies first: cached until package.json or package-lock.json changes.
@@ -31,7 +31,7 @@ RUN npm run build
 
 # ---- Stage 2: serve the built files -------------------------------------------
 # "unprivileged" = nginx runs as a normal user (not root) and listens on port 8080
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
