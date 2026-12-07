@@ -1,6 +1,5 @@
 package lk.agritech.connect.guidance;
 
-import java.sql.Timestamp;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -12,6 +11,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class GuidanceTestData {
 
 	static final String SOURCE = "Test source";
+
+	/**
+	 * A made-up reviewer. reviewed_by gets its foreign key when the users table exists.
+	 */
+	static final long REVIEWER = 1;
+
+	/** When test guidance was published; publishing saves the row at the same time. */
+	static final String PUBLISHED_AT = "2026-11-01T08:00:00+05:30";
 
 	private final JdbcTemplate jdbc;
 
@@ -35,17 +42,29 @@ class GuidanceTestData {
 		return article(group, language, title, cropId, stage, topic, "PUBLISHED");
 	}
 
-	/** Adds one version of an article with any status and returns its ID. */
+	/**
+	 * Adds one version of an article with any status and returns its ID. A published one
+	 * is reviewed and has a source and a publish time, as the database asks (ATC-040).
+	 */
 	long article(UUID group, String language, String title, Integer cropId, String stage, String topic, String status) {
 		boolean published = "PUBLISHED".equals(status);
+		String publishedAt = published ? PUBLISHED_AT : null;
 		return this.jdbc.queryForObject("""
 				insert into guidance_articles (article_type, crop_id, crop_stage, topic, translation_group_id, language,
 				                               title, body, source_name, source_url, source_published_on, status,
-				                               published_at)
-				values ('GUIDE', ?, ?, ?, ?, ?, ?, ?, ?, 'https://example.org/test', date '2026-10-01', ?, ?)
+				                               reviewed_by, reviewed_at, published_at, updated_at)
+				values ('GUIDE', ?, ?, ?, ?, ?, ?, ?, ?, 'https://example.org/test', date '2026-10-01', ?, ?,
+				        cast(? as timestamptz), cast(? as timestamptz), coalesce(cast(? as timestamptz), now()))
 				returning id
 				""", Long.class, cropId, stage, topic, group, language, title, "Test step 1.\nTest step 2.",
-				published ? SOURCE : null, status, published ? Timestamp.valueOf("2026-11-01 08:00:00") : null);
+				published ? SOURCE : null, status, published ? REVIEWER : null, publishedAt, publishedAt, publishedAt);
+	}
+
+	/**
+	 * Saves an article again at the given time, as a correction after publishing does.
+	 */
+	void correctedAt(long id, String time) {
+		this.jdbc.update("update guidance_articles set updated_at = cast(? as timestamptz) where id = ?", time, id);
 	}
 
 	/** Removes every row the tests added, children first. */

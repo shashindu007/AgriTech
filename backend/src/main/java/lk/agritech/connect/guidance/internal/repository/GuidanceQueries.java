@@ -3,6 +3,7 @@ package lk.agritech.connect.guidance.internal.repository;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
@@ -23,6 +24,10 @@ import org.springframework.stereotype.Repository;
 /**
  * Reads published guidance (ATC-039) with plain SQL. Only {@code PUBLISHED} articles are
  * ever read here: drafts and articles in review are never shown to farmers (ATC-042).
+ * <p>
+ * {@code updated_at} is read only when it is later than {@code published_at}: publishing
+ * sets both to the same time, so only a correction after publishing is an update
+ * (ATC-040). Otherwise it is read as null.
  * <p>
  * Crop names come from the {@code crops} table of the crops module, read in SQL only, as
  * the prices module does. Values from the user are always parameters, never part of the
@@ -64,7 +69,8 @@ public class GuidanceQueries {
 			with picked as (
 			    select distinct on (ga.translation_group_id)
 			           ga.id, ga.article_type, ga.crop_id, ga.crop_stage, ga.topic, ga.language, ga.title,
-			           ga.source_name, ga.source_url, ga.source_published_on, ga.published_at
+			           ga.source_name, ga.source_url, ga.source_published_on, ga.published_at,
+			           case when ga.updated_at > ga.published_at then ga.updated_at end as updated_at
 			    from guidance_articles ga
 			""" + FILTER + PICK_ONE_LANGUAGE + """
 			)
@@ -85,6 +91,7 @@ public class GuidanceQueries {
 	private static final String SELECT_ONE = """
 			select ga.id, ga.article_type, ga.crop_id, ga.crop_stage, ga.topic, ga.language, ga.title, ga.body,
 			       ga.source_name, ga.source_url, ga.source_published_on, ga.published_at,
+			       case when ga.updated_at > ga.published_at then ga.updated_at end as updated_at,
 			       c.name_en as crop_name_en, c.name_si as crop_name_si, c.name_ta as crop_name_ta,
 			       array(select other.language
 			             from guidance_articles other
@@ -161,7 +168,13 @@ public class GuidanceQueries {
 				GuidanceTopic.valueOf(row.getString("topic")), GuidanceLanguage.valueOf(row.getString("language")),
 				row.getString("title"), row.getString("body"), row.getString("source_name"),
 				row.getString("source_url"), row.getObject("source_published_on", LocalDate.class),
-				row.getObject("published_at", OffsetDateTime.class).toInstant(), languages(row.getArray("languages")));
+				row.getObject("published_at", OffsetDateTime.class).toInstant(), instant(row, "updated_at"),
+				languages(row.getArray("languages")));
+	}
+
+	private static Instant instant(ResultSet row, String column) throws SQLException {
+		OffsetDateTime value = row.getObject(column, OffsetDateTime.class);
+		return (value != null) ? value.toInstant() : null;
 	}
 
 	private static List<GuidanceLanguage> languages(Array array) throws SQLException {

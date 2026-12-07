@@ -15,11 +15,18 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 /**
- * Checks the guidance migration (ATC-039, ATC-040): the database itself refuses guidance
- * that would be shown as official without a source, and repeated or unknown values.
+ * Checks the guidance migrations (ATC-039, ATC-040): the database itself refuses guidance
+ * that would be shown as official without a verified source (a source name and a review),
+ * and repeated or unknown values.
  */
 @IntegrationTest
 class GuidanceTablesTests {
+
+	private static final String SOURCE = GuidanceTestData.SOURCE;
+
+	private static final String TIME = GuidanceTestData.PUBLISHED_AT;
+
+	private static final Long REVIEWER = GuidanceTestData.REVIEWER;
 
 	@Autowired
 	private JdbcTemplate jdbc;
@@ -45,19 +52,46 @@ class GuidanceTablesTests {
 	}
 
 	@Test
-	void publishedGuidanceMustHaveASource() {
-		long draft = this.data.article(GuidanceTestData.group(), "EN", "Draft", null, null, "PLANTING", "DRAFT");
+	void aReviewedDraftWithASourceCanBePublished() {
+		long draft = draft();
 
-		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> this.jdbc
-			.update("update guidance_articles set status = 'PUBLISHED', published_at = now() where id = ?", draft));
+		assertThatCode(() -> publish(draft, SOURCE, TIME, REVIEWER, TIME)).doesNotThrowAnyException();
+	}
+
+	@Test
+	void publishedGuidanceMustHaveASource() {
+		long draft = draft();
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> publish(draft, null, TIME, REVIEWER, TIME));
+	}
+
+	@Test
+	void aSourceOfOnlySpacesIsNoSource() {
+		long draft = draft();
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> publish(draft, "   ", TIME, REVIEWER, TIME));
 	}
 
 	@Test
 	void publishedGuidanceMustHaveAPublishTime() {
-		long draft = this.data.article(GuidanceTestData.group(), "EN", "Draft", null, null, "PLANTING", "DRAFT");
+		long draft = draft();
 
-		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> this.jdbc
-			.update("update guidance_articles set status = 'PUBLISHED', source_name = 'Test' where id = ?", draft));
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> publish(draft, SOURCE, null, REVIEWER, TIME));
+	}
+
+	@Test
+	void unreviewedGuidanceIsNeverPublished() {
+		long draft = draft();
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> publish(draft, SOURCE, TIME, null, null));
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> publish(draft, SOURCE, TIME, REVIEWER, null));
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> publish(draft, SOURCE, TIME, null, TIME));
 	}
 
 	@Test
@@ -85,6 +119,20 @@ class GuidanceTablesTests {
 
 		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> this.jdbc
 			.update("update guidance_articles set source_url = 'javascript:alert(1)' where id = ?", id));
+	}
+
+	private long draft() {
+		return this.data.article(GuidanceTestData.group(), "EN", "Draft", null, null, "PLANTING", "DRAFT");
+	}
+
+	/** Publishes a draft with these values; null leaves one out. */
+	private void publish(long id, String sourceName, String publishedAt, Long reviewedBy, String reviewedAt) {
+		this.jdbc.update("""
+				update guidance_articles
+				set status = 'PUBLISHED', source_name = ?, published_at = cast(? as timestamptz), reviewed_by = ?,
+				    reviewed_at = cast(? as timestamptz)
+				where id = ?
+				""", sourceName, publishedAt, reviewedBy, reviewedAt, id);
 	}
 
 }

@@ -19,7 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Farmers browse published guidance by crop, crop stage and topic (ATC-039). Only
- * published articles are shown, each with its source and date (ATC-040).
+ * published articles are shown, each with its source, its publish date and, when it was
+ * corrected after publishing, its update date (ATC-040).
  */
 @Service
 public class GuidanceService {
@@ -54,7 +55,8 @@ public class GuidanceService {
 		GuidanceArticleRow row = this.queries.findPublished(id)
 			.orElseThrow(() -> new NotFoundException("Guidance article"));
 		return new GuidanceArticleResponse(row.id(), row.articleType(), crop(row), row.cropStage(), row.topic(),
-				row.language(), row.title(), row.body(), source(row), row.publishedAt(), row.languages());
+				row.language(), row.title(), row.body(), source(row), row.publishedAt(), row.updatedAt(),
+				row.languages());
 	}
 
 	/** Crops that have published guidance, for the crop filter. */
@@ -68,7 +70,7 @@ public class GuidanceService {
 
 	static GuidanceArticleSummary toSummary(GuidanceArticleRow row) {
 		return new GuidanceArticleSummary(row.id(), row.articleType(), crop(row), row.cropStage(), row.topic(),
-				row.language(), row.title(), source(row), row.publishedAt());
+				row.language(), row.title(), source(row), row.publishedAt(), row.updatedAt());
 	}
 
 	private static GuidanceCrop crop(GuidanceArticleRow row) {

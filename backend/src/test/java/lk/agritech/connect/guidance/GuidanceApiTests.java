@@ -113,6 +113,28 @@ class GuidanceApiTests {
 	}
 
 	@Test
+	void aNewlyPublishedArticleHasNoUpdateDate() {
+		long id = this.data.published(GuidanceTestData.group(), "EN", "Not changed", null, null, "PLANTING");
+
+		assertThat(get(PATH + "?language=EN", "FARMER")).bodyJson().extractingPath("$.items[0].updatedAt").isNull();
+		assertThat(get(PATH + "/" + id, "FARMER")).bodyJson().extractingPath("$.updatedAt").isNull();
+	}
+
+	@Test
+	void anArticleCorrectedAfterPublishingShowsWhenItWasUpdated() {
+		long id = this.data.published(GuidanceTestData.group(), "EN", "Corrected", null, null, "PLANTING");
+		this.data.correctedAt(id, "2026-11-20T10:30:00+05:30");
+
+		MvcTestResult list = get(PATH + "?language=EN", "FARMER");
+		MvcTestResult one = get(PATH + "/" + id, "FARMER");
+
+		assertThat(list).bodyJson().extractingPath("$.items[0].updatedAt").isEqualTo("2026-11-20T05:00:00Z");
+		assertThat(one).bodyJson().extractingPath("$.updatedAt").isEqualTo("2026-11-20T05:00:00Z");
+		// The first publish date is kept (ATC-042)
+		assertThat(one).bodyJson().extractingPath("$.publishedAt").isEqualTo("2026-11-01T02:30:00Z");
+	}
+
+	@Test
 	void filtersByCropStageAndTopic() {
 		this.data.published(GuidanceTestData.group(), "EN", "Beans planting", this.beans, "PLANTING", "PLANTING");
 		this.data.published(GuidanceTestData.group(), "EN", "Beans harvest", this.beans, "HARVESTING", "HARVEST");
