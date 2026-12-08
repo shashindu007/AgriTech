@@ -42,6 +42,31 @@ Crops (`POST /crops`) and varieties (`POST /crops/{cropId}/varieties`) can also 
 | `404` | The crop, variety, district or unit does not exist |
 | `409` | Another crop (or another variety of the same crop) has the same English name. Upper and lower case count as the same |
 
+## In the website
+
+**Admin screen:** `/admin/master-lists` (`frontend/src/features/admin`). Chips switch between
+Crops, Districts and Units (`?list=units` opens a list directly). A crop row opens its varieties.
+The menu has no link yet, and the page has no role guard yet (sign-in work, ATC-009). The server
+already refuses everyone who is not an administrator.
+
+**Drop-downs for your forms:** `CropSelect`, `DistrictSelect` and `UnitSelect` from
+`components/form`. They show only active rows, in the screen's language, sorted by that name.
+The value is the row id as text (`""` for no choice). They work with React Hook Form like `Select`:
+
+```tsx
+import { CropSelect, UnitSelect } from '../../../components/form'
+
+<CropSelect label={t('harvest.crop')} error={errors.cropId?.message} {...register('cropId')} />
+<UnitSelect label={t('harvest.unit')} kind="WEIGHT" {...register('unitId')} />
+```
+
+- `kind` on `UnitSelect` limits it to `AREA`, `WEIGHT`, `VOLUME` or `COUNT`.
+- `placeholder` changes the empty first choice (default "Choose…").
+- To show the name of a row in a list (not a form), use `nameIn(row, i18n.language)` from
+  `lib/names.ts`: it falls back to English when the translation is empty.
+- An old record whose crop was deactivated is not in the drop-down. Show its name from the record
+  (or `GET /api/crops/crops/{cropId}`), not from the list.
+
 ## From Java (other modules)
 
 - Crops and varieties: inject `lk.agritech.connect.crops.CropsApi`. Only the crops module writes

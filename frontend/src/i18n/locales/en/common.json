@@ -26,5 +26,10 @@
     "text": "This page stopped working. Reload the page, or go back to Home.",
     "reload": "Reload page",
     "home": "Go to Home"
+  },
+  "select": {
+    "loading": "Loading…",
+    "loadError": "The list could not be loaded. Reload the page.",
+    "choose": "Choose…"
   }
 }
