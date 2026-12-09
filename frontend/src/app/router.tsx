@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router'
+import { marketplaceRoutes } from '../features/marketplace'
 import { pricesRoutes } from '../features/prices'
 import { pageTitles } from './navigation'
 import { ErrorPage } from './pages/ErrorPage'
@@ -23,7 +24,13 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <PlaceholderPage title={pageTitles.home} /> },
           { path: 'farm', element: <PlaceholderPage title={pageTitles.farm} /> },
-          { path: 'market', element: <PlaceholderPage title={pageTitles.market} /> },
+          {
+            path: 'market',
+            children: [
+              { index: true, element: <PlaceholderPage title={pageTitles.market} /> },
+              ...marketplaceRoutes,
+            ],
+          },
           { path: 'prices', children: pricesRoutes },
           { path: 'guidance', element: <PlaceholderPage title={pageTitles.guidance} /> },
           { path: 'profile', element: <PlaceholderPage title={pageTitles.profile} /> },

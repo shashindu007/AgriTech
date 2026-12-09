@@ -1,0 +1,28 @@
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Tiles on the green card are white, so they stand out from the card */
+.tile {
+  background: var(--color-surface);
+}
+
+/* Each link is at least 44px tall, so it is easy to tap (docs/rules/ui-design.md) */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primary);
+  font-weight: 700;
+}
