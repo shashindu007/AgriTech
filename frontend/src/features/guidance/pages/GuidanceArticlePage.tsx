@@ -5,6 +5,7 @@ import { Alert, Badge, Card, PageHeader, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { guidanceLanguage, useGuidanceArticle } from '../api/queries'
 import { formatSriLankaDay } from '../components/dates'
+import { DistrictBadge } from '../components/DistrictBadge'
 import { GuidanceStatus } from '../components/GuidanceStatus'
 import { stepsOf } from '../components/steps'
 import styles from './GuidancePages.module.css'
@@ -97,6 +98,7 @@ export function GuidanceArticlePage() {
           <Badge>{t('list.stage', { stage: t(`stage.${data.cropStage}`) })}</Badge>
         )}
         <Badge>{crop}</Badge>
+        <DistrictBadge districts={data.districts} showAll />
         {data.articleType && <Badge>{t(`type.${data.articleType}`)}</Badge>}
       </div>
 

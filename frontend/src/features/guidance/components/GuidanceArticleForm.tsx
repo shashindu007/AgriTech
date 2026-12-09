@@ -14,9 +14,11 @@ import {
   type GuidanceErrorKey,
 } from '../schemas/guidanceArticleSchemas'
 import { guidanceToday } from './dates'
+import { districtName } from './districts'
 import styles from './AdminGuidance.module.css'
 
 type GuidanceCrop = components['schemas']['GuidanceCrop']
+type GuidanceDistrict = components['schemas']['GuidanceDistrict']
 
 const ARTICLE_TYPES = ['GUIDE', 'ADVISORY'] as const
 const LANGUAGES = ['SI', 'EN', 'TA'] as const
@@ -32,6 +34,7 @@ const FIELDS = [
   'sourceName',
   'sourceUrl',
   'sourcePublishedOn',
+  'districtIds',
   'reason',
 ] as const satisfies readonly (keyof GuidanceArticleValues)[]
 
@@ -48,6 +51,8 @@ type GuidanceArticleFormProps = {
   /** The saved article, when there is one */
   article?: AdminGuidanceArticle
   crops: GuidanceCrop[]
+  /** All districts, to tag the areas the advice is for (ATC-043) */
+  districts: GuidanceDistrict[]
   cropsUnavailable: boolean
   submitLabel: string
   pending: boolean
@@ -67,6 +72,7 @@ function startValues(article: AdminGuidanceArticle | undefined): GuidanceArticle
     sourceName: article?.sourceName ?? '',
     sourceUrl: article?.sourceUrl ?? '',
     sourcePublishedOn: article?.sourcePublishedOn ?? '',
+    districtIds: (article?.districtIds ?? []).map(String),
     reason: '',
   }
 }
@@ -79,6 +85,7 @@ export function GuidanceArticleForm({
   mode,
   article,
   crops,
+  districts,
   cropsUnavailable,
   submitLabel,
   pending,
@@ -221,6 +228,26 @@ export function GuidanceArticleForm({
             {...field('sourcePublishedOn')}
           />
         </div>
+      </fieldset>
+
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.legend}>{t('admin.field.districtsTitle')}</legend>
+        <p className={styles.note}>{t('admin.field.districtsHint')}</p>
+        <div className={styles.checks}>
+          {districts.map((district) => (
+            <label key={district.id} className={styles.check}>
+              <input type="checkbox" value={String(district.id)} {...register('districtIds')} />
+              {districtName(district, i18n.language)}
+            </label>
+          ))}
+        </div>
+        {errors.districtIds && (
+          <p className={styles.error}>
+            {t(
+              `admin.errors.${(errors.districtIds.message ?? 'serverInvalid') as GuidanceErrorKey}`,
+            )}
+          </p>
+        )}
       </fieldset>
 
       {correcting && (

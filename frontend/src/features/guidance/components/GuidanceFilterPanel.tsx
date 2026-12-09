@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, Chip, Select } from '../../../components/ui'
 import { useGuidanceFilterOptions, type GuidanceFilters } from '../api/queries'
 import { STAGES, TOPICS, type FilterName } from '../hooks/useGuidanceFilters'
+import { districtName } from './districts'
 import styles from './GuidanceFilterPanel.module.css'
 
 type GuidanceFilterPanelProps = {
@@ -12,7 +13,8 @@ type GuidanceFilterPanelProps = {
 }
 
 /**
- * Browse guidance by crop, crop stage and topic (ATC-039). Topics are chips in the order of
+ * Browse guidance by crop, crop stage and topic (ATC-039), and by district (ATC-043). The district
+ * list has only districts with guidance tagged for them. Topics are chips in the order of
  * the work on a farm; the selected chip is filled green. The list changes at once; there is no
  * "Apply" button. Crops come from the server and are only those with published guidance.
  */
@@ -59,6 +61,20 @@ export function GuidanceFilterPanel({
           {crops.map((crop) => (
             <option key={crop.id} value={crop.id}>
               {crop.name}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label={t('filters.district')}
+          value={filters.districtId ?? ''}
+          disabled={options.isPending || options.isError}
+          hint={t('filters.districtHint')}
+          onChange={(event) => onChange('districtId', event.target.value)}
+        >
+          <option value="">{t('filters.allDistricts')}</option>
+          {(options.data?.districts ?? []).map((district) => (
+            <option key={district.id} value={district.id}>
+              {districtName(district, language)}
             </option>
           ))}
         </Select>
