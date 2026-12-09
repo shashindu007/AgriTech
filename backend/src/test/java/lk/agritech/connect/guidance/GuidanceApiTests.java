@@ -37,6 +37,11 @@ class GuidanceApiTests {
 
 	private static final String PATH = "/api/guidance/articles";
 
+	/** Fixed district IDs from the districts migration. */
+	private static final int KANDY = 4;
+
+	private static final int MATALE = 5;
+
 	@Autowired
 	private MockMvcTester mvc;
 
@@ -152,6 +157,49 @@ class GuidanceApiTests {
 		this.data.published(GuidanceTestData.group(), "EN", "Any crop irrigation", null, null, "IRRIGATION");
 
 		assertThat(titles("cropId=" + this.beans)).isEmpty();
+	}
+
+	@Test
+	void aDistrictFilterShowsOnlyAdviceTaggedForThatDistrict() {
+		long kandy = this.data.published(GuidanceTestData.group(), "EN", "Kandy advice", null, null, "PLANTING");
+		this.data.tagDistricts(kandy, KANDY);
+		long matale = this.data.published(GuidanceTestData.group(), "EN", "Matale advice", null, null, "PLANTING");
+		this.data.tagDistricts(matale, MATALE);
+		this.data.published(GuidanceTestData.group(), "EN", "Any area advice", null, null, "PLANTING");
+
+		assertThat(titles("districtId=" + KANDY)).containsExactly("Kandy advice");
+		// Advice for every area is never claimed to be for one district (ATC-043)
+		assertThat(titles("districtId=" + KANDY)).doesNotContain("Any area advice");
+		assertThat(titles("")).hasSize(3);
+	}
+
+	@Test
+	void showsTheDistrictTagsOfEachArticle() {
+		long id = this.data.published(GuidanceTestData.group(), "EN", "Hill country", null, null, "PLANTING");
+		this.data.tagDistricts(id, MATALE, KANDY);
+		this.data.published(GuidanceTestData.group(), "EN", "No area", null, null, "HARVEST");
+
+		MvcTestResult list = get(PATH + "?language=EN", "FARMER");
+		MvcTestResult one = get(PATH + "/" + id, "FARMER");
+
+		// In the official order of districts
+		assertThat(list).bodyJson()
+			.extractingPath("$.items[0].districts[*].nameEn")
+			.isEqualTo(List.of("Kandy", "Matale"));
+		assertThat(list).bodyJson().extractingPath("$.items[1].districts").isEqualTo(List.of());
+		assertThat(one).bodyJson().extractingPath("$.districts[0].nameSi").isEqualTo("මහනුවර");
+	}
+
+	@Test
+	void filterOptionsOfferOnlyDistrictsWithPublishedGuidance() {
+		long published = this.data.published(GuidanceTestData.group(), "EN", "Published", null, null, "PLANTING");
+		this.data.tagDistricts(published, KANDY);
+		long draft = this.data.article(GuidanceTestData.group(), "EN", "Draft", null, null, "PLANTING", "DRAFT");
+		this.data.tagDistricts(draft, MATALE);
+
+		MvcTestResult result = get(PATH + "/filter-options", "FARMER");
+
+		assertThat(result).bodyJson().extractingPath("$.districts[*].id").isEqualTo(List.of(KANDY));
 	}
 
 	@Test

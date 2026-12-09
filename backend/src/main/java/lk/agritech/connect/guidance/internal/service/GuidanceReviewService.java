@@ -1,11 +1,13 @@
 package lk.agritech.connect.guidance.internal.service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import lk.agritech.connect.guidance.internal.domain.ArticleContent;
 import lk.agritech.connect.guidance.internal.domain.ArticleStatus;
 import lk.agritech.connect.guidance.internal.repository.AdminArticleRow;
+import lk.agritech.connect.guidance.internal.repository.GuidanceDistrictQueries;
 import lk.agritech.connect.guidance.internal.repository.GuidanceReviewQueries;
 import lk.agritech.connect.guidance.internal.web.dto.AdminGuidanceArticleResponse;
 import lk.agritech.connect.guidance.internal.web.dto.AdminGuidanceListResponse;
@@ -44,10 +46,14 @@ public class GuidanceReviewService {
 
 	private final GuidanceReviewQueries queries;
 
+	private final GuidanceDistrictQueries districts;
+
 	private final GuidanceAuditTrail audit;
 
-	public GuidanceReviewService(GuidanceReviewQueries queries, GuidanceAuditTrail audit) {
+	public GuidanceReviewService(GuidanceReviewQueries queries, GuidanceDistrictQueries districts,
+			GuidanceAuditTrail audit) {
 		this.queries = queries;
+		this.districts = districts;
 		this.audit = audit;
 	}
 
@@ -76,15 +82,16 @@ public class GuidanceReviewService {
 		return new GuidanceFormOptionsResponse(this.queries.findCrops()
 			.stream()
 			.map((crop) -> new GuidanceCrop(crop.id(), crop.nameEn(), crop.nameSi(), crop.nameTa()))
-			.toList());
+			.toList(), GuidanceService.toDistricts(this.districts.findAll()));
 	}
 
 	/** Saves a new draft. The writer is its author. */
 	@Transactional
 	public AdminGuidanceArticleResponse create(SaveGuidanceArticleRequest request, long authorId) {
 		ArticleContent content = request.content();
-		checkCrop(content);
+		checkTags(content);
 		long id = this.queries.insertDraft(content, request.language(), authorId);
+		this.districts.replace(id, content.districtIds());
 		return get(id);
 	}
 
@@ -101,8 +108,9 @@ public class GuidanceReviewService {
 					: "This article is archived and can no longer be changed.");
 		}
 		ArticleContent content = request.content();
-		checkCrop(content);
+		checkTags(content);
 		this.queries.updateContent(id, content, request.language());
+		this.districts.replace(id, content.districtIds());
 		return get(id);
 	}
 
@@ -156,8 +164,9 @@ public class GuidanceReviewService {
 		if (content.equals(article.content())) {
 			throw new ConflictException("Nothing was changed. Change the text, tags or source first.");
 		}
-		checkCrop(content);
+		checkTags(content);
 		this.queries.correct(id, content, reviewerId);
+		this.districts.replace(id, content.districtIds());
 		AdminArticleRow saved = find(id);
 		this.audit.corrected(article.content(), saved, reviewerId, ArticleContent.clean(request.reason()));
 		return toResponse(saved);
@@ -195,12 +204,19 @@ public class GuidanceReviewService {
 	}
 
 	/**
-	 * The crop must be in the crops list. Checked here, as the database would refuse it
-	 * with a less helpful error.
+	 * The crop and districts must be in their lists. Checked here, as the database would
+	 * refuse them with a less helpful error.
 	 */
-	private void checkCrop(ArticleContent content) {
+	private void checkTags(ArticleContent content) {
+		List<InvalidField> invalid = new ArrayList<>();
 		if (content.cropId() != null && !this.queries.cropExists(content.cropId())) {
-			throw new InvalidInputException(List.of(new InvalidField("cropId", "Choose a crop from the list.")));
+			invalid.add(new InvalidField("cropId", "Choose a crop from the list."));
+		}
+		if (!this.districts.allExist(content.districtIds())) {
+			invalid.add(new InvalidField("districtIds", "Choose districts from the list."));
+		}
+		if (!invalid.isEmpty()) {
+			throw new InvalidInputException(invalid);
 		}
 	}
 
@@ -220,9 +236,9 @@ public class GuidanceReviewService {
 		ArticleContent content = row.content();
 		return new AdminGuidanceArticleResponse(row.id(), row.translationGroupId(), row.status(), content.articleType(),
 				crop(row), content.cropStage(), content.topic(), row.language(), content.title(), content.body(),
-				content.sourceName(), content.sourceUrl(), content.sourcePublishedOn(), row.authorId(),
-				row.reviewNote(), row.reviewedBy(), row.reviewedAt(), row.publishedAt(), row.createdAt(),
-				row.updatedAt());
+				content.sourceName(), content.sourceUrl(), content.sourcePublishedOn(), content.districtIds(),
+				row.authorId(), row.reviewNote(), row.reviewedBy(), row.reviewedAt(), row.publishedAt(),
+				row.createdAt(), row.updatedAt());
 	}
 
 }

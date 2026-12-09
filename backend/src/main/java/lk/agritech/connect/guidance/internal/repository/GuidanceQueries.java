@@ -53,6 +53,9 @@ public class GuidanceQueries {
 			  and (cast(:cropId as integer) is null or ga.crop_id = :cropId)
 			  and (cast(:cropStage as varchar) is null or ga.crop_stage = :cropStage)
 			  and (cast(:topic as varchar) is null or ga.topic = :topic)
+			  and (cast(:districtId as integer) is null
+			       or exists (select 1 from guidance_article_districts gad
+			                  where gad.article_id = ga.id and gad.district_id = :districtId))
 			""";
 
 	/**
@@ -157,6 +160,7 @@ public class GuidanceQueries {
 		params.put("cropId", filter.cropId());
 		params.put("cropStage", (filter.cropStage() != null) ? filter.cropStage().name() : null);
 		params.put("topic", (filter.topic() != null) ? filter.topic().name() : null);
+		params.put("districtId", filter.districtId());
 		return params;
 	}
 

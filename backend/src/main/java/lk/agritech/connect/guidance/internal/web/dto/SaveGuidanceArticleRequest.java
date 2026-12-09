@@ -1,6 +1,7 @@
 package lk.agritech.connect.guidance.internal.web.dto;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -38,13 +39,21 @@ public record SaveGuidanceArticleRequest(@NotNull(message = "Choose guide or adv
 				regexp = GuidanceLimits.WEB_LINK,
 				message = "Enter a link that starts with http:// or https://.") String sourceUrl,
 		@Schema(nullable = true, description = "When the source published it, if known.") @PastOrPresent(
-				message = "The source date cannot be in the future.") LocalDate sourcePublishedOn) {
+				message = "The source date cannot be in the future.") LocalDate sourcePublishedOn,
+		@Schema(nullable = true,
+				description = "The districts it is meant for. Leave empty when it is not for one "
+						+ "area (ATC-043).") @Size(
+								max = 25,
+								message = "Choose 25 districts or fewer.") List<@NotNull(
+										message = "Choose districts from the list.") @Positive(
+												message = "Choose districts from the list.") Integer> districtIds) {
 
 	/** The content to save: text trimmed, empty optional values as null. */
 	public ArticleContent content() {
 		return new ArticleContent(this.articleType, this.cropId, this.cropStage, this.topic,
 				ArticleContent.clean(this.title), ArticleContent.clean(this.body),
-				ArticleContent.clean(this.sourceName), ArticleContent.clean(this.sourceUrl), this.sourcePublishedOn);
+				ArticleContent.clean(this.sourceName), ArticleContent.clean(this.sourceUrl), this.sourcePublishedOn,
+				this.districtIds);
 	}
 
 }

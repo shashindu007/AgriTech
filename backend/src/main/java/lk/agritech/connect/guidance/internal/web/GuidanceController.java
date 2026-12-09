@@ -49,11 +49,13 @@ class GuidanceController {
 					required = false) CropStage stage,
 			@Parameter(description = "Only guidance on this topic.") @RequestParam(
 					required = false) GuidanceTopic topic,
+			@Parameter(description = "Only guidance tagged for this district (ATC-043).") @RequestParam(
+					required = false) @Positive(message = "Choose a district from the list.") Integer districtId,
 			@Parameter(description = "The reader's language.") @RequestParam(
 					defaultValue = "SI") GuidanceLanguage language,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-		return this.service.list(new GuidanceFilter(cropId, stage, topic), language, page, size);
+		return this.service.list(new GuidanceFilter(cropId, stage, topic, districtId), language, page, size);
 	}
 
 	@GetMapping("/{id}")
@@ -66,8 +68,9 @@ class GuidanceController {
 
 	@GetMapping("/filter-options")
 	@PreAuthorize("hasAnyRole('FARMER', 'OFFICER', 'ADMIN')")
-	@Operation(summary = "Crops to filter guidance by",
-			description = "Only crops that have published guidance. Stages and topics are fixed lists.")
+	@Operation(summary = "Crops and districts to filter guidance by",
+			description = "Only crops and districts that have published guidance. Stages and topics are fixed "
+					+ "lists.")
 	GuidanceFilterOptionsResponse filterOptions() {
 		return this.service.filterOptions();
 	}

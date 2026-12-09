@@ -5,10 +5,10 @@ import java.util.List;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * Crops that have published guidance, for the crop filter. Stages and topics are fixed
- * lists in the API types.
+ * Crops and districts that have published guidance, for the crop and district filters
+ * (ATC-039, ATC-043). Stages and topics are fixed lists in the API types.
  */
-@Schema(description = "Crops that have published guidance, for the crop filter.")
-public record GuidanceFilterOptionsResponse(List<GuidanceCrop> crops) {
+@Schema(description = "Crops and districts that have published guidance, for the filters.")
+public record GuidanceFilterOptionsResponse(List<GuidanceCrop> crops, List<GuidanceDistrict> districts) {
 
 }

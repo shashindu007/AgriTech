@@ -19,7 +19,10 @@ import lk.agritech.connect.guidance.internal.domain.GuidanceTopic;
 public record GuidanceArticleResponse(long id, ArticleType articleType,
 		@Schema(nullable = true, description = "Empty when the article is not for one crop.") GuidanceCrop crop,
 		@Schema(nullable = true, description = "Empty when the article is not for one stage.") CropStage cropStage,
-		GuidanceTopic topic, GuidanceLanguage language, String title, String body, GuidanceSource source,
+		GuidanceTopic topic,
+		@Schema(description = "The districts it is meant for. Empty when it is not for one area: then it is never "
+				+ "claimed to be for a district.") List<GuidanceDistrict> districts,
+		GuidanceLanguage language, String title, String body, GuidanceSource source,
 		@Schema(description = "When it was published in AgriTech Connect.") Instant publishedAt,
 		@Schema(nullable = true, description = "When it was last corrected in AgriTech Connect. Empty when it has "
 				+ "not changed since it was published.") Instant updatedAt,
