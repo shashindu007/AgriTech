@@ -1,6 +1,8 @@
 package lk.agritech.connect.prices;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -53,6 +55,11 @@ class PriceTestData {
 				values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
 				""", Long.class, cropId, varietyId, marketId, HARTI, importId, priceType, KG, decimal(min),
 				decimal(max), decimal(avg), reportDate);
+	}
+
+	/** Sets when a price was last saved, so tests do not depend on the clock. */
+	void savedAt(long priceId, Instant when) {
+		this.jdbc.update("update market_prices set updated_at = ? where id = ?", Timestamp.from(when), priceId);
 	}
 
 	/** Removes every row the tests added, children first. Seed rows are kept. */

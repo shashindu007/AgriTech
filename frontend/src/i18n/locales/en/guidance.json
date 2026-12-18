@@ -1,0 +1,93 @@
+{
+  "page": {
+    "title": "Farming guidance",
+    "intro": "Step-by-step advice from approved sources, such as the Department of Agriculture. Each article shows its source and date."
+  },
+  "filters": {
+    "label": "Filter guidance",
+    "crop": "Crop",
+    "allCrops": "All crops",
+    "stage": "Crop stage",
+    "allStages": "All stages",
+    "topic": "Topic",
+    "allTopics": "All topics",
+    "clear": "Clear filters",
+    "listsError": "Crops could not be loaded. Reload the page to try again."
+  },
+  "topic": {
+    "LAND_PREP": "Land preparation",
+    "PLANTING": "Planting",
+    "IRRIGATION": "Irrigation",
+    "FERTILIZER": "Fertilizer",
+    "PEST_DISEASE": "Pests and diseases",
+    "SAFE_HANDLING": "Safe handling",
+    "HARVEST": "Harvesting"
+  },
+  "stage": {
+    "LAND_PREP": "Land preparation",
+    "PLANTING": "Planting",
+    "GROWING": "Growing",
+    "FLOWERING": "Flowering",
+    "HARVESTING": "Harvesting",
+    "COMPLETED": "Completed"
+  },
+  "type": {
+    "GUIDE": "Guide",
+    "ADVISORY": "Advisory"
+  },
+  "list": {
+    "label": "Guidance articles",
+    "source": "Source: {{name}}",
+    "published": "Published {{date}}",
+    "updated": "Updated {{date}}",
+    "onlyIn": {
+      "EN": "In English",
+      "SI": "In Sinhala",
+      "TA": "In Tamil"
+    },
+    "allCrops": "All crops",
+    "stage": "Stage: {{stage}}"
+  },
+  "pager": {
+    "label": "Guidance pages",
+    "previous": "Previous",
+    "next": "Next",
+    "status": "Page {{page}} of {{total}}"
+  },
+  "state": {
+    "loading": "Loading guidance…",
+    "emptyTitle": "No guidance yet",
+    "emptyText": "Guidance appears here after it is reviewed and published from approved sources.",
+    "noMatchTitle": "No guidance matches these filters",
+    "noMatchText": "Try another crop, stage or topic, or clear the filters.",
+    "errorTitle": "Guidance could not be loaded",
+    "errorText": "Check your internet connection and try again.",
+    "noAccessTitle": "Sign in to see guidance",
+    "noAccessText": "Farming guidance is for signed-in farmers.",
+    "retry": "Try again"
+  },
+  "article": {
+    "back": "Back to guidance",
+    "stepsLabel": "Steps",
+    "sourceTitle": "Where this advice comes from",
+    "reviewedNote": "Checked by an authorised officer or administrator before it was published.",
+    "sourceName": "Source",
+    "sourceDate": "Source date",
+    "sourceDateMissing": "Not given by the source",
+    "sourceLink": "Open the original on {{host}}",
+    "published": "Published in AgriTech Connect",
+    "updated": "Updated in AgriTech Connect",
+    "onlyInTitle": {
+      "EN": "Available in English only",
+      "SI": "Available in Sinhala only",
+      "TA": "Available in Tamil only"
+    },
+    "onlyInText": {
+      "EN": "This article is not translated yet, so it is shown in English.",
+      "SI": "This article is not translated yet, so it is shown in Sinhala.",
+      "TA": "This article is not translated yet, so it is shown in Tamil."
+    },
+    "notFoundTitle": "Guidance not found",
+    "notFoundText": "This article does not exist or is not published. Go back to the guidance list."
+  }
+}

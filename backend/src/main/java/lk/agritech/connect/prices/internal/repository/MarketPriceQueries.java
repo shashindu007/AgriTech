@@ -2,6 +2,7 @@ package lk.agritech.connect.prices.internal.repository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
@@ -17,7 +18,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Reads the reference price list (ATC-047) and its filters (ATC-048) with plain SQL.
+ * Reads the reference price list (ATC-047), its filters (ATC-048) and when it was last
+ * updated (ATC-050) with plain SQL.
  * <p>
  * The list needs names from tables of other modules (crops, units, districts through
  * markets). The prices module must not use their Java code, so it joins the tables in SQL
@@ -70,9 +72,13 @@ public class MarketPriceQueries {
 	private static final String SELECT_BY_ID = SELECT_COLUMNS + "where mp.id = :id";
 
 	/**
-	 * Uses the same {@link #FILTER} as the page, so the page count always fits the rows.
+	 * How many prices match and when the newest of them was saved (ATC-050). Uses the
+	 * same {@link #FILTER} as the page, so the page count always fits the rows.
 	 */
-	private static final String COUNT = "select count(*) from market_prices mp\n" + FILTER;
+	private static final String SUMMARY = """
+			select count(*) as total_items, max(mp.updated_at) as last_updated_at
+			from market_prices mp
+			""" + FILTER;
 
 	/** Crops that have at least one price, so a filter never offers an empty choice. */
 	private static final String SELECT_FILTER_CROPS = """
@@ -110,11 +116,15 @@ public class MarketPriceQueries {
 	}
 
 	/**
-	 * How many prices match the filter. Uses the same conditions as {@link #findPage}, so
-	 * the page count always fits the rows.
+	 * How many prices match the filter and when the newest of them was last saved. Uses
+	 * the same conditions as {@link #findPage}, so the page count always fits the rows.
 	 */
-	public long count(PriceFilter filter) {
-		return this.jdbc.sql(COUNT).params(filterParams(filter)).query(Long.class).single();
+	public PriceListSummary summary(PriceFilter filter) {
+		return this.jdbc.sql(SUMMARY).params(filterParams(filter)).query((row, number) -> {
+			OffsetDateTime lastUpdatedAt = row.getObject("last_updated_at", OffsetDateTime.class);
+			return new PriceListSummary(row.getLong("total_items"),
+					(lastUpdatedAt != null) ? lastUpdatedAt.toInstant() : null);
+		}).single();
 	}
 
 	/** One price, for example the one an admin just added. */
@@ -162,6 +172,14 @@ public class MarketPriceQueries {
 				row.getString("source_code"), row.getString("source_name"),
 				(frequency != null) ? UpdateFrequency.valueOf(frequency) : null,
 				row.getObject("updated_at", OffsetDateTime.class).toInstant());
+	}
+
+	/**
+	 * How many prices match a filter, and when the newest of them was last saved.
+	 * {@code lastUpdatedAt} is {@code null} when nothing matches.
+	 */
+	public record PriceListSummary(long totalItems, Instant lastUpdatedAt) {
+
 	}
 
 	/** A crop for the crop filter. */
