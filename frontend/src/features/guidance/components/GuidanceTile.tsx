@@ -9,14 +9,18 @@ import styles from './GuidanceTile.module.css'
  * One published article in the list: a tile you tap to read it. Topic, stage and crop are
  * written out, and the source and publish date are always shown, with the update date when it
  * was corrected after publishing (ATC-040). An article that is not in the screen's language
- * says so, so English text is never shown as if it were translated.
+ * names the language it is in, so it is never shown as if it were translated.
  */
 export function GuidanceTile({ article }: Readonly<{ article: GuidanceSummary }>) {
   const { t, i18n } = useTranslation('guidance')
   const crop = article.crop
     ? (i18n.language === 'si' && article.crop.nameSi) || article.crop.nameEn
     : t('list.allCrops')
-  const notTranslated = article.language !== guidanceLanguage(i18n.language)
+  // The server falls back EN, then SI, then TA, so name the language the article is really in
+  const otherLanguage =
+    article.language && article.language !== guidanceLanguage(i18n.language)
+      ? article.language
+      : undefined
 
   return (
     <li>
@@ -27,7 +31,7 @@ export function GuidanceTile({ article }: Readonly<{ article: GuidanceSummary }>
             <Badge>{t('list.stage', { stage: t(`stage.${article.cropStage}`) })}</Badge>
           )}
           <Badge>{crop}</Badge>
-          {notTranslated && <Badge tone="alert">{t('list.inEnglish')}</Badge>}
+          {otherLanguage && <Badge tone="alert">{t(`list.onlyIn.${otherLanguage}`)}</Badge>}
         </span>
         <span className={styles.title} lang={article.language?.toLowerCase()}>
           {article.title}

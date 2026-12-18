@@ -79,7 +79,9 @@ export function GuidanceArticlePage() {
   const crop = data.crop
     ? (i18n.language === 'si' && data.crop.nameSi) || data.crop.nameEn
     : t('list.allCrops')
-  const notTranslated = data.language !== guidanceLanguage(i18n.language)
+  // The server falls back EN, then SI, then TA, so name the language the article is really in
+  const otherLanguage =
+    data.language && data.language !== guidanceLanguage(i18n.language) ? data.language : undefined
   const steps = stepsOf(data.body)
   const sourceHost = hostOf(data.source?.url)
 
@@ -98,9 +100,9 @@ export function GuidanceArticlePage() {
         {data.articleType && <Badge>{t(`type.${data.articleType}`)}</Badge>}
       </div>
 
-      {notTranslated && (
-        <Alert tone="warning" title={t('article.inEnglishTitle')}>
-          {t('article.inEnglishText')}
+      {otherLanguage && (
+        <Alert tone="warning" title={t(`article.onlyInTitle.${otherLanguage}`)}>
+          {t(`article.onlyInText.${otherLanguage}`)}
         </Alert>
       )}
 
