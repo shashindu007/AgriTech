@@ -121,6 +121,18 @@ class GuidanceTablesTests {
 			.update("update guidance_articles set source_url = 'javascript:alert(1)' where id = ?", id));
 	}
 
+	@Test
+	void aReviewNoteSaysSomethingAndIsShort() {
+		long id = draft();
+		String update = "update guidance_articles set review_note = ? where id = ?";
+
+		assertThatCode(() -> this.jdbc.update(update, "Add the source date.", id)).doesNotThrowAnyException();
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> this.jdbc.update(update, "   ", id));
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> this.jdbc.update(update, "x".repeat(501), id));
+	}
+
 	private long draft() {
 		return this.data.article(GuidanceTestData.group(), "EN", "Draft", null, null, "PLANTING", "DRAFT");
 	}

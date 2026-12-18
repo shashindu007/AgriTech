@@ -14,6 +14,7 @@ export { Pager } from './Pager'
 export { ProgressBar } from './ProgressBar'
 export { Select } from './Select'
 export { Table, type TableColumn } from './Table'
+export { Textarea } from './Textarea'
 export {
   ArrowRightIcon,
   CheckIcon,
