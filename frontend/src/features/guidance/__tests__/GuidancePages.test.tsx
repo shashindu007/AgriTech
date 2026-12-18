@@ -101,6 +101,18 @@ describe('Guidance list', () => {
     expect(requested(0)).toContain('language=SI')
   })
 
+  it('names the real language of an article the server fell back to', async () => {
+    // Only in Sinhala, and the screen is in English: the server falls back EN, SI, then TA
+    const sinhalaOnly: GuidanceSummary = { ...planting, language: 'SI', title: 'පරීක්ෂණ මාතෘකාව' }
+    fetchMock.mockResolvedValue(json(200, list([sinhalaOnly])))
+    usePreferencesStore.setState({ language: 'en' })
+    renderAt('/guidance')
+
+    const link = await screen.findByRole('link', { name: /පරීක්ෂණ මාතෘකාව/ })
+    expect(link).toHaveTextContent('In Sinhala')
+    expect(link).not.toHaveTextContent('In English')
+  })
+
   it('filters by topic chip, crop and stage, and keeps them in the address', async () => {
     fetchMock.mockResolvedValue(json(200, list([planting])))
     const user = userEvent.setup()
@@ -222,6 +234,15 @@ describe('Guidance article', () => {
     renderAt('/guidance/11')
 
     expect(await screen.findByText('ඉංග්‍රීසියෙන් පමණක් ලබා ගත හැක')).toBeInTheDocument()
+  })
+
+  it('names the real language of an article page the server fell back to', async () => {
+    usePreferencesStore.setState({ language: 'en' })
+    fetchMock.mockResolvedValue(json(200, { ...article, language: 'SI', languages: ['SI'] }))
+    renderAt('/guidance/11')
+
+    expect(await screen.findByText('Available in Sinhala only')).toBeInTheDocument()
+    expect(screen.queryByText('Available in English only')).not.toBeInTheDocument()
   })
 
   it('says when an article is not found', async () => {

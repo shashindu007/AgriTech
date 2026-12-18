@@ -39,7 +39,11 @@
     "label": "Guidance articles",
     "source": "Source: {{name}}",
     "published": "Published {{date}}",
-    "inEnglish": "In English",
+    "onlyIn": {
+      "EN": "In English",
+      "SI": "In Sinhala",
+      "TA": "In Tamil"
+    },
     "allCrops": "All crops",
     "stage": "Stage: {{stage}}"
   },
@@ -69,8 +73,16 @@
     "sourceDate": "Source date",
     "sourceLink": "Open the original",
     "published": "Published in AgriTech Connect",
-    "inEnglishTitle": "Available in English only",
-    "inEnglishText": "This article is not translated yet, so it is shown in English.",
+    "onlyInTitle": {
+      "EN": "Available in English only",
+      "SI": "Available in Sinhala only",
+      "TA": "Available in Tamil only"
+    },
+    "onlyInText": {
+      "EN": "This article is not translated yet, so it is shown in English.",
+      "SI": "This article is not translated yet, so it is shown in Sinhala.",
+      "TA": "This article is not translated yet, so it is shown in Tamil."
+    },
     "notFoundTitle": "Guidance not found",
     "notFoundText": "This article does not exist or is not published. Go back to the guidance list."
   }
