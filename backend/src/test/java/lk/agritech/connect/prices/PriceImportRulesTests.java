@@ -58,6 +58,22 @@ class PriceImportRulesTests {
 	}
 
 	@Test
+	void acceptsTheHeaderWithEmptyValuesAtTheEnd() {
+		assertThat(PriceImportRules
+			.isHeader(line(1, "crop,variety,market,price_type,unit,price_min,price_max,price_avg,,"))).isTrue();
+		assertThat(PriceImportRules
+			.isHeader(line(1, "crop,variety,market,price_type,unit,price_min,price_max,price_avg, , "))).isTrue();
+	}
+
+	@Test
+	void rejectsAHeaderWithAnExtraColumn() {
+		assertThat(PriceImportRules
+			.isHeader(line(1, "crop,variety,market,price_type,unit,price_min,price_max,price_avg,notes"))).isFalse();
+		assertThat(PriceImportRules.isHeader(line(1, "crop,variety,market,price_type,unit,price_min,price_max,,")))
+			.isFalse();
+	}
+
+	@Test
 	void rejectsAWrongHeader() {
 		assertThat(PriceImportRules.isHeader(line(1, "crop,market,price"))).isFalse();
 		assertThat(PriceImportRules.isHeader(line(1, "Beans,Green,Dambulla DEC,WHOLESALE,KG,360,400,380"))).isFalse();

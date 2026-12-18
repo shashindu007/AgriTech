@@ -67,9 +67,13 @@ public final class PriceImportRules {
 
 	}
 
-	/** True when the line is the expected header (any upper or lower case). */
+	/**
+	 * True when the line is the expected header (any upper or lower case). Empty values
+	 * at the end are ignored, as in the rows.
+	 */
 	public static boolean isHeader(PriceCsv.Line line) {
-		return !line.brokenQuotes() && line.values().stream().map(PriceLookup::normal).toList().equals(COLUMNS);
+		return !line.brokenQuotes()
+				&& withoutEmptyEnd(line.values()).stream().map(PriceLookup::normal).toList().equals(COLUMNS);
 	}
 
 	/** Checks the rows after the header. */

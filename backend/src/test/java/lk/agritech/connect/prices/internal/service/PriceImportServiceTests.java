@@ -200,6 +200,16 @@ class PriceImportServiceTests {
 	}
 
 	@Test
+	void headerWithEmptyValuesAtTheEndIsAccepted() {
+		// Excel and Google Sheets save ",," when a cell to the right was ever used
+		PriceImportResponse response = upload("crop,variety,market,price_type,unit,price_min,price_max,price_avg,,\n"
+				+ "Beans,,Dambulla DEC,WHOLESALE,KG,360,400,380,,\n");
+
+		assertThat(response.status()).isEqualTo(ImportStatus.SUCCEEDED);
+		assertThat(response.rowsImported()).isEqualTo(1);
+	}
+
+	@Test
 	void csvNameInCapitalsIsAccepted() {
 		PriceImportResponse response = this.service.importFile("PRICES.CSV",
 				bytes(HEADER + "Beans,,Dambulla DEC,WHOLESALE,KG,,,380\n"), "HARTI", TODAY, 7L);
