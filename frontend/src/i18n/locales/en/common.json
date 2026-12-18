@@ -26,5 +26,10 @@
     "text": "This page stopped working. Reload the page, or go back to Home.",
     "reload": "Reload page",
     "home": "Go to Home"
+  },
+  "priceKind": {
+    "reference": "Reference price",
+    "asking": "Asking price",
+    "offer": "Buyer offer"
   }
 }

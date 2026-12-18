@@ -21,8 +21,11 @@
   border-color: var(--color-ready-border);
 }
 
+/* On a phone a wide action (for example several badges) moves under the title,
+   so the title is never squeezed into one word per line */
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
