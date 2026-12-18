@@ -78,3 +78,21 @@ export function usePriceFilterOptions() {
     staleTime: 5 * 60 * 1000,
   })
 }
+
+export type PriceFormOptions = components['schemas']['PriceFormOptionsResponse']
+
+export const adminPriceKeys = {
+  formOptions: ['prices', 'admin', 'form-options'] as const,
+}
+
+/**
+ * Every source, crop, market and unit for the admin price form (ATC-051), also those without
+ * prices yet. Admins only: anyone else gets 403.
+ */
+export function usePriceFormOptions() {
+  return useQuery({
+    queryKey: adminPriceKeys.formOptions,
+    queryFn: ({ signal }) => api.get<PriceFormOptions>('/api/admin/prices/form-options', signal),
+    staleTime: 5 * 60 * 1000,
+  })
+}

@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import lk.agritech.connect.prices.internal.domain.PriceFilter;
 import lk.agritech.connect.prices.internal.domain.PriceType;
@@ -68,6 +69,8 @@ public class MarketPriceQueries {
 
 	private static final String SELECT_PAGE = SELECT_COLUMNS + FILTER + ORDER_AND_PAGE;
 
+	private static final String SELECT_BY_ID = SELECT_COLUMNS + "where mp.id = :id";
+
 	/**
 	 * How many prices match and when the newest of them was saved (ATC-050). Uses the
 	 * same {@link #FILTER} as the page, so the page count always fits the rows.
@@ -122,6 +125,11 @@ public class MarketPriceQueries {
 			return new PriceListSummary(row.getLong("total_items"),
 					(lastUpdatedAt != null) ? lastUpdatedAt.toInstant() : null);
 		}).single();
+	}
+
+	/** One price, for example the one an admin just added. */
+	public Optional<MarketPriceRow> findById(long id) {
+		return this.jdbc.sql(SELECT_BY_ID).param("id", id).query((row, number) -> toRow(row)).optional();
 	}
 
 	/** Crops to offer in the crop filter, by English name. */
