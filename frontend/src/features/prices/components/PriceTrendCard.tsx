@@ -87,9 +87,16 @@ function TrendLines({ series, minimumPoints, filters, from, to }: Readonly<Trend
   const cropName = (language === 'si' && crop?.nameSi) || crop?.nameEn || ''
   const marketName = options.data?.markets?.find((item) => item.id === filters.marketId)?.name ?? ''
   const priceType = filters.priceType ? t(`priceType.${filters.priceType}`) : ''
-  const unitCode = line.unit?.code ?? ''
-  const unit = t(`unit.${unitCode}`, { defaultValue: line.unit?.nameEn ?? unitCode })
+  const unitName = (item: PriceTrendSeries) => {
+    const code = item.unit?.code ?? ''
+    return t(`unit.${code}`, { defaultValue: item.unit?.nameEn ?? code })
+  }
+  const unit = unitName(line)
   const priced = pricedPoints(line)
+
+  // The server makes one line per variety, unit and source. The unit is named only when the
+  // lines use more than one, so "Green · HARTI · kg" and "Green · HARTI · bag" never read alike.
+  const severalUnits = new Set(series.map((item) => item.unit?.code ?? '')).size > 1
 
   // "Green · HARTI", or only the source when the report gives no variety. A source the website
   // has no text for shows the name the server sends (as in PriceDateGroup).
@@ -97,8 +104,13 @@ function TrendLines({ series, minimumPoints, filters, from, to }: Readonly<Trend
     const code = item.source?.code
     const source =
       code === 'HARTI' || code === 'ADMIN_MANUAL' ? t(`source.${code}`) : (item.source?.name ?? '')
-    return [item.varietyName, source].filter(Boolean).join(' · ')
+    return [item.varietyName, source, severalUnits ? unitName(item) : '']
+      .filter(Boolean)
+      .join(' · ')
   }
+  // Variety, unit and source together are unique, so the key never repeats
+  const lineKey = (item: PriceTrendSeries) =>
+    [item.varietyName ?? '', item.unit?.code ?? '', item.source?.code ?? ''].join('|')
 
   // Only the names that are known, so a missing name never leaves an empty "·"
   const what = [cropName, marketName, priceType].filter(Boolean).join(' · ')
@@ -114,7 +126,7 @@ function TrendLines({ series, minimumPoints, filters, from, to }: Readonly<Trend
           onChange={(event) => setIndex(Number(event.target.value))}
         >
           {series.map((item, position) => (
-            <option key={lineName(item)} value={position}>
+            <option key={lineKey(item)} value={position}>
               {lineName(item)}
             </option>
           ))}

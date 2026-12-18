@@ -167,6 +167,24 @@ describe('Price trend card', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
+  it('names the unit when the same variety and source are reported in two units', async () => {
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const perKg = line({ varietyName: 'Green' })
+    const perBag = line({ varietyName: 'Green', unit: { code: 'BAG', nameEn: 'Bag' } })
+    trendMock.mockResolvedValue(json(200, trend([perKg, perBag])))
+    renderCard()
+
+    await screen.findByRole('img')
+    const picker = screen.getByLabelText('Variety and source')
+    const names = within(picker)
+      .getAllByRole('option')
+      .map((option) => option.textContent)
+    expect(names).toEqual(['Green · HARTI · kg', 'Green · HARTI · Bag'])
+    // Two options with one key make React warn
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('same key'), expect.anything())
+    warn.mockRestore()
+  })
+
   it('uses the names the server sends when the website has no text for them', async () => {
     const other = line({
       source: { code: 'OTHER', name: 'District office' },
