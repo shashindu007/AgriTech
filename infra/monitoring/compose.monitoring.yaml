@@ -48,7 +48,8 @@ services:
 
   # The only container that touches the Docker socket. Whoever can use the socket controls
   # Docker (root on the server), and ":ro" does not change that. This proxy lets through only
-  # what Alloy needs: list containers, inspect them and read their logs. Every write (POST,
+  # what Alloy needs: list containers, inspect them and read their logs, and list networks
+  # (Alloy's Docker discovery adds network labels and stops without them). Every write (POST,
   # DELETE: start, stop, exec, ...) is refused. docs/monitoring/logs.md
   docker-proxy:
     image: tecnativa/docker-socket-proxy:v0.5.0
@@ -56,6 +57,7 @@ services:
     mem_limit: 64m
     environment:
       CONTAINERS: 1
+      NETWORKS: 1
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:

@@ -61,7 +61,9 @@ being changed, not the commands sent through it.
 
 So only one small container touches the socket: `docker-proxy`
 (`tecnativa/docker-socket-proxy`). It lets through only reading containers and their logs
-(`CONTAINERS=1`) and refuses every write (start, stop, exec, delete). It sits on its own
+(`CONTAINERS=1`) and listing networks (`NETWORKS=1`), and refuses every write (start, stop,
+exec, delete). Alloy needs the networks list: its Docker discovery adds network labels, and
+without them it finds no container at all. Both settings only read. It sits on its own
 private network (`docker-api`, no internet), and only Alloy joins it.
 
 Do not give the socket to any other container, and do not turn on more proxy settings
