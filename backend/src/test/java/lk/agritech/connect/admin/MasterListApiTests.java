@@ -1,6 +1,7 @@
 package lk.agritech.connect.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.util.Map;
 import java.util.Set;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -227,6 +229,27 @@ class MasterListApiTests {
 		MvcTestResult result = post(ADMIN + "/crops", CARROT.replace("Carrot", "carrot"), "ADMIN");
 
 		assertThat(result).hasStatus(HttpStatus.CONFLICT);
+	}
+
+	@Test
+	void databaseRefusesTheSameCropNameInOtherCase() {
+		// Two saves at the same moment both pass the service check; the index must stop
+		// the second.
+		this.jdbc.update("insert into crops (name_en, name_si, category) values ('Carrot', 'කැරට්', 'VEGETABLE')");
+
+		assertThatExceptionOfType(DuplicateKeyException.class).isThrownBy(() -> this.jdbc
+			.update("insert into crops (name_en, name_si, category) values ('carrot', 'කැරට්', 'VEGETABLE')"));
+	}
+
+	@Test
+	void databaseRefusesTheSameVarietyNameInOtherCase() {
+		Integer cropId = this.jdbc.queryForObject(
+				"insert into crops (name_en, name_si, category) values ('Rice', 'වී', 'GRAIN') returning id",
+				Integer.class);
+		this.jdbc.update("insert into crop_varieties (crop_id, name) values (?, 'Bg 360')", cropId);
+
+		assertThatExceptionOfType(DuplicateKeyException.class).isThrownBy(
+				() -> this.jdbc.update("insert into crop_varieties (crop_id, name) values (?, 'BG 360')", cropId));
 	}
 
 	@Test

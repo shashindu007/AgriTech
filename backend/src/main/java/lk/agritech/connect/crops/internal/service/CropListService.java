@@ -14,12 +14,17 @@ import lk.agritech.connect.shared.error.NotFoundException;
 import lk.agritech.connect.shared.masterdata.MasterDataService;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The crop list (ATC-098): crops and their varieties, with names in three languages.
  * Nothing is ever deleted; deactivating hides an item from new forms only.
+ * <p>
+ * Names are unique without caring about case. The service checks first, for a clear
+ * message; the database indexes catch two saves at the same moment, and that also becomes
+ * a 409.
  */
 @Service
 @Transactional(readOnly = true)
@@ -63,7 +68,12 @@ class CropListService implements CropsApi {
 		if (this.queries.cropNameTaken(details.names().nameEn(), null)) {
 			throw new ConflictException(CROP_NAME_TAKEN);
 		}
-		return findCrop(this.queries.insertCrop(details));
+		try {
+			return findCrop(this.queries.insertCrop(details));
+		}
+		catch (DuplicateKeyException ex) {
+			throw new ConflictException(CROP_NAME_TAKEN);
+		}
 	}
 
 	@Override
@@ -74,7 +84,12 @@ class CropListService implements CropsApi {
 		if (this.queries.cropNameTaken(details.names().nameEn(), cropId)) {
 			throw new ConflictException(CROP_NAME_TAKEN);
 		}
-		this.queries.updateCrop(cropId, details);
+		try {
+			this.queries.updateCrop(cropId, details);
+		}
+		catch (DuplicateKeyException ex) {
+			throw new ConflictException(CROP_NAME_TAKEN);
+		}
 		return findCrop(cropId);
 	}
 
@@ -94,7 +109,12 @@ class CropListService implements CropsApi {
 		if (this.queries.varietyNameTaken(cropId, names.nameEn(), null)) {
 			throw new ConflictException(VARIETY_NAME_TAKEN);
 		}
-		return findVariety(this.queries.insertVariety(cropId, names));
+		try {
+			return findVariety(this.queries.insertVariety(cropId, names));
+		}
+		catch (DuplicateKeyException ex) {
+			throw new ConflictException(VARIETY_NAME_TAKEN);
+		}
 	}
 
 	@Override
@@ -104,7 +124,12 @@ class CropListService implements CropsApi {
 		if (this.queries.varietyNameTaken(variety.cropId(), names.nameEn(), varietyId)) {
 			throw new ConflictException(VARIETY_NAME_TAKEN);
 		}
-		this.queries.updateVariety(varietyId, names);
+		try {
+			this.queries.updateVariety(varietyId, names);
+		}
+		catch (DuplicateKeyException ex) {
+			throw new ConflictException(VARIETY_NAME_TAKEN);
+		}
 		return findVariety(varietyId);
 	}
 

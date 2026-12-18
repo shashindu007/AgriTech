@@ -18,6 +18,19 @@ into a screen or a Java class: read it from the API below.
   Their IDs, unit codes, kinds and factors never change, because other tables store them.
 - **No invented crops.** There are no crop rows in the migrations. Administrators add the real
   crops through the admin screen.
+- **Names are unique, in any case.** "Carrot" and "carrot" cannot both exist, and two varieties
+  of one crop cannot share a name. The API answers `409` for a name that is taken. Database
+  indexes on `lower(...)` make this hold even when two administrators save at the same moment.
+
+## Not in these lists (on purpose)
+
+ATC-098 also names product categories and price types. Neither is managed here:
+
+- **Product categories** belong to input shop listings (Epic 10, Release 2). They come with the
+  `inputshop` module.
+- **Price types** (`WHOLESALE`, `RETAIL`, `PRODUCER`) are a fixed list: the `PriceType` enum and
+  a database check. The price rules depend on each value, so an administrator must not add or
+  remove one.
 
 ## Read the lists (any signed-in user)
 
