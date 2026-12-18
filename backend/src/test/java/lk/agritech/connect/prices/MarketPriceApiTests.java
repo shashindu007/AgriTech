@@ -2,6 +2,7 @@ package lk.agritech.connect.prices;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Set;
 
@@ -287,6 +288,35 @@ class MarketPriceApiTests {
 	@Test
 	void filterOptionsAreForbiddenForRolesWithoutAccess() {
 		assertThat(get(PATH + "/filter-options", "OFFICER")).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	@Test
+	void saysWhenTheNewestPriceOfTheListWasSaved() {
+		int beans = this.data.crop("Beans");
+		int carrot = this.data.crop("Carrot");
+		int dambulla = this.data.market("Dambulla DEC");
+		long report = this.data.priceImport(TUESDAY);
+		long beansPrice = this.data.price(beans, null, dambulla, report, "WHOLESALE", TUESDAY, null, null, "380.00");
+		long carrotPrice = this.data.price(carrot, null, dambulla, report, "WHOLESALE", TUESDAY, null, null, "200.00");
+		this.data.savedAt(beansPrice, Instant.parse("2026-11-10T04:30:00Z"));
+		this.data.savedAt(carrotPrice, Instant.parse("2026-11-11T09:15:00Z"));
+
+		// The newest of the whole list, even when it is not on this page (Beans comes
+		// first)
+		MvcTestResult firstPage = get(PATH + "?size=1", "FARMER");
+		assertThat(firstPage).bodyJson().extractingPath("$.items[*].crop.nameEn").asArray().containsExactly("Beans");
+		assertThat(firstPage).bodyJson().extractingPath("$.lastUpdatedAt").isEqualTo("2026-11-11T09:15:00Z");
+
+		// Only the filtered prices count
+		MvcTestResult onlyBeans = get(PATH + "?cropId=" + beans, "FARMER");
+		assertThat(onlyBeans).bodyJson().extractingPath("$.lastUpdatedAt").isEqualTo("2026-11-10T04:30:00Z");
+	}
+
+	@Test
+	void lastUpdatedIsEmptyWhenThereAreNoPrices() {
+		MvcTestResult result = get(PATH, "FARMER");
+
+		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.lastUpdatedAt").isNull();
 	}
 
 	/**

@@ -4,16 +4,18 @@ import { ApiError } from '../../../api/client'
 import { Alert, Button, EmptyState, PageHeader, Pager } from '../../../components/ui'
 import { usePriceFilterOptions, useReferencePrices } from '../api/queries'
 import { groupByReportDate } from '../components/groupByReportDate'
+import { LastUpdated } from '../components/LastUpdated'
 import { PriceDateGroup } from '../components/PriceDateGroup'
 import { PriceFilterPanel } from '../components/PriceFilterPanel'
+import { PriceTrendCard } from '../components/PriceTrendCard'
 import { PriceListSkeleton } from '../components/PriceListSkeleton'
 import { unknownFilters, usePriceFilters } from '../hooks/usePriceFilters'
 import styles from './ReferencePricesPage.module.css'
 
 /**
- * Reference price list (ATC-047) with filters (ATC-048). Every price shows its source and
- * report date, and the page says clearly that these are reference prices, not offers and
- * not live prices.
+ * Reference price list (ATC-047) with filters (ATC-048). Every price shows its source, how
+ * often that source updates and the report date, and the page says when prices were last
+ * updated (ATC-050): these are reference prices, not offers and not live prices.
  */
 export function ReferencePricesPage() {
   const { t } = useTranslation('prices')
@@ -56,6 +58,7 @@ export function ReferencePricesPage() {
         hasFilters={hasFilters}
         datesBackwards={datesBackwards}
       />
+      <PriceTrendCard filters={filters} datesBackwards={datesBackwards} />
       <PricesContent
         query={prices}
         onRetry={() => void prices.refetch()}
@@ -140,6 +143,7 @@ function PricesContent({
 
   return (
     <div className={styles.list} aria-busy={query.isPlaceholderData}>
+      <LastUpdated at={query.data.lastUpdatedAt} />
       {groupByReportDate(items).map((group) => (
         <PriceDateGroup key={group.reportDate} group={group} />
       ))}

@@ -63,10 +63,13 @@ let fetchMock: Mock
 
 beforeEach(() => {
   fetchMock = vi.fn()
+  // The trend chart (ATC-049) has its own tests; here it gets an empty answer
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
     String(path).includes('/filter-options')
       ? json(200, filterOptions)
-      : (fetchMock(path, init) as Promise<Response>),
+      : String(path).includes('/trend')
+        ? json(200, { minimumPoints: 3, series: [] })
+        : (fetchMock(path, init) as Promise<Response>),
   )
   vi.stubGlobal('scrollTo', vi.fn())
   // "Today" is the day after the test reports, so they are new. Only Date is faked, so
@@ -117,6 +120,22 @@ describe('Reference prices page', () => {
     expect(screen.getByText(/A reference price, not an offer/)).toBeInTheDocument()
     await screen.findByText('Beans', inList)
     expect(document.body.textContent).not.toMatch(/live|real-time/i)
+  })
+
+  it('labels every date card as reference prices, never as an asking price or offer', async () => {
+    fetchMock.mockResolvedValue(json(200, list([beans, carrot])))
+    renderPage()
+
+    await screen.findByText('Beans', inList)
+    // Two report dates, so two cards. Find each card by its date, and check it says what its
+    // prices are
+    for (const date of ['Wed 14 Oct', 'Tue 13 Oct']) {
+      const card = screen.getByRole('heading', { name: date }).closest('section') as HTMLElement
+      expect(within(card).getByText('Reference price')).toBeInTheDocument()
+    }
+    expect(screen.getAllByText('Reference price')).toHaveLength(2)
+    expect(screen.queryByText('Asking price')).not.toBeInTheDocument()
+    expect(screen.queryByText('Buyer offer')).not.toBeInTheDocument()
   })
 
   it('shows a loading message until the prices arrive', async () => {
@@ -191,7 +210,11 @@ describe('Reference prices page', () => {
     renderPage()
 
     await screen.findByText('Beans', inList)
-    const dates = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+    // Only the date cards; the price trend card has a heading too
+    const dates = screen
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent)
+      .filter((text) => text !== 'Price trend')
     expect(dates).toEqual(['Wed 14 Oct', 'Tue 13 Oct'])
     const tuesday = screen.getByRole('list', { name: 'Prices reported on Tue 13 Oct' })
     expect(within(tuesday).getByText('Carrot')).toBeInTheDocument()
@@ -265,6 +288,53 @@ describe('Reference prices page', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Previous' }))
     expect(await screen.findByText('Beans', inList)).toBeInTheDocument()
+  })
+})
+
+describe('Price update labels', () => {
+  it('says when the prices were last updated, in Sri Lanka time', async () => {
+    fetchMock.mockResolvedValue(json(200, list([beans], { lastUpdatedAt: '2026-10-14T05:00:00Z' })))
+    renderPage()
+
+    await screen.findByText('Beans', inList)
+    const line = screen.getByText(/Last updated:/)
+    expect(line).toHaveTextContent('Last updated: Wed 14 Oct, 10:30 am')
+    expect(within(line).getByText('Wed 14 Oct, 10:30 am')).toHaveAttribute(
+      'dateTime',
+      '2026-10-14T05:00:00Z',
+    )
+    expect(document.body.textContent).not.toMatch(/live|real-time/i)
+  })
+
+  it('shows no last-updated line when the server does not send a time', async () => {
+    fetchMock.mockResolvedValue(json(200, list([beans])))
+    renderPage()
+
+    await screen.findByText('Beans', inList)
+    expect(screen.queryByText(/Last updated/)).not.toBeInTheDocument()
+  })
+
+  it('says how often the source updates, also when it has no fixed schedule', async () => {
+    const typedIn = {
+      ...beans,
+      id: 5,
+      source: { code: 'ADMIN_MANUAL', name: 'Manual', updateFrequency: null },
+    } as unknown as MarketPrice
+    fetchMock.mockResolvedValue(json(200, list([typedIn])))
+    renderPage()
+
+    await screen.findByText('Beans', inList)
+    expect(screen.getByText('Verified report · no fixed schedule')).toBeInTheDocument()
+  })
+
+  it('shows the Sinhala labels', async () => {
+    usePreferencesStore.setState({ language: 'si' })
+    fetchMock.mockResolvedValue(json(200, list([beans], { lastUpdatedAt: '2026-10-14T05:00:00Z' })))
+    renderPage()
+
+    await screen.findByText('බෝංචි', inList)
+    // Dates and times look the same in every language (docs/rules/frontend.md)
+    expect(screen.getByText(/අවසන් වරට යාවත්කාලීන කළේ:/)).toHaveTextContent('Wed 14 Oct, 10:30 am')
   })
 })
 

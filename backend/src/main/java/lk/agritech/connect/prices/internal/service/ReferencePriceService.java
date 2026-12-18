@@ -4,6 +4,7 @@ import java.util.List;
 
 import lk.agritech.connect.prices.internal.domain.PriceFilter;
 import lk.agritech.connect.prices.internal.repository.MarketPriceQueries;
+import lk.agritech.connect.prices.internal.repository.MarketPriceQueries.PriceListSummary;
 import lk.agritech.connect.prices.internal.repository.MarketPriceRow;
 import lk.agritech.connect.prices.internal.web.dto.MarketPriceResponse;
 import lk.agritech.connect.prices.internal.web.dto.PriceFilterOptionsResponse;
@@ -42,14 +43,15 @@ public class ReferencePriceService {
 			throw new ApiException(ErrorCode.BAD_REQUEST, DATES_BACKWARDS);
 		}
 		// The same filter for the count and the rows, so "page 1 of 3" is always right
-		long totalItems = this.queries.count(filter);
+		PriceListSummary summary = this.queries.summary(filter);
+		long totalItems = summary.totalItems();
 		List<MarketPriceResponse> items = (totalItems == 0) ? List.of()
 				: this.queries.findPage(filter, size, (long) page * size)
 					.stream()
 					.map(ReferencePriceService::toResponse)
 					.toList();
 		int totalPages = (int) ((totalItems + size - 1) / size);
-		return new PriceListResponse(items, page, size, totalItems, totalPages);
+		return new PriceListResponse(items, page, size, totalItems, totalPages, summary.lastUpdatedAt());
 	}
 
 	/**
