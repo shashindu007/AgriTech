@@ -1,7 +1,8 @@
 {
   "page": {
     "title": "Reference prices",
-    "intro": "A reference price, not an offer. These prices come from verified market reports."
+    "intro": "A reference price, not an offer. These prices come from verified market reports.",
+    "lastUpdated": "Last updated:"
   },
   "filters": {
     "label": "Filter prices",
@@ -21,6 +22,7 @@
     "listLabel": "Prices reported on {{date}}",
     "updated": "updated {{frequency}}",
     "old": "Old price",
+    "noSchedule": "no fixed schedule",
     "frequency": {
       "DAILY": "daily",
       "WEEKLY": "weekly",

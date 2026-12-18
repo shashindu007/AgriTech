@@ -268,6 +268,53 @@ describe('Reference prices page', () => {
   })
 })
 
+describe('Price update labels', () => {
+  it('says when the prices were last updated, in Sri Lanka time', async () => {
+    fetchMock.mockResolvedValue(json(200, list([beans], { lastUpdatedAt: '2026-10-14T05:00:00Z' })))
+    renderPage()
+
+    await screen.findByText('Beans', inList)
+    const line = screen.getByText(/Last updated:/)
+    expect(line).toHaveTextContent('Last updated: Wed 14 Oct, 10:30 am')
+    expect(within(line).getByText('Wed 14 Oct, 10:30 am')).toHaveAttribute(
+      'dateTime',
+      '2026-10-14T05:00:00Z',
+    )
+    expect(document.body.textContent).not.toMatch(/live|real-time/i)
+  })
+
+  it('shows no last-updated line when the server does not send a time', async () => {
+    fetchMock.mockResolvedValue(json(200, list([beans])))
+    renderPage()
+
+    await screen.findByText('Beans', inList)
+    expect(screen.queryByText(/Last updated/)).not.toBeInTheDocument()
+  })
+
+  it('says how often the source updates, also when it has no fixed schedule', async () => {
+    const typedIn = {
+      ...beans,
+      id: 5,
+      source: { code: 'ADMIN_MANUAL', name: 'Manual', updateFrequency: null },
+    } as unknown as MarketPrice
+    fetchMock.mockResolvedValue(json(200, list([typedIn])))
+    renderPage()
+
+    await screen.findByText('Beans', inList)
+    expect(screen.getByText('Verified report · no fixed schedule')).toBeInTheDocument()
+  })
+
+  it('shows the Sinhala labels', async () => {
+    usePreferencesStore.setState({ language: 'si' })
+    fetchMock.mockResolvedValue(json(200, list([beans], { lastUpdatedAt: '2026-10-14T05:00:00Z' })))
+    renderPage()
+
+    await screen.findByText('බෝංචි', inList)
+    // Dates and times look the same in every language (docs/rules/frontend.md)
+    expect(screen.getByText(/අවසන් වරට යාවත්කාලීන කළේ:/)).toHaveTextContent('Wed 14 Oct, 10:30 am')
+  })
+})
+
 describe('Price filters', () => {
   it('offers only the crops and markets the server sends, with "All" first', async () => {
     fetchMock.mockResolvedValue(json(200, list([beans])))

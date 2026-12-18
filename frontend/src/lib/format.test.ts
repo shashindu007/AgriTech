@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysSince, formatAmount, formatReportDate, formatRupees } from './format'
+import { daysSince, formatAmount, formatReportDate, formatRupees, formatUpdatedAt } from './format'
 
 // A fixed "today", so the tests do not change with the real date
 const today = new Date(2026, 10, 25) // Wed 25 Nov 2026
@@ -35,6 +35,24 @@ describe('formatReportDate', () => {
 
   it('adds the year when the date is not from this year', () => {
     expect(formatReportDate('2025-10-14', today)).toBe('Tue 14 Oct 2025')
+  })
+})
+
+describe('formatUpdatedAt', () => {
+  it('shows the day and time in Sri Lanka time (UTC + 5:30)', () => {
+    expect(formatUpdatedAt('2026-11-25T05:00:00Z', today)).toBe('Wed 25 Nov, 10:30 am')
+  })
+
+  it('moves to the next day when it is already after midnight in Sri Lanka', () => {
+    expect(formatUpdatedAt('2026-11-24T19:00:00Z', today)).toBe('Wed 25 Nov, 12:30 am')
+  })
+
+  it('shows afternoon times with pm', () => {
+    expect(formatUpdatedAt('2026-11-25T09:45:00Z', today)).toBe('Wed 25 Nov, 3:15 pm')
+  })
+
+  it('adds the year when the time is not from this year', () => {
+    expect(formatUpdatedAt('2025-11-25T05:00:00Z', today)).toBe('Tue 25 Nov 2025, 10:30 am')
   })
 })
 
