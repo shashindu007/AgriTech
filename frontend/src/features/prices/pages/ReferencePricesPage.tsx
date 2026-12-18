@@ -7,6 +7,7 @@ import { groupByReportDate } from '../components/groupByReportDate'
 import { LastUpdated } from '../components/LastUpdated'
 import { PriceDateGroup } from '../components/PriceDateGroup'
 import { PriceFilterPanel } from '../components/PriceFilterPanel'
+import { PriceTrendCard } from '../components/PriceTrendCard'
 import { PriceListSkeleton } from '../components/PriceListSkeleton'
 import { PricePager } from '../components/PricePager'
 import { unknownFilters, usePriceFilters } from '../hooks/usePriceFilters'
@@ -58,6 +59,7 @@ export function ReferencePricesPage() {
         hasFilters={hasFilters}
         datesBackwards={datesBackwards}
       />
+      <PriceTrendCard filters={filters} datesBackwards={datesBackwards} />
       <PricesContent
         query={prices}
         onRetry={() => void prices.refetch()}

@@ -1,0 +1,87 @@
+.body,
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.error {
+  align-items: flex-start;
+}
+
+.heading {
+  font-weight: 700;
+}
+
+.text,
+.meta,
+.note {
+  color: var(--color-text-muted);
+}
+
+.meta,
+.note {
+  font-size: var(--text-caption);
+}
+
+/* Recharts draws plain SVG. These rules give it the design system colours (ui-design.md:
+   tokens only, never a hex code), because SVG attributes cannot read CSS variables. */
+.chart {
+  width: 100%;
+  min-width: 0;
+}
+
+.chart :global(.recharts-cartesian-grid line) {
+  stroke: var(--color-divider);
+}
+
+.chart :global(.recharts-cartesian-axis-line),
+.chart :global(.recharts-cartesian-axis-tick-line) {
+  stroke: var(--color-border);
+}
+
+.chart :global(.recharts-cartesian-axis-tick-value) {
+  fill: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+
+.chart :global(.recharts-line-curve) {
+  stroke: var(--color-primary);
+  stroke-width: 2.5px;
+}
+
+.chart :global(.recharts-line-dots circle),
+.chart :global(.recharts-active-dot circle) {
+  fill: var(--color-surface);
+  stroke: var(--color-primary);
+  stroke-width: 2px;
+}
+
+.chart :global(.recharts-tooltip-cursor) {
+  stroke: var(--color-border);
+}
+
+.tooltip {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+  font-size: var(--text-caption);
+}
+
+.tooltipDate {
+  font-weight: 700;
+}
+
+.tooltipRange {
+  color: var(--color-text-muted);
+}
+
+.tableToggle summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--color-primary);
+  font-weight: 600;
+  cursor: pointer;
+}

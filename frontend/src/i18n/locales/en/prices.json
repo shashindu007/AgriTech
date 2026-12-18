@@ -68,6 +68,25 @@
     "datesTitle": "Check the dates",
     "datesText": "The 'To' date is before the 'From' date, so no price can match."
   },
+  "trend": {
+    "title": "Price trend",
+    "chooseAll": "Choose a crop, a market and a price type above to see how the price changed over time.",
+    "loading": "Loading the price trend…",
+    "errorTitle": "The price trend could not be loaded",
+    "noPrices": "There are no reference prices for this crop, market and price type in these dates.",
+    "heading": "{{what}} · average price in Rs per {{unit}}",
+    "line": "Variety and source",
+    "dates": "Reports from {{from}} to {{to}}",
+    "notEnough": "Not enough verified prices for a trend yet: {{count}} report dates have an average price, and a trend needs at least {{minimum}}.",
+    "summary": "{{heading}}. {{count}} reports, from {{first}} on {{firstDate}} to {{last}} on {{lastDate}}.",
+    "showTable": "Show the prices as a table",
+    "note": "Only verified reports: {{count}} with an average price. A break in the line means there was no report for that period. A reference price, not an offer.",
+    "table": {
+      "date": "Report date",
+      "average": "Average (Rs per {{unit}})",
+      "range": "Lowest – highest"
+    }
+  },
   "pager": {
     "label": "Price pages",
     "previous": "Previous",
