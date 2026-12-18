@@ -24,7 +24,7 @@ export const STAGES = [
 ] as const satisfies readonly CropStage[]
 
 /** The address keys of the filters, the same names the server uses. */
-export const FILTER_NAMES = ['cropId', 'stage', 'topic'] as const
+export const FILTER_NAMES = ['cropId', 'stage', 'topic', 'districtId'] as const
 export type FilterName = (typeof FILTER_NAMES)[number]
 
 /** A database ID: a whole number from 1. Anything else is ignored. */
@@ -45,6 +45,7 @@ export function readGuidanceFilters(params: URLSearchParams): GuidanceFilters {
     cropId: readId(params.get('cropId')),
     stage: STAGES.find((stage) => stage === params.get('stage')),
     topic: TOPICS.find((topic) => topic === params.get('topic')),
+    districtId: readId(params.get('districtId')),
   }
   // Leave out empty filters, so the cache key and the request stay short
   return Object.fromEntries(

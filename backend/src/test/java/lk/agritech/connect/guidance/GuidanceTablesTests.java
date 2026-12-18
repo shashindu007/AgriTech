@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
@@ -119,6 +120,29 @@ class GuidanceTablesTests {
 
 		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> this.jdbc
 			.update("update guidance_articles set source_url = 'javascript:alert(1)' where id = ?", id));
+	}
+
+	@Test
+	void anArticleHasEachDistrictOnceAndOnlyRealDistricts() {
+		long id = draft();
+		this.data.tagDistricts(id, 4);
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> this.data.tagDistricts(id, 4));
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> this.data.tagDistricts(id, 99));
+	}
+
+	@Test
+	void anArticlesDistrictsGoWithIt() {
+		long id = draft();
+		this.data.tagDistricts(id, 4, 5);
+
+		this.jdbc.update("delete from guidance_articles where id = ?", id);
+
+		assertThat(this.jdbc.queryForObject("select count(*) from guidance_article_districts where article_id = ?",
+				Integer.class, id))
+			.isZero();
 	}
 
 	@Test

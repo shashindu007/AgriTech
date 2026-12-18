@@ -60,6 +60,21 @@ describe('api client', () => {
     expect(sentHeaders(0).get('Content-Type')).toBe('application/json')
   })
 
+  it('sends a file as multipart form data and lets the browser set the Content-Type', async () => {
+    useSessionStore.getState().setAccessToken('token-1')
+    fetchMock.mockResolvedValueOnce(json(201, { importId: 3 }))
+    const form = new FormData()
+    form.append('file', new File(['crop\n'], 'prices.csv', { type: 'text/csv' }))
+
+    await api.upload('/api/admin/prices/imports', form)
+
+    const init = fetchMock.mock.calls[0][1]
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe(form)
+    expect(sentHeaders(0).has('Content-Type')).toBe(false)
+    expect(sentHeaders(0).get('Authorization')).toBe('Bearer token-1')
+  })
+
   it('renews the token once on 401 and repeats the request', async () => {
     useSessionStore.getState().setAccessToken('old-token')
     fetchMock

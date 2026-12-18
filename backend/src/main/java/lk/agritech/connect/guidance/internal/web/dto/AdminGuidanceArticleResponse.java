@@ -2,6 +2,7 @@ package lk.agritech.connect.guidance.internal.web.dto;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -24,6 +25,7 @@ public record AdminGuidanceArticleResponse(long id,
 		GuidanceTopic topic, GuidanceLanguage language, String title, String body,
 		@Schema(nullable = true, description = "Empty only in a draft that has no source yet.") String sourceName,
 		@Schema(nullable = true) String sourceUrl, @Schema(nullable = true) LocalDate sourcePublishedOn,
+		@Schema(description = "The districts it is meant for; empty when it is not for one area.") List<Integer> districtIds,
 		@Schema(nullable = true, description = "Who wrote it.") Long authorId,
 		@Schema(nullable = true,
 				description = "Why a reviewer sent it back to draft. Empty after it is sent for review again.") String reviewNote,

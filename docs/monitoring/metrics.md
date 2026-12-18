@@ -9,7 +9,7 @@ database connections. **Prometheus** asks the backend for these numbers every 15
 *that* something broke; metrics tell us *how the system behaves* over time (slow, busy, full).
 
 Status: **backend and local stack done.** The server part waits for the Oracle server (ADR-008).
-Grafana alerts follow with "Uptime & alerts" (ATC-105).
+Grafana alerts are in [docs/runbook/monitoring.md](../runbook/monitoring.md).
 
 ## Two ports: public and private
 
@@ -39,6 +39,7 @@ be public. On port 8080, `/actuator/**` answers 401. `MonitoringEndpointsTests` 
 | `infra/monitoring/prometheus/prometheus.yml` | What Prometheus scrapes, and how often |
 | `infra/monitoring/grafana/provisioning/` | Grafana gets the Prometheus data source and our dashboards when it starts |
 | `infra/monitoring/grafana/dashboards/backend-overview.json` | The first dashboard |
+| `infra/monitoring/grafana/provisioning/alerting/` | Alert rules and the team email ([runbook](../runbook/monitoring.md)) |
 
 ## The "Backend overview" dashboard
 
@@ -80,6 +81,10 @@ JSON (Share -> Export), put it in `infra/monitoring/grafana/dashboards/` and ope
    Call a few endpoints (`curl http://localhost:8080/health`) and watch the charts move.
 6. Stop it: `docker compose -f infra/monitoring/compose.monitoring.yaml --env-file infra/docker/.env down`
    (add `-v` to also delete the stored numbers). Every command needs `--env-file`, also `down`.
+
+Windows sometimes reserves port 3001 (error `bind: An attempt was made to access a socket in a
+way forbidden`; `netsh interface ipv4 show excludedportrange protocol=tcp` lists the reserved
+ports). Then set another port in `infra/docker/.env`, for example `GRAFANA_PORT=4001`.
 
 Prometheus scrapes `host.docker.internal:9091`, which is a backend started with
 `./mvnw spring-boot:run`. The backend in `compose.local.yaml --profile app` does not publish

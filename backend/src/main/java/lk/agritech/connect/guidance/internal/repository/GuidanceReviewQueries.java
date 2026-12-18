@@ -1,10 +1,12 @@
 package lk.agritech.connect.guidance.internal.repository;
 
+import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +50,9 @@ public class GuidanceReviewQueries {
 			 as body, ga.source_name, ga.source_url,
 			       ga.source_published_on, ga.author_id, ga.review_note, ga.reviewed_by, ga.reviewed_at,
 			       ga.published_at, ga.created_at, ga.updated_at,
-			       c.name_en as crop_name_en, c.name_si as crop_name_si, c.name_ta as crop_name_ta
+			       c.name_en as crop_name_en, c.name_si as crop_name_si, c.name_ta as crop_name_ta,
+			       array(select gad.district_id from guidance_article_districts gad
+			             where gad.article_id = ga.id order by gad.district_id) as district_ids
 			from guidance_articles ga
 			    left join crops c on c.id = ga.crop_id
 			""";
@@ -249,13 +253,20 @@ public class GuidanceReviewQueries {
 				row.getObject("crop_id", Integer.class), (stage != null) ? CropStage.valueOf(stage) : null,
 				GuidanceTopic.valueOf(row.getString("topic")), row.getString("title"), row.getString("body"),
 				row.getString("source_name"), row.getString("source_url"),
-				row.getObject("source_published_on", LocalDate.class));
+				row.getObject("source_published_on", LocalDate.class), districtIds(row.getArray("district_ids")));
 		return new AdminArticleRow(row.getLong("id"), row.getObject("translation_group_id", UUID.class),
 				ArticleStatus.valueOf(row.getString("status")), GuidanceLanguage.valueOf(row.getString("language")),
 				content, row.getString("crop_name_en"), row.getString("crop_name_si"), row.getString("crop_name_ta"),
 				row.getObject("author_id", Long.class), row.getString("review_note"),
 				row.getObject("reviewed_by", Long.class), instant(row, "reviewed_at"), instant(row, "published_at"),
 				instant(row, "created_at"), instant(row, "updated_at"));
+	}
+
+	private static List<Integer> districtIds(Array array) throws SQLException {
+		if (array == null) {
+			return List.of();
+		}
+		return Arrays.stream((Object[]) array.getArray()).map((id) -> ((Number) id).intValue()).toList();
 	}
 
 	private static Instant instant(ResultSet row, String column) throws SQLException {

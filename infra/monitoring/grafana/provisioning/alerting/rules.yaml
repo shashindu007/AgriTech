@@ -1,0 +1,135 @@
+# Grafana loads these alert rules on start. What each alert means and what to do:
+# docs/runbook/monitoring.md. Change a rule here, not in the Grafana screen.
+#
+# Every rule has two steps: A asks Prometheus for a number, C compares it with a limit.
+# "for" = how long the limit must be broken before the alert fires (Pending -> Firing).
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: backend
+    folder: AgriTech Connect
+    interval: 1m
+    rules:
+      - uid: agritech-backend-down
+        title: Backend down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # 1 = Prometheus reached the backend on its last scrape, 0 = it did not
+              expr: up{job="agritech-backend"}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        # No number at all also means "down" (for example, Prometheus lost the target)
+        noDataState: Alerting
+        execErrState: Error
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The backend ({{ $labels.environment }}) has not answered Prometheus for 2 minutes."
+          runbook_url: https://github.com/shashindu007/AgriTech/blob/main/docs/runbook/monitoring.md#backend-down
+
+      - uid: agritech-server-errors
+        title: Server errors (5xx)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # How many requests ended with a 5xx status in the last 5 minutes
+              expr: sum by (environment) (increase(http_server_requests_seconds_count{job="agritech-backend", status=~"5.."}[5m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [5] }
+        # No 5xx requests yet means no numbers: that is good, not an alert
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5 server errors in 5 minutes ({{ $labels.environment }}). Sentry has the details."
+          runbook_url: https://github.com/shashindu007/AgriTech/blob/main/docs/runbook/monitoring.md#server-errors-5xx
+
+      - uid: agritech-heap-memory
+        title: Java memory almost full
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Used heap / largest allowed heap. Pools without a limit report -1 and are left out.
+              expr: >-
+                sum by (environment) (jvm_memory_used_bytes{job="agritech-backend", area="heap"})
+                / sum by (environment) (jvm_memory_max_bytes{job="agritech-backend", area="heap"} > 0)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.9] }
+        noDataState: OK
+        execErrState: Error
+        # Java often fills memory for a moment before it cleans up, so wait 10 minutes
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The backend ({{ $labels.environment }}) has used more than 90 % of its Java memory for 10 minutes."
+          runbook_url: https://github.com/shashindu007/AgriTech/blob/main/docs/runbook/monitoring.md#java-memory-almost-full
+
+      - uid: agritech-disk-space
+        title: Disk almost full
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Free part of the disk the backend runs on (0.10 = 10 % free)
+              expr: >-
+                min by (environment) (disk_free_bytes{job="agritech-backend"}
+                / disk_total_bytes{job="agritech-backend"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [0.1] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Less than 10 % of the disk is free ({{ $labels.environment }})."
+          runbook_url: https://github.com/shashindu007/AgriTech/blob/main/docs/runbook/monitoring.md#disk-almost-full

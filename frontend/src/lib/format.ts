@@ -82,3 +82,18 @@ export function daysSince(isoDate: string, today: Date = new Date()): number {
   // Math.round, because a day with a clock change is 23 or 25 hours long
   return Math.round((end.getTime() - start.getTime()) / MS_PER_DAY)
 }
+
+const sriLankaDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Colombo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/**
+ * Today in Sri Lanka as a server date ("2026-11-25"), also when the browser is in another time
+ * zone. The server checks report dates against the same day.
+ */
+export function todayInSriLanka(now: Date = new Date()): string {
+  return sriLankaDay.format(now)
+}

@@ -17,6 +17,8 @@ export type GuidanceFilters = {
   cropId?: number
   stage?: CropStage
   topic?: GuidanceTopic
+  /** Only advice tagged for this district (ATC-043) */
+  districtId?: number
 }
 
 /** Articles per page. The server allows 1 to 100. */

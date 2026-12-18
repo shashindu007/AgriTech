@@ -1,0 +1,14 @@
+/* One column on phone and PC, like the price list. The forms are wider than the list, so
+   three fields fit side by side on PC. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 1040px;
+}
+
+@media (min-width: 1024px) {
+  .page {
+    gap: var(--space-7);
+  }
+}
