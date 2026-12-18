@@ -1,0 +1,24 @@
+# Where Grafana sends alerts: one email to the team. docs/runbook/monitoring.md
+# The addresses and the email server come from .env (never from Git). On a laptop email is off,
+# so alerts only show in Grafana -> Alerting -> Alert rules.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: team-email
+    receivers:
+      - uid: agritech-team-email
+        type: email
+        settings:
+          addresses: $GRAFANA_ALERT_EMAILS
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: team-email
+    # One email per alert, not one per environment or per minute
+    group_by: [grafana_folder, alertname]
+    group_wait: 30s
+    group_interval: 5m
+    # Still broken after 4 hours: send it again
+    repeat_interval: 4h
