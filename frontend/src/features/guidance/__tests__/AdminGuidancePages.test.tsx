@@ -58,7 +58,13 @@ function server(path: string, init?: RequestInit): Response {
     return answer
   }
   if (path.endsWith('/form-options')) {
-    return json(200, { crops: [{ id: 3, nameEn: 'Beans', nameSi: 'බෝංචි' }] })
+    return json(200, {
+      crops: [{ id: 3, nameEn: 'Beans', nameSi: 'බෝංචි' }],
+      districts: [
+        { id: 4, nameEn: 'Kandy', nameSi: 'මහනුවර' },
+        { id: 5, nameEn: 'Matale', nameSi: 'මාතලේ' },
+      ],
+    })
   }
   if (path.startsWith('/api/admin/guidance/articles?')) {
     const summary: AdminGuidanceSummary = { ...saved }
@@ -188,7 +194,23 @@ describe('New guidance article', () => {
       sourceName: null,
       sourceUrl: null,
       sourcePublishedOn: null,
+      districtIds: [],
     })
+  })
+
+  it('tags the districts the advice is for (ATC-043)', async () => {
+    renderAt('/admin/guidance/new')
+    await userEvent.click(await screen.findByLabelText('Matale'))
+    await userEvent.click(screen.getByLabelText('Kandy'))
+
+    await userEvent.selectOptions(screen.getByLabelText('Topic'), 'PLANTING')
+    await userEvent.type(screen.getByLabelText('Title'), 'Test hill guide')
+    await userEvent.type(screen.getByLabelText('Steps'), 'Test step one.')
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+
+    await waitFor(() => expect(changes()).toEqual(['POST ']))
+    // In the order of the list, whatever order they were ticked in
+    expect(lastBody()).toMatchObject({ districtIds: [4, 5] })
   })
 
   it('refuses a source link that is not a web address', async () => {
@@ -272,6 +294,15 @@ describe('Published guidance', () => {
     reviewedAt: '2026-12-02T03:00:00Z',
     publishedAt: '2026-12-02T03:00:00Z',
   }
+
+  it('shows the districts it is for, and keeps them ticked', async () => {
+    saved = { ...published, districtIds: [5] }
+    renderAt('/admin/guidance/5')
+
+    expect(await screen.findByText('Area: Matale')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Matale')).toBeChecked()
+    expect(screen.getByLabelText('Kandy')).not.toBeChecked()
+  })
 
   it('is corrected with a reason, without changing its language', async () => {
     saved = published

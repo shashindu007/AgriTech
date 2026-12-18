@@ -27,6 +27,11 @@ const article: GuidanceArticle = {
   languages: ['EN'],
 }
 
+const kandy = { id: 4, nameEn: 'Kandy', nameSi: 'මහනුවර' }
+const matale = { id: 5, nameEn: 'Matale', nameSi: 'මාතලේ' }
+const galle = { id: 7, nameEn: 'Galle', nameSi: 'ගාල්ල' }
+const matara = { id: 8, nameEn: 'Matara', nameSi: 'මාතර' }
+
 function list(items: GuidanceSummary[], extra: Partial<GuidanceList> = {}): GuidanceList {
   return { items, page: 0, size: 20, totalItems: items.length, totalPages: 1, ...extra }
 }
@@ -45,7 +50,10 @@ beforeEach(() => {
   fetchMock = vi.fn()
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
     String(path).endsWith('/filter-options')
-      ? json(200, { crops: [{ id: 3, nameEn: 'Beans', nameSi: 'බෝංචි' }] })
+      ? json(200, {
+          crops: [{ id: 3, nameEn: 'Beans', nameSi: 'බෝංචි' }],
+          districts: [kandy, matale],
+        })
       : (fetchMock(path, init) as Promise<Response>),
   )
   vi.stubGlobal('scrollTo', vi.fn())
@@ -155,6 +163,44 @@ describe('Guidance list', () => {
       expect(last).toContain('topic=IRRIGATION')
     })
     expect(router.state.location.search).toContain('topic=IRRIGATION')
+  })
+
+  it('filters by district, and shows the districts an article is for (ATC-043)', async () => {
+    fetchMock.mockResolvedValue(
+      json(
+        200,
+        list([
+          { ...planting, districts: [kandy, matale] },
+          { ...planting, id: 12 },
+        ]),
+      ),
+    )
+    const user = userEvent.setup()
+    renderAt('/guidance')
+
+    const links = await screen.findAllByRole('link', { name: /Test planting guide/ })
+    expect(links[0]).toHaveTextContent('Area: Kandy, Matale')
+    // Not tagged for an area, so no area is claimed
+    expect(links[1]).not.toHaveTextContent('Area:')
+
+    const district = screen.getByLabelText('District')
+    await waitFor(() => expect(district).toBeEnabled())
+    await user.selectOptions(district, '4')
+
+    await waitFor(() =>
+      expect(requested(fetchMock.mock.calls.length - 1)).toContain('districtId=4'),
+    )
+  })
+
+  it('keeps a tile short when an article is for many districts', async () => {
+    fetchMock.mockResolvedValue(
+      json(200, list([{ ...planting, districts: [kandy, matale, galle, matara] }])),
+    )
+    usePreferencesStore.setState({ language: 'si' })
+    renderAt('/guidance')
+
+    const link = await screen.findByRole('link', { name: /Test planting guide/ })
+    expect(link).toHaveTextContent('ප්‍රදේශය: මහනුවර, මාතලේ, ගාල්ල තවත් 1')
   })
 
   it('tapping the selected topic again shows all topics', async () => {
@@ -307,14 +353,17 @@ describe('Guidance article', () => {
 describe('readGuidanceFilters', () => {
   it('keeps valid filters and drops broken ones', () => {
     expect(
-      readGuidanceFilters(new URLSearchParams('cropId=3&stage=FLOWERING&topic=HARVEST')),
+      readGuidanceFilters(
+        new URLSearchParams('cropId=3&stage=FLOWERING&topic=HARVEST&districtId=4'),
+      ),
     ).toEqual({
       cropId: 3,
       stage: 'FLOWERING',
       topic: 'HARVEST',
+      districtId: 4,
     })
-    expect(readGuidanceFilters(new URLSearchParams('cropId=0&stage=SOWING&topic=WEEDING'))).toEqual(
-      {},
-    )
+    expect(
+      readGuidanceFilters(new URLSearchParams('cropId=0&stage=SOWING&topic=WEEDING&districtId=x')),
+    ).toEqual({})
   })
 })

@@ -67,8 +67,17 @@ class GuidanceTestData {
 		this.jdbc.update("update guidance_articles set updated_at = cast(? as timestamptz) where id = ?", time, id);
 	}
 
+	/** Tags an article with districts (ATC-043). IDs are fixed: 4 Kandy, 5 Matale. */
+	void tagDistricts(long id, int... districtIds) {
+		for (int districtId : districtIds) {
+			this.jdbc.update("insert into guidance_article_districts (article_id, district_id) values (?, ?)", id,
+					districtId);
+		}
+	}
+
 	/** Removes every row the tests added, children first. */
 	void deleteAll() {
+		this.jdbc.update("delete from guidance_article_districts");
 		this.jdbc.update("delete from guidance_articles");
 		this.jdbc.update("delete from crops");
 	}

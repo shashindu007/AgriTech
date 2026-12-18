@@ -88,6 +88,8 @@ export function guidanceArticleSchema({
     sourcePublishedOn: z
       .string()
       .refine((date) => date === '' || date <= today, message('dateFuture')),
+    // Checkbox values of the districts the advice is for (ATC-043); none = not for one area
+    districtIds: z.array(z.string()),
     reason: reasonRequired ? reason : z.string(),
   })
 }
@@ -107,6 +109,7 @@ export function toSaveRequest(values: GuidanceArticleValues): SaveGuidanceArticl
     sourceName: values.sourceName || null,
     sourceUrl: values.sourceUrl || null,
     sourcePublishedOn: values.sourcePublishedOn || null,
+    districtIds: values.districtIds.map(Number),
   }
 }
 
@@ -122,6 +125,7 @@ export function toCorrectRequest(values: GuidanceArticleValues): CorrectGuidance
     sourceName: values.sourceName,
     sourceUrl: values.sourceUrl || null,
     sourcePublishedOn: values.sourcePublishedOn || null,
+    districtIds: values.districtIds.map(Number),
     reason: values.reason,
   }
 }

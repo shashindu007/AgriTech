@@ -12,7 +12,10 @@
     "topic": "Topic",
     "allTopics": "All topics",
     "clear": "Clear filters",
-    "listsError": "Crops could not be loaded. Reload the page to try again."
+    "listsError": "Crops could not be loaded. Reload the page to try again.",
+    "district": "District",
+    "allDistricts": "All districts",
+    "districtHint": "Shows only advice meant for this district."
   },
   "topic": {
     "LAND_PREP": "Land preparation",
@@ -46,7 +49,9 @@
       "TA": "In Tamil"
     },
     "allCrops": "All crops",
-    "stage": "Stage: {{stage}}"
+    "stage": "Stage: {{stage}}",
+    "districts": "Area: {{names}}",
+    "moreDistricts": "+{{count}} more"
   },
   "pager": {
     "label": "Guidance pages",
@@ -169,7 +174,9 @@
       "sourceUrl": "Link to the original (optional)",
       "sourceDate": "Source date (optional)",
       "correctionReason": "Why are you correcting it?",
-      "reasonHint": "Kept in the audit history."
+      "reasonHint": "Kept in the audit history.",
+      "districtsTitle": "Areas (optional)",
+      "districtsHint": "Tick districts only when the advice is for those areas. Leave all empty when it is not for one area."
     },
     "action": {
       "saveDraft": "Save draft",

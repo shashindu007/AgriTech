@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Badge } from '../../../components/ui'
 import { guidanceLanguage, type GuidanceSummary } from '../api/queries'
 import { formatSriLankaDay } from './dates'
+import { DistrictBadge } from './DistrictBadge'
 import styles from './GuidanceTile.module.css'
 
 /**
@@ -31,6 +32,7 @@ export function GuidanceTile({ article }: Readonly<{ article: GuidanceSummary }>
             <Badge>{t('list.stage', { stage: t(`stage.${article.cropStage}`) })}</Badge>
           )}
           <Badge>{crop}</Badge>
+          <DistrictBadge districts={article.districts} />
           {otherLanguage && <Badge tone="alert">{t(`list.onlyIn.${otherLanguage}`)}</Badge>}
         </span>
         <span className={styles.title} lang={article.language?.toLowerCase()}>

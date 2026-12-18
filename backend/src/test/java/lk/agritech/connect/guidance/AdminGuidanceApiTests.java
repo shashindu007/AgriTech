@@ -2,6 +2,7 @@ package lk.agritech.connect.guidance;
 
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Set;
 
 import com.jayway.jsonpath.JsonPath;
@@ -290,10 +291,58 @@ class AdminGuidanceApiTests {
 	}
 
 	@Test
-	void formOptionsOfferEveryCrop() {
+	void formOptionsOfferEveryCropAndDistrict() {
 		MvcTestResult result = send("GET", ADMIN_PATH + "/form-options", null, "ADMIN");
 
 		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.crops[0].nameEn").isEqualTo("Beans");
+		assertThat(result).bodyJson().extractingPath("$.districts.length()").isEqualTo(25);
+	}
+
+	@Test
+	void anArticleIsTaggedWithTheDistrictsItIsFor() {
+		String json = draftJson("Hill country", "Test source").replace("\"language\"",
+				"\"districtIds\":[5,4,5],\"language\"");
+
+		MvcTestResult created = send("POST", ADMIN_PATH, json, "ADMIN");
+
+		// Once each, in order
+		assertThat(created).hasStatus(HttpStatus.CREATED)
+			.bodyJson()
+			.extractingPath("$.districtIds")
+			.isEqualTo(List.of(4, 5));
+		long id = ((Number) JsonPath.read(body(created), "$.id")).longValue();
+		action(id, "submit", null);
+		action(id, "publish", null);
+		assertThat(send("GET", PUBLIC_PATH + "?districtId=4", null, "FARMER")).bodyJson()
+			.extractingPath("$.items[0].title")
+			.isEqualTo("Hill country");
+	}
+
+	@Test
+	void anUnknownDistrictIs400OnTheDistrictsField() {
+		String json = draftJson("Planting test", "Test source").replace("\"language\"",
+				"\"districtIds\":[99],\"language\"");
+
+		MvcTestResult result = send("POST", ADMIN_PATH, json, "ADMIN");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
+			.bodyJson()
+			.extractingPath("$.errors[0].field")
+			.isEqualTo("districtIds");
+	}
+
+	@Test
+	void changingOnlyTheDistrictsIsACorrection() {
+		long id = publishedArticle();
+		String json = correctionJson("Planting test", "Only for Kandy.").replace("\"reason\"",
+				"\"districtIds\":[4],\"reason\"");
+
+		MvcTestResult result = action(id, "correct", json);
+
+		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.districtIds").isEqualTo(List.of(4));
+		assertThat(send("GET", PUBLIC_PATH + "/" + id, null, "FARMER")).bodyJson()
+			.extractingPath("$.districts[0].nameEn")
+			.isEqualTo("Kandy");
 	}
 
 	@Test
