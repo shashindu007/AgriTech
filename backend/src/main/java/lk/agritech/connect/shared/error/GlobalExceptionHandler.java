@@ -40,6 +40,9 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(ApiException.class)
 	ProblemDetail handleApiException(ApiException ex) {
+		if (ex instanceof InvalidInputException invalid) {
+			return ApiProblem.invalidInput(invalid.errors());
+		}
 		return ApiProblem.of(ex.code(), ex.getMessage());
 	}
 

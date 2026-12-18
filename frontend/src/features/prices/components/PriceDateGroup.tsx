@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { PriceKindLabel } from '../../../components/price/PriceKindLabel'
 import { Badge, Card } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import type { MarketPrice } from '../api/queries'
@@ -21,8 +22,10 @@ function sourcesOf(prices: readonly MarketPrice[]): Source[] {
 }
 
 /**
- * All prices of one report date in one card. The date is the card title, and the badge says
- * where the prices come from and how often that source really updates (never "live").
+ * All prices of one report date in one card. The date is the card title. The badges say that
+ * these are reference prices (ATC-053, so they are never mistaken for an asking price or an
+ * offer, even when the page intro has scrolled away), where they come from and how often that
+ * source really updates (never "live").
  */
 export function PriceDateGroup({ group }: Readonly<{ group: ReportDateGroup }>) {
   const { t } = useTranslation('prices')
@@ -34,9 +37,12 @@ export function PriceDateGroup({ group }: Readonly<{ group: ReportDateGroup }>) 
       source.code === 'HARTI' || source.code === 'ADMIN_MANUAL'
         ? t(`source.${source.code}`)
         : source.name
-    return source.updateFrequency
-      ? `${name} · ${t('group.updated', { frequency: t(`group.frequency.${source.updateFrequency}`) })}`
-      : name
+    // Always say how often the source updates (ATC-050). A source without a fixed schedule,
+    // such as a report an administrator types in, says so instead of saying nothing.
+    const frequency = source.updateFrequency
+      ? t('group.updated', { frequency: t(`group.frequency.${source.updateFrequency}`) })
+      : t('group.noSchedule')
+    return `${name} · ${frequency}`
   }
 
   return (
@@ -44,6 +50,7 @@ export function PriceDateGroup({ group }: Readonly<{ group: ReportDateGroup }>) 
       title={date}
       action={
         <span className={styles.sources}>
+          <PriceKindLabel kind="reference" />
           {old && <Badge tone="alert">{t('group.old')}</Badge>}
           {sourcesOf(group.prices).map((source) => (
             <Badge key={source.code} tone="green">

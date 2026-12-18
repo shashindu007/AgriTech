@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
-import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
+import { Alert, Button, EmptyState, PageHeader, Pager } from '../../../components/ui'
 import { usePriceFilterOptions, useReferencePrices } from '../api/queries'
 import { groupByReportDate } from '../components/groupByReportDate'
+import { LastUpdated } from '../components/LastUpdated'
 import { PriceDateGroup } from '../components/PriceDateGroup'
 import { PriceFilterPanel } from '../components/PriceFilterPanel'
+import { PriceTrendCard } from '../components/PriceTrendCard'
 import { PriceListSkeleton } from '../components/PriceListSkeleton'
-import { PricePager } from '../components/PricePager'
 import { unknownFilters, usePriceFilters } from '../hooks/usePriceFilters'
 import styles from './ReferencePricesPage.module.css'
 
 /**
- * Reference price list (ATC-047) with filters (ATC-048). Every price shows its source and
- * report date, and the page says clearly that these are reference prices, not offers and
- * not live prices.
+ * Reference price list (ATC-047) with filters (ATC-048). Every price shows its source, how
+ * often that source updates and the report date, and the page says when prices were last
+ * updated (ATC-050): these are reference prices, not offers and not live prices.
  */
 export function ReferencePricesPage() {
   const { t } = useTranslation('prices')
@@ -57,6 +58,7 @@ export function ReferencePricesPage() {
         hasFilters={hasFilters}
         datesBackwards={datesBackwards}
       />
+      <PriceTrendCard filters={filters} datesBackwards={datesBackwards} />
       <PricesContent
         query={prices}
         onRetry={() => void prices.refetch()}
@@ -141,15 +143,22 @@ function PricesContent({
 
   return (
     <div className={styles.list} aria-busy={query.isPlaceholderData}>
+      <LastUpdated at={query.data.lastUpdatedAt} />
       {groupByReportDate(items).map((group) => (
         <PriceDateGroup key={group.reportDate} group={group} />
       ))}
-      <PricePager
+      <Pager
         page={page}
         totalPages={query.data.totalPages ?? 1}
         onChange={(next) => {
           onPageChange(next)
           window.scrollTo({ top: 0 })
+        }}
+        labels={{
+          nav: t('pager.label'),
+          previous: t('pager.previous'),
+          next: t('pager.next'),
+          status: t('pager.status', { page: page + 1, total: query.data.totalPages ?? 1 }),
         }}
       />
     </div>

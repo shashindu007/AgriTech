@@ -31,5 +31,10 @@
     "loading": "Loading…",
     "loadError": "The list could not be loaded. Reload the page.",
     "choose": "Choose…"
+  },
+  "priceKind": {
+    "reference": "Reference price",
+    "asking": "Asking price",
+    "offer": "Buyer offer"
   }
 }

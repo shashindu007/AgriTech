@@ -1,0 +1,220 @@
+{
+  "page": {
+    "title": "Farming guidance",
+    "intro": "Step-by-step advice from approved sources, such as the Department of Agriculture. Each article shows its source and date."
+  },
+  "filters": {
+    "label": "Filter guidance",
+    "crop": "Crop",
+    "allCrops": "All crops",
+    "stage": "Crop stage",
+    "allStages": "All stages",
+    "topic": "Topic",
+    "allTopics": "All topics",
+    "clear": "Clear filters",
+    "listsError": "Crops could not be loaded. Reload the page to try again."
+  },
+  "topic": {
+    "LAND_PREP": "Land preparation",
+    "PLANTING": "Planting",
+    "IRRIGATION": "Irrigation",
+    "FERTILIZER": "Fertilizer",
+    "PEST_DISEASE": "Pests and diseases",
+    "SAFE_HANDLING": "Safe handling",
+    "HARVEST": "Harvesting"
+  },
+  "stage": {
+    "LAND_PREP": "Land preparation",
+    "PLANTING": "Planting",
+    "GROWING": "Growing",
+    "FLOWERING": "Flowering",
+    "HARVESTING": "Harvesting",
+    "COMPLETED": "Completed"
+  },
+  "type": {
+    "GUIDE": "Guide",
+    "ADVISORY": "Advisory"
+  },
+  "list": {
+    "label": "Guidance articles",
+    "source": "Source: {{name}}",
+    "published": "Published {{date}}",
+    "updated": "Updated {{date}}",
+    "onlyIn": {
+      "EN": "In English",
+      "SI": "In Sinhala",
+      "TA": "In Tamil"
+    },
+    "allCrops": "All crops",
+    "stage": "Stage: {{stage}}"
+  },
+  "pager": {
+    "label": "Guidance pages",
+    "previous": "Previous",
+    "next": "Next",
+    "status": "Page {{page}} of {{total}}"
+  },
+  "state": {
+    "loading": "Loading guidance…",
+    "emptyTitle": "No guidance yet",
+    "emptyText": "Guidance appears here after it is reviewed and published from approved sources.",
+    "noMatchTitle": "No guidance matches these filters",
+    "noMatchText": "Try another crop, stage or topic, or clear the filters.",
+    "errorTitle": "Guidance could not be loaded",
+    "errorText": "Check your internet connection and try again.",
+    "noAccessTitle": "Sign in to see guidance",
+    "noAccessText": "Farming guidance is for signed-in farmers.",
+    "retry": "Try again"
+  },
+  "article": {
+    "back": "Back to guidance",
+    "stepsLabel": "Steps",
+    "sourceTitle": "Where this advice comes from",
+    "reviewedNote": "Checked by an authorised officer or administrator before it was published.",
+    "sourceName": "Source",
+    "sourceDate": "Source date",
+    "sourceDateMissing": "Not given by the source",
+    "sourceLink": "Open the original on {{host}}",
+    "published": "Published in AgriTech Connect",
+    "updated": "Updated in AgriTech Connect",
+    "onlyInTitle": {
+      "EN": "Available in English only",
+      "SI": "Available in Sinhala only",
+      "TA": "Available in Tamil only"
+    },
+    "onlyInText": {
+      "EN": "This article is not translated yet, so it is shown in English.",
+      "SI": "This article is not translated yet, so it is shown in Sinhala.",
+      "TA": "This article is not translated yet, so it is shown in Tamil."
+    },
+    "notFoundTitle": "Guidance not found",
+    "notFoundText": "This article does not exist or is not published. Go back to the guidance list."
+  },
+  "admin": {
+    "status": {
+      "DRAFT": "Draft",
+      "IN_REVIEW": "In review",
+      "PUBLISHED": "Published",
+      "ARCHIVED": "Archived"
+    },
+    "language": {
+      "SI": "Sinhala",
+      "EN": "English",
+      "TA": "Tamil"
+    },
+    "state": {
+      "noAccessTitle": "Only administrators can manage guidance",
+      "noAccessText": "Sign in with an administrator account to write, review and publish guidance."
+    },
+    "list": {
+      "title": "Manage guidance",
+      "intro": "Write guidance from approved sources, review it and publish it. Farmers see only published guidance.",
+      "new": "New article",
+      "statusFilter": "Show articles by status",
+      "all": "All",
+      "label": "Guidance articles",
+      "emptyTitle": "No guidance articles yet",
+      "emptyText": "Start with a new article from an approved source, such as the Department of Agriculture.",
+      "noneInStatus": "No articles with this status",
+      "noSource": "No source yet",
+      "sentBack": "Sent back: {{note}}",
+      "changed": "Last changed {{date}}"
+    },
+    "article": {
+      "back": "Back to manage guidance",
+      "newTitle": "New guidance article",
+      "newIntro": "It is saved as a draft. Farmers see it only after it is reviewed and published.",
+      "notFoundTitle": "Article not found",
+      "notFoundText": "This article does not exist. Go back to the list.",
+      "sentBackTitle": "Sent back by the reviewer",
+      "editTitle": "Change the draft",
+      "submitTitle": "Send for review",
+      "submitNote": "A reviewer checks the text and the source, then publishes it or sends it back.",
+      "submitNeedsSource": "Add the source and save the draft before sending it for review.",
+      "archivedTitle": "Archived",
+      "archivedText": "Farmers no longer see this article. It is kept for the record.",
+      "reviewed": "Approved {{date}}",
+      "previewTitle": "As farmers will see it"
+    },
+    "review": {
+      "title": "Review",
+      "publishNote": "Check the steps and the source above. Farmers see the article as soon as it is published.",
+      "sendBackLabel": "What should be fixed?",
+      "sendBackHint": "The writer sees this. It is also kept in the audit history.",
+      "correctTitle": "Correct before publishing"
+    },
+    "published": {
+      "correctTitle": "Correct published guidance",
+      "correctNote": "It stays published and keeps its first publish date. Farmers see when it was updated.",
+      "archiveTitle": "Archive",
+      "archiveNote": "Take it down when it is out of date or wrong. Farmers will no longer see it.",
+      "archiveLabel": "Why is it archived?"
+    },
+    "field": {
+      "type": "Type",
+      "language": "Language of the text",
+      "languageFixed": "Published guidance keeps its language.",
+      "topic": "Topic",
+      "choose": "Choose…",
+      "crop": "Crop",
+      "cropHint": "Choose a crop only when the advice is for that crop.",
+      "stage": "Crop stage",
+      "title": "Title",
+      "body": "Steps",
+      "bodyHint": "One step per line.",
+      "sourceTitle": "Source",
+      "sourceNote": "Use only approved material. Never invent advice, amounts or doses.",
+      "sourceName": "Source name",
+      "sourceNameHint": "For example the Department of Agriculture. Needed before review.",
+      "sourceUrl": "Link to the original (optional)",
+      "sourceDate": "Source date (optional)",
+      "correctionReason": "Why are you correcting it?",
+      "reasonHint": "Kept in the audit history."
+    },
+    "action": {
+      "saveDraft": "Save draft",
+      "save": "Save changes",
+      "submit": "Send for review",
+      "publish": "Publish",
+      "sendBack": "Send back to draft",
+      "correct": "Save correction",
+      "archive": "Archive"
+    },
+    "done": {
+      "saved": "Saved",
+      "savedText": "Your changes are saved.",
+      "submitted": "Sent for review",
+      "submittedText": "A reviewer can now publish it or send it back.",
+      "published": "Published",
+      "publishedText": "Farmers can now see this guidance.",
+      "sentBack": "Sent back to draft",
+      "sentBackText": "The writer can see what to fix.",
+      "corrected": "Correction saved",
+      "correctedText": "Farmers see the corrected guidance and when it was updated.",
+      "archived": "Archived",
+      "archivedText": "Farmers no longer see this guidance."
+    },
+    "errors": {
+      "conflictTitle": "This step cannot be done now",
+      "invalidTitle": "Some fields need fixing",
+      "invalidText": "Fix the marked fields and try again.",
+      "sendTitle": "It could not be saved",
+      "sendText": "Check your internet connection and try again.",
+      "typeRequired": "Choose guide or advisory.",
+      "topicRequired": "Choose a topic.",
+      "languageRequired": "Choose the language of the text.",
+      "titleRequired": "Enter a title.",
+      "titleTooLong": "Keep the title to 200 characters or fewer.",
+      "bodyRequired": "Enter the steps.",
+      "bodyTooLong": "Keep the text to 20000 characters or fewer.",
+      "sourceRequired": "Published guidance needs its source.",
+      "sourceTooLong": "Keep the source name to 150 characters or fewer.",
+      "linkInvalid": "Enter a link that starts with http:// or https://.",
+      "linkTooLong": "Keep the link to 500 characters or fewer.",
+      "dateFuture": "The source date cannot be in the future.",
+      "reasonRequired": "Enter a reason.",
+      "reasonTooLong": "Keep the reason to 500 characters or fewer.",
+      "serverInvalid": "Check this field: the server did not accept it."
+    }
+  }
+}
