@@ -1,0 +1,240 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMemo } from 'react'
+import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import { ApiError } from '../../../api/client'
+import { Button, Input, Select, Textarea } from '../../../components/ui'
+import type { components } from '../../../api/generated/schema'
+import type { AdminGuidanceArticle } from '../api/queries'
+import { STAGES, TOPICS } from '../hooks/useGuidanceFilters'
+import {
+  LIMITS,
+  guidanceArticleSchema,
+  type GuidanceArticleValues,
+  type GuidanceErrorKey,
+} from '../schemas/guidanceArticleSchemas'
+import { guidanceToday } from './dates'
+import styles from './AdminGuidance.module.css'
+
+type GuidanceCrop = components['schemas']['GuidanceCrop']
+
+const ARTICLE_TYPES = ['GUIDE', 'ADVISORY'] as const
+const LANGUAGES = ['SI', 'EN', 'TA'] as const
+
+const FIELDS = [
+  'articleType',
+  'cropId',
+  'cropStage',
+  'topic',
+  'language',
+  'title',
+  'body',
+  'sourceName',
+  'sourceUrl',
+  'sourcePublishedOn',
+  'reason',
+] as const satisfies readonly (keyof GuidanceArticleValues)[]
+
+type FieldName = (typeof FIELDS)[number]
+
+/**
+ * create = a new draft; edit = a draft or an article in review; correct = published guidance,
+ * which keeps its source and language and needs a reason.
+ */
+export type GuidanceFormMode = 'create' | 'edit' | 'correct'
+
+type GuidanceArticleFormProps = {
+  mode: GuidanceFormMode
+  /** The saved article, when there is one */
+  article?: AdminGuidanceArticle
+  crops: GuidanceCrop[]
+  cropsUnavailable: boolean
+  submitLabel: string
+  pending: boolean
+  /** Sends the form. A field the server does not accept is marked on the field itself. */
+  onSave: (values: GuidanceArticleValues) => Promise<unknown>
+}
+
+function startValues(article: AdminGuidanceArticle | undefined): GuidanceArticleValues {
+  return {
+    articleType: article?.articleType ?? 'GUIDE',
+    cropId: article?.crop ? String(article.crop.id) : '',
+    cropStage: article?.cropStage ?? '',
+    topic: article?.topic ?? '',
+    language: article?.language ?? 'SI',
+    title: article?.title ?? '',
+    body: article?.body ?? '',
+    sourceName: article?.sourceName ?? '',
+    sourceUrl: article?.sourceUrl ?? '',
+    sourcePublishedOn: article?.sourcePublishedOn ?? '',
+    reason: '',
+  }
+}
+
+/**
+ * The text, tags and source of a guidance article (ATC-042). Only approved material is used:
+ * the form reminds the writer never to invent advice, amounts or doses.
+ */
+export function GuidanceArticleForm({
+  mode,
+  article,
+  crops,
+  cropsUnavailable,
+  submitLabel,
+  pending,
+  onSave,
+}: Readonly<GuidanceArticleFormProps>) {
+  const { t, i18n } = useTranslation('guidance')
+  const today = guidanceToday()
+  const correcting = mode === 'correct'
+  const schema = useMemo(
+    () => guidanceArticleSchema({ today, sourceRequired: correcting, reasonRequired: correcting }),
+    [today, correcting],
+  )
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<GuidanceArticleValues>({
+    resolver: zodResolver(schema),
+    defaultValues: startValues(article),
+  })
+
+  const submit = handleSubmit(async (values) => {
+    try {
+      await onSave(values)
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
+        const body = error.body as { errors?: { field?: string }[] } | null
+        for (const invalid of body?.errors ?? []) {
+          const name = FIELDS.find((field) => field === invalid.field)
+          if (name) {
+            setError(name, { message: 'serverInvalid' })
+          }
+        }
+      }
+      // Other failures are shown by the page (ActionError)
+    }
+  })
+
+  const field = (name: FieldName) => {
+    const message = errors[name]?.message
+    return {
+      error: message ? t(`admin.errors.${message as GuidanceErrorKey}`) : undefined,
+      ...register(name),
+    }
+  }
+
+  const cropName = (crop: GuidanceCrop) => (i18n.language === 'si' && crop.nameSi) || crop.nameEn
+
+  return (
+    <form className={styles.form} onSubmit={(event) => void submit(event)} noValidate>
+      <div className={styles.fields}>
+        <Select label={t('admin.field.type')} {...field('articleType')}>
+          {ARTICLE_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {t(`type.${type}`)}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label={t('admin.field.language')}
+          hint={correcting ? t('admin.field.languageFixed') : undefined}
+          disabled={correcting}
+          {...field('language')}
+        >
+          {LANGUAGES.map((language) => (
+            <option key={language} value={language}>
+              {t(`admin.language.${language}`)}
+            </option>
+          ))}
+        </Select>
+        <Select label={t('admin.field.topic')} {...field('topic')}>
+          <option value="">{t('admin.field.choose')}</option>
+          {TOPICS.map((topic) => (
+            <option key={topic} value={topic}>
+              {t(`topic.${topic}`)}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label={t('admin.field.crop')}
+          hint={t('admin.field.cropHint')}
+          disabled={cropsUnavailable}
+          {...field('cropId')}
+        >
+          <option value="">{t('list.allCrops')}</option>
+          {crops.map((crop) => (
+            <option key={crop.id} value={String(crop.id)}>
+              {cropName(crop)}
+            </option>
+          ))}
+        </Select>
+        <Select label={t('admin.field.stage')} {...field('cropStage')}>
+          <option value="">{t('filters.allStages')}</option>
+          {STAGES.map((stage) => (
+            <option key={stage} value={stage}>
+              {t(`stage.${stage}`)}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      <Input
+        label={t('admin.field.title')}
+        maxLength={LIMITS.title}
+        autoComplete="off"
+        {...field('title')}
+      />
+      <Textarea
+        label={t('admin.field.body')}
+        hint={t('admin.field.bodyHint')}
+        rows={10}
+        maxLength={LIMITS.body}
+        {...field('body')}
+      />
+
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.legend}>{t('admin.field.sourceTitle')}</legend>
+        <p className={styles.note}>{t('admin.field.sourceNote')}</p>
+        <div className={styles.fields}>
+          <Input
+            label={t('admin.field.sourceName')}
+            hint={correcting ? undefined : t('admin.field.sourceNameHint')}
+            maxLength={LIMITS.source}
+            autoComplete="off"
+            {...field('sourceName')}
+          />
+          <Input
+            type="url"
+            inputMode="url"
+            label={t('admin.field.sourceUrl')}
+            maxLength={LIMITS.link}
+            autoComplete="off"
+            {...field('sourceUrl')}
+          />
+          <Input
+            type="date"
+            label={t('admin.field.sourceDate')}
+            max={today}
+            {...field('sourcePublishedOn')}
+          />
+        </div>
+      </fieldset>
+
+      {correcting && (
+        <Textarea
+          label={t('admin.field.correctionReason')}
+          hint={t('admin.field.reasonHint')}
+          rows={3}
+          {...field('reason')}
+        />
+      )}
+
+      <Button type="submit" disabled={pending} withIcon>
+        {submitLabel}
+      </Button>
+    </form>
+  )
+}

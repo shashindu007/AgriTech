@@ -86,3 +86,68 @@ export function useGuidanceFilterOptions() {
     staleTime: 5 * 60 * 1000,
   })
 }
+
+// ---- Administrators: review and publish guidance (ATC-042) ----
+
+export type AdminGuidanceList = components['schemas']['AdminGuidanceListResponse']
+export type AdminGuidanceSummary = components['schemas']['AdminGuidanceSummary']
+export type AdminGuidanceArticle = components['schemas']['AdminGuidanceArticleResponse']
+export type GuidanceFormOptions = components['schemas']['GuidanceFormOptionsResponse']
+export type ArticleStatus = NonNullable<AdminGuidanceArticle['status']>
+export type ArticleType = NonNullable<AdminGuidanceArticle['articleType']>
+
+/** The order an article goes through review: draft, in review, published, archived. */
+export const ARTICLE_STATUSES = [
+  'DRAFT',
+  'IN_REVIEW',
+  'PUBLISHED',
+  'ARCHIVED',
+] as const satisfies readonly ArticleStatus[]
+
+export const ADMIN_GUIDANCE_PATH = '/api/admin/guidance/articles'
+
+export const adminGuidanceKeys = {
+  all: ['admin-guidance'] as const,
+  page: (status: ArticleStatus | undefined, page: number) =>
+    ['admin-guidance', 'list', { status, page, size: PAGE_SIZE }] as const,
+  article: (id: number) => ['admin-guidance', 'article', id] as const,
+  formOptions: ['admin-guidance', 'form-options'] as const,
+}
+
+/** The admin list address, with the status only when one is chosen. */
+export function adminGuidanceListPath(status: ArticleStatus | undefined, page: number): string {
+  const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) })
+  if (status) {
+    params.set('status', status)
+  }
+  return `${ADMIN_GUIDANCE_PATH}?${params.toString()}`
+}
+
+/** Articles in any status (or one status), newest change first. */
+export function useAdminGuidanceList(status: ArticleStatus | undefined, page: number) {
+  return useQuery({
+    queryKey: adminGuidanceKeys.page(status, page),
+    queryFn: ({ signal }) =>
+      api.get<AdminGuidanceList>(adminGuidanceListPath(status, page), signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** One article in any status, with its text and review details. */
+export function useAdminGuidanceArticle(id: number | undefined) {
+  return useQuery({
+    queryKey: adminGuidanceKeys.article(id ?? 0),
+    queryFn: ({ signal }) => api.get<AdminGuidanceArticle>(`${ADMIN_GUIDANCE_PATH}/${id}`, signal),
+    enabled: id !== undefined,
+  })
+}
+
+/** Every crop, for the article form. The list rarely changes. */
+export function useGuidanceFormOptions() {
+  return useQuery({
+    queryKey: adminGuidanceKeys.formOptions,
+    queryFn: ({ signal }) =>
+      api.get<GuidanceFormOptions>(`${ADMIN_GUIDANCE_PATH}/form-options`, signal),
+    staleTime: 5 * 60 * 1000,
+  })
+}

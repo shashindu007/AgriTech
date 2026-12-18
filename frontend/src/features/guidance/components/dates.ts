@@ -14,3 +14,11 @@ const sriLankaDay = new Intl.DateTimeFormat('en-CA', {
 export function formatSriLankaDay(instant: string, today: Date = new Date()): string {
   return formatReportDate(sriLankaDay.format(new Date(instant)), today)
 }
+
+/**
+ * Today in Sri Lanka as a calendar day ("2026-11-25"), also when the browser is in another time
+ * zone, for the latest source date the article form accepts (ATC-042).
+ */
+export function guidanceToday(now: Date = new Date()): string {
+  return sriLankaDay.format(now)
+}
