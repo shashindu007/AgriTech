@@ -92,5 +92,5 @@ import { CropSelect, UnitSelect } from '../../../components/form'
 
 `is_active` on all four tables, and `name_si` / `name_ta` on `crop_varieties`, are not in the
 ER diagram. The team agreed to add them for ATC-098 (Dec 2026):
-`V202612081900__shared_add_is_active_to_districts_and_units.sql` and
-`V202612081901__crops_add_master_list_columns.sql`.
+`V202612190119__shared_add_is_active_to_districts_and_units.sql` and
+`V202612190120__crops_add_master_list_columns.sql`.
