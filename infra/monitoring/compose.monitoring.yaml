@@ -1,11 +1,13 @@
-# Metrics: Prometheus collects the backend's numbers, Grafana shows them. docs/monitoring/metrics.md
+# Metrics: Prometheus collects the backend's numbers (docs/monitoring/metrics.md).
+# Logs: Alloy collects the backend container's log lines, Loki stores them (docs/monitoring/logs.md).
+# Grafana shows both.
 #
-# On your laptop (backend started with ./mvnw spring-boot:run, so its private port 9091 is on the host):
 #   docker compose -f infra/monitoring/compose.monitoring.yaml --env-file infra/docker/.env up -d --wait
 # Grafana: http://localhost:3001 (user admin, password GRAFANA_ADMIN_PASSWORD from .env)
 # Prometheus: http://localhost:9090 (Status -> Targets shows whether the backend is reached)
+# Alloy has no published port: check it with "docker compose ... logs alloy".
 #
-# Both ports stay on localhost. On the server, open Grafana through an SSH tunnel, never publicly.
+# All ports stay on localhost. On the server, open Grafana through an SSH tunnel, never publicly.
 
 name: agritech-monitoring
 
@@ -31,6 +33,56 @@ services:
     ports:
       - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
 
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    mem_limit: 512m
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    ports:
+      # Only for debugging on your laptop (curl Loki directly). Grafana and Alloy reach Loki
+      # inside Docker's network.
+      - "127.0.0.1:${LOKI_PORT:-3100}:3100"
+
+  # The only container that touches the Docker socket. Whoever can use the socket controls
+  # Docker (root on the server), and ":ro" does not change that. This proxy lets through only
+  # what Alloy needs: list containers, inspect them and read their logs, and list networks
+  # (Alloy's Docker discovery adds network labels and stops without them). Every write (POST,
+  # DELETE: start, stop, exec, ...) is refused. docs/monitoring/logs.md
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    mem_limit: 64m
+    environment:
+      CONTAINERS: 1
+      NETWORKS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-api
+
+  alloy:
+    image: grafana/alloy:v1.22.0
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      - loki
+      - docker-proxy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+    networks:
+      # default: to send lines to Loki. docker-api: to reach the socket proxy.
+      - default
+      - docker-api
+
   grafana:
     image: grafana/grafana:13.3.2
     restart: unless-stopped
@@ -38,6 +90,8 @@ services:
     depends_on:
       prometheus:
         condition: service_healthy
+      loki:
+        condition: service_started
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in infra/docker/.env}
@@ -68,4 +122,12 @@ services:
 
 volumes:
   prometheus-data:
+  loki-data:
+  alloy-data:
   grafana-data:
+
+networks:
+  default:
+  # Private network for the socket proxy: only Alloy joins it. "internal" means no internet.
+  docker-api:
+    internal: true

@@ -1,0 +1,92 @@
+{
+  "uid": "agritech-backend-logs",
+  "title": "Backend logs",
+  "description": "Search the backend's log lines. Paste a request id from an X-Request-Id header to see one request. docs/monitoring/logs.md",
+  "tags": ["agritech", "backend", "logs"],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "project",
+        "label": "Environment",
+        "type": "query",
+        "datasource": { "type": "loki", "uid": "loki" },
+        "query": { "type": 1, "label": "project", "stream": "{service=\"backend\"}" },
+        "refresh": 2,
+        "includeAll": false,
+        "sort": 1
+      },
+      {
+        "name": "request_id",
+        "label": "Request id",
+        "type": "textbox",
+        "query": ""
+      },
+      {
+        "name": "search",
+        "label": "Text contains",
+        "type": "textbox",
+        "query": ""
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Log lines, by level",
+      "description": "A sudden jump in ERROR or WARN lines is worth a look.",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 7 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (level) (count_over_time({service=\"backend\", project=\"$project\", level=~\".+\"} [$__auto]))",
+          "legendFormat": "{{level}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "decimals": 0, "custom": { "drawStyle": "bars", "fillOpacity": 60, "stacking": { "mode": "normal" } } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "ERROR" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }] },
+          { "matcher": { "id": "byName", "options": "WARN" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }] },
+          { "matcher": { "id": "byName", "options": "INFO" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }] }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "type": "logs",
+      "title": "Errors",
+      "description": "Every ERROR line. The same errors are in Sentry, with more detail.",
+      "gridPos": { "x": 0, "y": 7, "w": 24, "h": 9 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service=\"backend\", project=\"$project\", level=\"ERROR\"} | json | line_format \"[{{.requestId}}] {{.log_logger}}: {{.message}} {{.error_stack_trace}}\""
+        }
+      ],
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending", "enableLogDetails": true }
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "All log lines (filtered by request id and text)",
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 14 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service=\"backend\", project=\"$project\"} |= \"$search\" | json | requestId=~\"$request_id.*\" | line_format \"[{{.requestId}}] {{.log_logger}}: {{.message}} {{.error_stack_trace}}\""
+        }
+      ],
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending", "enableLogDetails": true }
+    }
+  ]
+}

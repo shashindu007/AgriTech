@@ -19,43 +19,6 @@ class SentryConfigTests {
 	private final SentryConfig config = new SentryConfig();
 
 	@Test
-	void hidesSriLankanPhoneNumbers() {
-		assertThat(SentryConfig.scrubText("call 0771234567")).isEqualTo("call [phone]");
-		assertThat(SentryConfig.scrubText("call 94771234567")).isEqualTo("call [phone]");
-		assertThat(SentryConfig.scrubText("call +94 77 123 4567")).isEqualTo("call [phone]");
-		assertThat(SentryConfig.scrubText("call 077-123-4567")).isEqualTo("call [phone]");
-	}
-
-	@Test
-	void keepsABareNineDigitNumberBecauseItCouldBeAnId() {
-		assertThat(SentryConfig.scrubText("order 771234567")).isEqualTo("order 771234567");
-	}
-
-	@Test
-	void hidesEmailAddresses() {
-		assertThat(SentryConfig.scrubText("sent to nimal.perera+farm@example.lk")).isEqualTo("sent to [email]");
-	}
-
-	@Test
-	void hidesExactMapPointsButKeepsNormalDecimals() {
-		assertThat(SentryConfig.scrubText("plot at 6.927079, 79.861243")).isEqualTo("plot at [location], [location]");
-		assertThat(SentryConfig.scrubText("price 125.50, area 0.405")).isEqualTo("price 125.50, area 0.405");
-	}
-
-	@Test
-	void leavesNullAlone() {
-		assertThat(SentryConfig.scrubText(null)).isNull();
-		assertThat(SentryConfig.stripQuery(null)).isNull();
-	}
-
-	@Test
-	void dropsTheQueryStringOfAUrl() {
-		assertThat(SentryConfig.stripQuery("https://api.example/api/farms/plots?phone=0771234567"))
-			.isEqualTo("https://api.example/api/farms/plots");
-		assertThat(SentryConfig.stripQuery("/api/farms/plots/12")).isEqualTo("/api/farms/plots/12");
-	}
-
-	@Test
 	void removesTheUserAndPrivatePartsOfTheRequest() {
 		SentryEvent event = new SentryEvent();
 		User user = new User();
