@@ -19,7 +19,7 @@ public class UserQueries {
 			""";
 
 	private static final String DISTRICT_EXISTS = """
-			select exists (select 1 from districts where id = :id)
+			select exists (select 1 from districts where id = :id and is_active)
 			""";
 
 	/**
@@ -52,6 +52,10 @@ public class UserQueries {
 		return Boolean.TRUE.equals(this.jdbc.sql(EMAIL_TAKEN).param("email", email).query(Boolean.class).single());
 	}
 
+	/**
+	 * Whether this district exists and is still offered (an administrator can deactivate
+	 * one).
+	 */
 	public boolean districtExists(int districtId) {
 		return Boolean.TRUE
 			.equals(this.jdbc.sql(DISTRICT_EXISTS).param("id", districtId).query(Boolean.class).single());
