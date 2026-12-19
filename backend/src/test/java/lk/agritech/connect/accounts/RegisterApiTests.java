@@ -157,6 +157,16 @@ class RegisterApiTests {
 		assertThat(this.jdbc.queryForObject("select count(*) from users", Integer.class)).isZero();
 	}
 
+	@Test
+	void theSignUpFormGetsEveryDistrictWithoutAToken() {
+		MvcTestResult result = this.mvc.get().uri("/api/accounts/register/form-options").exchange();
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		assertThat(result).bodyJson().extractingPath("$.districts.length()").isEqualTo(25);
+		assertThat(result).bodyJson().extractingPath("$.districts[3].nameEn").isEqualTo("Kandy");
+		assertThat(result).bodyJson().extractingPath("$.districts[3].nameSi").isEqualTo("මහනුවර");
+	}
+
 	private MvcTestResult register(String body) {
 		return this.mvc.post().uri(PATH).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
 	}
