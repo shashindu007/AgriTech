@@ -1,0 +1,89 @@
+{
+  "cycle": {
+    "formTitle": "Plan a crop",
+    "plot": "Plot",
+    "plotHint": "Your plots appear here once your farm is added.",
+    "crop": "Crop",
+    "variety": "Variety (optional)",
+    "season": "Season (optional)",
+    "noSeason": "No season",
+    "plantingDate": "Planting date",
+    "expectedHarvestDate": "Expected harvest date",
+    "plannedQuantity": "Planned quantity (optional)",
+    "plannedQuantityHint": "How much you plan to harvest. This is a plan, not an actual harvest.",
+    "plannedUnit": "Unit",
+    "notes": "Notes (optional)",
+    "save": "Save crop"
+  },
+  "season": {
+    "YALA": "Yala",
+    "MAHA": "Maha",
+    "OTHER": "Other"
+  },
+  "stage": {
+    "label": "Crop stage",
+    "change": "Change stage",
+    "LAND_PREP": "Land preparation",
+    "PLANTING": "Planting",
+    "GROWING": "Growing",
+    "FLOWERING": "Flowering",
+    "HARVESTING": "Harvesting",
+    "COMPLETED": "Completed"
+  },
+  "activity": {
+    "type": "Work done",
+    "date": "Date",
+    "waterAmount": "Water amount (optional)",
+    "waterUnit": "Unit",
+    "notes": "Notes (optional)",
+    "WATERING": "Watering",
+    "WEEDING": "Weeding",
+    "PRUNING": "Pruning",
+    "SPRAYING": "Spraying",
+    "FERTILIZING": "Fertilizing",
+    "PEST_OBSERVATION": "Pest seen",
+    "OTHER": "Other work"
+  },
+  "fertilizer": {
+    "product": "Fertilizer type",
+    "productHint": "For example Urea, TSP or MOP.",
+    "quantity": "Amount used",
+    "unit": "Unit",
+    "date": "Date used",
+    "cost": "Cost in Rs (optional)"
+  },
+  "expense": {
+    "category": "Cost type",
+    "date": "Date",
+    "amount": "Amount in Rs",
+    "description": "Details (optional)",
+    "SEED": "Seeds",
+    "FERTILIZER": "Fertilizer",
+    "PESTICIDE": "Pesticide",
+    "LABOUR": "Labour",
+    "MACHINERY": "Machinery",
+    "TRANSPORT": "Transport",
+    "WATER": "Water",
+    "OTHER": "Other"
+  },
+  "errors": {
+    "plotRequired": "Choose the plot.",
+    "cropRequired": "Choose the crop.",
+    "stageRequired": "Choose the stage.",
+    "typeRequired": "Choose the work done.",
+    "categoryRequired": "Choose the cost type.",
+    "dateRequired": "Enter the date.",
+    "plantingDateRequired": "Enter the planting date.",
+    "harvestDateRequired": "Enter the expected harvest date.",
+    "harvestBeforePlanting": "The harvest date cannot be before the planting date. Choose a later date.",
+    "quantityRequired": "Enter the amount.",
+    "quantityInvalid": "Enter a number above 0, with up to 3 decimals.",
+    "unitRequired": "Choose the unit.",
+    "amountRequired": "Enter the amount in Rs.",
+    "amountInvalid": "Enter an amount in Rs above 0, with up to 2 decimals.",
+    "productRequired": "Enter the fertilizer type.",
+    "productTooLong": "Keep it to 100 characters or fewer.",
+    "descriptionTooLong": "Keep the details to 200 characters or fewer.",
+    "notesTooLong": "Keep the notes to 2000 characters or fewer."
+  }
+}

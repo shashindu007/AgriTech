@@ -1,0 +1,89 @@
+{
+  "cycle": {
+    "formTitle": "බෝගයක් සැලසුම් කරන්න",
+    "plot": "බිම් කොටස",
+    "plotHint": "ඔබේ ගොවිපළ එක් කළ පසු ඔබේ බිම් කොටස් මෙහි පෙන්වයි.",
+    "crop": "බෝගය",
+    "variety": "ප්‍රභේදය (අත්‍යවශ්‍ය නොවේ)",
+    "season": "කන්නය (අත්‍යවශ්‍ය නොවේ)",
+    "noSeason": "කන්නයක් නැත",
+    "plantingDate": "සිටවූ දිනය",
+    "expectedHarvestDate": "අපේක්ෂිත අස්වනු දිනය",
+    "plannedQuantity": "සැලසුම් කළ ප්‍රමාණය (අත්‍යවශ්‍ය නොවේ)",
+    "plannedQuantityHint": "ඔබ නෙළීමට සැලසුම් කරන ප්‍රමාණය. මෙය සැලසුමකි, සැබෑ අස්වැන්නක් නොවේ.",
+    "plannedUnit": "ඒකකය",
+    "notes": "සටහන් (අත්‍යවශ්‍ය නොවේ)",
+    "save": "බෝගය සුරකින්න"
+  },
+  "season": {
+    "YALA": "යල",
+    "MAHA": "මහ",
+    "OTHER": "වෙනත්"
+  },
+  "stage": {
+    "label": "බෝග අවධිය",
+    "change": "අවධිය වෙනස් කරන්න",
+    "LAND_PREP": "බිම් සැකසීම",
+    "PLANTING": "සිටුවීම",
+    "GROWING": "වර්ධනය",
+    "FLOWERING": "මල් පිපීම",
+    "HARVESTING": "අස්වනු නෙළීම",
+    "COMPLETED": "අවසන්"
+  },
+  "activity": {
+    "type": "කළ වැඩ",
+    "date": "දිනය",
+    "waterAmount": "ජල ප්‍රමාණය (අත්‍යවශ්‍ය නොවේ)",
+    "waterUnit": "ඒකකය",
+    "notes": "සටහන් (අත්‍යවශ්‍ය නොවේ)",
+    "WATERING": "වතුර දැමීම",
+    "WEEDING": "වල් නෙළීම",
+    "PRUNING": "කප්පාදු කිරීම",
+    "SPRAYING": "ඉසීම",
+    "FERTILIZING": "පොහොර යෙදීම",
+    "PEST_OBSERVATION": "පළිබෝධ දුටුවා",
+    "OTHER": "වෙනත් වැඩ"
+  },
+  "fertilizer": {
+    "product": "පොහොර වර්ගය",
+    "productHint": "උදාහරණයක් ලෙස යූරියා, TSP හෝ MOP.",
+    "quantity": "භාවිත කළ ප්‍රමාණය",
+    "unit": "ඒකකය",
+    "date": "භාවිත කළ දිනය",
+    "cost": "වියදම Rs වලින් (අත්‍යවශ්‍ය නොවේ)"
+  },
+  "expense": {
+    "category": "වියදම් වර්ගය",
+    "date": "දිනය",
+    "amount": "මුදල Rs වලින්",
+    "description": "විස්තර (අත්‍යවශ්‍ය නොවේ)",
+    "SEED": "බීජ",
+    "FERTILIZER": "පොහොර",
+    "PESTICIDE": "පළිබෝධනාශක",
+    "LABOUR": "කම්කරු",
+    "MACHINERY": "යන්ත්‍රෝපකරණ",
+    "TRANSPORT": "ප්‍රවාහනය",
+    "WATER": "ජලය",
+    "OTHER": "වෙනත්"
+  },
+  "errors": {
+    "plotRequired": "බිම් කොටස තෝරන්න.",
+    "cropRequired": "බෝගය තෝරන්න.",
+    "stageRequired": "අවධිය තෝරන්න.",
+    "typeRequired": "කළ වැඩ තෝරන්න.",
+    "categoryRequired": "වියදම් වර්ගය තෝරන්න.",
+    "dateRequired": "දිනය ඇතුළත් කරන්න.",
+    "plantingDateRequired": "සිටවූ දිනය ඇතුළත් කරන්න.",
+    "harvestDateRequired": "අපේක්ෂිත අස්වනු දිනය ඇතුළත් කරන්න.",
+    "harvestBeforePlanting": "අස්වනු දිනය සිටවූ දිනයට පෙර විය නොහැක. පසු දිනයක් තෝරන්න.",
+    "quantityRequired": "ප්‍රමාණය ඇතුළත් කරන්න.",
+    "quantityInvalid": "0 ට වැඩි අංකයක් ඇතුළත් කරන්න, දශමස්ථාන 3 ක් දක්වා.",
+    "unitRequired": "ඒකකය තෝරන්න.",
+    "amountRequired": "මුදල Rs වලින් ඇතුළත් කරන්න.",
+    "amountInvalid": "0 ට වැඩි මුදලක් Rs වලින් ඇතුළත් කරන්න, දශමස්ථාන 2 ක් දක්වා.",
+    "productRequired": "පොහොර වර්ගය ඇතුළත් කරන්න.",
+    "productTooLong": "අකුරු 100 ක් හෝ ඊට අඩුවෙන් තබන්න.",
+    "descriptionTooLong": "විස්තර අකුරු 200 ක් හෝ ඊට අඩුවෙන් තබන්න.",
+    "notesTooLong": "සටහන් අකුරු 2000 ක් හෝ ඊට අඩුවෙන් තබන්න."
+  }
+}
