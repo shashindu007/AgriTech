@@ -133,11 +133,12 @@ public class GuidanceReviewQueries {
 			where id = :id
 			""";
 
-	private static final String CROP_EXISTS = "select exists (select 1 from crops where id = :id)";
+	private static final String CROP_ACTIVE = "select exists (select 1 from crops where id = :id and is_active)";
 
 	private static final String SELECT_CROPS = """
 			select c.id, c.name_en, c.name_si, c.name_ta
 			from crops c
+			where c.is_active
 			order by c.name_en, c.id
 			""";
 
@@ -216,12 +217,12 @@ public class GuidanceReviewQueries {
 		this.jdbc.sql(ARCHIVE).param("id", id).update();
 	}
 
-	/** Whether a crop with this ID exists in the crops module's list. */
-	public boolean cropExists(int cropId) {
-		return Boolean.TRUE.equals(this.jdbc.sql(CROP_EXISTS).param("id", cropId).query(Boolean.class).single());
+	/** Whether a crop with this ID exists and was not deactivated (ATC-098). */
+	public boolean isActiveCrop(int cropId) {
+		return Boolean.TRUE.equals(this.jdbc.sql(CROP_ACTIVE).param("id", cropId).query(Boolean.class).single());
 	}
 
-	/** Every crop, by English name, for the article form. */
+	/** Every active crop, by English name, for the article form. */
 	public List<GuidanceQueries.CropOption> findCrops() {
 		return this.jdbc.sql(SELECT_CROPS)
 			.query((row, number) -> new GuidanceQueries.CropOption(row.getInt("id"), row.getString("name_en"),

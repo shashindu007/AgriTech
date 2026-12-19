@@ -466,6 +466,21 @@ describe('Admin prices page', () => {
       })
     })
 
+    it('keeps the unit of a saved price when it was deactivated (ATC-098)', async () => {
+      fetchMock.mockResolvedValue(json(200, { ...mistake, priceAvgLkr: 380 }))
+      const user = userEvent.setup()
+      const card = await openCorrection(user, { ...mistake, unit: { code: 'G', nameEn: 'Gram' } })
+
+      expect(within(card).getByLabelText('Unit')).toHaveDisplayValue('Gram')
+      setIn(card, 'Average price (Rs)', '380')
+      setIn(card, 'Reason for the correction', 'Typed 3800 instead of 380.')
+      await user.click(within(card).getByRole('button', { name: 'Save correction' }))
+
+      expect(await within(card).findByText('Price corrected')).toBeInTheDocument()
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+      expect(JSON.parse(init.body as string)).toMatchObject({ unit: 'G' })
+    })
+
     it('needs a reason and a change before sending', async () => {
       const user = userEvent.setup()
       // A saved price that keeps every rule, so only "nothing changed" is left

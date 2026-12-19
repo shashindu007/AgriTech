@@ -62,13 +62,31 @@ class PriceTestData {
 		this.jdbc.update("update market_prices set updated_at = ? where id = ?", Timestamp.from(when), priceId);
 	}
 
-	/** Removes every row the tests added, children first. Seed rows are kept. */
+	/** Deactivates a crop, as an administrator can (ATC-098). */
+	void deactivateCrop(String nameEn) {
+		this.jdbc.update("update crops set is_active = false where name_en = ?", nameEn);
+	}
+
+	void deactivateVariety(String name) {
+		this.jdbc.update("update crop_varieties set is_active = false where name = ?", name);
+	}
+
+	/** Units are seed rows: {@link #deleteAll} makes them active again. */
+	void deactivateUnit(String code) {
+		this.jdbc.update("update units set is_active = false where code = ?", code);
+	}
+
+	/**
+	 * Removes every row the tests added, children first. Seed rows are kept, and active
+	 * again.
+	 */
 	void deleteAll() {
 		this.jdbc.update("delete from market_prices");
 		this.jdbc.update("delete from price_imports");
 		this.jdbc.update("delete from markets");
 		this.jdbc.update("delete from crop_varieties");
 		this.jdbc.update("delete from crops");
+		this.jdbc.update("update units set is_active = true where not is_active");
 	}
 
 	private static BigDecimal decimal(String value) {

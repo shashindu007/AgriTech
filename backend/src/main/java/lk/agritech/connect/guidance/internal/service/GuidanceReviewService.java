@@ -78,8 +78,8 @@ public class GuidanceReviewService {
 	}
 
 	/**
-	 * Every crop and district, and the topics that always show contact-officer advice,
-	 * for the article form.
+	 * Every active crop, every district, and the topics that always show contact-officer
+	 * advice, for the article form.
 	 */
 	@Transactional(readOnly = true)
 	public GuidanceFormOptionsResponse formOptions() {
@@ -93,7 +93,7 @@ public class GuidanceReviewService {
 	@Transactional
 	public AdminGuidanceArticleResponse create(SaveGuidanceArticleRequest request, long authorId) {
 		ArticleContent content = request.content();
-		checkTags(content);
+		checkTags(content, null);
 		long id = this.queries.insertDraft(content, request.language(), authorId);
 		this.districts.replace(id, content.districtIds());
 		return get(id);
@@ -112,7 +112,7 @@ public class GuidanceReviewService {
 					: "This article is archived and can no longer be changed.");
 		}
 		ArticleContent content = request.content();
-		checkTags(content);
+		checkTags(content, article.content().cropId());
 		this.queries.updateContent(id, content, request.language());
 		this.districts.replace(id, content.districtIds());
 		return get(id);
@@ -168,7 +168,7 @@ public class GuidanceReviewService {
 		if (content.equals(article.content())) {
 			throw new ConflictException("Nothing was changed. Change the text, tags or source first.");
 		}
-		checkTags(content);
+		checkTags(content, article.content().cropId());
 		this.queries.correct(id, content, reviewerId);
 		this.districts.replace(id, content.districtIds());
 		AdminArticleRow saved = find(id);
@@ -209,11 +209,14 @@ public class GuidanceReviewService {
 
 	/**
 	 * The crop and districts must be in their lists. Checked here, as the database would
-	 * refuse them with a less helpful error.
+	 * refuse them with a less helpful error. A deactivated crop (ATC-098) cannot be
+	 * chosen, but an article that already has it keeps it.
+	 * @param savedCropId the crop the article has now, or null
 	 */
-	private void checkTags(ArticleContent content) {
+	private void checkTags(ArticleContent content, Integer savedCropId) {
+		Integer cropId = content.cropId();
 		List<InvalidField> invalid = new ArrayList<>();
-		if (content.cropId() != null && !this.queries.cropExists(content.cropId())) {
+		if (cropId != null && !cropId.equals(savedCropId) && !this.queries.isActiveCrop(cropId)) {
 			invalid.add(new InvalidField("cropId", "Choose a crop from the list."));
 		}
 		if (!this.districts.allExist(content.districtIds())) {
