@@ -1,0 +1,262 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { usePreferencesStore } from '../../../stores/preferences'
+import type { Farm, FarmFormOptions, Plot } from '../api/queries'
+import { MyFarmPage } from '../pages/MyFarmPage'
+
+// Made-up farms and plots only (docs/rules/README.md)
+const formOptions: FarmFormOptions = {
+  districts: [
+    { id: 4, nameEn: 'Kandy', nameSi: 'මහනුවර' },
+    { id: 7, nameEn: 'Galle', nameSi: 'ගාල්ල' },
+  ],
+  areaUnits: [
+    { code: 'ACRE', nameEn: 'Acre', nameSi: 'අක්කර' },
+    { code: 'PERCH', nameEn: 'Perch', nameSi: 'පර්චස්' },
+  ],
+}
+
+const hillFarm: Farm = {
+  id: 1,
+  name: 'Hill Farm',
+  districtId: 4,
+  village: 'Test Village',
+  plotCount: 1,
+}
+
+const northField: Plot = {
+  id: 11,
+  farmId: 1,
+  name: 'North Field',
+  areaValue: 2.5,
+  areaUnitCode: 'ACRE',
+  areaSqM: 10117.15,
+}
+
+function json(status: number, body?: unknown): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': status < 400 ? 'application/json' : 'application/problem+json' },
+  })
+}
+
+type Request = { method: string; path: string; body: unknown }
+
+let farms: Farm[]
+let plots: Plot[]
+let requests: Request[]
+/** The answer to the next change (POST, PUT, DELETE); a success when not set */
+let changeAnswer: (() => Response) | undefined
+
+beforeEach(() => {
+  farms = []
+  plots = []
+  requests = []
+  changeAnswer = undefined
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET'
+    const address = String(path)
+    if (method === 'GET') {
+      if (address === '/api/farms/form-options') return json(200, formOptions)
+      if (address === '/api/farms/farms') return json(200, farms)
+      if (address === '/api/farms/plots') return json(200, plots)
+      return json(404, { status: 404, code: 'NOT_FOUND' })
+    }
+    requests.push({
+      method,
+      path: address,
+      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+    })
+    if (changeAnswer) return changeAnswer()
+    return method === 'DELETE' ? json(204) : json(method === 'POST' ? 201 : 200, {})
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter([{ path: '/farm', element: <MyFarmPage /> }], {
+    initialEntries: ['/farm'],
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+}
+
+/** The card under a heading, so a test looks only inside one farm or form */
+function card(title: string): HTMLElement {
+  const section = screen.getByRole('heading', { name: title }).closest('section')
+  if (!section) {
+    throw new Error(`No card called ${title}`)
+  }
+  return section
+}
+
+describe('My farm page', () => {
+  it('invites a farmer without farms to add the first one', async () => {
+    renderPage()
+
+    expect(await screen.findByText('No farms yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a farm' })).toBeInTheDocument()
+  })
+
+  it('shows each farm with its district, village and plots', async () => {
+    farms = [hillFarm]
+    plots = [northField]
+    renderPage()
+
+    const farm = await screen.findByRole('heading', { name: 'Hill Farm' })
+    const section = farm.closest('section') as HTMLElement
+    expect(within(section).getByText('Kandy · Test Village · 1 plot')).toBeInTheDocument()
+    expect(within(section).getByText('North Field')).toBeInTheDocument()
+    expect(within(section).getByText('2.5 Acre')).toBeInTheDocument()
+    expect(within(section).getByText('10,117.15 m²')).toBeInTheDocument()
+  })
+
+  it('shows the names in Sinhala when the screen is in Sinhala', async () => {
+    usePreferencesStore.setState({ language: 'si' })
+    farms = [hillFarm]
+    plots = [northField]
+    renderPage()
+
+    expect(await screen.findByText('අක්කර 2.5')).toBeInTheDocument()
+    expect(screen.getByText(/මහනුවර/)).toBeInTheDocument()
+  })
+
+  it('checks the farm form before sending anything', async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a farm' }))
+    const form = card('New farm')
+    await waitFor(() => expect(within(form).getByLabelText('District')).toBeEnabled())
+
+    await userEvent.click(within(form).getByRole('button', { name: 'Save farm' }))
+
+    expect(await within(form).findByText('Enter a name.')).toBeInTheDocument()
+    expect(within(form).getByText('Choose the district.')).toBeInTheDocument()
+    expect(requests).toEqual([])
+  })
+
+  it('adds a farm with the values the server expects', async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a farm' }))
+    const form = card('New farm')
+    await waitFor(() => expect(within(form).getByLabelText('District')).toBeEnabled())
+
+    await userEvent.type(within(form).getByLabelText('Farm name'), '  Hill Farm ')
+    await userEvent.selectOptions(within(form).getByLabelText('District'), 'Kandy')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save farm' }))
+
+    await waitFor(() =>
+      expect(requests).toEqual([
+        {
+          method: 'POST',
+          path: '/api/farms/farms',
+          body: { name: 'Hill Farm', districtId: 4, village: null },
+        },
+      ]),
+    )
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'New farm' })).toBeNull())
+  })
+
+  it('marks the name when the farmer already has a farm called that', async () => {
+    farms = [hillFarm]
+    changeAnswer = () => json(409, { status: 409, code: 'CONFLICT', detail: 'Name taken' })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a farm' }))
+    const form = card('New farm')
+    await waitFor(() => expect(within(form).getByLabelText('District')).toBeEnabled())
+
+    await userEvent.type(within(form).getByLabelText('Farm name'), 'hill farm')
+    await userEvent.selectOptions(within(form).getByLabelText('District'), 'Kandy')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save farm' }))
+
+    expect(
+      await within(form).findByText('You already have a farm with this name. Use another name.'),
+    ).toBeInTheDocument()
+  })
+
+  it('adds a plot to a farm, with the area as a number', async () => {
+    farms = [hillFarm]
+    renderPage()
+    const farm = (await screen.findByRole('heading', { name: 'Hill Farm' })).closest(
+      'section',
+    ) as HTMLElement
+    await userEvent.click(within(farm).getByRole('button', { name: 'Add a plot' }))
+    const form = card('New plot')
+    await waitFor(() => expect(within(form).getByLabelText('Unit')).toBeEnabled())
+
+    await userEvent.type(within(form).getByLabelText('Plot name'), 'Home Garden')
+    await userEvent.type(within(form).getByLabelText('Area'), '20')
+    await userEvent.selectOptions(within(form).getByLabelText('Unit'), 'Perch')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    await waitFor(() =>
+      expect(requests).toEqual([
+        {
+          method: 'POST',
+          path: '/api/farms/plots',
+          body: { farmId: 1, name: 'Home Garden', areaValue: 20, areaUnitCode: 'PERCH' },
+        },
+      ]),
+    )
+  })
+
+  it('says how to fix an area that is not a number or has too many decimals', async () => {
+    farms = [hillFarm]
+    renderPage()
+    const farm = (await screen.findByRole('heading', { name: 'Hill Farm' })).closest(
+      'section',
+    ) as HTMLElement
+    await userEvent.click(within(farm).getByRole('button', { name: 'Add a plot' }))
+    const form = card('New plot')
+    await userEvent.type(within(form).getByLabelText('Plot name'), 'North')
+
+    await userEvent.type(within(form).getByLabelText('Area'), 'two')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+    expect(
+      await within(form).findByText('Enter the area as a number, for example 2.5.'),
+    ).toBeInTheDocument()
+
+    await userEvent.clear(within(form).getByLabelText('Area'))
+    await userEvent.type(within(form).getByLabelText('Area'), '1.2345')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+    expect(await within(form).findByText('Use at most 3 decimals.')).toBeInTheDocument()
+    expect(requests).toEqual([])
+  })
+
+  it('asks before removing a plot, then removes it', async () => {
+    farms = [hillFarm]
+    plots = [northField]
+    renderPage()
+    const farm = (await screen.findByRole('heading', { name: 'Hill Farm' })).closest(
+      'section',
+    ) as HTMLElement
+
+    await userEvent.click(within(farm).getByRole('button', { name: 'Remove' }))
+    expect(within(farm).getByText(/Remove the plot “North Field”\?/)).toBeInTheDocument()
+    expect(requests).toEqual([])
+
+    await userEvent.click(within(farm).getByRole('button', { name: 'Yes, remove' }))
+    await waitFor(() =>
+      expect(requests).toEqual([
+        { method: 'DELETE', path: '/api/farms/plots/11', body: undefined },
+      ]),
+    )
+  })
+
+  it('tells someone who is not signed in as a farmer to sign in', async () => {
+    vi.stubGlobal('fetch', async () => json(401, { status: 401, code: 'UNAUTHORIZED' }))
+    renderPage()
+
+    expect(await screen.findByText('Sign in as a farmer')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add a farm' })).not.toBeInTheDocument()
+  })
+})
