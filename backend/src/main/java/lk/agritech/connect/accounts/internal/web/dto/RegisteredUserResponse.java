@@ -8,7 +8,7 @@ import java.util.List;
  * @param id the user ID
  * @param fullName the name as saved
  * @param email the email address in lower case, used to sign in
- * @param preferredLanguage {@code si}, {@code en} or {@code ta}
+ * @param preferredLanguage {@code SI}, {@code TA} or {@code EN} (ER diagram)
  * @param roles role names, for example {@code ["FARMER"]}
  */
 public record RegisteredUserResponse(long id, String fullName, String email, String preferredLanguage,

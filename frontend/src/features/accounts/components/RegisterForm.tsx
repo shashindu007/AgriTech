@@ -40,7 +40,8 @@ export function RegisterForm() {
         email: values.email.trim(),
         password: values.password,
         districtId: Number(values.districtId),
-        preferredLanguage: language,
+        // The ER diagram keeps language codes upper case (SI, TA, EN); the UI stores them lower case
+        preferredLanguage: language.toUpperCase() as 'SI' | 'TA' | 'EN',
       },
       {
         onSuccess: () => void navigate('/sign-in?registered=1'),

@@ -80,7 +80,7 @@ describe('Farmer sign-up page', () => {
         email: 'Test@Example.com',
         password: 'paddy2026field',
         districtId: 4,
-        preferredLanguage: 'en',
+        preferredLanguage: 'EN',
       },
     ])
     expect(await screen.findByText('Your account is ready')).toBeInTheDocument()
@@ -98,7 +98,7 @@ describe('Farmer sign-up page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'ගිණුම සාදන්න' }))
 
     await waitFor(() => expect(sent).toHaveLength(1))
-    expect(sent[0]).toMatchObject({ preferredLanguage: 'si', districtId: 4 })
+    expect(sent[0]).toMatchObject({ preferredLanguage: 'SI', districtId: 4 })
   })
 
   it('says how to fix each field before sending anything', async () => {
