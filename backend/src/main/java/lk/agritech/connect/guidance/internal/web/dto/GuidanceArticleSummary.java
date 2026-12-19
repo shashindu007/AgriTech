@@ -25,7 +25,10 @@ public record GuidanceArticleSummary(long id, ArticleType articleType,
 				+ "claimed to be for a district.") List<GuidanceDistrict> districts,
 		GuidanceLanguage language, String title, GuidanceSource source,
 		@Schema(description = "When it was published in AgriTech Connect.") Instant publishedAt,
-		@Schema(nullable = true, description = "When it was last corrected in AgriTech Connect. Empty when it has "
-				+ "not changed since it was published.") Instant updatedAt) {
+		@Schema(nullable = true,
+				description = "When it was last corrected in AgriTech Connect. Empty when it has "
+						+ "not changed since it was published.") Instant updatedAt,
+		@Schema(description = "Show a clear recommendation to contact an agricultural officer (ATC-044): the "
+				+ "issue is high-risk or uncertain. Guidance is never a diagnosis.") boolean contactOfficer) {
 
 }

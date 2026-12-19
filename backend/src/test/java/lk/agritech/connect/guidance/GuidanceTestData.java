@@ -75,6 +75,11 @@ class GuidanceTestData {
 		}
 	}
 
+	/** Ticks "contact an officer" for an article (ATC-044). */
+	void adviseOfficer(long id) {
+		this.jdbc.update("update guidance_articles set officer_advised = true where id = ?", id);
+	}
+
 	/** Removes every row the tests added, children first. */
 	void deleteAll() {
 		this.jdbc.update("delete from guidance_article_districts");

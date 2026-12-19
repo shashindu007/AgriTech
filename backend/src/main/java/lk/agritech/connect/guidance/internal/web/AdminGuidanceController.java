@@ -62,8 +62,9 @@ class AdminGuidanceController {
 	}
 
 	@GetMapping("/form-options")
-	@Operation(summary = "Crops for the guidance article form",
-			description = "Every crop. Stages, topics, types and languages are fixed lists.")
+	@Operation(summary = "Choices for the guidance article form",
+			description = "Every crop and district, and the topics that always tell farmers to contact an "
+					+ "officer. Stages, topics, types and languages are fixed lists.")
 	GuidanceFormOptionsResponse formOptions() {
 		return this.service.formOptions();
 	}

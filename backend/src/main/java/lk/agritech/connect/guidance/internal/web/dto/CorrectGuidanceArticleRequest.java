@@ -44,6 +44,9 @@ public record CorrectGuidanceArticleRequest(@NotNull(message = "Choose guide or 
 								message = "Choose 25 districts or fewer.") List<@NotNull(
 										message = "Choose districts from the list.") @Positive(
 												message = "Choose districts from the list.") Integer> districtIds,
+		@Schema(description = "Whether farmers are told to contact an agricultural officer (ATC-044). Pest, "
+				+ "disease and safe handling articles always do.") @NotNull(
+						message = "Say whether farmers should contact an officer.") Boolean officerAdvised,
 		@Schema(description = "Why it is corrected. Kept in the audit history.") @NotBlank(
 				message = "Say why you are correcting it.") @Size(max = GuidanceLimits.REASON_MAX,
 						message = "Keep the reason to 500 characters or fewer.") String reason) {
@@ -53,7 +56,7 @@ public record CorrectGuidanceArticleRequest(@NotNull(message = "Choose guide or 
 		return new ArticleContent(this.articleType, this.cropId, this.cropStage, this.topic,
 				ArticleContent.clean(this.title), ArticleContent.clean(this.body),
 				ArticleContent.clean(this.sourceName), ArticleContent.clean(this.sourceUrl), this.sourcePublishedOn,
-				this.districtIds);
+				this.districtIds, this.officerAdvised);
 	}
 
 }

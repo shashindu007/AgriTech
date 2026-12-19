@@ -5,6 +5,7 @@ import java.util.Map;
 
 import lk.agritech.connect.guidance.internal.domain.GuidanceFilter;
 import lk.agritech.connect.guidance.internal.domain.GuidanceLanguage;
+import lk.agritech.connect.guidance.internal.domain.OfficerAdvice;
 import lk.agritech.connect.guidance.internal.repository.GuidanceArticleRow;
 import lk.agritech.connect.guidance.internal.repository.GuidanceDistrictQueries;
 import lk.agritech.connect.guidance.internal.repository.GuidanceDistrictQueries.DistrictTag;
@@ -25,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Farmers browse published guidance by crop, crop stage and topic (ATC-039), and by the
  * district it is meant for (ATC-043). Only published articles are shown, each with its
  * tags, its source, its publish date and, when it was corrected after publishing, its
- * update date (ATC-040).
+ * update date (ATC-040). High-risk articles tell the farmer to contact an officer
+ * (ATC-044).
  */
 @Service
 public class GuidanceService {
@@ -66,7 +68,7 @@ public class GuidanceService {
 			.orElseThrow(() -> new NotFoundException("Guidance article"));
 		return new GuidanceArticleResponse(row.id(), row.articleType(), crop(row), row.cropStage(), row.topic(),
 				toDistricts(this.districts.findTags(row.id())), row.language(), row.title(), row.body(), source(row),
-				row.publishedAt(), row.updatedAt(), row.languages());
+				row.publishedAt(), row.updatedAt(), row.languages(), contactOfficer(row));
 	}
 
 	/** Crops and districts that have published guidance, for the filters. */
@@ -80,13 +82,18 @@ public class GuidanceService {
 
 	static GuidanceArticleSummary toSummary(GuidanceArticleRow row, List<DistrictTag> districts) {
 		return new GuidanceArticleSummary(row.id(), row.articleType(), crop(row), row.cropStage(), row.topic(),
-				toDistricts(districts), row.language(), row.title(), source(row), row.publishedAt(), row.updatedAt());
+				toDistricts(districts), row.language(), row.title(), source(row), row.publishedAt(), row.updatedAt(),
+				contactOfficer(row));
 	}
 
 	static List<GuidanceDistrict> toDistricts(List<DistrictTag> tags) {
 		return tags.stream()
 			.map((tag) -> new GuidanceDistrict(tag.id(), tag.nameEn(), tag.nameSi(), tag.nameTa()))
 			.toList();
+	}
+
+	private static boolean contactOfficer(GuidanceArticleRow row) {
+		return OfficerAdvice.isNeeded(row.topic(), row.officerAdvised());
 	}
 
 	private static GuidanceCrop crop(GuidanceArticleRow row) {
