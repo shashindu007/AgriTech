@@ -49,7 +49,7 @@ public class GuidanceReviewQueries {
 	private static final String COLUMNS_END = """
 			 as body, ga.source_name, ga.source_url,
 			       ga.source_published_on, ga.author_id, ga.review_note, ga.reviewed_by, ga.reviewed_at,
-			       ga.published_at, ga.created_at, ga.updated_at,
+			       ga.published_at, ga.created_at, ga.updated_at, ga.officer_advised,
 			       c.name_en as crop_name_en, c.name_si as crop_name_si, c.name_ta as crop_name_ta,
 			       array(select gad.district_id from guidance_article_districts gad
 			             where gad.article_id = ga.id order by gad.district_id) as district_ids
@@ -75,9 +75,9 @@ public class GuidanceReviewQueries {
 	private static final String INSERT_DRAFT = """
 			insert into guidance_articles (article_type, crop_id, crop_stage, topic, translation_group_id, language,
 			                               title, body, source_name, source_url, source_published_on, author_id,
-			                               status)
+			                               officer_advised, status)
 			values (:articleType, :cropId, :cropStage, :topic, :group, :language, :title, :body, :sourceName,
-			        :sourceUrl, :sourcePublishedOn, :authorId, 'DRAFT')
+			        :sourceUrl, :sourcePublishedOn, :authorId, :officerAdvised, 'DRAFT')
 			returning id
 			""";
 
@@ -86,7 +86,8 @@ public class GuidanceReviewQueries {
 			update guidance_articles
 			set article_type = :articleType, crop_id = :cropId, crop_stage = :cropStage, topic = :topic,
 			    language = :language, title = :title, body = :body, source_name = :sourceName,
-			    source_url = :sourceUrl, source_published_on = :sourcePublishedOn, updated_at = now()
+			    source_url = :sourceUrl, source_published_on = :sourcePublishedOn,
+			    officer_advised = :officerAdvised, updated_at = now()
 			where id = :id
 			""";
 
@@ -98,8 +99,8 @@ public class GuidanceReviewQueries {
 			update guidance_articles
 			set article_type = :articleType, crop_id = :cropId, crop_stage = :cropStage, topic = :topic,
 			    title = :title, body = :body, source_name = :sourceName, source_url = :sourceUrl,
-			    source_published_on = :sourcePublishedOn, reviewed_by = :reviewerId, reviewed_at = now(),
-			    updated_at = now()
+			    source_published_on = :sourcePublishedOn, officer_advised = :officerAdvised,
+			    reviewed_by = :reviewerId, reviewed_at = now(), updated_at = now()
 			where id = :id
 			""";
 
@@ -244,6 +245,7 @@ public class GuidanceReviewQueries {
 		params.put("sourceName", content.sourceName());
 		params.put("sourceUrl", content.sourceUrl());
 		params.put("sourcePublishedOn", content.sourcePublishedOn());
+		params.put("officerAdvised", content.officerAdvised());
 		return params;
 	}
 
@@ -253,7 +255,8 @@ public class GuidanceReviewQueries {
 				row.getObject("crop_id", Integer.class), (stage != null) ? CropStage.valueOf(stage) : null,
 				GuidanceTopic.valueOf(row.getString("topic")), row.getString("title"), row.getString("body"),
 				row.getString("source_name"), row.getString("source_url"),
-				row.getObject("source_published_on", LocalDate.class), districtIds(row.getArray("district_ids")));
+				row.getObject("source_published_on", LocalDate.class), districtIds(row.getArray("district_ids")),
+				row.getBoolean("officer_advised"));
 		return new AdminArticleRow(row.getLong("id"), row.getObject("translation_group_id", UUID.class),
 				ArticleStatus.valueOf(row.getString("status")), GuidanceLanguage.valueOf(row.getString("language")),
 				content, row.getString("crop_name_en"), row.getString("crop_name_si"), row.getString("crop_name_ta"),

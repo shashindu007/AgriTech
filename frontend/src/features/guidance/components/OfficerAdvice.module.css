@@ -1,0 +1,12 @@
+.text {
+  margin: 0;
+}
+
+/* A phone link that is easy to tap */
+.call {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-primary);
+  font-weight: 700;
+}
