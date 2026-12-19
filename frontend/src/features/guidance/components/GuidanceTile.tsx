@@ -33,6 +33,7 @@ export function GuidanceTile({ article }: Readonly<{ article: GuidanceSummary }>
           )}
           <Badge>{crop}</Badge>
           <DistrictBadge districts={article.districts} />
+          {article.contactOfficer && <Badge tone="alert">{t('officer.badge')}</Badge>}
           {otherLanguage && <Badge tone="alert">{t(`list.onlyIn.${otherLanguage}`)}</Badge>}
         </span>
         <span className={styles.title} lang={article.language?.toLowerCase()}>

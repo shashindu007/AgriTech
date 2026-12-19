@@ -7,6 +7,7 @@ import { guidanceLanguage, useGuidanceArticle } from '../api/queries'
 import { formatSriLankaDay } from '../components/dates'
 import { DistrictBadge } from '../components/DistrictBadge'
 import { GuidanceStatus } from '../components/GuidanceStatus'
+import { OfficerAdvice } from '../components/OfficerAdvice'
 import { stepsOf } from '../components/steps'
 import styles from './GuidancePages.module.css'
 
@@ -37,7 +38,8 @@ function hostOf(url: string | null | undefined): string | undefined {
 /**
  * One published guidance article (ATC-039): its step-by-step text, and where the advice comes
  * from (ATC-040): the source, the source's date (or that it is not known), the publish date,
- * the update date when it was corrected after publishing, and the website of the original.
+ * the update date when it was corrected after publishing, and the website of the original. High-risk
+ * articles first tell the farmer to contact an officer (ATC-044).
  */
 export function GuidanceArticlePage() {
   const { t, i18n } = useTranslation('guidance')
@@ -107,6 +109,8 @@ export function GuidanceArticlePage() {
           {t(`article.onlyInText.${otherLanguage}`)}
         </Alert>
       )}
+
+      {data.contactOfficer && <OfficerAdvice about="article" />}
 
       <Card>
         <ol
