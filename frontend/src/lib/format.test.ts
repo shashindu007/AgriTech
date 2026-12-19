@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { daysSince, formatAmount, formatReportDate, formatRupees } from './format'
+import {
+  daysSince,
+  formatAmount,
+  formatReportDate,
+  formatRupees,
+  formatUpdatedAt,
+  todayInSriLanka,
+} from './format'
 
 // A fixed "today", so the tests do not change with the real date
 const today = new Date(2026, 10, 25) // Wed 25 Nov 2026
@@ -38,6 +45,24 @@ describe('formatReportDate', () => {
   })
 })
 
+describe('formatUpdatedAt', () => {
+  it('shows the day and time in Sri Lanka time (UTC + 5:30)', () => {
+    expect(formatUpdatedAt('2026-11-25T05:00:00Z', today)).toBe('Wed 25 Nov, 10:30 am')
+  })
+
+  it('moves to the next day when it is already after midnight in Sri Lanka', () => {
+    expect(formatUpdatedAt('2026-11-24T19:00:00Z', today)).toBe('Wed 25 Nov, 12:30 am')
+  })
+
+  it('shows afternoon times with pm', () => {
+    expect(formatUpdatedAt('2026-11-25T09:45:00Z', today)).toBe('Wed 25 Nov, 3:15 pm')
+  })
+
+  it('adds the year when the time is not from this year', () => {
+    expect(formatUpdatedAt('2025-11-25T05:00:00Z', today)).toBe('Tue 25 Nov 2025, 10:30 am')
+  })
+})
+
 describe('daysSince', () => {
   it('is 0 for today', () => {
     expect(daysSince('2026-11-25', today)).toBe(0)
@@ -49,5 +74,13 @@ describe('daysSince', () => {
 
   it('counts across a year end', () => {
     expect(daysSince('2026-12-30', new Date(2027, 0, 2))).toBe(3)
+  })
+})
+
+describe('todayInSriLanka', () => {
+  it('uses the Sri Lanka day, which can be a day ahead of UTC', () => {
+    // 20:00 UTC on 24 Nov is already 01:30 on 25 Nov in Sri Lanka
+    expect(todayInSriLanka(new Date('2026-11-24T20:00:00Z'))).toBe('2026-11-25')
+    expect(todayInSriLanka(new Date('2026-11-24T10:00:00Z'))).toBe('2026-11-24')
   })
 })

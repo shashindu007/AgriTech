@@ -1,0 +1,82 @@
+{
+  "masterLists": {
+    "title": "Master lists",
+    "intro": "The crops, varieties, districts and units that every form offers. Deactivate a row instead of deleting it: old records keep it.",
+    "tabs": {
+      "label": "Choose a list",
+      "crops": "Crops",
+      "districts": "Districts",
+      "units": "Units"
+    },
+    "inactive": "Inactive",
+    "noTamil": "No Tamil name yet",
+    "edit": "Edit",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "save": "Save",
+    "cancel": "Cancel",
+    "loading": "Loading the list…",
+    "loadError": "The list could not be loaded. Reload the page to try again.",
+    "actionError": "The change was not saved. Try again."
+  },
+  "crops": {
+    "title": "Crops",
+    "add": "Add a crop",
+    "empty": "No crops yet",
+    "emptyText": "Add the first crop. Farmers choose from this list.",
+    "category": "Category",
+    "defaultUnit": "Default unit",
+    "noUnit": "No default unit",
+    "showVarieties": "Varieties",
+    "hideVarieties": "Hide varieties"
+  },
+  "categories": {
+    "VEGETABLE": "Vegetable",
+    "FRUIT": "Fruit",
+    "GRAIN": "Grain",
+    "PULSE": "Pulse",
+    "SPICE": "Spice",
+    "OTHER": "Other"
+  },
+  "varieties": {
+    "title": "Varieties of {{crop}}",
+    "add": "Add a variety",
+    "empty": "No varieties yet."
+  },
+  "districts": {
+    "title": "Districts",
+    "note": "The 25 districts are fixed. You can change their names or deactivate one."
+  },
+  "units": {
+    "title": "Units",
+    "note": "Units are fixed. You can change their names or deactivate one. The code and the conversion never change.",
+    "code": "Code: {{code}}",
+    "kinds": {
+      "AREA": "Area",
+      "WEIGHT": "Weight",
+      "VOLUME": "Volume",
+      "COUNT": "Count"
+    }
+  },
+  "form": {
+    "nameEn": "English name",
+    "nameSi": "Sinhala name",
+    "nameSiOptional": "Sinhala name (optional)",
+    "nameTa": "Tamil name (optional)",
+    "addCropTitle": "Add a crop",
+    "addVarietyTitle": "Add a variety",
+    "editTitle": "Change {{name}}",
+    "renameTitle": "Change the names of {{name}}",
+    "errors": {
+      "nameEnRequired": "Enter the English name.",
+      "nameSiRequired": "Enter the Sinhala name.",
+      "tooLong": "Use {{max}} characters or fewer.",
+      "categoryRequired": "Choose a category.",
+      "cropTaken": "A crop with this English name already exists. Use another name.",
+      "varietyTaken": "This crop already has a variety with this name. Use another name.",
+      "nameTaken": "Another row already has this name. Use another name.",
+      "unitInactive": "Choose a unit from the list.",
+      "saveFailed": "The changes were not saved. Check your connection and try again."
+    }
+  }
+}

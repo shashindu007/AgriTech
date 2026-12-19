@@ -56,6 +56,13 @@ class MonitoringEndpointsTests {
 	}
 
 	@Test
+	void everyResponseOnTheRealServerHasARequestId() throws Exception {
+		assertThat(get(this.serverPort, "/health").headers().firstValue("X-Request-Id"))
+			.hasValueSatisfying((id) -> assertThat(id).matches("[0-9a-f-]{36}"));
+		assertThat(get(this.serverPort, "/api/farms/plots").headers().firstValue("X-Request-Id")).isPresent();
+	}
+
+	@Test
 	void onlyHealthAndPrometheusAreSwitchedOn() throws Exception {
 		assertThat(get(this.managementPort, "/actuator/health").statusCode()).isEqualTo(200);
 		assertThat(get(this.managementPort, "/actuator/env").statusCode()).isIn(401, 404);

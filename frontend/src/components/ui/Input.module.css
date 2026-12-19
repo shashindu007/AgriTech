@@ -24,6 +24,14 @@
   cursor: pointer;
 }
 
+/* Textarea uses the input look with room above and below the lines */
+.textarea {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  line-height: 1.5;
+  resize: vertical;
+}
+
 .input::placeholder {
   color: var(--color-text-muted);
 }

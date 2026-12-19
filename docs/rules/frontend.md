@@ -19,6 +19,7 @@ frontend/src/
     form/           shared form fields
     layout/         app layout pieces
     map/            shared Leaflet map
+    price/          shared price label: reference price, asking price, buyer offer
   lib/              small helpers (money, dates, units)
   i18n/locales/     en/ si/ ta/
   styles/tokens.css colours, shadows and sizes
