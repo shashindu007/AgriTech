@@ -50,7 +50,7 @@ class RegistrationServiceTests {
 	void thePasswordIsHashedBeforeItIsSaved() {
 		given(this.users.districtExists(anyInt())).willReturn(true);
 		given(this.encoder.encode("paddy2026field")).willReturn("bcrypt-hash");
-		given(this.users.insertUser("Test Farmer", "test@example.com", "bcrypt-hash", "si"))
+		given(this.users.insertUser("Test Farmer", "test@example.com", "bcrypt-hash", "SI"))
 			.willReturn(Optional.of(7L));
 
 		assertThat(this.service.registerFarmer(this.request).id()).isEqualTo(7L);

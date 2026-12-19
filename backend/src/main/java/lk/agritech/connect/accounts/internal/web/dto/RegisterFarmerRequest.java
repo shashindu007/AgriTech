@@ -18,18 +18,27 @@ import jakarta.validation.constraints.Size;
  * @param email the email address used to sign in
  * @param password 8 to 72 characters with at least one letter and one number
  * @param districtId the district of the farm, from the district list
- * @param preferredLanguage {@code si}, {@code en} or {@code ta}; Sinhala when empty
+ * @param preferredLanguage {@code SI}, {@code EN} or {@code TA} (ER diagram); Sinhala
+ * when empty. Any upper or lower case is accepted; the server saves it in upper case.
  */
 public record RegisterFarmerRequest(
-		@NotNull(message = NAME_SIZE) @Size(min = 2, max = 100, message = NAME_SIZE) String fullName,
+		@NotNull(message = NAME_SIZE) @Size(min = 2, max = 100, message = NAME_SIZE) @Pattern(regexp = NO_CONTROL_CHARS,
+				message = NAME_INVALID) String fullName,
 		@NotBlank(message = EMAIL_NEEDED) @Email(message = EMAIL_FORMAT) @Size(max = 254,
 				message = EMAIL_TOO_LONG) String email,
 		@NotNull(message = PASSWORD_SIZE) @Size(min = 8, max = 72,
 				message = PASSWORD_SIZE) @Pattern(regexp = LETTER_AND_DIGIT, message = PASSWORD_MIX) String password,
 		@NotNull(message = DISTRICT_NEEDED) Integer districtId, @Schema(nullable = true, allowableValues = {
-				"si", "en", "ta" }) @Pattern(regexp = "si|en|ta", message = LANGUAGE) String preferredLanguage){
+				"SI", "TA", "EN" }) @Pattern(regexp = "(?i)SI|TA|EN", message = LANGUAGE) String preferredLanguage){
 
 	static final String NAME_SIZE = "Enter your name with 2 to 100 letters.";
+
+	static final String NAME_INVALID = "Your name has characters that are not allowed. Use only letters, spaces and common punctuation.";
+
+	/**
+	 * Null bytes and control characters hint at a malformed request, so they are refused.
+	 */
+	static final String NO_CONTROL_CHARS = "^[^\\p{Cntrl}\\x00]+$";
 
 	static final String EMAIL_NEEDED = "Enter your email address.";
 
