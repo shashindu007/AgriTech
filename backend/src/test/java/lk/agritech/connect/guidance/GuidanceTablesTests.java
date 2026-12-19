@@ -105,6 +105,25 @@ class GuidanceTablesTests {
 	}
 
 	@Test
+	void anArchivedVersionFreesItsLanguage() {
+		UUID group = GuidanceTestData.group();
+		this.data.article(group, "SI", "Old", null, null, "PLANTING", "ARCHIVED");
+
+		assertThatCode(() -> this.data.published(group, "SI", "New", null, null, "PLANTING"))
+			.doesNotThrowAnyException();
+	}
+
+	@Test
+	void aSafetyCheckHasItsPersonAndTime() {
+		long id = draft();
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> this.jdbc.update("update guidance_articles set safety_checked_by = 1 where id = ?", id));
+		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(
+				() -> this.jdbc.update("update guidance_articles set safety_checked_at = now() where id = ?", id));
+	}
+
+	@Test
 	void unknownTopicStageAndLanguageAreRefused() {
 		assertThatExceptionOfType(DataIntegrityViolationException.class)
 			.isThrownBy(() -> this.data.published(GuidanceTestData.group(), "EN", "Bad topic", null, null, "WEEDING"));

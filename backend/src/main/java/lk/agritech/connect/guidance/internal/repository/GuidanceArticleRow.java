@@ -17,7 +17,7 @@ import lk.agritech.connect.guidance.internal.domain.GuidanceTopic;
  * @param body {@code null} in lists, which show only the title
  * @param updatedAt when a published article was last corrected; {@code null} when it has
  * not changed since it was published
- * @param languages the languages the article is published in; empty in lists
+ * @param languages the languages the article is published in
  * @param officerAdvised whether the writer asked for contact-officer advice (ATC-044)
  */
 public record GuidanceArticleRow(long id, ArticleType articleType, Integer cropId, String cropNameEn, String cropNameSi,

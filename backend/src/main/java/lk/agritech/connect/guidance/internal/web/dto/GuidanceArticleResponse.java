@@ -14,6 +14,7 @@ import lk.agritech.connect.guidance.internal.domain.GuidanceTopic;
  *
  * @param body the text; steps are separate lines
  * @param languages every language this article is published in
+ * @param versions the same languages, each with the ID of its version
  */
 @Schema(description = "Published guidance with its text. Always shown with its source and date.")
 public record GuidanceArticleResponse(long id, ArticleType articleType,
@@ -28,6 +29,7 @@ public record GuidanceArticleResponse(long id, ArticleType articleType,
 				description = "When it was last corrected in AgriTech Connect. Empty when it has "
 						+ "not changed since it was published.") Instant updatedAt,
 		List<GuidanceLanguage> languages,
+		@Schema(description = "The published versions, this one too, to switch language (ATC-046).") List<GuidanceVersion> versions,
 		@Schema(description = "Show a clear recommendation to contact an agricultural officer (ATC-044): the "
 				+ "issue is high-risk or uncertain. Guidance is never a diagnosis.") boolean contactOfficer) {
 

@@ -35,6 +35,11 @@ public record AdminGuidanceArticleResponse(long id,
 				description = "When it was first published. Kept when it is corrected.") Instant publishedAt,
 		Instant createdAt, @Schema(description = "When it was last saved.") Instant updatedAt,
 		@Schema(description = "The saved choice to tell farmers to contact an officer (ATC-044). Some topics "
-				+ "always do, whatever is saved: see the form options.") boolean officerAdvised) {
+				+ "always do, whatever is saved: see the form options.") boolean officerAdvised,
+		@Schema(description = "Every language version of this article, this one too (ATC-046).") List<AdminGuidanceVersion> versions,
+		@Schema(description = "A fluent Sinhala speaker must check its wording before it is published.") boolean safetyCheckNeeded,
+		@Schema(nullable = true,
+				description = "Who confirmed that its wording was checked. Empty when nobody did.") Long safetyCheckedBy,
+		@Schema(nullable = true) Instant safetyCheckedAt) {
 
 }
