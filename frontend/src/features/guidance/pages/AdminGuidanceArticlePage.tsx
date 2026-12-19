@@ -23,6 +23,7 @@ import type { GuidanceDistrict } from '../components/districts'
 import { formatSriLankaDay } from '../components/dates'
 import { GuidanceArticleForm } from '../components/GuidanceArticleForm'
 import { ReasonForm } from '../components/ReasonForm'
+import { OfficerAdvice } from '../components/OfficerAdvice'
 import { stepsOf } from '../components/steps'
 import {
   toCorrectRequest,
@@ -67,6 +68,7 @@ export function AdminGuidanceNewPage() {
           mode="create"
           crops={options.data?.crops ?? []}
           districts={options.data?.districts ?? []}
+          officerTopics={options.data?.officerTopics ?? []}
           cropsUnavailable={!options.data}
           submitLabel={t('admin.action.saveDraft')}
           pending={create.isPending}
@@ -162,6 +164,7 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
 
   const crops = options.data?.crops ?? []
   const districts = options.data?.districts ?? []
+  const officerTopics = options.data?.officerTopics ?? []
   const pending = update.isPending || correct.isPending || action.isPending
   const status = article.status
   // A new saved version starts the forms again from the saved values
@@ -195,6 +198,9 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
       {status !== 'DRAFT' && (
         <Preview
           article={article}
+          contactOfficer={
+            article.officerAdvised || officerTopics.some((topic) => topic === article.topic)
+          }
           districts={districts.filter(
             (district) => district.id !== undefined && article.districtIds?.includes(district.id),
           )}
@@ -233,6 +239,7 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
             article={article}
             crops={crops}
             districts={districts}
+            officerTopics={officerTopics}
             cropsUnavailable={!options.data}
             submitLabel={t('admin.action.save')}
             pending={pending}
@@ -270,6 +277,7 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
               article={article}
               crops={crops}
               districts={districts}
+              officerTopics={officerTopics}
               cropsUnavailable={!options.data}
               submitLabel={t('admin.action.correct')}
               pending={pending}
@@ -316,12 +324,19 @@ function Dates({ article }: Readonly<{ article: AdminGuidanceArticle }>) {
 /** The steps and source as farmers will see them, to check before publishing. */
 function Preview({
   article,
+  contactOfficer,
   districts,
-}: Readonly<{ article: AdminGuidanceArticle; districts: GuidanceDistrict[] }>) {
+}: Readonly<{
+  article: AdminGuidanceArticle
+  /** Farmers are told to contact an officer (ATC-044) */
+  contactOfficer: boolean | undefined
+  districts: GuidanceDistrict[]
+}>) {
   const { t } = useTranslation('guidance')
   return (
     <Card title={t('admin.article.previewTitle')}>
       <DistrictBadge districts={districts} showAll />
+      {contactOfficer && <OfficerAdvice about="article" />}
       <ol
         className={styles.steps}
         aria-label={t('article.stepsLabel')}

@@ -64,6 +64,7 @@ function server(path: string, init?: RequestInit): Response {
         { id: 4, nameEn: 'Kandy', nameSi: 'මහනුවර' },
         { id: 5, nameEn: 'Matale', nameSi: 'මාතලේ' },
       ],
+      officerTopics: ['PEST_DISEASE', 'SAFE_HANDLING'],
     })
   }
   if (path.startsWith('/api/admin/guidance/articles?')) {
@@ -195,6 +196,7 @@ describe('New guidance article', () => {
       sourceUrl: null,
       sourcePublishedOn: null,
       districtIds: [],
+      officerAdvised: false,
     })
   })
 
@@ -211,6 +213,27 @@ describe('New guidance article', () => {
     await waitFor(() => expect(changes()).toEqual(['POST ']))
     // In the order of the list, whatever order they were ticked in
     expect(lastBody()).toMatchObject({ districtIds: [4, 5] })
+  })
+
+  it('saves the contact-officer tick, and needs none for a high-risk topic (ATC-044)', async () => {
+    renderAt('/admin/guidance/new')
+    await screen.findByRole('option', { name: 'Beans' })
+    const tick = 'Tell farmers to contact an officer'
+    const always = 'Farmers are always told to contact an officer for this topic.'
+
+    await userEvent.selectOptions(screen.getByLabelText('Topic'), 'PEST_DISEASE')
+    expect(await screen.findByText(always)).toBeInTheDocument()
+    expect(screen.queryByLabelText(tick)).not.toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText('Topic'), 'FERTILIZER')
+    await userEvent.click(await screen.findByLabelText(tick))
+    expect(screen.queryByText(always)).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Title'), 'Test fertilizer guide')
+    await userEvent.type(screen.getByLabelText('Steps'), 'Test step one.')
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+
+    await waitFor(() => expect(changes()).toEqual(['POST ']))
+    expect(lastBody()).toMatchObject({ topic: 'FERTILIZER', officerAdvised: true })
   })
 
   it('refuses a source link that is not a web address', async () => {
@@ -326,6 +349,26 @@ describe('Published guidance', () => {
       reason: 'Fixed a typo.',
     })
     expect(lastBody()).not.toHaveProperty('language')
+  })
+
+  it('keeps the contact-officer tick when corrected, and previews the advice (ATC-044)', async () => {
+    saved = { ...published, officerAdvised: true }
+    renderAt('/admin/guidance/5')
+
+    expect(await screen.findByText('Contact an agricultural officer')).toBeInTheDocument()
+    expect(screen.getByLabelText('Tell farmers to contact an officer')).toBeChecked()
+    await userEvent.type(screen.getByLabelText('Why are you correcting it?'), 'Fixed a typo.')
+    await userEvent.click(screen.getByRole('button', { name: 'Save correction' }))
+
+    await waitFor(() => expect(changes()).toEqual(['POST /5/correct']))
+    expect(lastBody()).toMatchObject({ officerAdvised: true })
+  })
+
+  it('previews the advice for a high-risk topic that nobody ticked (ATC-044)', async () => {
+    saved = { ...published, topic: 'PEST_DISEASE', officerAdvised: false }
+    renderAt('/admin/guidance/5')
+
+    expect(await screen.findByText('Contact an agricultural officer')).toBeInTheDocument()
   })
 
   it('is archived with a reason', async () => {
