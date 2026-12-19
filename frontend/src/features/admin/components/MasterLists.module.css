@@ -1,0 +1,11 @@
+/* The rows of a master list, stacked with a small gap. Tokens only (docs/rules/ui-design.md). */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.note {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}

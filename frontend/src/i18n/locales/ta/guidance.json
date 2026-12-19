@@ -95,6 +95,15 @@
     "notFoundTitle": "Guidance not found",
     "notFoundText": "This article does not exist or is not published. Go back to the guidance list."
   },
+  "officer": {
+    "articleTitle": "Contact an agricultural officer",
+    "articleText": "This guide gives general advice. It is not a diagnosis of your crop. If the problem is serious, spreading, or you are not sure, talk to an officer before you act.",
+    "unsureTitle": "Not sure what the problem is?",
+    "unsureText": "AgriTech Connect cannot diagnose crop problems. An agricultural officer can help.",
+    "call": "Call {{number}} (Department of Agriculture)",
+    "visit": "Or visit your nearest Agrarian Service Centre.",
+    "badge": "Contact an officer"
+  },
   "admin": {
     "status": {
       "DRAFT": "Draft",
@@ -176,7 +185,11 @@
       "correctionReason": "Why are you correcting it?",
       "reasonHint": "Kept in the audit history.",
       "districtsTitle": "Areas (optional)",
-      "districtsHint": "Tick districts only when the advice is for those areas. Leave all empty when it is not for one area."
+      "districtsHint": "Tick districts only when the advice is for those areas. Leave all empty when it is not for one area.",
+      "officerTitle": "Contact an officer",
+      "officerHint": "Tick this when the issue is serious or uncertain. Farmers are then told to talk to an agricultural officer.",
+      "officerAdvised": "Tell farmers to contact an officer",
+      "officerAlways": "Farmers are always told to contact an officer for this topic."
     },
     "action": {
       "saveDraft": "Save draft",

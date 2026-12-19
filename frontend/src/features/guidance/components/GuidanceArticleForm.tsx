@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
 import { Button, Input, Select, Textarea } from '../../../components/ui'
 import type { components } from '../../../api/generated/schema'
-import type { AdminGuidanceArticle } from '../api/queries'
+import type { AdminGuidanceArticle, GuidanceTopic } from '../api/queries'
 import { STAGES, TOPICS } from '../hooks/useGuidanceFilters'
 import {
   LIMITS,
@@ -35,6 +35,7 @@ const FIELDS = [
   'sourceUrl',
   'sourcePublishedOn',
   'districtIds',
+  'officerAdvised',
   'reason',
 ] as const satisfies readonly (keyof GuidanceArticleValues)[]
 
@@ -53,6 +54,8 @@ type GuidanceArticleFormProps = {
   crops: GuidanceCrop[]
   /** All districts, to tag the areas the advice is for (ATC-043) */
   districts: GuidanceDistrict[]
+  /** Topics that always tell farmers to contact an officer (ATC-044) */
+  officerTopics: GuidanceTopic[]
   cropsUnavailable: boolean
   submitLabel: string
   pending: boolean
@@ -73,6 +76,7 @@ function startValues(article: AdminGuidanceArticle | undefined): GuidanceArticle
     sourceUrl: article?.sourceUrl ?? '',
     sourcePublishedOn: article?.sourcePublishedOn ?? '',
     districtIds: (article?.districtIds ?? []).map(String),
+    officerAdvised: article?.officerAdvised ?? false,
     reason: '',
   }
 }
@@ -86,6 +90,7 @@ export function GuidanceArticleForm({
   article,
   crops,
   districts,
+  officerTopics,
   cropsUnavailable,
   submitLabel,
   pending,
@@ -99,6 +104,7 @@ export function GuidanceArticleForm({
     [today, correcting],
   )
   const {
+    control,
     register,
     handleSubmit,
     setError,
@@ -107,6 +113,9 @@ export function GuidanceArticleForm({
     resolver: zodResolver(schema),
     defaultValues: startValues(article),
   })
+
+  const topic = useWatch({ control, name: 'topic' })
+  const alwaysAdvised = officerTopics.some((officerTopic) => officerTopic === topic)
 
   const submit = handleSubmit(async (values) => {
     try {
@@ -248,6 +257,22 @@ export function GuidanceArticleForm({
             )}
           </p>
         )}
+      </fieldset>
+
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.legend}>{t('admin.field.officerTitle')}</legend>
+        {alwaysAdvised ? (
+          <p className={styles.note}>{t('admin.field.officerAlways')}</p>
+        ) : (
+          <>
+            <p className={styles.note}>{t('admin.field.officerHint')}</p>
+            <label className={styles.check}>
+              <input type="checkbox" {...register('officerAdvised')} />
+              {t('admin.field.officerAdvised')}
+            </label>
+          </>
+        )}
+        {errors.officerAdvised && <p className={styles.error}>{t('admin.errors.serverInvalid')}</p>}
       </fieldset>
 
       {correcting && (

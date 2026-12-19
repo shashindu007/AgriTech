@@ -191,6 +191,22 @@ class GuidanceApiTests {
 	}
 
 	@Test
+	void highRiskArticlesAndTickedOnesTellTheFarmerToContactAnOfficer() {
+		long plain = this.data.published(GuidanceTestData.group(), "EN", "Plain", null, null, "PLANTING");
+		long ticked = this.data.published(GuidanceTestData.group(), "EN", "Ticked", null, null, "FERTILIZER");
+		this.data.adviseOfficer(ticked);
+		// Nobody ticked it: the topic alone is enough (ATC-044)
+		long pest = this.data.published(GuidanceTestData.group(), "EN", "Pest", null, null, "PEST_DISEASE");
+
+		assertThat(get(PATH + "?language=EN", "FARMER")).bodyJson()
+			.extractingPath("$.items[*].contactOfficer")
+			.isEqualTo(List.of(false, true, true));
+		assertThat(get(PATH + "/" + plain, "FARMER")).bodyJson().extractingPath("$.contactOfficer").isEqualTo(false);
+		assertThat(get(PATH + "/" + ticked, "FARMER")).bodyJson().extractingPath("$.contactOfficer").isEqualTo(true);
+		assertThat(get(PATH + "/" + pest, "FARMER")).bodyJson().extractingPath("$.contactOfficer").isEqualTo(true);
+	}
+
+	@Test
 	void filterOptionsOfferOnlyDistrictsWithPublishedGuidance() {
 		long published = this.data.published(GuidanceTestData.group(), "EN", "Published", null, null, "PLANTING");
 		this.data.tagDistricts(published, KANDY);

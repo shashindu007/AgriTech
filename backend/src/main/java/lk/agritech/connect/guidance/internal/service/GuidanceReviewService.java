@@ -6,6 +6,7 @@ import java.util.Set;
 
 import lk.agritech.connect.guidance.internal.domain.ArticleContent;
 import lk.agritech.connect.guidance.internal.domain.ArticleStatus;
+import lk.agritech.connect.guidance.internal.domain.OfficerAdvice;
 import lk.agritech.connect.guidance.internal.repository.AdminArticleRow;
 import lk.agritech.connect.guidance.internal.repository.GuidanceDistrictQueries;
 import lk.agritech.connect.guidance.internal.repository.GuidanceReviewQueries;
@@ -76,13 +77,16 @@ public class GuidanceReviewService {
 		return toResponse(this.queries.find(id).orElseThrow(() -> new NotFoundException(ARTICLE)));
 	}
 
-	/** Every crop, for the article form. */
+	/**
+	 * Every crop and district, and the topics that always show contact-officer advice,
+	 * for the article form.
+	 */
 	@Transactional(readOnly = true)
 	public GuidanceFormOptionsResponse formOptions() {
 		return new GuidanceFormOptionsResponse(this.queries.findCrops()
 			.stream()
 			.map((crop) -> new GuidanceCrop(crop.id(), crop.nameEn(), crop.nameSi(), crop.nameTa()))
-			.toList(), GuidanceService.toDistricts(this.districts.findAll()));
+			.toList(), GuidanceService.toDistricts(this.districts.findAll()), OfficerAdvice.HIGH_RISK_TOPICS);
 	}
 
 	/** Saves a new draft. The writer is its author. */
@@ -238,7 +242,7 @@ public class GuidanceReviewService {
 				crop(row), content.cropStage(), content.topic(), row.language(), content.title(), content.body(),
 				content.sourceName(), content.sourceUrl(), content.sourcePublishedOn(), content.districtIds(),
 				row.authorId(), row.reviewNote(), row.reviewedBy(), row.reviewedAt(), row.publishedAt(),
-				row.createdAt(), row.updatedAt());
+				row.createdAt(), row.updatedAt(), content.officerAdvised());
 	}
 
 }

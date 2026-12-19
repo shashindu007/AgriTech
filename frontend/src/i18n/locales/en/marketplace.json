@@ -1,0 +1,47 @@
+{
+  "terms": {
+    "title": "Marketplace terms",
+    "intro": "Please read these terms before you send or accept an offer.",
+    "offers": {
+      "title": "Offers are commercial offers",
+      "proposal": "An offer is a buyer's proposal to buy produce at a price, quantity and expiry time they choose.",
+      "notAuction": "The marketplace is not an auction. The highest offer does not win on its own, and a sale is not guaranteed.",
+      "choice": "Only the farmer who owns the listing can accept or reject an offer."
+    },
+    "platform": {
+      "title": "What the platform does not do (Release 1)",
+      "delivery": "The platform does not collect or deliver produce.",
+      "payment": "The platform does not handle payments and does not guarantee payment.",
+      "arrange": "The farmer and the buyer agree on collection and payment between themselves."
+    },
+    "accepting": {
+      "title": "Accepting an offer",
+      "confirm": "Before you accept an offer, you see these terms and must confirm.",
+      "order": "Accepting an offer keeps the agreed quantity for that buyer and creates an order.",
+      "expiry": "An offer ends at its expiry time. An expired offer cannot be accepted."
+    },
+    "prices": {
+      "title": "Prices on this site",
+      "reference": "Prices on the Prices page are reference prices, not offers. They do not promise what a buyer will pay."
+    },
+    "privacy": {
+      "title": "Your contact details",
+      "hidden": "Your phone number, email and exact farm location are hidden by default. Listings show only the district and an approximate location."
+    },
+    "report": {
+      "title": "How to report a problem",
+      "intro": "If something goes wrong with a listing, a user or an order:",
+      "talk": "First, try to settle it with the other person.",
+      "reportUser": "To report a suspicious listing or user, use Report on the listing or on the user's profile and give the reason.",
+      "reportOrder": "To report a problem with an order (quality, quantity, collection or payment), use Report on the order and describe what happened.",
+      "review": "An administrator reviews each report. They can see the agreed terms and the order's status history, and can warn a user, hide a listing or suspend an account."
+    }
+  },
+  "notice": {
+    "title": "Before you continue",
+    "offer": "An offer is a commercial offer, not an auction. A sale is not guaranteed.",
+    "platform": "The platform does not deliver produce or guarantee payment. You and the other person agree on collection and payment.",
+    "readFull": "Read the full marketplace terms",
+    "report": "How to report a problem"
+  }
+}

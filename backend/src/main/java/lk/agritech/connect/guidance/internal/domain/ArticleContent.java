@@ -15,10 +15,12 @@ import java.util.List;
  * @param sourceName {@code null} only in a draft; needed before it is sent for review
  * @param districtIds the districts it is meant for (ATC-043); empty when it is not for
  * one area
+ * @param officerAdvised whether farmers are told to contact an officer (ATC-044); some
+ * topics always do, see {@link OfficerAdvice}
  */
 public record ArticleContent(ArticleType articleType, Integer cropId, CropStage cropStage, GuidanceTopic topic,
 		String title, String body, String sourceName, String sourceUrl, LocalDate sourcePublishedOn,
-		List<Integer> districtIds) {
+		List<Integer> districtIds, boolean officerAdvised) {
 
 	/** Districts once each and in order, so two contents with the same tags are equal. */
 	public ArticleContent {

@@ -1,0 +1,10 @@
+# Grafana reads this on start: the Loki data source (logs) is there without clicking.
+apiVersion: 1
+
+datasources:
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false
