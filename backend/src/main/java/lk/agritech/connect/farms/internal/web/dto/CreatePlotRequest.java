@@ -1,0 +1,40 @@
+package lk.agritech.connect.farms.internal.web.dto;
+
+import java.math.BigDecimal;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
+/**
+ * A new plot on one of the farmer's farms (ATC-010). The same fields and checks as
+ * {@link UpdatePlotRequest}, plus the farm.
+ *
+ * @param farmId the farm the plot is on; must be the farmer's own
+ * @param name the plot name, unique on its farm
+ * @param areaValue the area in the chosen unit, above 0, at most 3 decimals
+ * @param areaUnitCode an area unit code: {@code ACRE}, {@code HECTARE}, {@code PERCH} or
+ * {@code SQ_M}
+ */
+public record CreatePlotRequest(@NotNull(message = "Choose the farm of the plot.") Long farmId,
+		@NotNull(message = UpdatePlotRequest.NAME_SIZE) @Size(min = 1, max = 100,
+				message = UpdatePlotRequest.NAME_SIZE) String name,
+		@NotNull(message = UpdatePlotRequest.AREA_NEEDED) @Positive(
+				message = UpdatePlotRequest.AREA_NEEDED) @DecimalMax(value = UpdatePlotRequest.MAX_AREA,
+						message = UpdatePlotRequest.AREA_TOO_LARGE) @Digits(integer = 9, fraction = 3,
+								message = UpdatePlotRequest.DECIMALS) BigDecimal areaValue,
+		@NotBlank(message = UpdatePlotRequest.UNIT_NEEDED) String areaUnitCode) {
+
+	public CreatePlotRequest {
+		name = (name != null) ? name.strip() : null;
+	}
+
+	/** The plot details without the farm, checked the same way. */
+	public UpdatePlotRequest details() {
+		return new UpdatePlotRequest(this.name, this.areaValue, this.areaUnitCode);
+	}
+
+}

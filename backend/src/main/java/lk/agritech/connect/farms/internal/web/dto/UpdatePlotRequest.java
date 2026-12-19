@@ -1,0 +1,44 @@
+package lk.agritech.connect.farms.internal.web.dto;
+
+import java.math.BigDecimal;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
+/**
+ * The changed details of a plot (ATC-010). A new plot uses {@link CreatePlotRequest},
+ * with the same fields and checks plus its farm.
+ *
+ * @param name the plot name, unique on its farm
+ * @param areaValue the area in the chosen unit, above 0, at most 3 decimals
+ * @param areaUnitCode an area unit code: {@code ACRE}, {@code HECTARE}, {@code PERCH} or
+ * {@code SQ_M}
+ */
+public record UpdatePlotRequest(
+		@NotNull(message = NAME_SIZE) @Size(min = 1, max = 100, message = NAME_SIZE) String name,
+		@NotNull(message = AREA_NEEDED) @Positive(message = AREA_NEEDED) @DecimalMax(value = MAX_AREA,
+				message = AREA_TOO_LARGE) @Digits(integer = 9, fraction = 3, message = DECIMALS) BigDecimal areaValue,
+		@NotBlank(message = UNIT_NEEDED) String areaUnitCode) {
+
+	static final String NAME_SIZE = "Enter a plot name with up to 100 characters.";
+
+	static final String AREA_NEEDED = "Enter an area above 0.";
+
+	/** Far above any real plot in any unit; keeps the area in square metres in range. */
+	static final String MAX_AREA = "1000000";
+
+	static final String AREA_TOO_LARGE = "Enter an area up to 1,000,000.";
+
+	static final String DECIMALS = "Use at most 3 decimals for the area.";
+
+	public static final String UNIT_NEEDED = "Choose an area unit: acre, hectare, perch or square metre.";
+
+	public UpdatePlotRequest {
+		name = (name != null) ? name.strip() : null;
+	}
+
+}

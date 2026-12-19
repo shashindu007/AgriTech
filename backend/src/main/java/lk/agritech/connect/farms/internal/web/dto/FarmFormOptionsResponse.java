@@ -1,0 +1,25 @@
+package lk.agritech.connect.farms.internal.web.dto;
+
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/**
+ * The lists the farm and plot forms offer (ATC-010).
+ *
+ * @param districts all 25 districts, in the official order
+ * @param areaUnits the units that measure land
+ */
+public record FarmFormOptionsResponse(List<District> districts, List<AreaUnit> areaUnits) {
+
+	/** {@code nameTa} is null until the Tamil name is checked. */
+	public record District(short id, String nameEn, String nameSi, @Schema(nullable = true) String nameTa) {
+
+	}
+
+	/** {@code nameTa} is null until the Tamil name is checked. */
+	public record AreaUnit(String code, String nameEn, String nameSi, @Schema(nullable = true) String nameTa) {
+
+	}
+
+}
