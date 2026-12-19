@@ -9,11 +9,15 @@ A PR can only be merged when the **CI result** check is green and one teammate h
 |--------------|------------------------------------|-------|
 | Backend      | `backend/**` changed (always on `main` and version tags) | format check, compile, tests (Testcontainers), JaCoCo coverage + [coverage gate](#coverage-gate), SonarQube analysis + quality gate |
 | Frontend     | `frontend/**` changed (always on `main` and version tags) | `npm ci`, lint, type check, tests + coverage, build, SonarQube analysis + quality gate |
-| Backend image | after Backend passed           | builds the `linux/arm64` image and checks that Java starts in it. Pushes it to GHCR only on `main` and version tags ([Image and releases](#image-and-releases)) |
+| Backend image | after Backend passed           | builds the `linux/arm64` image, checks that Java starts in it and scans it with Trivy ([Security scans](#security-scans)). Pushes it to GHCR only on `main` and version tags, and only after the scan passed ([Image and releases](#image-and-releases)) |
+| Secret scan  | always                             | gitleaks: the PR's commits (on PRs) or the whole history (on `main` and tags) |
+| Config scan  | always                             | Trivy: misconfigurations in the Dockerfiles |
 | CI result    | always                             | fails if any job above failed. This is the required status check |
 
-Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens weekly PRs for Maven, npm and
-GitHub Actions updates. Treat them like any other PR: review, wait for green CI, squash and merge.
+Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens weekly PRs for Maven, npm,
+Docker base images and GitHub Actions updates. Treat them like any other PR: review, wait for green CI,
+squash and merge. Merge security fixes quickly: the image scan fails CI once a fixed CRITICAL
+vulnerability is known, even for PRs that did not change anything.
 
 ## Run the same checks before you push
 
@@ -76,7 +80,9 @@ build stays fast.
 
 - There is no `latest` tag. Deploy a version tag (production) or a `sha-` tag (staging), so you always
   know which code runs and can go back to the one before.
-- The image is pushed only after the backend tests, the coverage gate and the Sonar quality gate passed.
+- The image is pushed only after the backend tests, the coverage gate, the Sonar quality gate and the
+  Trivy image scan passed. The job builds the image locally first, tests and scans it, then pushes the
+  same layers (from the build cache).
 - Pushed images come with provenance and an SBOM (list of the libraries inside).
 
 Release a version (maintainers only, from an up-to-date `main` with a green CI):
@@ -96,6 +102,36 @@ Build the same image on your computer (Docker Desktop):
 docker buildx build --platform linux/arm64 -t agritech-backend:arm64 --load backend
 docker run --rm --platform linux/arm64 --entrypoint java agritech-backend:arm64 -version
 ```
+
+## Security scans
+
+| Scan | Fails CI when | Reported only | Accept a finding |
+|------|---------------|---------------|------------------|
+| Trivy image (Backend image job) | a **CRITICAL** vulnerability that has a fixed version | every HIGH and CRITICAL, in the job summary | [`.trivyignore.yaml`](../.trivyignore.yaml) |
+| Trivy config (Config scan job) | a HIGH or CRITICAL Dockerfile misconfiguration | - | [`.trivyignore.yaml`](../.trivyignore.yaml) |
+| gitleaks (Secret scan job) | any secret in the scanned commits (values are redacted in the log) | - | [`.gitleaks.toml`](../.gitleaks.toml) |
+
+- **Image scan failed:** update the library or base image (usually by merging the Dependabot PR), do
+  not ignore it. Only when no fix can be used yet, add an entry to `.trivyignore.yaml` with a
+  `statement` (why, who accepted it) and an `expired_at` at most 3 months away, in a reviewed PR.
+- **Secret found:** the secret is already exposed, even on a branch. Rotate it first (new password or
+  token), then remove it from the commits. Never add it to the allowlist.
+- Trivy does not check Compose files or workflows. actionlint (below) and review cover those.
+- Results go to the job summary, not to the GitHub **Security** tab: code scanning (SARIF upload) and
+  GitHub's own secret scanning and push protection are not available for a private repository owned by
+  a personal account. If the repository moves to an organization with GitHub Code Security / Secret
+  Protection, turn them on (Settings -> Advanced Security) and keep gitleaks as a second check.
+- The scanners run from Docker images pinned by digest (`TRIVY_IMAGE`, `GITLEAKS_IMAGE` at the top of
+  `ci.yml`). Dependabot cannot see them: update them by hand every few months.
+
+Check workflow files before pushing them (Docker):
+
+```bash
+docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12
+```
+
+Deploys (staging on every merge, production on a version tag) are added on Day 20, when the server
+exists (ADR-008).
 
 ## Quality gate
 
@@ -128,12 +164,31 @@ SonarQube Cloud is free for this private repo up to 50k lines of code.
    Actions -> New repository secret**, name `SONAR_TOKEN`. Until it exists, CI skips SonarQube with
    a warning instead of failing.
 6. Re-run CI on `main` (Actions -> CI -> Run workflow) to create the first baseline.
-7. In the `protect-main` ruleset, enable **Require status checks to pass** and add **CI result**.
+
+Branch protection (**Settings -> Rules -> Rulesets -> New branch ruleset**):
+
+1. Name `protect-main`, enforcement **Active**, target **Default branch**. Bypass list: empty
+   (admins follow the same rules).
+2. Turn on:
+   - **Restrict deletions** and **Block force pushes**
+   - **Require linear history**
+   - **Require a pull request before merging**: 1 required approval, **Dismiss stale pull request
+     approvals when new commits are pushed**, **Require conversation resolution before merging**,
+     allowed merge method **Squash** only
+   - **Require status checks to pass**: add **CI result** (it covers every other job, also the skipped
+     ones). Turn on **Require branches to be up to date before merging**
+3. **Settings -> General -> Pull Requests**: allow only **squash merging**, and turn on
+   **Automatically delete head branches**.
+4. **Settings -> Advanced Security** (or "Code security"): turn on **Dependabot alerts** and
+   **Dependabot security updates**. Secret scanning and push protection: on, if the plan offers them
+   ([Security scans](#security-scans)).
 
 Backend image (GHCR):
 
 1. Nothing to create: the workflow logs in with its own `GITHUB_TOKEN`. The first push to `main` creates
    the package `agritech-backend` under the account, linked to this repository. Leave it **private**.
-2. **Settings -> Rules -> Rulesets -> New tag ruleset**: target `v*`, restrict creation, update and
-   deletion to maintainers, so only they can release a version (and nobody can move a released tag).
+2. **Settings -> Rules -> Rulesets -> New tag ruleset**: name `protect-version-tags`, target pattern
+   `v*`, turn on **Restrict creations**, **Restrict updates**, **Restrict deletions** and **Block force
+   pushes**; add the maintainers (or the Maintain/Admin role) to the bypass list. So only they can
+   release a version, and nobody can move a released tag.
 3. For the server: a token with only `read:packages` (see [infra/README.md](../infra/README.md#backend-image-in-ghcr-for-the-ampere-server)).

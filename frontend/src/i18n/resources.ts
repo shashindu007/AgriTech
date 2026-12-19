@@ -1,17 +1,23 @@
 // All translation files, bundled with the website (small, so no loading step and no flash of
 // the wrong language). Add a feature namespace here when a feature adds its own files.
+import enAdmin from './locales/en/admin.json'
 import enCommon from './locales/en/common.json'
 import enGuidance from './locales/en/guidance.json'
+import enMarketplace from './locales/en/marketplace.json'
 import enPrices from './locales/en/prices.json'
+import siAdmin from './locales/si/admin.json'
 import siCommon from './locales/si/common.json'
 import siGuidance from './locales/si/guidance.json'
+import siMarketplace from './locales/si/marketplace.json'
 import siPrices from './locales/si/prices.json'
+import taAdmin from './locales/ta/admin.json'
 import taCommon from './locales/ta/common.json'
 import taGuidance from './locales/ta/guidance.json'
+import taMarketplace from './locales/ta/marketplace.json'
 import taPrices from './locales/ta/prices.json'
 
 export const resources = {
-  en: { common: enCommon, guidance: enGuidance, prices: enPrices },
-  si: { common: siCommon, guidance: siGuidance, prices: siPrices },
-  ta: { common: taCommon, guidance: taGuidance, prices: taPrices },
+  en: { common: enCommon, guidance: enGuidance, marketplace: enMarketplace, prices: enPrices, admin: enAdmin },
+  si: { common: siCommon, guidance: siGuidance, marketplace: siMarketplace, prices: siPrices, admin: siAdmin },
+  ta: { common: taCommon, guidance: taGuidance, marketplace: taMarketplace, prices: taPrices, admin: taAdmin },
 } as const

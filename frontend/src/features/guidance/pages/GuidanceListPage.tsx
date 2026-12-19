@@ -5,13 +5,14 @@ import { guidanceLanguage, useGuidanceList } from '../api/queries'
 import { GuidanceFilterPanel } from '../components/GuidanceFilterPanel'
 import { GuidanceStatus } from '../components/GuidanceStatus'
 import { GuidanceTile } from '../components/GuidanceTile'
+import { OfficerAdvice } from '../components/OfficerAdvice'
 import { useGuidanceFilters } from '../hooks/useGuidanceFilters'
 import styles from './GuidancePages.module.css'
 
 /**
  * Farming guidance by crop, crop stage and topic (ATC-039). Only published guidance from
  * approved sources is listed, in the order of the work on a farm, each with its source and
- * date (ATC-040).
+ * date (ATC-040). Under the list, a farmer who is not sure is sent to an officer (ATC-044).
  */
 export function GuidanceListPage() {
   const { t, i18n } = useTranslation('guidance')
@@ -46,6 +47,7 @@ export function GuidanceListPage() {
         hasFilters={hasFilters}
         onClearFilters={clearFilters}
       />
+      <OfficerAdvice about="unsure" />
     </div>
   )
 }

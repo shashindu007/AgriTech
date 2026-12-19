@@ -5,6 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.jayway.jsonpath.JsonPath;
 import lk.agritech.connect.IntegrationTest;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
@@ -14,6 +17,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -296,6 +301,9 @@ class AdminGuidanceApiTests {
 
 		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.crops[0].nameEn").isEqualTo("Beans");
 		assertThat(result).bodyJson().extractingPath("$.districts.length()").isEqualTo(25);
+		assertThat(result).bodyJson()
+			.extractingPath("$.officerTopics")
+			.isEqualTo(List.of("PEST_DISEASE", "SAFE_HANDLING"));
 	}
 
 	@Test
@@ -346,6 +354,67 @@ class AdminGuidanceApiTests {
 	}
 
 	@Test
+	void theContactOfficerTickIsKeptThroughReviewAndShownToFarmers() {
+		long id = create(ticked(draftJson("Planting test", "Test source")));
+		action(id, "submit", null);
+		action(id, "publish", null);
+
+		assertThat(get(id)).bodyJson().extractingPath("$.officerAdvised").isEqualTo(true);
+		assertThat(send("GET", PUBLIC_PATH + "/" + id, null, "FARMER")).bodyJson()
+			.extractingPath("$.contactOfficer")
+			.isEqualTo(true);
+	}
+
+	@Test
+	void aDraftCanBeTickedAndUntickedAgain() {
+		String draft = draftJson("Planting test", "Test source");
+		long id = create(draft);
+
+		assertThat(send("PUT", ADMIN_PATH + "/" + id, ticked(draft), "ADMIN")).bodyJson()
+			.extractingPath("$.officerAdvised")
+			.isEqualTo(true);
+		assertThat(send("PUT", ADMIN_PATH + "/" + id, draft, "ADMIN")).bodyJson()
+			.extractingPath("$.officerAdvised")
+			.isEqualTo(false);
+	}
+
+	@Test
+	void leavingOutTheContactOfficerChoiceIs400SoAdviceIsNeverLostBySilence() {
+		long id = publishedArticle();
+		String draft = draftJson("Planting test", "Test source").replace(",\"officerAdvised\":false", "");
+		String correction = correctionJson("Corrected", "Fixed a typo.").replace("\"officerAdvised\":false,", "");
+
+		for (MvcTestResult result : List.of(send("POST", ADMIN_PATH, draft, "ADMIN"),
+				action(id, "correct", correction))) {
+			assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
+				.bodyJson()
+				.extractingPath("$.errors[0].field")
+				.isEqualTo("officerAdvised");
+		}
+	}
+
+	@Test
+	void changingOnlyTheContactOfficerTickIsAnAuditedCorrection() {
+		long id = publishedArticle();
+		Logger audit = (Logger) LoggerFactory.getLogger("audit.guidance");
+		ListAppender<ILoggingEvent> events = new ListAppender<>();
+		events.start();
+		audit.addAppender(events);
+		try {
+			MvcTestResult result = action(id, "correct",
+					ticked(correctionJson("Planting test", "Farmers should ask an officer.")));
+
+			assertThat(result).hasStatusOk().bodyJson().extractingPath("$.officerAdvised").isEqualTo(true);
+		}
+		finally {
+			audit.detachAppender(events);
+		}
+		assertThat(events.list).singleElement()
+			.satisfies((event) -> assertThat(event.getKeyValuePairs().toString()).contains("officerAdvised=false",
+					"officerAdvised=true", "Farmers should ask an officer."));
+	}
+
+	@Test
 	void anUnknownArticleIsNotFound() {
 		assertThat(send("GET", ADMIN_PATH + "/999999", null, "ADMIN")).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(action(999999, "publish", null)).hasStatus(HttpStatus.NOT_FOUND);
@@ -363,7 +432,7 @@ class AdminGuidanceApiTests {
 		return """
 				{"articleType":"GUIDE","cropId":%d,"cropStage":"PLANTING","topic":"PLANTING","language":"EN",
 				 "title":"%s","body":"Test step 1.\\nTest step 2.","sourceName":%s,
-				 "sourceUrl":"https://example.org/test","sourcePublishedOn":"2026-10-01"}
+				 "sourceUrl":"https://example.org/test","sourcePublishedOn":"2026-10-01","officerAdvised":false}
 				""".formatted(this.beans, title, (sourceName != null) ? "\"" + sourceName + "\"" : "null");
 	}
 
@@ -371,8 +440,14 @@ class AdminGuidanceApiTests {
 		return """
 				{"articleType":"GUIDE","cropId":%d,"cropStage":"PLANTING","topic":"PLANTING",
 				 "title":"%s","body":"Test step 1.\\nTest step 2.","sourceName":"Test source",
-				 "sourceUrl":"https://example.org/test","sourcePublishedOn":"2026-10-01","reason":"%s"}
+				 "sourceUrl":"https://example.org/test","sourcePublishedOn":"2026-10-01",
+				 "officerAdvised":false,"reason":"%s"}
 				""".formatted(this.beans, title, reason);
+	}
+
+	/** The same request with "contact an officer" ticked (ATC-044). */
+	private static String ticked(String json) {
+		return json.replace("\"officerAdvised\":false", "\"officerAdvised\":true");
 	}
 
 	private static String reason(String reason) {

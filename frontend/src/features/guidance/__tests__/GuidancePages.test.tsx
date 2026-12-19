@@ -237,6 +237,36 @@ describe('Guidance list', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''))
   })
 
+  it('marks high-risk articles, and sends an unsure farmer to an officer (ATC-044)', async () => {
+    fetchMock.mockResolvedValue(
+      json(
+        200,
+        list([
+          { ...planting, contactOfficer: false },
+          { ...planting, id: 12, title: 'Test pest guide', contactOfficer: true },
+        ]),
+      ),
+    )
+    renderAt('/guidance')
+
+    expect(await screen.findByRole('link', { name: /Test pest guide/ })).toHaveTextContent(
+      'Contact an officer',
+    )
+    expect(screen.getByRole('link', { name: /Test planting guide/ })).not.toHaveTextContent(
+      'Contact an officer',
+    )
+    expect(screen.getByText('Not sure what the problem is?')).toBeInTheDocument()
+    expect(screen.getByText(/cannot diagnose crop problems/)).toBeInTheDocument()
+  })
+
+  it('still offers an officer when no article matches (ATC-044)', async () => {
+    fetchMock.mockResolvedValue(json(200, list([])))
+    renderAt('/guidance?topic=HARVEST')
+
+    expect(await screen.findByText('No guidance matches these filters')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Call 1920/ })).toHaveAttribute('href', 'tel:1920')
+  })
+
   it('asks a signed-out user to sign in, without a retry', async () => {
     fetchMock.mockResolvedValue(json(401, { status: 401, code: 'UNAUTHORIZED' }))
     renderAt('/guidance')
@@ -291,6 +321,27 @@ describe('Guidance article', () => {
       'https://example.org/test',
     )
     expect(requested(0)).toBe('/api/guidance/articles/11')
+  })
+
+  it('tells the farmer to contact an officer before the steps, never a diagnosis (ATC-044)', async () => {
+    fetchMock.mockResolvedValue(json(200, { ...article, contactOfficer: true }))
+    renderAt('/guidance/11')
+
+    const advice = await screen.findByText('Contact an agricultural officer')
+    expect(screen.getByText(/It is not a diagnosis of your crop/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Call 1920/ })).toHaveAttribute('href', 'tel:1920')
+    expect(
+      advice.compareDocumentPosition(screen.getByRole('list', { name: 'Steps' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('does not ask for an officer on an ordinary article (ATC-044)', async () => {
+    fetchMock.mockResolvedValue(json(200, { ...article, contactOfficer: false }))
+    renderAt('/guidance/11')
+
+    await screen.findByRole('list', { name: 'Steps' })
+    expect(screen.queryByText('Contact an agricultural officer')).not.toBeInTheDocument()
   })
 
   it('shows the update date of an article corrected after publishing', async () => {

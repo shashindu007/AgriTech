@@ -90,6 +90,8 @@ export function guidanceArticleSchema({
       .refine((date) => date === '' || date <= today, message('dateFuture')),
     // Checkbox values of the districts the advice is for (ATC-043); none = not for one area
     districtIds: z.array(z.string()),
+    // Tell farmers to contact an officer (ATC-044)
+    officerAdvised: z.boolean(),
     reason: reasonRequired ? reason : z.string(),
   })
 }
@@ -110,6 +112,7 @@ export function toSaveRequest(values: GuidanceArticleValues): SaveGuidanceArticl
     sourceUrl: values.sourceUrl || null,
     sourcePublishedOn: values.sourcePublishedOn || null,
     districtIds: values.districtIds.map(Number),
+    officerAdvised: values.officerAdvised,
   }
 }
 
@@ -126,6 +129,7 @@ export function toCorrectRequest(values: GuidanceArticleValues): CorrectGuidance
     sourceUrl: values.sourceUrl || null,
     sourcePublishedOn: values.sourcePublishedOn || null,
     districtIds: values.districtIds.map(Number),
+    officerAdvised: values.officerAdvised,
     reason: values.reason,
   }
 }

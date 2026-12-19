@@ -72,7 +72,7 @@ public class GuidanceQueries {
 			with picked as (
 			    select distinct on (ga.translation_group_id)
 			           ga.id, ga.article_type, ga.crop_id, ga.crop_stage, ga.topic, ga.language, ga.title,
-			           ga.source_name, ga.source_url, ga.source_published_on, ga.published_at,
+			           ga.officer_advised, ga.source_name, ga.source_url, ga.source_published_on, ga.published_at,
 			           case when ga.updated_at > ga.published_at then ga.updated_at end as updated_at
 			    from guidance_articles ga
 			""" + FILTER + PICK_ONE_LANGUAGE + """
@@ -93,7 +93,7 @@ public class GuidanceQueries {
 	/** One published article with its text, and the languages it is published in. */
 	private static final String SELECT_ONE = """
 			select ga.id, ga.article_type, ga.crop_id, ga.crop_stage, ga.topic, ga.language, ga.title, ga.body,
-			       ga.source_name, ga.source_url, ga.source_published_on, ga.published_at,
+			       ga.officer_advised, ga.source_name, ga.source_url, ga.source_published_on, ga.published_at,
 			       case when ga.updated_at > ga.published_at then ga.updated_at end as updated_at,
 			       c.name_en as crop_name_en, c.name_si as crop_name_si, c.name_ta as crop_name_ta,
 			       array(select other.language
@@ -173,7 +173,7 @@ public class GuidanceQueries {
 				row.getString("title"), row.getString("body"), row.getString("source_name"),
 				row.getString("source_url"), row.getObject("source_published_on", LocalDate.class),
 				row.getObject("published_at", OffsetDateTime.class).toInstant(), instant(row, "updated_at"),
-				languages(row.getArray("languages")));
+				languages(row.getArray("languages")), row.getBoolean("officer_advised"));
 	}
 
 	private static Instant instant(ResultSet row, String column) throws SQLException {

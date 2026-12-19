@@ -33,6 +33,8 @@ public record AdminGuidanceArticleResponse(long id,
 		@Schema(nullable = true) Instant reviewedAt,
 		@Schema(nullable = true,
 				description = "When it was first published. Kept when it is corrected.") Instant publishedAt,
-		Instant createdAt, @Schema(description = "When it was last saved.") Instant updatedAt) {
+		Instant createdAt, @Schema(description = "When it was last saved.") Instant updatedAt,
+		@Schema(description = "The saved choice to tell farmers to contact an officer (ATC-044). Some topics "
+				+ "always do, whatever is saved: see the form options.") boolean officerAdvised) {
 
 }

@@ -1,0 +1,12 @@
+# Findings the team has accepted, read by both Trivy scans in .github/workflows/ci.yml.
+#
+# Every entry MUST have:
+#   statement   why it is safe to accept (or why it cannot be fixed yet) and who accepted it
+#   expired_at  a date at most 3 months away. After it, Trivy reports the finding again, so it is
+#               looked at again instead of being ignored forever.
+# Add entries only in a reviewed PR. Never add one just to make CI green.
+# Format: https://trivy.dev/latest/docs/configuration/filtering/#trivyignoreyaml
+
+vulnerabilities: []
+
+misconfigurations: []
