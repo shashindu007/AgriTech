@@ -67,12 +67,15 @@ export function FarmForm({ farm, lists, listsUnavailable, onDone }: Readonly<Far
   })
 
   const language = i18n.language
-  const districts = [...(lists?.districts ?? [])].sort((a, b) =>
-    ((language === 'si' && a.nameSi) || a.nameEn || '').localeCompare(
-      (language === 'si' && b.nameSi) || b.nameEn || '',
-      language,
-    ),
-  )
+  // A deactivated district is not offered for a new choice, but the farm keeps its own
+  const districts = (lists?.districts ?? [])
+    .filter((district) => district.active !== false || district.id === farm?.districtId)
+    .sort((a, b) =>
+      ((language === 'si' && a.nameSi) || a.nameEn || '').localeCompare(
+        (language === 'si' && b.nameSi) || b.nameEn || '',
+        language,
+      ),
+    )
 
   return (
     <Card title={farm ? t('farmForm.editTitle') : t('farmForm.newTitle')} className={styles.card}>

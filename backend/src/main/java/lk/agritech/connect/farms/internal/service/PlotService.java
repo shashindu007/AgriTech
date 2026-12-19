@@ -67,7 +67,7 @@ public class PlotService {
 			throw new NotFoundException("Farm");
 		}
 		UpdatePlotRequest details = request.details();
-		PlotQueries.Unit unit = areaUnit(details.areaUnitCode());
+		PlotQueries.Unit unit = areaUnit(details.areaUnitCode(), null);
 		long plotId = this.plots
 			.insert(request.farmId(), details.name(), details.areaValue(), unit.id(), squareMetres(details, unit))
 			.orElseThrow(() -> nameTaken(details.name()));
@@ -81,7 +81,8 @@ public class PlotService {
 	 */
 	@Transactional
 	public PlotResponse update(long plotId, long ownerId, UpdatePlotRequest request) {
-		PlotQueries.Unit unit = areaUnit(request.areaUnitCode());
+		// A plot may keep a unit that was deactivated later; a new choice must be active
+		PlotQueries.Unit unit = areaUnit(request.areaUnitCode(), get(plotId, ownerId).areaUnitCode());
 		boolean changed;
 		try {
 			changed = this.plots.update(plotId, ownerId, request.name(), request.areaValue(), unit.id(),
@@ -106,9 +107,14 @@ public class PlotService {
 		}
 	}
 
-	private PlotQueries.Unit areaUnit(String code) {
+	/**
+	 * @param currentCode the unit the plot has now, which stays allowed even if
+	 * deactivated
+	 */
+	private PlotQueries.Unit areaUnit(String code, String currentCode) {
 		return this.plots.findUnit(code)
 			.filter((unit) -> AreaRules.AREA_KIND.equals(unit.kind()))
+			.filter((unit) -> unit.active() || unit.code().equals(currentCode))
 			.orElseThrow(() -> new InvalidInputException(
 					List.of(new InvalidField("areaUnitCode", UpdatePlotRequest.UNIT_NEEDED))));
 	}

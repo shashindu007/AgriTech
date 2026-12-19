@@ -33,7 +33,7 @@ public class PlotQueries {
 	private static final String FIND = SELECT_PLOTS + " and p.id = :id";
 
 	private static final String FIND_UNIT = """
-			select id, code, kind, to_base_factor from units where code = upper(:code)
+			select id, code, kind, to_base_factor, is_active from units where code = upper(:code)
 			""";
 
 	/** A second plot with the same name on the farm is skipped (409 in the caller). */
@@ -85,7 +85,7 @@ public class PlotQueries {
 		return this.jdbc.sql(FIND_UNIT)
 			.param("code", code.strip())
 			.query((row, number) -> new Unit(row.getShort("id"), row.getString("code"), row.getString("kind"),
-					row.getBigDecimal("to_base_factor")))
+					row.getBigDecimal("to_base_factor"), row.getBoolean("is_active")))
 			.optional();
 	}
 
@@ -134,7 +134,7 @@ public class PlotQueries {
 	}
 
 	/** A unit of measure from the {@code units} table. */
-	public record Unit(short id, String code, String kind, BigDecimal toBaseFactor) {
+	public record Unit(short id, String code, String kind, BigDecimal toBaseFactor, boolean active) {
 
 	}
 

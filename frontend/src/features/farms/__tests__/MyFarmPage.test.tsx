@@ -131,6 +131,36 @@ describe('My farm page', () => {
     expect(screen.getByText(/මහනුවර/)).toBeInTheDocument()
   })
 
+  it('does not offer a deactivated district or unit, but old records keep their names', async () => {
+    formOptions.districts?.push({ id: 9, nameEn: 'Hambantota', nameSi: 'හම්බන්තොට', active: false })
+    formOptions.areaUnits?.push({
+      code: 'HECTARE',
+      nameEn: 'Hectare',
+      nameSi: 'හෙක්ටයාර',
+      active: false,
+    })
+    try {
+      farms = [{ ...hillFarm, districtId: 9 }]
+      plots = [{ ...northField, areaUnitCode: 'HECTARE' }]
+      renderPage()
+
+      const section = (await screen.findByRole('heading', { name: 'Hill Farm' })).closest(
+        'section',
+      ) as HTMLElement
+      expect(within(section).getByText(/Hambantota/)).toBeInTheDocument()
+      expect(within(section).getByText('2.5 Hectare')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Add a farm' }))
+      const form = card('New farm')
+      await waitFor(() => expect(within(form).getByLabelText('District')).toBeEnabled())
+      expect(within(form).queryByRole('option', { name: 'Hambantota' })).not.toBeInTheDocument()
+      expect(within(form).getByRole('option', { name: 'Kandy' })).toBeInTheDocument()
+    } finally {
+      formOptions.districts?.pop()
+      formOptions.areaUnits?.pop()
+    }
+  })
+
   it('checks the farm form before sending anything', async () => {
     renderPage()
     await userEvent.click(await screen.findByRole('button', { name: 'Add a farm' }))

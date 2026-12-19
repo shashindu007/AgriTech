@@ -64,7 +64,12 @@ public class FarmService {
 	 */
 	@Transactional
 	public FarmResponse update(long farmId, long ownerId, SaveFarmRequest request) {
-		checkDistrict(request.districtId());
+		FarmResponse current = get(farmId, ownerId);
+		// A farm may keep a district that was deactivated later; a new choice must be
+		// active
+		if (current.districtId() != request.districtId()) {
+			checkDistrict(request.districtId());
+		}
 		boolean changed;
 		try {
 			changed = this.farms.update(farmId, ownerId, request.name(), request.districtId(), request.village());
@@ -84,11 +89,13 @@ public class FarmService {
 		return new FarmFormOptionsResponse(
 				this.formLists.districts()
 					.stream()
-					.map((d) -> new FarmFormOptionsResponse.District(d.id(), d.nameEn(), d.nameSi(), d.nameTa()))
+					.map((d) -> new FarmFormOptionsResponse.District(d.id(), d.nameEn(), d.nameSi(), d.nameTa(),
+							d.active()))
 					.toList(),
 				this.formLists.areaUnits()
 					.stream()
-					.map((u) -> new FarmFormOptionsResponse.AreaUnit(u.code(), u.nameEn(), u.nameSi(), u.nameTa()))
+					.map((u) -> new FarmFormOptionsResponse.AreaUnit(u.code(), u.nameEn(), u.nameSi(), u.nameTa(),
+							u.active()))
 					.toList());
 	}
 

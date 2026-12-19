@@ -195,6 +195,31 @@ class FarmsApiTests {
 			.containsExactly("ACRE", "HECTARE", "PERCH", "SQ_M");
 	}
 
+	@Test
+	void aDeactivatedDistrictIsListedButNotAcceptedForNewChoices() {
+		long farm = this.data.farm(this.me, "Old Farm");
+		this.jdbc.update("update districts set is_active = false where id in (4, 7)");
+		try {
+			MvcTestResult options = get("/api/farms/form-options", this.me);
+			assertThat(options).bodyJson().extractingPath("$.districts[3].active").isEqualTo(false);
+			assertThat(options).bodyJson().extractingPath("$.districts[0].active").isEqualTo(true);
+
+			// A new farm, or moving a farm to it, is refused
+			assertThat(send("POST", FARMS, GOOD, this.me)).hasStatus(HttpStatus.BAD_REQUEST);
+			assertThat(send("PUT", FARMS + "/" + farm, """
+					{"name": "Old Farm", "districtId": 7}
+					""", this.me)).hasStatus(HttpStatus.BAD_REQUEST);
+
+			// A farm that already has it keeps it when only the name changes
+			assertThat(send("PUT", FARMS + "/" + farm, """
+					{"name": "Renamed Farm", "districtId": 4}
+					""", this.me)).hasStatus(HttpStatus.OK);
+		}
+		finally {
+			this.jdbc.update("update districts set is_active = true");
+		}
+	}
+
 	private MvcTestResult get(String uri, long userId) {
 		return this.mvc.get().uri(uri).header(HttpHeaders.AUTHORIZATION, bearer(userId, "FARMER")).exchange();
 	}

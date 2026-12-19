@@ -46,7 +46,7 @@ public class FarmQueries {
 			""";
 
 	private static final String DISTRICT_EXISTS = """
-			select exists (select 1 from districts where id = :id)
+			select exists (select 1 from districts where id = :id and is_active)
 			""";
 
 	private final JdbcClient jdbc;

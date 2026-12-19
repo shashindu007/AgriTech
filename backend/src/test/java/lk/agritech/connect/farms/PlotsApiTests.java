@@ -113,6 +113,32 @@ class PlotsApiTests {
 	}
 
 	@Test
+	void aDeactivatedUnitIsNotAcceptedForNewChoicesButOldPlotsKeepIt() {
+		long old = this.data.plot(this.myFarm, "Old Plot");
+		this.jdbc.update("update units set is_active = false where code = 'ACRE'");
+		try {
+			assertThat(get("/api/farms/form-options")).bodyJson()
+				.extractingPath("$.areaUnits[0].active")
+				.isEqualTo(false);
+			assertThat(create(this.myFarm, "New Plot", "1", "ACRE")).hasStatus(HttpStatus.BAD_REQUEST);
+			// Changing a plot to the deactivated unit is refused too
+			long other = this.data.plot(this.myFarm, "Other Plot");
+			this.jdbc.update("update plots set area_unit_id = 2 where id = ?", other);
+			assertThat(send(HttpMethod.PUT, PLOTS + "/" + other, """
+					{"name": "Other Plot", "areaValue": 1, "areaUnitCode": "ACRE"}
+					""")).hasStatus(HttpStatus.BAD_REQUEST);
+
+			// A plot already in acres keeps it when only its name changes
+			assertThat(send(HttpMethod.PUT, PLOTS + "/" + old, """
+					{"name": "Renamed Plot", "areaValue": 1, "areaUnitCode": "ACRE"}
+					""")).hasStatus(HttpStatus.OK);
+		}
+		finally {
+			this.jdbc.update("update units set is_active = true");
+		}
+	}
+
+	@Test
 	void listsEachBadField() {
 		MvcTestResult result = send(HttpMethod.POST, PLOTS, """
 				{"name": "", "areaValue": 0}

@@ -5,7 +5,9 @@ import java.util.List;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * The lists the farm and plot forms offer (ATC-010).
+ * The lists the farm and plot forms offer (ATC-010). A deactivated item ({@code active}
+ * is false) is still listed, so old records can show its name, but forms must not offer
+ * it for new records.
  *
  * @param districts all 25 districts, in the official order
  * @param areaUnits the units that measure land
@@ -13,12 +15,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record FarmFormOptionsResponse(List<District> districts, List<AreaUnit> areaUnits) {
 
 	/** {@code nameTa} is null until the Tamil name is checked. */
-	public record District(short id, String nameEn, String nameSi, @Schema(nullable = true) String nameTa) {
+	public record District(short id, String nameEn, String nameSi, @Schema(nullable = true) String nameTa,
+			boolean active) {
 
 	}
 
 	/** {@code nameTa} is null until the Tamil name is checked. */
-	public record AreaUnit(String code, String nameEn, String nameSi, @Schema(nullable = true) String nameTa) {
+	public record AreaUnit(String code, String nameEn, String nameSi, @Schema(nullable = true) String nameTa,
+			boolean active) {
 
 	}
 

@@ -99,11 +99,13 @@ export function PlotForm({
             {...register('areaUnitCode')}
           >
             <option value="">{t('plotForm.choose')}</option>
-            {(lists?.areaUnits ?? []).map((unit) => (
-              <option key={unit.code} value={unit.code}>
-                {(i18n.language === 'si' && unit.nameSi) || unit.nameEn}
-              </option>
-            ))}
+            {(lists?.areaUnits ?? [])
+              .filter((unit) => unit.active !== false || unit.code === plot?.areaUnitCode)
+              .map((unit) => (
+                <option key={unit.code} value={unit.code}>
+                  {(i18n.language === 'si' && unit.nameSi) || unit.nameEn}
+                </option>
+              ))}
           </Select>
         </div>
         {problem && <Alert tone="error">{t(`errors.${problem}`)}</Alert>}
