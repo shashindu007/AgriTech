@@ -20,11 +20,11 @@ public class UserQueries {
 			""";
 
 	private static final String DISTRICTS = """
-			select id, name_en, name_si, name_ta from districts order by id
+			select id, name_en, name_si, name_ta from districts where is_active order by id
 			""";
 
 	private static final String DISTRICT_EXISTS = """
-			select exists (select 1 from districts where id = :id)
+			select exists (select 1 from districts where id = :id and is_active)
 			""";
 
 	/**
@@ -57,7 +57,7 @@ public class UserQueries {
 		return Boolean.TRUE.equals(this.jdbc.sql(EMAIL_TAKEN).param("email", email).query(Boolean.class).single());
 	}
 
-	/** All districts in the official order, for the sign-up form. */
+	/** The districts still offered, in the official order, for the sign-up form. */
 	public List<District> districts() {
 		return this.jdbc.sql(DISTRICTS)
 			.query((row, number) -> new District(row.getShort("id"), row.getString("name_en"), row.getString("name_si"),
@@ -65,6 +65,10 @@ public class UserQueries {
 			.list();
 	}
 
+	/**
+	 * Whether this district exists and is still offered (an administrator can deactivate
+	 * one).
+	 */
 	public boolean districtExists(int districtId) {
 		return Boolean.TRUE
 			.equals(this.jdbc.sql(DISTRICT_EXISTS).param("id", districtId).query(Boolean.class).single());
