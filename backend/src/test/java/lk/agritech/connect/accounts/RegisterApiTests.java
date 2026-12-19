@@ -31,7 +31,7 @@ class RegisterApiTests {
 
 	private static final String GOOD = """
 			{"fullName": "  Test Farmer One ", "email": " Test.Farmer@Example.COM ", "password": "paddy2026field",
-			 "districtId": 4, "preferredLanguage": "en"}
+			 "districtId": 4, "preferredLanguage": "EN"}
 			""";
 
 	@Autowired
@@ -55,8 +55,17 @@ class RegisterApiTests {
 		assertThat(result).hasStatus(HttpStatus.CREATED);
 		assertThat(result).bodyJson().extractingPath("$.fullName").isEqualTo("Test Farmer One");
 		assertThat(result).bodyJson().extractingPath("$.email").isEqualTo("test.farmer@example.com");
-		assertThat(result).bodyJson().extractingPath("$.preferredLanguage").isEqualTo("en");
+		assertThat(result).bodyJson().extractingPath("$.preferredLanguage").isEqualTo("EN");
 		assertThat(result).bodyJson().extractingPath("$.roles[0]").isEqualTo("FARMER");
+	}
+
+	@Test
+	void savesTheLanguageCodeInUpperCaseWhateverTheCaseSent() {
+		MvcTestResult result = register(GOOD.replace("\"EN\"", "\"ta\""));
+
+		assertThat(result).hasStatus(HttpStatus.CREATED);
+		assertThat(result).bodyJson().extractingPath("$.preferredLanguage").isEqualTo("TA");
+		assertThat(this.jdbc.queryForObject("select preferred_language from users", String.class)).isEqualTo("TA");
 	}
 
 	@Test
@@ -66,7 +75,7 @@ class RegisterApiTests {
 		Map<String, Object> user = this.jdbc.queryForMap("select * from users");
 		assertThat(user).containsEntry("email", "test.farmer@example.com")
 			.containsEntry("status", "ACTIVE")
-			.containsEntry("preferred_language", "en");
+			.containsEntry("preferred_language", "EN");
 		assertThat(this.jdbc.queryForObject(
 				"select r.code from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = ?", String.class,
 				user.get("id")))
@@ -87,10 +96,10 @@ class RegisterApiTests {
 
 	@Test
 	void sinhalaIsTheLanguageWhenNoneIsGiven() {
-		MvcTestResult result = register(GOOD.replace(", \"preferredLanguage\": \"en\"", ""));
+		MvcTestResult result = register(GOOD.replace(", \"preferredLanguage\": \"EN\"", ""));
 
 		assertThat(result).hasStatus(HttpStatus.CREATED);
-		assertThat(result).bodyJson().extractingPath("$.preferredLanguage").isEqualTo("si");
+		assertThat(result).bodyJson().extractingPath("$.preferredLanguage").isEqualTo("SI");
 	}
 
 	@Test
@@ -107,7 +116,7 @@ class RegisterApiTests {
 	@Test
 	void listsEachBadFieldAndSavesNothing() {
 		MvcTestResult result = register("""
-				{"fullName": "", "email": "not-an-email", "password": "short", "preferredLanguage": "fr"}
+				{"fullName": "", "email": "not-an-email", "password": "short", "preferredLanguage": "FR"}
 				""");
 
 		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
@@ -154,6 +163,15 @@ class RegisterApiTests {
 
 		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("districtId");
+		assertThat(this.jdbc.queryForObject("select count(*) from users", Integer.class)).isZero();
+	}
+
+	@Test
+	void aNullByteInTheNameIs400NotAnInternalError() {
+		MvcTestResult result = register(GOOD.replace("Test Farmer One", "Test\\u0000Farmer"));
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("fullName");
 		assertThat(this.jdbc.queryForObject("select count(*) from users", Integer.class)).isZero();
 	}
 

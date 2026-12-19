@@ -30,7 +30,8 @@ public class RegistrationService {
 	/** BCrypt uses only the first 72 bytes of a password, so longer ones are refused. */
 	static final int MAX_PASSWORD_BYTES = 72;
 
-	static final String DEFAULT_LANGUAGE = "si";
+	/** Default language, matching the ER diagram codes (SI, TA, EN). */
+	static final String DEFAULT_LANGUAGE = "SI";
 
 	static final String EMAIL_TAKEN = "An account with this email address already exists. Sign in instead.";
 
@@ -54,7 +55,10 @@ public class RegistrationService {
 	public RegisteredUserResponse registerFarmer(RegisterFarmerRequest request) {
 		String fullName = request.fullName();
 		String email = EmailAddress.normalize(request.email());
-		String language = (request.preferredLanguage() != null) ? request.preferredLanguage() : DEFAULT_LANGUAGE;
+		// The language is saved in upper case (ER diagram: SI, TA, EN), whatever case was
+		// sent
+		String language = (request.preferredLanguage() != null)
+				? request.preferredLanguage().toUpperCase(java.util.Locale.ROOT) : DEFAULT_LANGUAGE;
 
 		List<InvalidField> problems = new ArrayList<>();
 		if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
