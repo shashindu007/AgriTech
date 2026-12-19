@@ -157,6 +157,20 @@ class RegisterApiTests {
 		assertThat(this.jdbc.queryForObject("select count(*) from users", Integer.class)).isZero();
 	}
 
+	@Test
+	void aDeactivatedDistrictIsNotOfferedAtSignUp() {
+		this.jdbc.update("update districts set is_active = false where id = 4");
+		try {
+			MvcTestResult result = register(GOOD);
+
+			assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+			assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("districtId");
+		}
+		finally {
+			this.jdbc.update("update districts set is_active = true where id = 4");
+		}
+	}
+
 	private MvcTestResult register(String body) {
 		return this.mvc.post().uri(PATH).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
 	}
