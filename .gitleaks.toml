@@ -1,0 +1,14 @@
+# gitleaks rules for the "Secret scan" CI job: gitleaks' default rules plus one narrow exception.
+#
+# Never add a `paths` exception (for example for .env.example): gitleaks then skips the WHOLE file,
+# so a real secret pasted there would be missed. Exceptions match the value only.
+title = "AgriTech Connect"
+
+[extend]
+useDefault = true
+
+# Placeholder values in .env.example files all start with "change-me-" and are never real secrets.
+[[allowlists]]
+description = "change-me- placeholder values (.env.example)"
+regexTarget = "match"
+regexes = ['''change-me-[A-Za-z0-9-]*''']
