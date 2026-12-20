@@ -1,0 +1,42 @@
+package lk.agritech.connect.accounts.internal.web;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lk.agritech.connect.accounts.internal.service.RegistrationService;
+import lk.agritech.connect.accounts.internal.web.dto.RegisterFarmerRequest;
+import lk.agritech.connect.accounts.internal.web.dto.RegisteredUserResponse;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Creating an account. Open without a token: {@code SecurityConfig} lists
+ * {@code POST /api/accounts/register} as public.
+ */
+@RestController
+@RequestMapping("/api/accounts")
+@Tag(name = "accounts")
+class AccountController {
+
+	private final RegistrationService registration;
+
+	AccountController(RegistrationService registration) {
+		this.registration = registration;
+	}
+
+	@PostMapping("/register")
+	@ResponseStatus(HttpStatus.CREATED)
+	@Operation(summary = "Register as a farmer",
+			description = "Creates a farmer account with email and password (ATC-001). No token is given: sign in "
+					+ "afterwards. A field that breaks a rule is a 400 VALIDATION_FAILED with the field in errors; "
+					+ "an email address that already has an account is a 409 CONFLICT.")
+	RegisteredUserResponse register(@Valid @RequestBody RegisterFarmerRequest request) {
+		return this.registration.registerFarmer(request);
+	}
+
+}
