@@ -267,6 +267,49 @@ class AdminGuidanceApiTests {
 	}
 
 	@Test
+	void aDeactivatedCropIsNotOfferedOrAcceptedForANewArticle() {
+		this.data.deactivateCrop(this.beans);
+
+		MvcTestResult options = send("GET", ADMIN_PATH + "/form-options", null, "ADMIN");
+		MvcTestResult result = send("POST", ADMIN_PATH, draftJson("Planting test", "Test source"), "ADMIN");
+
+		assertThat(options).bodyJson().extractingPath("$.crops").asArray().isEmpty();
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
+			.bodyJson()
+			.extractingPath("$.errors[0].field")
+			.isEqualTo("cropId");
+	}
+
+	@Test
+	void anArticleKeepsItsDeactivatedCrop() {
+		long draft = create(draftJson("Planting test", "Test source"));
+		long published = publishedArticle();
+		this.data.deactivateCrop(this.beans);
+
+		assertThat(send("PUT", ADMIN_PATH + "/" + draft, draftJson("Changed", "Test source"), "ADMIN")).hasStatusOk();
+		assertThat(action(published, "correct", correctionJson("Corrected", "Fixed a typo."))).hasStatusOk()
+			.bodyJson()
+			.extractingPath("$.crop.nameEn")
+			.isEqualTo("Beans");
+	}
+
+	@Test
+	void anArticleCannotBeChangedToADeactivatedCrop() {
+		int other = this.data.crop("Test crop", null);
+		this.data.deactivateCrop(other);
+		long draft = create(draftJson("Planting test", "Test source"));
+		String json = draftJson("Planting test", "Test source").replace("\"cropId\":" + this.beans,
+				"\"cropId\":" + other);
+
+		MvcTestResult result = send("PUT", ADMIN_PATH + "/" + draft, json, "ADMIN");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
+			.bodyJson()
+			.extractingPath("$.errors[0].field")
+			.isEqualTo("cropId");
+	}
+
+	@Test
 	void aSourceLinkMustBeAWebAddress() {
 		String json = draftJson("Planting test", "Test source").replace("https://example.org/test",
 				"javascript:alert(1)");

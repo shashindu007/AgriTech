@@ -101,7 +101,9 @@ public class PriceEntryService {
 			.orElseThrow(() -> new IllegalStateException("Price " + priceId + " was saved but cannot be read"));
 	}
 
-	/** Every source, crop, market and price unit, for the drop-downs of the form. */
+	/**
+	 * Every source, market, active crop and price unit, for the drop-downs of the form.
+	 */
 	@Transactional(readOnly = true)
 	public PriceFormOptionsResponse formOptions() {
 		PriceImportQueries.FormLists lists = this.importQueries.loadFormLists();

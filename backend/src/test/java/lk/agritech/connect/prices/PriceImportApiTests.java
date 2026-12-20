@@ -130,6 +130,26 @@ class PriceImportApiTests {
 	}
 
 	@Test
+	void aFileCannotUseDeactivatedCropsVarietiesOrUnits() {
+		this.data.deactivateCrop("Carrot");
+		this.data.deactivateVariety("Green");
+		this.data.deactivateUnit("G");
+		String file = HEADER + "Carrot,,Dambulla DEC,WHOLESALE,KG,,,250\n"
+				+ "Beans,Green,Dambulla DEC,WHOLESALE,KG,,,380\n" + "Beans,,Dambulla DEC,WHOLESALE,G,,,1\n"
+				+ "Beans,,Dambulla DEC,RETAIL,KG,,,400\n";
+
+		MvcTestResult result = upload(file, "HARTI", REPORT_DATE, "ADMIN");
+
+		assertThat(result).hasStatus(HttpStatus.CREATED);
+		assertThat(result).bodyJson().extractingPath("$.rowsImported").isEqualTo(1);
+		assertThat(result).bodyJson()
+			.extractingPath("$.errors[*].problem")
+			.asArray()
+			.containsExactly("UNKNOWN_CROP", "UNKNOWN_VARIETY", "UNKNOWN_UNIT");
+		assertThat(priceCount()).isOne();
+	}
+
+	@Test
 	void keepsARecordOfTheUpload() {
 		MvcTestResult result = upload(FILE, "HARTI", REPORT_DATE, "ADMIN");
 		long importId = this.jdbc.queryForObject("select id from price_imports", Long.class);

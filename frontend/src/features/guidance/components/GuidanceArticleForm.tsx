@@ -51,6 +51,7 @@ type GuidanceArticleFormProps = {
   mode: GuidanceFormMode
   /** The saved article, when there is one */
   article?: AdminGuidanceArticle
+  /** Crops a new choice can use; the article's own crop is added when it was deactivated */
   crops: GuidanceCrop[]
   /** All districts, to tag the areas the advice is for (ATC-043) */
   districts: GuidanceDistrict[]
@@ -142,6 +143,10 @@ export function GuidanceArticleForm({
     }
   }
 
+  // A deactivated crop is not in the list (ATC-098), but an article that has it can keep it
+  const savedCrop = article?.crop
+  const cropChoices =
+    savedCrop && !crops.some((crop) => crop.id === savedCrop.id) ? [...crops, savedCrop] : crops
   const cropName = (crop: GuidanceCrop) => (i18n.language === 'si' && crop.nameSi) || crop.nameEn
 
   return (
@@ -181,7 +186,7 @@ export function GuidanceArticleForm({
           {...field('cropId')}
         >
           <option value="">{t('list.allCrops')}</option>
-          {crops.map((crop) => (
+          {cropChoices.map((crop) => (
             <option key={crop.id} value={String(crop.id)}>
               {cropName(crop)}
             </option>

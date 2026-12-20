@@ -26,19 +26,22 @@ import org.springframework.stereotype.Repository;
  * Crops, varieties and units belong to other modules. The prices module only reads their
  * tables in SQL, as {@link MarketPriceQueries} does, and never uses their Java code.
  * Values from the file are always parameters, never part of the SQL text (SQL injection).
+ * <p>
+ * A new price can only use active crops, varieties and units: the ones an administrator
+ * deactivated (ATC-098) are neither offered nor accepted.
  */
 @Repository
 public class PriceImportQueries {
 
 	private static final String SELECT_SOURCE_ID = "select id from price_sources where code = :code";
 
-	private static final String SELECT_CROPS = "select id, name_en from crops";
+	private static final String SELECT_CROPS = "select id, name_en from crops where is_active";
 
-	private static final String SELECT_VARIETIES = "select id, crop_id, name from crop_varieties";
+	private static final String SELECT_VARIETIES = "select id, crop_id, name from crop_varieties where is_active";
 
 	private static final String SELECT_MARKETS = "select id, name from markets";
 
-	private static final String SELECT_UNITS = "select id, code, name_en, kind from units";
+	private static final String SELECT_UNITS = "select id, code, name_en, kind from units where is_active";
 
 	private static final String SELECT_SAVED_KEYS = """
 			select crop_id, variety_id, market_id, price_type
@@ -74,9 +77,11 @@ public class PriceImportQueries {
 
 	private static final String SELECT_FORM_SOURCES = "select code, name from price_sources order by id";
 
-	private static final String SELECT_FORM_CROPS = "select id, name_en, name_si, name_ta from crops order by name_en, id";
+	private static final String SELECT_FORM_CROPS = "select id, name_en, name_si, name_ta from crops "
+			+ "where is_active order by name_en, id";
 
-	private static final String SELECT_FORM_VARIETIES = "select crop_id, name from crop_varieties order by name, id";
+	private static final String SELECT_FORM_VARIETIES = "select crop_id, name from crop_varieties "
+			+ "where is_active order by name, id";
 
 	private static final String SELECT_FORM_MARKETS = "select id, name, district_id from markets order by name, id";
 
@@ -85,7 +90,7 @@ public class PriceImportQueries {
 	 * ({@code PriceLookup.Unit}).
 	 */
 	private static final String SELECT_FORM_UNITS = "select code, name_en, name_si, name_ta from units "
-			+ "where kind <> 'AREA' order by id";
+			+ "where is_active and kind <> 'AREA' order by id";
 
 	private final JdbcClient jdbc;
 
@@ -140,8 +145,9 @@ public class PriceImportQueries {
 	}
 
 	/**
-	 * Every source, crop (with its varieties), market and price unit, for the drop-downs
-	 * of the admin price form. Not only the ones with prices, as the price filters are.
+	 * Every source, active crop (with its active varieties), market and active price
+	 * unit, for the drop-downs of the admin price form. Not only the ones with prices, as
+	 * the price filters are.
 	 */
 	public FormLists loadFormLists() {
 		List<SourceOption> sources = this.jdbc.sql(SELECT_FORM_SOURCES)

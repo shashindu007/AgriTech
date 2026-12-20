@@ -12,7 +12,7 @@ import {
   priceValue,
   type PriceCorrectionFormValues,
 } from '../schemas/adminPriceSchemas'
-import { errorText, type AdminPriceOptions } from './adminPriceOptions'
+import { errorText, localName, type AdminPriceOptions } from './adminPriceOptions'
 import styles from './AdminPriceForm.module.css'
 
 /** Where to look first, for example after "Already saved" in the one-price form. */
@@ -208,7 +208,7 @@ function formField(field: string | undefined): (typeof FORM_FIELDS)[number] {
 }
 
 function CorrectionForm({ price, options, onDone, onCancel }: Readonly<CorrectionFormProps>) {
-  const { t } = useTranslation('prices')
+  const { t, i18n } = useTranslation('prices')
   const names = useNames()
   const correct = useCorrectPrice()
   const saved: PriceCorrectionFormValues = {
@@ -227,6 +227,18 @@ function CorrectionForm({ price, options, onDone, onCancel }: Readonly<Correctio
     resolver: zodResolver(priceCorrectionSchema()),
     defaultValues: saved,
   })
+
+  // A deactivated unit is not in the list (ATC-098), but a price that has it can keep it
+  const units =
+    saved.unit === '' || options.units.some((unit) => unit.value === saved.unit)
+      ? options.units
+      : [
+          ...options.units,
+          {
+            value: saved.unit,
+            label: localName(i18n.language, price.unit?.nameEn, price.unit?.nameSi) || saved.unit,
+          },
+        ]
 
   const onSubmit = handleSubmit((values) => {
     const unchanged =
@@ -279,7 +291,7 @@ function CorrectionForm({ price, options, onDone, onCancel }: Readonly<Correctio
       <div className={`${styles.fields} ${styles.three}`}>
         <Select label={t('admin.field.unit')} {...field('unit')}>
           <option value="">{t('admin.field.choose')}</option>
-          {options.units.map((unit) => (
+          {units.map((unit) => (
             <option key={unit.value} value={unit.value}>
               {unit.label}
             </option>
