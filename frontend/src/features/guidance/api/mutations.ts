@@ -2,7 +2,7 @@
 // publish it or send it back, correct or archive published guidance. Types come from the
 // backend's OpenAPI description, never written by hand.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '../../../api/client'
+import { ApiError, api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 import {
   ADMIN_GUIDANCE_PATH,
@@ -13,11 +13,15 @@ import {
 
 export type SaveGuidanceArticle = components['schemas']['SaveGuidanceArticleRequest']
 export type CorrectGuidanceArticle = components['schemas']['CorrectGuidanceArticleRequest']
+export type TranslateGuidanceArticle = components['schemas']['TranslateGuidanceArticleRequest']
 
-/** A review step that is one button, with a reason where the server asks for one. */
+/**
+ * A review step that is one button, with a reason where the server asks for one. Publishing a
+ * Sinhala safety article needs its wording checked first (ATC-046).
+ */
 export type GuidanceAction =
   | { action: 'submit' }
-  | { action: 'publish' }
+  | { action: 'publish'; safetyWordingChecked?: boolean }
   | { action: 'send-back'; reason: string }
   | { action: 'archive'; reason: string }
 
@@ -58,6 +62,24 @@ export function useUpdateGuidanceArticle(id: number) {
   })
 }
 
+/**
+ * Adds the article in another language, as a new draft with the same tags and source (ATC-046).
+ * When it is refused, the article is read again: another admin may have added that language.
+ */
+export function useTranslateGuidanceArticle(id: number) {
+  const queryClient = useQueryClient()
+  const afterChange = useAfterChange()
+  return useMutation({
+    mutationFn: (translation: TranslateGuidanceArticle) =>
+      api.post<AdminGuidanceArticle>(`${ADMIN_GUIDANCE_PATH}/${id}/translations`, translation),
+    onSuccess: afterChange,
+    onError: (error) =>
+      error instanceof ApiError && error.status === 409
+        ? queryClient.invalidateQueries({ queryKey: adminGuidanceKeys.article(id) })
+        : undefined,
+  })
+}
+
 /** Corrects published guidance, with the reason. It stays published. */
 export function useCorrectGuidanceArticle(id: number) {
   const afterChange = useAfterChange()
@@ -68,15 +90,22 @@ export function useCorrectGuidanceArticle(id: number) {
   })
 }
 
+/** What a step sends with it, or nothing. */
+function stepBody(step: GuidanceAction) {
+  if ('reason' in step) {
+    return { reason: step.reason }
+  }
+  return step.action === 'publish' && step.safetyWordingChecked
+    ? { safetyWordingChecked: true }
+    : undefined
+}
+
 /** Sends for review, publishes, sends back or archives an article. */
 export function useGuidanceAction(id: number) {
   const afterChange = useAfterChange()
   return useMutation({
     mutationFn: (step: GuidanceAction) =>
-      api.post<AdminGuidanceArticle>(
-        `${ADMIN_GUIDANCE_PATH}/${id}/${step.action}`,
-        'reason' in step ? { reason: step.reason } : undefined,
-      ),
+      api.post<AdminGuidanceArticle>(`${ADMIN_GUIDANCE_PATH}/${id}/${step.action}`, stepBody(step)),
     onSuccess: afterChange,
   })
 }

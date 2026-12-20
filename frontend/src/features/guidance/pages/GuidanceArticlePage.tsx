@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../../api/client'
-import { Alert, Badge, Card, PageHeader, Tile } from '../../../components/ui'
+import { Alert, Badge, Button, Card, PageHeader, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { guidanceLanguage, useGuidanceArticle } from '../api/queries'
 import { formatSriLankaDay } from '../components/dates'
@@ -39,10 +39,12 @@ function hostOf(url: string | null | undefined): string | undefined {
  * One published guidance article (ATC-039): its step-by-step text, and where the advice comes
  * from (ATC-040): the source, the source's date (or that it is not known), the publish date,
  * the update date when it was corrected after publishing, and the website of the original. High-risk
- * articles first tell the farmer to contact an officer (ATC-044).
+ * articles first tell the farmer to contact an officer (ATC-044). When it is published in
+ * another language too, a button opens that version (ATC-046).
  */
 export function GuidanceArticlePage() {
   const { t, i18n } = useTranslation('guidance')
+  const navigate = useNavigate()
   const id = readId(useParams().id)
   const article = useGuidanceArticle(id)
 
@@ -82,9 +84,17 @@ export function GuidanceArticlePage() {
   const crop = data.crop
     ? (i18n.language === 'si' && data.crop.nameSi) || data.crop.nameEn
     : t('list.allCrops')
-  // The server falls back EN, then SI, then TA, so name the language the article is really in
+  // Only published versions are sent, so a button never leads to a draft
+  const otherVersions = (data.versions ?? []).filter((version) => version.id !== data.id)
+  // The server falls back EN, then SI, then TA, so name the language the article is really in.
+  // Not when the farmer can open it in the screen's language: then it is translated.
+  const screenLanguage = guidanceLanguage(i18n.language)
   const otherLanguage =
-    data.language && data.language !== guidanceLanguage(i18n.language) ? data.language : undefined
+    data.language &&
+    data.language !== screenLanguage &&
+    !otherVersions.some((version) => version.language === screenLanguage)
+      ? data.language
+      : undefined
   const steps = stepsOf(data.body)
   const sourceHost = hostOf(data.source?.url)
 
@@ -103,6 +113,24 @@ export function GuidanceArticlePage() {
         <DistrictBadge districts={data.districts} showAll />
         {data.articleType && <Badge>{t(`type.${data.articleType}`)}</Badge>}
       </div>
+
+      {otherVersions.length > 0 && (
+        <div className={styles.badges}>
+          {otherVersions.map(
+            ({ id: versionId, language }) =>
+              language && (
+                <Button
+                  key={versionId}
+                  variant="secondary"
+                  lang={language.toLowerCase()}
+                  onClick={() => void navigate(`/guidance/${versionId}`)}
+                >
+                  {t(`article.readIn.${language}`)}
+                </Button>
+              ),
+          )}
+        </div>
+      )}
 
       {otherLanguage && (
         <Alert tone="warning" title={t(`article.onlyInTitle.${otherLanguage}`)}>

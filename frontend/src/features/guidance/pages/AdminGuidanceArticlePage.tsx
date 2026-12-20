@@ -22,9 +22,13 @@ import { DistrictBadge } from '../components/DistrictBadge'
 import type { GuidanceDistrict } from '../components/districts'
 import { formatSriLankaDay } from '../components/dates'
 import { GuidanceArticleForm } from '../components/GuidanceArticleForm'
+import { LanguageVersions } from '../components/LanguageVersions'
 import { ReasonForm } from '../components/ReasonForm'
 import { OfficerAdvice } from '../components/OfficerAdvice'
+import { SafetyCheck } from '../components/SafetyCheck'
+import { asksForSafetyCheck } from '../components/serverErrors'
 import { stepsOf } from '../components/steps'
+import { draftConflict, isSafetyArticle, type VersionConflict } from '../components/versionRules'
 import {
   toCorrectRequest,
   toSaveRequest,
@@ -146,11 +150,16 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
   const action = useGuidanceAction(id)
   const [done, setDone] = useState<Done>()
   const [error, setError] = useState<Error | null>(null)
+  const [conflict, setConflict] = useState<VersionConflict>()
 
-  /** Runs one step: clears the last message, then shows what worked or why it failed. */
-  const run = async (step: () => Promise<unknown>, success: Done) => {
+  /**
+   * Runs one step: clears the last message, then shows what worked or why it failed.
+   * "reason" is the language version that a refusal (409) would be about, if any.
+   */
+  const run = async (step: () => Promise<unknown>, success: Done, reason?: VersionConflict) => {
     setDone(undefined)
     setError(null)
+    setConflict(reason)
     try {
       await step()
       setDone(success)
@@ -167,6 +176,12 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
   const officerTopics = options.data?.officerTopics ?? []
   const pending = update.isPending || correct.isPending || action.isPending
   const status = article.status
+
+  const saveDraft = (values: GuidanceArticleValues) => {
+    const request = toSaveRequest(values)
+    return run(() => update.mutateAsync(request), 'saved', draftConflict(article, request))
+  }
+
   // A new saved version starts the forms again from the saved values
   const version = article.updatedAt
 
@@ -187,7 +202,7 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
           {t(`admin.done.${done}Text`)}
         </Alert>
       )}
-      <ActionError error={error} />
+      <ActionError error={error} conflict={conflict} />
 
       {status === 'DRAFT' && article.reviewNote && (
         <Alert tone="warning" title={t('admin.article.sentBackTitle')}>
@@ -198,9 +213,7 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
       {status !== 'DRAFT' && (
         <Preview
           article={article}
-          contactOfficer={
-            article.officerAdvised || officerTopics.some((topic) => topic === article.topic)
-          }
+          contactOfficer={isSafetyArticle(article, officerTopics)}
           districts={districts.filter(
             (district) => district.id !== undefined && article.districtIds?.includes(district.id),
           )}
@@ -211,13 +224,14 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
         <Card title={t('admin.review.title')}>
           <div className={styles.actions}>
             <p className={styles.intro}>{t('admin.review.publishNote')}</p>
-            <Button
-              withIcon
-              disabled={pending}
-              onClick={() => void step({ action: 'publish' }, 'published').catch(() => {})}
-            >
-              {t('admin.action.publish')}
-            </Button>
+            <PublishStep
+              key={version}
+              checkNeeded={article.safetyCheckNeeded ?? false}
+              pending={pending}
+              onPublish={(safetyWordingChecked) =>
+                step({ action: 'publish', safetyWordingChecked }, 'published')
+              }
+            />
             <ReasonForm
               label={t('admin.review.sendBackLabel')}
               hint={t('admin.review.sendBackHint')}
@@ -243,7 +257,7 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
             cropsUnavailable={!options.data}
             submitLabel={t('admin.action.save')}
             pending={pending}
-            onSave={(values) => run(() => update.mutateAsync(toSaveRequest(values)), 'saved')}
+            onSave={saveDraft}
           />
         </Card>
       )}
@@ -298,11 +312,53 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
         </>
       )}
 
+      <LanguageVersions id={id} article={article} />
+
       {status === 'ARCHIVED' && (
         <Alert tone="warning" title={t('admin.article.archivedTitle')}>
           {t('admin.article.archivedText')}
         </Alert>
       )}
+    </>
+  )
+}
+
+/**
+ * The publish button. A Sinhala safety article can be published only after the admin confirms
+ * that its wording was checked (ATC-046); the tick starts again when the text is saved.
+ */
+function PublishStep({
+  checkNeeded,
+  pending,
+  onPublish,
+}: Readonly<{
+  checkNeeded: boolean
+  pending: boolean
+  onPublish: (safetyWordingChecked: boolean) => Promise<unknown>
+}>) {
+  const { t } = useTranslation('guidance')
+  const [checked, setChecked] = useState(false)
+  // Another admin may have made it a safety article since this page was opened
+  const [asked, setAsked] = useState(false)
+  const needed = checkNeeded || asked
+
+  const publish = async () => {
+    try {
+      await onPublish(needed && checked)
+    } catch (error) {
+      // The page shows why it failed (ActionError)
+      setAsked((before) => before || asksForSafetyCheck(error))
+    }
+  }
+
+  return (
+    <>
+      {needed && (
+        <SafetyCheck checked={checked} onChange={(event) => setChecked(event.target.checked)} />
+      )}
+      <Button withIcon disabled={pending || (needed && !checked)} onClick={() => void publish()}>
+        {t('admin.action.publish')}
+      </Button>
     </>
   )
 }
@@ -329,7 +385,7 @@ function Preview({
 }: Readonly<{
   article: AdminGuidanceArticle
   /** Farmers are told to contact an officer (ATC-044) */
-  contactOfficer: boolean | undefined
+  contactOfficer: boolean
   districts: GuidanceDistrict[]
 }>) {
   const { t } = useTranslation('guidance')
