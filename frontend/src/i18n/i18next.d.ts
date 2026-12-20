@@ -5,6 +5,7 @@ import type enCommon from './locales/en/common.json'
 import type enGuidance from './locales/en/guidance.json'
 import type enMarketplace from './locales/en/marketplace.json'
 import type enPrices from './locales/en/prices.json'
+import type enWeather from './locales/en/weather.json'
 
 declare module 'i18next' {
   interface CustomTypeOptions {
@@ -15,6 +16,7 @@ declare module 'i18next' {
       marketplace: typeof enMarketplace
       prices: typeof enPrices
       admin: typeof enAdmin
+      weather: typeof enWeather
     }
   }
 }

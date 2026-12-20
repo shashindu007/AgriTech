@@ -54,7 +54,14 @@ describe('App layout and pages', () => {
   it('has the PC header menu from the Final UI', () => {
     renderAt('/')
 
-    expect(linkNames(pcMenu())).toEqual(['Home', 'My farm', 'Market', 'Prices', 'Guidance'])
+    expect(linkNames(pcMenu())).toEqual([
+      'Home',
+      'My farm',
+      'Market',
+      'Prices',
+      'Weather',
+      'Guidance',
+    ])
   })
 
   it('shows the phone menu with 5 items, and hides the PC menu on a phone', () => {
@@ -81,6 +88,14 @@ describe('App layout and pages', () => {
 
     expect(router.state.location.pathname).toBe('/farm')
     expect(screen.getByRole('heading', { level: 1, name: 'My farm' })).toBeInTheDocument()
+  })
+
+  it('opens the weather from Home, because the phone menu has no place for it', async () => {
+    const router = renderAt('/')
+
+    await userEvent.click(screen.getByRole('link', { name: 'See the weather forecast' }))
+
+    expect(router.state.location.pathname).toBe('/weather')
   })
 
   it('has a skip link and a main area for keyboard users', () => {
