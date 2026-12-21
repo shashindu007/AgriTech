@@ -13,6 +13,7 @@ export type CropErrorKey =
   | 'plantingDateRequired'
   | 'harvestDateRequired'
   | 'harvestBeforePlanting'
+  | 'harvestDateFuture'
   | 'quantityRequired'
   | 'quantityInvalid'
   | 'unitRequired'
@@ -22,11 +23,13 @@ export type CropErrorKey =
   | 'productTooLong'
   | 'descriptionTooLong'
   | 'notesTooLong'
+  | 'lossTooBig'
+  | 'lossReasonTooLong'
 
 export const message = (key: CropErrorKey) => ({ message: key })
 
 /** Text limits. The server takes the same ones when its API is added. */
-export const LIMITS = { notes: 2000, product: 100, description: 200 }
+export const LIMITS = { notes: 2000, product: 100, description: 200, lossReason: 200 }
 
 /** Largest values that fit the database: 9 digits before the point for quantities, 10 for money. */
 const MAX_QUANTITY = 999_999_999.999
