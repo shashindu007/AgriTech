@@ -66,6 +66,29 @@
     "WATER": "Water",
     "OTHER": "Other"
   },
+  "expected": {
+    "title": "Expected harvest",
+    "quantity": "Expected quantity (optional)",
+    "unit": "Unit",
+    "label": "Expected",
+    "hint": "An estimate made before the harvest. It is not an actual harvest.",
+    "save": "Save expected harvest"
+  },
+  "harvest": {
+    "title": "Record a harvest",
+    "actualLabel": "Actual",
+    "date": "Harvest date",
+    "quantity": "Quantity harvested",
+    "unit": "Unit",
+    "grade": "Quality grade (optional)",
+    "noGrade": "No grade",
+    "lossQuantity": "Quantity lost (optional)",
+    "lossHint": "Part of this harvest that was damaged or could not be used.",
+    "lossReason": "Reason for the loss (optional)",
+    "notes": "Notes (optional)",
+    "available": "Free to list",
+    "save": "Save harvest"
+  },
   "errors": {
     "plotRequired": "Choose the plot.",
     "cropRequired": "Choose the crop.",
@@ -84,6 +107,9 @@
     "productRequired": "Enter the fertilizer type.",
     "productTooLong": "Keep it to 100 characters or fewer.",
     "descriptionTooLong": "Keep the details to 200 characters or fewer.",
-    "notesTooLong": "Keep the notes to 2000 characters or fewer."
+    "notesTooLong": "Keep the notes to 2000 characters or fewer.",
+    "harvestDateFuture": "The harvest date cannot be after today. Choose today or an earlier date.",
+    "lossTooBig": "The loss cannot be more than the quantity harvested. Check both numbers.",
+    "lossReasonTooLong": "Keep the reason to 200 characters or fewer."
   }
 }
