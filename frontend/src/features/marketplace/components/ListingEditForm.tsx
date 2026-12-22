@@ -57,6 +57,7 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
     const status = save.error instanceof ApiError ? save.error.status : 0
     if (status === 400) return 'checkFields'
     if (status === 404) return 'listingNotFound'
+    if (save.error instanceof ApiError && save.error.code === 'PLOT_REMOVED') return 'plotRemoved'
     // The server also answers 409 when too little of the harvest is left
     if (status === 409) return planned ? 'changed' : 'changedOrNotEnough'
     return 'saveFailed'

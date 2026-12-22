@@ -69,6 +69,7 @@ let saveStatus: number
 let failedLoads: number
 let changes: { method: string; path: string; body: unknown }[]
 let changeStatus: number
+let changeCode: string | undefined
 let unitsStatus: number
 let unitsAsked: number
 
@@ -82,6 +83,7 @@ beforeEach(() => {
   failedLoads = 0
   changes = []
   changeStatus = 200
+  changeCode = undefined
   unitsStatus = 200
   unitsAsked = 0
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
@@ -98,7 +100,9 @@ beforeEach(() => {
         quantity?: number
       }
       changes.push({ method: String(init?.method), path: address, body })
-      if (changeStatus !== 200) return json(changeStatus, { status: changeStatus })
+      if (changeStatus !== 200) {
+        return json(changeStatus, { status: changeStatus, code: changeCode })
+      }
       listings = listings.map((row) =>
         row.id === Number(id)
           ? {
@@ -519,6 +523,27 @@ describe('Changing a listing (ATC-056)', () => {
     await click('Save changes')
     expect(await screen.findByText(text)).toBeInTheDocument()
     expect(screen.getByLabelText('Quantity to sell (Kilogram)')).toHaveValue('1250.5')
+  })
+
+  it.each([
+    ['DRAFT', 'Publish'],
+    ['PAUSED', 'Publish again'],
+  ] as const)('says when the crop of a %s listing is finished', async (status, button) => {
+    changeStatus = 409
+    changeCode = 'CROP_FINISHED'
+    await openCard({ ...planned, status })
+    await click(button)
+    expect(await screen.findByText(/This crop is finished/)).toBeInTheDocument()
+    expect(screen.queryByText(/changed on another screen/)).not.toBeInTheDocument()
+  })
+
+  it('says when the quantity cannot go up because the plot was removed', async () => {
+    changeStatus = 409
+    changeCode = 'PLOT_REMOVED'
+    await openCard(harvested)
+    await click('Edit')
+    await click('Save changes')
+    expect(await screen.findByText(/The plot of this harvest was removed/)).toBeInTheDocument()
   })
 
   it('sends the version the farmer opened, also when the list has loaded again', async () => {

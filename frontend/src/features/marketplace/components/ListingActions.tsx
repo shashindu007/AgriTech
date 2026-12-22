@@ -32,6 +32,9 @@ export function ListingActions({ listing }: Readonly<{ listing: Listing }>) {
     // The only value the server can refuse here is a ready date that has passed
     if (code === 400) return 'readyDatePassed'
     if (code === 404) return 'listingNotFound'
+    if (change.error instanceof ApiError && change.error.code === 'CROP_FINISHED') {
+      return 'cropFinished'
+    }
     if (code === 409) return 'changed'
     return 'saveFailed'
   }

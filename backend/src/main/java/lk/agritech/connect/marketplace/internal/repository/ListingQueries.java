@@ -24,7 +24,7 @@ public class ListingQueries {
 
 	private static final String SELECT_LISTINGS = """
 			select l.id, l.listing_kind, l.crop_id, l.quantity_total, l.quantity_available, l.ready_date, l.status,
-			       l.version, l.harvest_id, l.unit_id, u.kind as unit_kind, g.code,
+			       l.version, l.harvest_id, l.crop_cycle_id, l.unit_id, u.kind as unit_kind, g.code,
 			       c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta,
 			       v.name as variety_en, v.name_si as variety_si, v.name_ta as variety_ta,
 			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
@@ -132,11 +132,11 @@ public class ListingQueries {
 
 	private static ListingRow row(ResultSet row, int number) throws SQLException {
 		return new ListingRow(row.getLong("id"), ListingKind.valueOf(row.getString("listing_kind")),
-				row.getObject("harvest_id", Long.class), row.getInt("crop_id"), names(row, "crop"),
-				names(row, "variety"), row.getString("code"), row.getBigDecimal("quantity_total"),
-				row.getBigDecimal("quantity_available"), row.getShort("unit_id"), row.getString("unit_kind"),
-				names(row, "unit"), row.getObject("ready_date", LocalDate.class), names(row, "district"),
-				ListingStatus.valueOf(row.getString("status")), row.getInt("version"));
+				row.getObject("harvest_id", Long.class), row.getObject("crop_cycle_id", Long.class),
+				row.getInt("crop_id"), names(row, "crop"), names(row, "variety"), row.getString("code"),
+				row.getBigDecimal("quantity_total"), row.getBigDecimal("quantity_available"), row.getShort("unit_id"),
+				row.getString("unit_kind"), names(row, "unit"), row.getObject("ready_date", LocalDate.class),
+				names(row, "district"), ListingStatus.valueOf(row.getString("status")), row.getInt("version"));
 	}
 
 	/** The names of a joined list item, or null when the listing has none. */
@@ -156,12 +156,13 @@ public class ListingQueries {
 	}
 
 	/**
-	 * A saved listing with the names the screen shows. A planned one has no harvest.
+	 * A saved listing with the names the screen shows. A planned one has a crop cycle and
+	 * no harvest.
 	 */
-	public record ListingRow(long id, ListingKind kind, Long harvestId, int cropId, TranslatedNames crop,
-			TranslatedNames variety, String gradeCode, BigDecimal quantityTotal, BigDecimal quantityAvailable,
-			short unitId, String unitKind, TranslatedNames unit, LocalDate readyDate, TranslatedNames district,
-			ListingStatus status, int version) {
+	public record ListingRow(long id, ListingKind kind, Long harvestId, Long cropCycleId, int cropId,
+			TranslatedNames crop, TranslatedNames variety, String gradeCode, BigDecimal quantityTotal,
+			BigDecimal quantityAvailable, short unitId, String unitKind, TranslatedNames unit, LocalDate readyDate,
+			TranslatedNames district, ListingStatus status, int version) {
 
 	}
 

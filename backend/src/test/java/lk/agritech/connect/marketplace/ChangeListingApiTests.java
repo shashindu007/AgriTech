@@ -141,9 +141,7 @@ class ChangeListingApiTests {
 	@Test
 	void aListingCanBeClosedAfterItsPlotIsRemoved() {
 		long id = idOf(create(harvested(this.myHarvest, "60")));
-		this.jdbc.update(
-				"update plots set archived_at = now() where id = (select plot_id from crop_cycles where id = ?)",
-				this.myCycle);
+		removePlot();
 
 		assertThat(changeStatus(id, "CLOSED", 0)).hasStatusOk();
 		assertThat(committed()).isEqualByComparingTo("0");
@@ -166,6 +164,38 @@ class ChangeListingApiTests {
 		assertThat(fieldsOf(changeStatus(id, "ACTIVE", 0))).containsExactly("readyDate");
 		assertThat(update(id, editPlanned("300", TODAY, 0))).hasStatusOk();
 		assertStatus(changeStatus(id, "ACTIVE", 1), "ACTIVE", 2);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "DRAFT", "PAUSED" })
+	void plannedProduceIsNotPublishedAfterItsCropIsFinished(String from) {
+		long id = idOf(create(planned(this.myCycle, "300", KG, TODAY)));
+		this.jdbc.update("update produce_listings set status = ? where id = ?", from, id);
+		this.jdbc.update("update crop_cycles set status = 'COMPLETED' where id = ?", this.myCycle);
+
+		assertConflict(changeStatus(id, "ACTIVE", 0), "CROP_FINISHED");
+		assertThat(this.jdbc.queryForObject("select status from produce_listings", String.class)).isEqualTo(from);
+		// The farmer can still close it
+		assertStatus(changeStatus(id, "CLOSED", 0), "CLOSED", 1);
+	}
+
+	@Test
+	void aHarvestListingIsPublishedAfterItsCropIsFinished() {
+		long id = idOf(create(harvested(this.myHarvest, "60")));
+		this.jdbc.update("update crop_cycles set status = 'COMPLETED' where id = ?", this.myCycle);
+
+		assertStatus(changeStatus(id, "ACTIVE", 0), "ACTIVE", 1);
+	}
+
+	@Test
+	void theQuantityCanOnlyGoDownAfterThePlotIsRemoved() {
+		long id = idOf(create(harvested(this.myHarvest, "60")));
+		removePlot();
+
+		assertConflict(update(id, edit("61", 0)), "PLOT_REMOVED");
+		assertThat(committed()).isEqualByComparingTo("60");
+		assertThat(update(id, edit("50", 0))).hasStatusOk();
+		assertThat(committed()).isEqualByComparingTo("50");
 	}
 
 	@Test
@@ -270,6 +300,18 @@ class ChangeListingApiTests {
 		assertThat(changeStatus(id, "ACTIVE", 0)).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(update(id, editPlanned("4", TODAY, 0))).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(changeStatus(0, "ACTIVE", 0)).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	private void removePlot() {
+		this.jdbc.update(
+				"update plots set archived_at = now() where id = (select plot_id from crop_cycles where id = ?)",
+				this.myCycle);
+	}
+
+	/** The website chooses its message from the code. */
+	private static void assertConflict(MvcTestResult result, String code) {
+		assertThat(result).hasStatus(HttpStatus.CONFLICT);
+		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo(code);
 	}
 
 	private static void assertStatus(MvcTestResult result, String status, int version) {
