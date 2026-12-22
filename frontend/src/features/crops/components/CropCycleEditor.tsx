@@ -4,7 +4,7 @@ import { Alert, Button, Card } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
 import { useSaveCropCycle } from '../api/mutations'
 import { useVarieties, type CropCycle } from '../api/queries'
-import { problemKey } from './cropProblem'
+import { planProblemKey } from './cropProblem'
 import { CropCycleForm, type PlotChoice } from './CropCycleForm'
 import styles from './CropRecordForms.module.css'
 
@@ -55,7 +55,7 @@ export function CropCycleEditor({ plots, cycle, onDone }: Readonly<CropCycleEdit
         onSave={(values) => save.mutate(values, { onSuccess: onDone })}
         onCancel={onDone}
         pending={save.isPending}
-        problem={save.isError ? t(`problem.${problemKey(save.error)}`) : undefined}
+        problem={save.isError ? t(`problem.${planProblemKey(save.error)}`) : undefined}
       />
     )
   }
