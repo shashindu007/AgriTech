@@ -1,16 +1,18 @@
-// Changes to the signed-in farmer's crop cycles and the records of a crop (ATC-016 to ATC-019).
+// Changes to the signed-in farmer's crop cycles and the records of a crop (ATC-016 to ATC-020).
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 import type { ActivityValues } from '../schemas/activitySchemas'
 import type { CropCycleValues } from '../schemas/cropCycleSchemas'
+import type { ExpenseValues } from '../schemas/expenseSchemas'
 import type { FertilizerValues } from '../schemas/fertilizerSchemas'
-import { cropKeys, type CropCycle, type FarmActivity } from './queries'
+import { cropKeys, type CropCycle, type Expense, type FarmActivity } from './queries'
 
 type NewCropCycle = components['schemas']['CreateCropCycleRequest']
 type ChangeStage = components['schemas']['ChangeStageRequest']
 type NewActivity = components['schemas']['RecordActivityRequest']
 type NewFertilizerUse = components['schemas']['RecordFertilizerRequest']
+type NewExpense = components['schemas']['RecordExpenseRequest']
 type CropCyclePlan = components['schemas']['UpdateCropCycleRequest']
 
 /** The form's texts as the server wants them: numbers, and null for what was left empty. */
@@ -88,6 +90,21 @@ export function useRecordFertilizer(cycleId: number) {
         applicationDate: values.applicationDate,
         costLkr: values.costLkr === '' ? null : Number(values.costLkr),
       } satisfies NewFertilizerUse),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
+  })
+}
+
+/** Saves money spent on a crop. */
+export function useRecordExpense(cycleId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (values: ExpenseValues) =>
+      api.post<Expense>(`/api/crops/crop-cycles/${String(cycleId)}/expenses`, {
+        category: values.category,
+        expenseDate: values.expenseDate,
+        amountLkr: Number(values.amountLkr),
+        description: values.description || null,
+      } satisfies NewExpense),
     onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
   })
 }

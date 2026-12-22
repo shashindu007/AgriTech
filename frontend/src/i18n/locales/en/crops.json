@@ -99,6 +99,16 @@
     "save": "Save fertilizer"
   },
   "expense": {
+    "title": "Costs",
+    "loading": "Loading the costs…",
+    "loadError": "The costs could not be loaded. Close this and try again.",
+    "empty": "No costs saved yet. Add what you paid for this crop.",
+    "descriptionHint": "For example how many workers, or the amount and unit.",
+    "fertilizerHint": "If you saved this cost with the fertilizer, do not add it again.",
+    "save": "Save cost",
+    "saved": "The cost is saved.",
+    "finished": "This crop is finished, so no cost can be added.",
+    "saveFailed": "The cost could not be saved. Check your internet connection and try again.",
     "category": "Cost type",
     "date": "Date",
     "amount": "Amount in Rs",
