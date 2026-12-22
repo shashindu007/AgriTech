@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.2.0</version>
+		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>lk.agritech</groupId>
@@ -17,7 +17,7 @@
 		<java.version>25</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<springdoc.version>3.3.0</springdoc.version>
-		<sentry.version>8.68.0</sentry.version>
+		<sentry.version>8.69.0</sentry.version>
 
 		<!-- Code quality tooling -->
 		<jacoco.version>0.8.16</jacoco.version>
