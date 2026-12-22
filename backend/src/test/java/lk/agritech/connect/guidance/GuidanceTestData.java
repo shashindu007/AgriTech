@@ -32,6 +32,11 @@ class GuidanceTestData {
 				nameEn, nameSi);
 	}
 
+	/** Deactivates a crop, as an administrator can (ATC-098). */
+	void deactivateCrop(int id) {
+		this.jdbc.update("update crops set is_active = false where id = ?", id);
+	}
+
 	/** A new translation group: one article, in one or more languages. */
 	static UUID group() {
 		return UUID.randomUUID();

@@ -327,6 +327,18 @@ describe('Published guidance', () => {
     expect(screen.getByLabelText('Kandy')).not.toBeChecked()
   })
 
+  it('keeps its crop when the crop was deactivated (ATC-098)', async () => {
+    saved = { ...published, crop: { id: 8, nameEn: 'Test crop' } }
+    renderAt('/admin/guidance/5')
+
+    expect(await screen.findByLabelText('Crop')).toHaveDisplayValue('Test crop')
+    await userEvent.type(screen.getByLabelText('Why are you correcting it?'), 'Fixed a typo.')
+    await userEvent.click(screen.getByRole('button', { name: 'Save correction' }))
+
+    await waitFor(() => expect(changes()).toEqual(['POST /5/correct']))
+    expect(lastBody()).toMatchObject({ cropId: 8 })
+  })
+
   it('is corrected with a reason, without changing its language', async () => {
     saved = published
     renderAt('/admin/guidance/5')

@@ -155,6 +155,25 @@ class AdminPriceCorrectionApiTests {
 	}
 
 	@Test
+	void aPriceKeepsItsDeactivatedUnit() {
+		this.data.deactivateUnit("KG");
+
+		assertThat(patch(this.priceId, FIX, "ADMIN")).hasStatusOk();
+		assertThat(savedAverage()).isEqualTo("380.00");
+	}
+
+	@Test
+	void aPriceCannotBeChangedToADeactivatedUnit() {
+		this.data.deactivateUnit("G");
+
+		MvcTestResult result = patch(this.priceId, FIX.replace("KG", "G"), "ADMIN");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("unit");
+		assertThat(savedAverage()).isEqualTo("3800.00");
+	}
+
+	@Test
 	void aPriceMustStayAboveZero() {
 		MvcTestResult result = patch(this.priceId, """
 				{"unit": "KG", "priceAvg": 0, "reason": "Fix"}
