@@ -5,11 +5,17 @@ import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 
 export type Variety = components['schemas']['VarietyResponse']
+export type CropCycle = components['schemas']['CropCycleResponse']
+export type Plot = components['schemas']['PlotResponse']
 
 /** Kept for 30 minutes, like the other master lists: an administrator changes them rarely. */
 const STALE_TIME = 30 * 60 * 1000
 
 export const cropKeys = {
+  cycles: ['crops', 'crop-cycles'] as const,
+  // The same key as the farms feature uses for this address, so a plot added on the My farm page
+  // is offered here straight away. A feature may not import from another feature.
+  plots: ['farms', 'plots'] as const,
   varieties: (cropId: number) => ['crops', 'varieties', cropId] as const,
 }
 
@@ -22,5 +28,21 @@ export function useVarieties(cropId: number | undefined) {
     select: (varieties) => varieties.filter((variety) => variety.active),
     enabled: cropId !== undefined,
     staleTime: STALE_TIME,
+  })
+}
+
+/** My crop cycles (ATC-016): active ones first, then the latest planting date. */
+export function useCropCycles() {
+  return useQuery({
+    queryKey: cropKeys.cycles,
+    queryFn: ({ signal }) => api.get<CropCycle[]>('/api/crops/crop-cycles', signal),
+  })
+}
+
+/** My plots in use, to choose where the crop is planted. */
+export function useMyPlots() {
+  return useQuery({
+    queryKey: cropKeys.plots,
+    queryFn: ({ signal }) => api.get<Plot[]>('/api/farms/plots', signal),
   })
 }

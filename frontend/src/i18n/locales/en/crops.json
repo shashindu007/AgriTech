@@ -1,4 +1,26 @@
 {
+  "page": {
+    "title": "My crops",
+    "intro": "What you plan and grow on your plots. Only you can see it.",
+    "back": "Back to my farm",
+    "planCrop": "Plan a crop",
+    "loading": "Loading your crops…",
+    "emptyTitle": "No crops yet",
+    "emptyText": "Plan your first crop on one of your plots. Its work, costs and harvest are saved with it.",
+    "noPlotsTitle": "Add a plot first",
+    "noPlotsText": "A crop grows on a plot. Add your farm and its plots, then plan your crops here.",
+    "openFarm": "Open my farm",
+    "noAccessTitle": "Sign in as a farmer",
+    "noAccessText": "Only farmers can keep crops. Sign in with your farmer account.",
+    "loadErrorTitle": "Your crops could not be loaded",
+    "loadErrorText": "Check your internet connection and try again.",
+    "retry": "Try again"
+  },
+  "card": {
+    "planned": "Planned quantity",
+    "edit": "Change plan",
+    "abandoned": "Stopped"
+  },
   "cycle": {
     "formTitle": "Plan a crop",
     "plot": "Plot",
@@ -13,7 +35,10 @@
     "plannedQuantityHint": "How much you plan to harvest. This is a plan, not an actual harvest.",
     "plannedUnit": "Unit",
     "notes": "Notes (optional)",
-    "save": "Save crop"
+    "save": "Save crop",
+    "editTitle": "Change the plan: {{crop}}",
+    "saving": "Saving…",
+    "cancel": "Cancel"
   },
   "season": {
     "YALA": "Yala",
@@ -85,5 +110,11 @@
     "productTooLong": "Keep it to 100 characters or fewer.",
     "descriptionTooLong": "Keep the details to 200 characters or fewer.",
     "notesTooLong": "Keep the notes to 2000 characters or fewer."
+  },
+  "problem": {
+    "checkFields": "The server did not accept the form. Check the fields and try again.",
+    "finished": "This crop is finished, so its plan cannot be changed.",
+    "notFound": "This crop or plot was not found. It may have been removed.",
+    "saveFailed": "The crop could not be saved. Check your internet connection and try again."
   }
 }

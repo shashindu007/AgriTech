@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
 import { useFarmFormOptions, useFarms, usePlots, type Farm } from '../api/queries'
@@ -111,6 +112,11 @@ export function MyFarmPage() {
         actions={showAddButton && editing?.kind !== 'newFarm' ? addFarm : undefined}
       />
       {lists.isError && !noAccess && <Alert tone="warning">{t('state.listsError')}</Alert>}
+      {(plots.data?.length ?? 0) > 0 && (
+        <Link to="/farm/crops" className={styles.crops}>
+          {t('page.openCrops')}
+        </Link>
+      )}
       {content()}
     </div>
   )

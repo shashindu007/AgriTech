@@ -1,6 +1,7 @@
 // Form rules for a crop cycle (ATC-016) and a stage change (ATC-017). The server checks the
 // same rules (crops CropCycleRules). Values are text, as the form fields give them.
 import { z } from 'zod'
+import type { CropCycle } from '../api/queries'
 import { LIMITS, isQuantity, message, optionalText, required } from './amounts'
 
 export const SEASONS = ['YALA', 'MAHA', 'OTHER'] as const
@@ -51,6 +52,23 @@ export const emptyCropCycle: CropCycleValues = {
   plannedQuantity: '',
   plannedUnitId: '',
   notes: '',
+}
+
+const text = (value: string | number | null | undefined) => (value == null ? '' : String(value))
+
+/** A saved cycle as the form fields hold it. */
+export function valuesOf(cycle: CropCycle): CropCycleValues {
+  return {
+    plotId: text(cycle.plotId),
+    cropId: text(cycle.cropId),
+    varietyId: text(cycle.varietyId),
+    season: cycle.season ?? '',
+    plantingDate: text(cycle.plantingDate),
+    expectedHarvestDate: text(cycle.expectedHarvestDate),
+    plannedQuantity: text(cycle.plannedQuantity),
+    plannedUnitId: text(cycle.plannedUnitId),
+    notes: text(cycle.notes),
+  }
 }
 
 /** Moving a crop to another stage. The server saves the date of each change (ATC-017). */
