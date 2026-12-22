@@ -1,0 +1,78 @@
+/* One farm with its plots (ATC-010). Phone first: a plot's buttons go under its name; on wider
+   screens they sit on the right. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.details,
+.noPlots {
+  margin: 0;
+  color: var(--color-text-soft);
+}
+
+.plots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.plot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.plotText {
+  min-width: 0;
+}
+
+.plotName {
+  margin: 0;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.plotArea {
+  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.squareMetres {
+  color: var(--color-text-soft);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.confirmText {
+  margin: 0;
+}
+
+.addPlot {
+  align-self: flex-start;
+}
+
+@media (min-width: 600px) {
+  .plot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .confirm {
+    max-width: 50%;
+  }
+}

@@ -15,6 +15,10 @@ final class GuidanceLimits {
 	 */
 	static final String WEB_LINK = "^\\s*$|^\\s*https?://\\S+\\s*$";
 
+	/** What "safetyWordingChecked" means, the same in every request (ATC-046). */
+	static final String SAFETY_CHECK = "True when a fluent Sinhala speaker checked the safety wording. Needed for a "
+			+ "Sinhala article that tells farmers to contact an officer.";
+
 	private GuidanceLimits() {
 	}
 

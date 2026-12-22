@@ -23,7 +23,9 @@ public record GuidanceArticleSummary(long id, ArticleType articleType,
 		GuidanceTopic topic,
 		@Schema(description = "The districts it is meant for. Empty when it is not for one area: then it is never "
 				+ "claimed to be for a district.") List<GuidanceDistrict> districts,
-		GuidanceLanguage language, String title, GuidanceSource source,
+		GuidanceLanguage language,
+		@Schema(description = "Every language it is published in (ATC-046).") List<GuidanceLanguage> languages,
+		String title, GuidanceSource source,
 		@Schema(description = "When it was published in AgriTech Connect.") Instant publishedAt,
 		@Schema(nullable = true,
 				description = "When it was last corrected in AgriTech Connect. Empty when it has "

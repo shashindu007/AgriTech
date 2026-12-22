@@ -13,7 +13,9 @@ import lk.agritech.connect.guidance.internal.web.dto.AdminGuidanceListResponse;
 import lk.agritech.connect.guidance.internal.web.dto.CorrectGuidanceArticleRequest;
 import lk.agritech.connect.guidance.internal.web.dto.GuidanceFormOptionsResponse;
 import lk.agritech.connect.guidance.internal.web.dto.GuidanceReasonRequest;
+import lk.agritech.connect.guidance.internal.web.dto.PublishGuidanceArticleRequest;
 import lk.agritech.connect.guidance.internal.web.dto.SaveGuidanceArticleRequest;
+import lk.agritech.connect.guidance.internal.web.dto.TranslateGuidanceArticleRequest;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -85,9 +87,20 @@ class AdminGuidanceController {
 		return this.service.create(request, userId(admin));
 	}
 
+	@PostMapping("/{id}/translations")
+	@ResponseStatus(HttpStatus.CREATED)
+	@Operation(summary = "Add the article in another language, as a new draft",
+			description = "Copies the tags and the source; only the title and text are new. It is reviewed and "
+					+ "published like any draft. 409 when the article already has this language or is archived.")
+	AdminGuidanceArticleResponse translate(@PathVariable long id,
+			@Valid @RequestBody TranslateGuidanceArticleRequest request, @AuthenticationPrincipal Jwt admin) {
+		return this.service.translate(id, request, userId(admin));
+	}
+
 	@PutMapping("/{id}")
 	@Operation(summary = "Change a draft, or correct an article in review before publishing",
-			description = "409 for a published article (correct it instead, with a reason) or an archived one.")
+			description = "409 for a published article (correct it instead, with a reason) or an archived one. Tags are "
+					+ "shared by every language version: 409 when they change while another version is published.")
 	AdminGuidanceArticleResponse update(@PathVariable long id, @Valid @RequestBody SaveGuidanceArticleRequest request) {
 		return this.service.update(id, request);
 	}
@@ -108,15 +121,19 @@ class AdminGuidanceController {
 
 	@PostMapping("/{id}/publish")
 	@Operation(summary = "Publish an article in review, so farmers can see it",
-			description = "Keeps who reviewed it and when. 409 when it is not in review or has no source.")
-	AdminGuidanceArticleResponse publish(@PathVariable long id, @AuthenticationPrincipal Jwt admin) {
-		return this.service.publish(id, userId(admin));
+			description = "Keeps who reviewed it and when. 409 when it is not in review or has no source. A Sinhala "
+					+ "safety article needs safetyWordingChecked (400 without it).")
+	AdminGuidanceArticleResponse publish(@PathVariable long id,
+			@RequestBody(required = false) PublishGuidanceArticleRequest request, @AuthenticationPrincipal Jwt admin) {
+		boolean checked = request != null && Boolean.TRUE.equals(request.safetyWordingChecked());
+		return this.service.publish(id, checked, userId(admin));
 	}
 
 	@PostMapping("/{id}/correct")
 	@Operation(summary = "Correct published guidance, with the reason",
 			description = "It stays published and keeps its first publish date; farmers see when it was updated. "
-					+ "The language cannot change. Kept in the audit history.")
+					+ "The language cannot change. Changed tags change on every language version. Kept in the "
+					+ "audit history.")
 	AdminGuidanceArticleResponse correct(@PathVariable long id,
 			@Valid @RequestBody CorrectGuidanceArticleRequest request, @AuthenticationPrincipal Jwt admin) {
 		return this.service.correct(id, request, userId(admin));
