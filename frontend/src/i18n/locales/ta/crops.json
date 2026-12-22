@@ -54,7 +54,7 @@
     "close": "Close",
     "loading": "Loading the stages…",
     "loadError": "The stage dates could not be loaded. Close this and try again.",
-    "completeWarning": "This finishes the crop. You cannot change its plan or stage after that.",
+    "completeWarning": "Save all your harvests first. This finishes the crop: you cannot change its plan or stage, or add harvests after that.",
     "conflict": "The stage of this crop was already changed. Check it and try again.",
     "LAND_PREP": "Land preparation",
     "PLANTING": "Planting",
@@ -135,6 +135,7 @@
     "harvestBeforePlanting": "The harvest date cannot be before the planting date. Choose a later date.",
     "quantityRequired": "Enter the amount.",
     "quantityInvalid": "Enter a number above 0, with up to 3 decimals.",
+    "wholeNumber": "Pieces must be a whole number, for example 12.",
     "unitRequired": "Choose the unit.",
     "amountRequired": "Enter the amount in Rs.",
     "amountInvalid": "Enter an amount in Rs above 0, with up to 2 decimals.",
@@ -152,14 +153,6 @@
     "notFound": "This crop or plot was not found. It may have been removed.",
     "saveFailed": "The crop could not be saved. Check your internet connection and try again."
   },
-  "expected": {
-    "title": "Expected harvest",
-    "quantity": "Expected quantity (optional)",
-    "unit": "Unit",
-    "label": "Expected",
-    "hint": "An estimate made before the harvest. It is not an actual harvest.",
-    "save": "Save expected harvest"
-  },
   "harvest": {
     "title": "Harvest",
     "actualLabel": "Actual harvest",
@@ -172,7 +165,6 @@
     "lossHint": "Part of this harvest that was damaged or could not be used, in the same unit.",
     "lossReason": "Reason for the loss (optional)",
     "notes": "Notes (optional)",
-    "available": "Free to list",
     "save": "Save harvest",
     "loading": "Loading the harvests…",
     "loadError": "The harvests could not be loaded. Close this and try again.",

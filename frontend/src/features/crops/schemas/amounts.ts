@@ -17,6 +17,7 @@ export type CropErrorKey =
   | 'harvestDateFuture'
   | 'quantityRequired'
   | 'quantityInvalid'
+  | 'wholeNumber'
   | 'unitRequired'
   | 'amountRequired'
   | 'amountInvalid'

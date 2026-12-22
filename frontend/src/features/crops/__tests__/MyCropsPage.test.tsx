@@ -404,7 +404,7 @@ describe('Crop stages (ATC-017)', () => {
     await chooseStage('Completed')
 
     expect(
-      screen.getByText('This finishes the crop. You cannot change its plan or stage after that.'),
+      screen.getByText(/^Save all your harvests first\. This finishes the crop/),
     ).toBeInTheDocument()
   })
 

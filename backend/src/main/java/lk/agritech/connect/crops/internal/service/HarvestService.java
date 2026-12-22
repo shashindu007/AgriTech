@@ -23,6 +23,7 @@ import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
 import lk.agritech.connect.shared.masterdata.MasterDataService;
 import lk.agritech.connect.shared.masterdata.UnitResponse;
+import lk.agritech.connect.shared.masterdata.UnitRules;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +37,8 @@ public class HarvestService {
 
 	/** Most crops are weighed; some, such as coconuts, are counted. */
 	private static final Set<String> HARVEST_KINDS = Set.of(HarvestRules.WEIGHT_KIND, "COUNT");
+
+	private static final String WHOLE_PIECES = "Enter a whole number of pieces.";
 
 	private final CropCycleService cycles;
 
@@ -127,18 +130,25 @@ public class HarvestService {
 			if (!Amounts.isValidQuantity(quantityKg)) {
 				errors.add(new InvalidField("quantity", "This amount is too small or too large. Check the unit."));
 			}
-			checkLoss(request, errors);
+			String unitKind = unit.map(UnitResponse::kind).orElse(null);
+			if (!UnitRules.quantityFits(request.quantity(), unitKind)) {
+				errors.add(new InvalidField("quantity", WHOLE_PIECES));
+			}
+			checkLoss(request, unitKind, errors);
 		}
 		RecordChecks.throwIfAny(errors);
 		return quantityKg;
 	}
 
-	private static void checkLoss(RecordHarvestRequest request, List<InvalidField> errors) {
+	private static void checkLoss(RecordHarvestRequest request, String unitKind, List<InvalidField> errors) {
 		if (!Amounts.isValidQuantity(request.lossQuantity())) {
 			errors.add(new InvalidField("lossQuantity", RecordChecks.BAD_QUANTITY));
 		}
 		else if (!HarvestRules.lossFits(request.quantity(), request.lossQuantity())) {
 			errors.add(new InvalidField("lossQuantity", "The loss cannot be more than the quantity harvested."));
+		}
+		else if (!UnitRules.quantityFits(request.lossQuantity(), unitKind)) {
+			errors.add(new InvalidField("lossQuantity", WHOLE_PIECES));
 		}
 	}
 

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { UnitSelect } from '../../../components/form'
+import { UnitSelect, useActiveUnits } from '../../../components/form'
 import { Button, Input, Select, Textarea } from '../../../components/ui'
 import { todayInSriLanka } from '../../../lib/format'
 import { useQualityGrades } from '../api/queries'
@@ -29,13 +29,17 @@ export function HarvestForm({
 }: Readonly<HarvestFormProps>) {
   const { t } = useTranslation('crops')
   const today = todayInSriLanka()
+  const units = useActiveUnits()
+  const countUnits = units.data
+    ?.filter((unit) => unit.kind === 'COUNT')
+    .map((unit) => String(unit.id))
   const grades = useQualityGrades(cropId)
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<HarvestValues>({
-    resolver: zodResolver(harvestSchema({ plantingDate, today })),
+    resolver: zodResolver(harvestSchema({ plantingDate, today, countUnits })),
     defaultValues: { ...emptyHarvest, harvestDate: today },
   })
 
