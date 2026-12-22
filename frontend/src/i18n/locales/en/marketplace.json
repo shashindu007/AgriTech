@@ -83,6 +83,8 @@
     "changed": "This listing was changed on another screen. Look at it again, then try again.",
     "changedOrNotEnough": "This was not saved. Too little of the harvest is left, or the listing was changed on another screen. Lower the quantity, or cancel and open the form again.",
     "readyDatePassed": "The ready date has passed. Choose Edit, change the date, then publish.",
+    "cropFinished": "This crop is finished or its plot was removed, so it cannot be published. Close this listing, then list your harvest.",
+    "plotRemoved": "The plot of this harvest was removed, so the quantity cannot go up. Keep the quantity or lower it.",
     "saveFailed": "The listing could not be saved. Check your internet connection and try again."
   },
   "terms": {

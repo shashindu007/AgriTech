@@ -22,7 +22,9 @@ import lk.agritech.connect.marketplace.internal.web.dto.CreateListingRequest;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingSourcesResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.UpdateListingRequest;
+import lk.agritech.connect.shared.error.ApiException;
 import lk.agritech.connect.shared.error.ConflictException;
+import lk.agritech.connect.shared.error.ErrorCode;
 import lk.agritech.connect.shared.error.InvalidField;
 import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
@@ -138,6 +140,8 @@ public class ListingService {
 	 * date (400)
 	 * @throws ConflictException when the listing cannot move to this status or was
 	 * changed in the meantime (409)
+	 * @throws ApiException when planned produce is published after its crop is finished
+	 * (409)
 	 */
 	@Transactional
 	public ListingResponse changeStatus(long listingId, long farmerId, ChangeListingStatusRequest request) {
@@ -147,6 +151,9 @@ public class ListingService {
 			throw new ConflictException("A listing cannot go from " + now.status() + " to " + next + ".");
 		}
 		boolean planned = now.kind() == ListingKind.PLANNED;
+		if (next == ListingStatus.ACTIVE && planned) {
+			checkStillGrowing(now, farmerId);
+		}
 		if (next == ListingStatus.ACTIVE && planned && isPast(now.readyDate())) {
 			throw new InvalidInputException(List.of(new InvalidField("readyDate",
 					"The ready date has passed. Change it to today or later, then publish.")));
@@ -168,10 +175,29 @@ public class ListingService {
 		return listing;
 	}
 
+	/**
+	 * After the crop is finished the farmer lists the real harvest. Publishing the
+	 * planned listing too would offer the same produce twice.
+	 */
+	private void checkStillGrowing(ListingRow listing, long farmerId) {
+		if (this.harvests.findGrowingCrop(listing.cropCycleId(), farmerId).isEmpty()) {
+			throw new ApiException(ErrorCode.CROP_FINISHED,
+					"This crop is finished or its plot was removed. Close this listing and list your harvest instead.");
+		}
+	}
+
 	/** Keeps more of the harvest for the listing, or gives back a part. */
 	private void moveStock(ListingRow listing, long farmerId, BigDecimal difference) {
 		if (difference.signum() > 0) {
-			this.harvests.commit(listing.harvestId(), farmerId, difference);
+			try {
+				this.harvests.commit(listing.harvestId(), farmerId, difference);
+			}
+			catch (NotFoundException ex) {
+				// The listing is there, but the harvest of a removed plot cannot give
+				// more
+				throw new ApiException(ErrorCode.PLOT_REMOVED,
+						"The plot of this harvest was removed, so the quantity cannot go up. Keep it or lower it.");
+			}
 		}
 		else if (difference.signum() < 0) {
 			this.harvests.release(listing.harvestId(), difference.negate());
