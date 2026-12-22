@@ -1,0 +1,78 @@
+{
+  "page": {
+    "title": "My farm",
+    "intro": "Your farms and the plots on them. Only you can see them.",
+    "addFarm": "Add a farm",
+    "loading": "Loading your farms…"
+  },
+  "empty": {
+    "title": "No farms yet",
+    "text": "Add your first farm, then the plots on it. Crops and harvests are saved on a plot."
+  },
+  "state": {
+    "noAccessTitle": "Sign in as a farmer",
+    "noAccessText": "Only farmers can keep farms and plots. Sign in with your farmer account.",
+    "loadErrorTitle": "Your farms could not be loaded",
+    "loadErrorText": "Check your internet connection and try again.",
+    "retry": "Try again",
+    "listsError": "The district and unit lists could not be loaded. Try again later."
+  },
+  "farm": {
+    "plots_one": "{{count}} plot",
+    "plots_other": "{{count}} plots",
+    "edit": "Edit farm",
+    "addPlot": "Add a plot",
+    "noPlots": "No plots on this farm yet."
+  },
+  "farmForm": {
+    "newTitle": "New farm",
+    "editTitle": "Edit farm",
+    "name": "Farm name",
+    "nameHint": "For example, Home farm or Paddy field",
+    "district": "District",
+    "village": "Village or area (optional)",
+    "choose": "Choose…",
+    "save": "Save farm",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "plot": {
+    "area": "{{value}} {{unit}}",
+    "squareMetres": "{{value}} m²",
+    "edit": "Edit",
+    "remove": "Remove",
+    "confirmRemove": "Remove the plot “{{name}}”? It will no longer show in your lists.",
+    "confirmYes": "Yes, remove",
+    "confirmNo": "Keep it",
+    "removing": "Removing…"
+  },
+  "plotForm": {
+    "newTitle": "New plot",
+    "editTitle": "Edit plot",
+    "name": "Plot name",
+    "nameHint": "For example, North field",
+    "area": "Area",
+    "areaHint": "Your best estimate. You can change it later.",
+    "unit": "Unit",
+    "choose": "Choose…",
+    "save": "Save plot",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "errors": {
+    "nameRequired": "Enter a name.",
+    "nameTooLong": "Use at most 100 characters.",
+    "districtRequired": "Choose the district.",
+    "villageTooLong": "Use at most 100 characters for the village.",
+    "areaRequired": "Enter the area as a number, for example 2.5.",
+    "areaAboveZero": "Enter an area above 0.",
+    "areaTooLarge": "Enter an area up to 1,000,000.",
+    "areaDecimals": "Use at most 3 decimals.",
+    "unitRequired": "Choose a unit.",
+    "farmNameTaken": "You already have a farm with this name. Use another name.",
+    "plotNameTaken": "This farm already has a plot with this name. Use another name.",
+    "serverInvalid": "Check this field.",
+    "notFound": "This farm or plot no longer exists. The list has been updated.",
+    "saveFailed": "It could not be saved. Check your internet connection and try again."
+  }
+}

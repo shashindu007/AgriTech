@@ -1,0 +1,39 @@
+package lk.agritech.connect.farms.internal.service;
+
+import java.util.List;
+import java.util.Optional;
+
+import lk.agritech.connect.farms.FarmsApi;
+import lk.agritech.connect.farms.PlotSummary;
+import lk.agritech.connect.farms.internal.repository.PlotQueries;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The answers the farms module gives other modules ({@link FarmsApi}). */
+@Service
+class FarmsApiService implements FarmsApi {
+
+	private final PlotQueries plots;
+
+	FarmsApiService(PlotQueries plots) {
+		this.plots = plots;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<PlotSummary> findOwnedPlot(long plotId, long ownerId) {
+		return this.plots.find(plotId, ownerId).map(FarmsApiService::toSummary);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<PlotSummary> findOwnedPlots(long ownerId) {
+		return this.plots.list(ownerId).stream().map(FarmsApiService::toSummary).toList();
+	}
+
+	private static PlotSummary toSummary(PlotQueries.PlotRow row) {
+		return new PlotSummary(row.id(), row.farmId(), row.name(), row.areaSqM(), row.districtId());
+	}
+
+}

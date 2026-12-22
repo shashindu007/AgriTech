@@ -1,0 +1,36 @@
+/* The farm and plot forms (ATC-010). Phone first: one field per row; wider screens put the
+   fields side by side. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.fields {
+  display: grid;
+  /* minmax(0, 1fr): a field shrinks to the card instead of pushing it wider */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.fields > * {
+  min-width: 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (min-width: 600px) {
+  .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

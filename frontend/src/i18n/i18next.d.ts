@@ -2,6 +2,7 @@
 import 'i18next'
 import type enAdmin from './locales/en/admin.json'
 import type enCommon from './locales/en/common.json'
+import type enFarms from './locales/en/farms.json'
 import type enGuidance from './locales/en/guidance.json'
 import type enMarketplace from './locales/en/marketplace.json'
 import type enPrices from './locales/en/prices.json'
@@ -11,6 +12,7 @@ declare module 'i18next' {
     defaultNS: 'common'
     resources: {
       common: typeof enCommon
+      farms: typeof enFarms
       guidance: typeof enGuidance
       marketplace: typeof enMarketplace
       prices: typeof enPrices
