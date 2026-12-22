@@ -41,8 +41,6 @@ public class FarmActivityService {
 	/** Fertilizer is measured by weight, or by volume when it is a liquid. */
 	private static final Set<String> FERTILIZER_KINDS = Set.of("WEIGHT", VOLUME_KIND);
 
-	private static final String BAD_QUANTITY = "Enter a number above 0, with up to 3 decimals.";
-
 	private final CropCycleService cycles;
 
 	private final FarmActivityQueries activities;
@@ -141,7 +139,7 @@ public class FarmActivityService {
 	private void check(RecordFertilizerRequest use) {
 		List<InvalidField> errors = new ArrayList<>();
 		if (!Amounts.isValidQuantity(use.quantity())) {
-			errors.add(new InvalidField("quantity", BAD_QUANTITY));
+			errors.add(new InvalidField("quantity", RecordChecks.BAD_QUANTITY));
 		}
 		if (!isActiveUnit(use.unitId(), FERTILIZER_KINDS)) {
 			errors.add(new InvalidField("unitId", "Choose a weight or volume unit from the list."));
@@ -161,7 +159,7 @@ public class FarmActivityService {
 
 	private void checkWater(RecordActivityRequest activity, List<InvalidField> errors) {
 		if (!Amounts.isValidQuantity(activity.waterAmount())) {
-			errors.add(new InvalidField("waterAmount", BAD_QUANTITY));
+			errors.add(new InvalidField("waterAmount", RecordChecks.BAD_QUANTITY));
 		}
 		if (activity.waterUnitId() == null) {
 			errors.add(new InvalidField("waterUnitId", "Choose the unit."));
