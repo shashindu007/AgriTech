@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../../../api/client'
 import { useActiveUnits } from '../../../components/form'
 import { Card } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
 import { useSaveCropCycle } from '../api/mutations'
 import { useVarieties, type CropCycle } from '../api/queries'
+import { problemKey } from './cropProblem'
 import { CropCycleForm, type PlotChoice } from './CropCycleForm'
 
 type CropCycleEditorProps = {
@@ -12,16 +12,6 @@ type CropCycleEditorProps = {
   /** The saved cycle to change; leave out to plan a new crop */
   cycle?: CropCycle
   onDone: () => void
-}
-
-/** What a failed save means for the farmer. */
-function problemKey(error: unknown): 'checkFields' | 'finished' | 'notFound' | 'saveFailed' {
-  if (error instanceof ApiError) {
-    if (error.status === 400) return 'checkFields'
-    if (error.status === 404) return 'notFound'
-    if (error.status === 409) return 'finished'
-  }
-  return 'saveFailed'
 }
 
 /** The crop form in its card, connected to the server (ATC-016). */

@@ -12,6 +12,7 @@
 }
 
 .facts {
+  width: 100%;
   margin: 0;
   display: grid;
   gap: var(--space-3);
@@ -32,8 +33,10 @@
   overflow-wrap: anywhere;
 }
 
-.edit {
-  align-self: flex-start;
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
 @media (min-width: 600px) {

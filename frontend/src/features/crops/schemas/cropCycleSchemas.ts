@@ -78,4 +78,6 @@ export const stageChangeSchema = z.object({
     .refine((stage) => stage !== '', message('stageRequired')),
 })
 
-export type StageChangeValues = z.infer<typeof stageChangeSchema>
+/** What the form holds ('' before a choice) and what it gives after the check (a real stage). */
+export type StageChangeInput = z.input<typeof stageChangeSchema>
+export type StageChangeValues = z.output<typeof stageChangeSchema>

@@ -28,8 +28,9 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The crop cycles on a farmer's plots (ATC-016): real tokens, the whole security filter
- * chain and a real database. Crops, farms and people are made up.
+ * The crop cycles on a farmer's plots (ATC-016) and their stages (ATC-017): real tokens,
+ * the whole security filter chain and a real database. Crops, farms and people are made
+ * up.
  */
 @IntegrationTest
 @AutoConfigureMockMvc
@@ -293,6 +294,91 @@ class CropCyclesApiTests {
 		assertThat(get(this.me, id)).bodyJson().extractingPath("$.plantingDate").isEqualTo("2026-12-01");
 	}
 
+	@Test
+	void eachStageChangeIsSavedWithItsDate() {
+		long id = idOf(create(this.me, plan(this.myPlot, this.beans, "")));
+
+		MvcTestResult result = changeStage(this.me, id, "GROWING");
+
+		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.currentStage").isEqualTo("GROWING");
+		assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("ACTIVE");
+		MvcTestResult history = stageChanges(this.me, id);
+		assertThat(history).bodyJson().extractingPath("$[*].stage").isEqualTo(List.of("LAND_PREP", "GROWING"));
+		assertThat(history).bodyJson().extractingPath("$[1].changedAt").asString().endsWith("Z");
+		assertThat(this.jdbc.queryForObject(
+				"select changed_by from crop_stage_changes where crop_cycle_id = ? and stage = 'GROWING'", Long.class,
+				id))
+			.isEqualTo(this.me);
+	}
+
+	@Test
+	void aWrongStageCanBeCorrectedToAnEarlierOne() {
+		long id = idOf(create(this.me, plan(this.myPlot, this.beans, "")));
+		changeStage(this.me, id, "FLOWERING");
+
+		assertThat(changeStage(this.me, id, "PLANTING")).hasStatusOk()
+			.bodyJson()
+			.extractingPath("$.currentStage")
+			.isEqualTo("PLANTING");
+	}
+
+	@Test
+	void theCompletedStageFinishesTheCycle() {
+		long id = idOf(create(this.me, plan(this.myPlot, this.beans, "")));
+
+		assertThat(changeStage(this.me, id, "COMPLETED")).hasStatusOk()
+			.bodyJson()
+			.extractingPath("$.status")
+			.isEqualTo("COMPLETED");
+		assertThat(changeStage(this.me, id, "GROWING")).hasStatus(HttpStatus.CONFLICT);
+		assertThat(update(this.me, id, change(""))).hasStatus(HttpStatus.CONFLICT);
+		assertThat(stageChanges(this.me, id)).bodyJson()
+			.extractingPath("$[*].stage")
+			.isEqualTo(List.of("LAND_PREP", "COMPLETED"));
+	}
+
+	@Test
+	void theSameStageTwiceIsAConflictAndSavedOnce() {
+		long id = idOf(create(this.me, plan(this.myPlot, this.beans, "")));
+		changeStage(this.me, id, "PLANTING");
+
+		assertThat(changeStage(this.me, id, "PLANTING")).hasStatus(HttpStatus.CONFLICT);
+		assertThat(stageChanges(this.me, id)).bodyJson()
+			.extractingPath("$[*].stage")
+			.isEqualTo(List.of("LAND_PREP", "PLANTING"));
+	}
+
+	@Test
+	void aStageIsNeededAndMustExist() {
+		long id = idOf(create(this.me, plan(this.myPlot, this.beans, "")));
+
+		assertThat(fieldsOf(send(HttpMethod.POST, CYCLES + "/" + id + "/stage", "{}", this.me)))
+			.containsExactly("stage");
+		assertThat(changeStage(this.me, id, "SLEEPING")).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
+	void theStagesOfAnotherFarmersCropAreNotFound() {
+		long theirs = idOf(create(this.someoneElse, plan(this.theirPlot, this.beans, "")));
+
+		assertThat(changeStage(this.me, theirs, "GROWING")).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(stageChanges(this.me, theirs)).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(get(this.someoneElse, theirs)).bodyJson().extractingPath("$.currentStage").isEqualTo("LAND_PREP");
+	}
+
+	@Test
+	void onlyFarmersChangeStages() {
+		long id = idOf(create(this.me, plan(this.myPlot, this.beans, "")));
+		String token = this.issuer.issue(this.me, Set.of("ADMIN")).value();
+
+		assertThat(this.mvc.post()
+			.uri(CYCLES + "/" + id + "/stage")
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"stage\": \"GROWING\"}")
+			.exchange()).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
 	private static String plan(long plotId, int cropId, String more) {
 		return """
 				{"plotId": %d, "cropId": %d, "plantingDate": "2026-12-01", "expectedHarvestDate": "2027-03-01"%s}
@@ -335,6 +421,14 @@ class CropCyclesApiTests {
 
 	private MvcTestResult update(long userId, long id, String json) {
 		return send(HttpMethod.PUT, CYCLES + "/" + id, json, userId);
+	}
+
+	private MvcTestResult changeStage(long userId, long id, String stage) {
+		return send(HttpMethod.POST, CYCLES + "/" + id + "/stage", "{\"stage\": \"" + stage + "\"}", userId);
+	}
+
+	private MvcTestResult stageChanges(long userId, long id) {
+		return send(HttpMethod.GET, CYCLES + "/" + id + "/stage-changes", null, userId);
 	}
 
 	private MvcTestResult send(HttpMethod method, String uri, String json, long userId) {
