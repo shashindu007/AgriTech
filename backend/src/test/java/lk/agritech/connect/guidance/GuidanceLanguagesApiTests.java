@@ -52,8 +52,6 @@ class GuidanceLanguagesApiTests {
 
 	private static final String CHECKED = "{\"safetyWordingChecked\":true}";
 
-	private static final long ADMIN_ID = 7;
-
 	@Autowired
 	private MockMvcTester mvc;
 
@@ -69,12 +67,16 @@ class GuidanceLanguagesApiTests {
 
 	private UUID group;
 
+	/** A real user, because safety_checked_by points to users */
+	private long adminId;
+
 	@BeforeEach
 	void createTestData() {
 		this.data = new GuidanceTestData(this.jdbc);
 		this.data.deleteAll();
 		this.beans = this.data.crop("Beans", null);
 		this.group = GuidanceTestData.group();
+		this.adminId = this.data.admin();
 	}
 
 	@AfterEach
@@ -97,7 +99,7 @@ class GuidanceLanguagesApiTests {
 		assertThat(created).bodyJson().extractingPath("$.topic").isEqualTo("PLANTING");
 		assertThat(created).bodyJson().extractingPath("$.districtIds").isEqualTo(List.of(4, 5));
 		assertThat(created).bodyJson().extractingPath("$.sourceName").isEqualTo(GuidanceTestData.SOURCE);
-		assertThat(created).bodyJson().extractingPath("$.authorId").isEqualTo((int) ADMIN_ID);
+		assertThat(created).bodyJson().extractingPath("$.authorId").isEqualTo((int) this.adminId);
 		assertThat(created).bodyJson().extractingPath("$.versions[*].language").isEqualTo(List.of("EN", "SI"));
 		assertThat(created).bodyJson().extractingPath("$.versions[*].status").isEqualTo(List.of("PUBLISHED", "DRAFT"));
 		assertThat(created).bodyJson().extractingPath("$.safetyCheckNeeded").isEqualTo(false);
@@ -204,8 +206,8 @@ class GuidanceLanguagesApiTests {
 			assertThat(get(id)).bodyJson().extractingPath("$.topic").isEqualTo("HARVEST");
 		}
 		assertThat(get(sinhala)).bodyJson().extractingPath("$.title").isEqualTo("SI title");
-		assertThat(output).contains("article " + english + " corrected by user " + ADMIN_ID)
-			.contains("article " + sinhala + " corrected by user " + ADMIN_ID)
+		assertThat(output).contains("article " + english + " corrected by user " + this.adminId)
+			.contains("article " + sinhala + " corrected by user " + this.adminId)
 			.doesNotContain("article " + tamil + " corrected");
 	}
 
@@ -240,7 +242,7 @@ class GuidanceLanguagesApiTests {
 
 		MvcTestResult result = post(sinhala, "publish", CHECKED);
 
-		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.safetyCheckedBy").isEqualTo((int) ADMIN_ID);
+		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.safetyCheckedBy").isEqualTo((int) this.adminId);
 		assertThat(result).bodyJson().extractingPath("$.safetyCheckedAt").isNotNull();
 	}
 
@@ -263,7 +265,7 @@ class GuidanceLanguagesApiTests {
 		assertThat(post(sinhala, "correct", correctionJson("SAFE_HANDLING", "New words", false))).hasStatusOk()
 			.bodyJson()
 			.extractingPath("$.safetyCheckedBy")
-			.isEqualTo((int) ADMIN_ID);
+			.isEqualTo((int) this.adminId);
 	}
 
 	@Test
@@ -290,7 +292,7 @@ class GuidanceLanguagesApiTests {
 			.bodyJson()
 			.extractingPath("$.safetyCheckedBy")
 			.isNull();
-		assertThat(get(sinhala)).bodyJson().extractingPath("$.safetyCheckedBy").isEqualTo((int) ADMIN_ID);
+		assertThat(get(sinhala)).bodyJson().extractingPath("$.safetyCheckedBy").isEqualTo((int) this.adminId);
 	}
 
 	private static void assertNeedsCheck(MvcTestResult result) {
@@ -346,7 +348,7 @@ class GuidanceLanguagesApiTests {
 	}
 
 	private MvcTestResult send(HttpMethod method, String uri, String json, String role) {
-		String token = this.issuer.issue(ADMIN_ID, Set.of(role)).value();
+		String token = this.issuer.issue(this.adminId, Set.of(role)).value();
 		var request = this.mvc.method(method).uri(uri).header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
 		if (json != null) {
 			request = request.contentType(MediaType.APPLICATION_JSON).content(json);
