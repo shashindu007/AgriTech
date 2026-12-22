@@ -1,4 +1,4 @@
-// Form rules for a new listing (ATC-054). The server checks the same rules. Values are text, as
+// Form rules for a new listing (ATC-054) and a changed one (ATC-056). The server checks the same rules. Values are text, as
 // the form fields give them. Each message is a key in marketplace.json (errors.*).
 import { z } from 'zod'
 import { isQuantity } from '../../../lib/quantity'
@@ -52,6 +52,12 @@ export function harvestListingSchema(
 
 export type HarvestListingValues = z.infer<ReturnType<typeof harvestListingSchema>>
 
+const dateFrom = (today: string) =>
+  z
+    .string()
+    .min(1, message('dateRequired'))
+    .refine((date) => date === '' || date >= today, message('dateInPast'))
+
 /**
  * A listing of an expected harvest.
  * @param today today in Sri Lanka ("2026-12-22"); ISO dates sort as text in date order
@@ -63,10 +69,7 @@ export function plannedListingSchema(today: string, countUnits: readonly string[
       cropCycleId: z.string().min(1, message('cropRequired')),
       quantity,
       unitId: z.string().min(1, message('unitRequired')),
-      readyDate: z
-        .string()
-        .min(1, message('dateRequired'))
-        .refine((date) => date === '' || date >= today, message('dateInPast')),
+      readyDate: dateFrom(today),
     })
     .refine((listing) => wholeIfCounted(listing.quantity, countUnits.includes(listing.unitId)), {
       ...message('wholeNumber'),
@@ -75,3 +78,18 @@ export function plannedListingSchema(today: string, countUnits: readonly string[
 }
 
 export type PlannedListingValues = z.infer<ReturnType<typeof plannedListingSchema>>
+
+/**
+ * What can be changed in a saved listing (ATC-056). The server checks what is left of the harvest.
+ * @param today today in Sri Lanka for planned produce; null for a recorded harvest, which has no
+ * ready date to change
+ * @param counted whether the listing is counted, not weighed
+ */
+export function editListingSchema(today: string | null, counted: boolean) {
+  return z.object({
+    quantity: quantity.refine((value) => wholeIfCounted(value, counted), message('wholeNumber')),
+    readyDate: today === null ? z.string() : dateFrom(today),
+  })
+}
+
+export type EditListingValues = z.infer<ReturnType<typeof editListingSchema>>
