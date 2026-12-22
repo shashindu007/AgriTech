@@ -1,4 +1,66 @@
 {
+  "page": {
+    "title": "My listings",
+    "intro": "The produce you want to sell. Buyers cannot see a draft.",
+    "back": "Back to Market",
+    "create": "Create a listing",
+    "loading": "Loading…",
+    "emptyTitle": "No listings yet",
+    "emptyText": "Create a listing from a harvest you recorded, or from a crop that is still growing.",
+    "noAccessTitle": "Sign in as a farmer",
+    "noAccessText": "Only farmers can list produce. Sign in with your farmer account.",
+    "loadErrorTitle": "Your listings could not be loaded",
+    "loadErrorText": "Check your internet connection and try again.",
+    "retry": "Try again"
+  },
+  "listing": {
+    "formTitle": "New listing",
+    "kind": "What do you want to list?",
+    "HARVESTED": "Harvested",
+    "PLANNED": "Expected, not harvested yet",
+    "harvest": "Harvest",
+    "crop": "Crop",
+    "quantity": "Quantity to sell",
+    "quantityIn": "Quantity to sell ({{unit}})",
+    "available": "{{amount}} of this harvest is left to list.",
+    "expectedQuantity": "Expected quantity",
+    "unit": "Unit",
+    "readyDate": "Ready to collect from",
+    "harvestDate": "Harvest date",
+    "district": "District",
+    "gradeCode": "Grade {{code}}",
+    "plannedNote": "Buyers will see that this is expected and not harvested yet. The real quantity may be different.",
+    "noHarvests": "You have no harvest left to list. Record a harvest on the My crops page first.",
+    "noCrops": "You have no growing crops. Plan a crop on the My crops page first.",
+    "sourcesError": "Your harvests and crops could not be loaded. Check your internet connection and try again.",
+    "save": "Save draft",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "ACTIVE": "Active",
+    "PAUSED": "Paused",
+    "SOLD_OUT": "Sold out",
+    "CLOSED": "Closed",
+    "REMOVED": "Removed"
+  },
+  "errors": {
+    "harvestRequired": "Choose the harvest.",
+    "cropRequired": "Choose the crop.",
+    "quantityRequired": "Enter the quantity.",
+    "quantityInvalid": "Enter a number above 0, with up to 3 decimals.",
+    "quantityTooBig": "This is more than what is left of the harvest. Lower the quantity.",
+    "unitRequired": "Choose the unit.",
+    "dateRequired": "Enter the date.",
+    "dateInPast": "The date cannot be in the past. Choose today or later."
+  },
+  "problem": {
+    "checkFields": "The server did not accept the form. Check the fields and try again.",
+    "notFound": "This harvest or crop was not found. It may be finished or removed.",
+    "notEnough": "Not enough of this harvest is left. Check the quantity and try again.",
+    "saveFailed": "The listing could not be saved. Check your internet connection and try again."
+  },
   "terms": {
     "title": "Marketplace terms",
     "intro": "Please read these terms before you send or accept an offer.",

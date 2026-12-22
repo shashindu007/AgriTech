@@ -2,7 +2,8 @@
 // same rules (crops CropCycleRules). Values are text, as the form fields give them.
 import { z } from 'zod'
 import type { CropCycle } from '../api/queries'
-import { LIMITS, isQuantity, message, optionalText, required } from './amounts'
+import { isQuantity } from '../../../lib/quantity'
+import { LIMITS, message, optionalText, required } from './amounts'
 
 export const SEASONS = ['YALA', 'MAHA', 'OTHER'] as const
 

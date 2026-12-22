@@ -8,7 +8,7 @@ import { useActivities, type CropCycle, type FarmActivity } from '../api/queries
 import { ActivityForm } from './ActivityForm'
 import styles from './ActivityPanel.module.css'
 import { FertilizerForm } from './FertilizerForm'
-import { formatQuantity } from './quantity'
+import { formatQuantity } from '../../../lib/quantity'
 import { RecordPanel } from './RecordPanel'
 
 type Fertilizer = NonNullable<FarmActivity['fertilizer']>
