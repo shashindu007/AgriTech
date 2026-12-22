@@ -7,6 +7,7 @@ import type { components } from '../../../api/generated/schema'
 export type Variety = components['schemas']['VarietyResponse']
 export type CropCycle = components['schemas']['CropCycleResponse']
 export type StageChange = components['schemas']['StageChangeResponse']
+export type FarmActivity = components['schemas']['FarmActivityResponse']
 export type Plot = components['schemas']['PlotResponse']
 
 /** Kept for 30 minutes, like the other master lists: an administrator changes them rarely. */
@@ -15,6 +16,7 @@ const STALE_TIME = 30 * 60 * 1000
 export const cropKeys = {
   cycles: ['crops', 'crop-cycles'] as const,
   stageChanges: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'stage-changes'] as const,
+  activities: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'activities'] as const,
   // The same key as the farms feature uses for this address, so a plot added on the My farm page
   // is offered here straight away. A feature may not import from another feature.
   plots: ['farms', 'plots'] as const,
@@ -55,5 +57,14 @@ export function useStageChanges(cycleId: number) {
     queryKey: cropKeys.stageChanges(cycleId),
     queryFn: ({ signal }) =>
       api.get<StageChange[]>(`/api/crops/crop-cycles/${String(cycleId)}/stage-changes`, signal),
+  })
+}
+
+/** The work done for one of my crops, the latest first (ATC-018). */
+export function useActivities(cycleId: number) {
+  return useQuery({
+    queryKey: cropKeys.activities(cycleId),
+    queryFn: ({ signal }) =>
+      api.get<FarmActivity[]>(`/api/crops/crop-cycles/${String(cycleId)}/activities`, signal),
   })
 }
