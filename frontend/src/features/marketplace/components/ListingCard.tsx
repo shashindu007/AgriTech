@@ -4,6 +4,7 @@ import { formatReportDate } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { Listing } from '../api/queries'
+import { soldQuantity } from './soldQuantity'
 import { ListingActions } from './ListingActions'
 import styles from './ListingCard.module.css'
 
@@ -20,11 +21,30 @@ export function ListingCard({ listing }: Readonly<{ listing: Listing }>) {
     listing.gradeCode && t('listing.gradeCode', { code: listing.gradeCode }),
   ].filter(Boolean)
 
+  /** After a sale (ATC-061): what is left of an open listing, or what was sold of an ended one */
+  const quantity = () => {
+    const total = listing.quantityTotal ?? 0
+    const sold = soldQuantity(listing)
+    const unit = nameIn(listing.unit, language)
+    if (sold === 0) {
+      return {
+        label: planned ? t('listing.expectedQuantity') : t('listing.quantity'),
+        value: `${formatQuantity(total)} ${unit}`,
+      }
+    }
+    const ended = listing.status === 'CLOSED' || listing.status === 'REMOVED'
+    const part = ended ? sold : (listing.quantityAvailable ?? 0)
+    return {
+      label: ended ? t('listing.sold') : t('listing.left'),
+      value: t('listing.partOf', {
+        part: formatQuantity(part),
+        total: `${formatQuantity(total)} ${unit}`,
+      }),
+    }
+  }
+
   const facts = [
-    {
-      label: planned ? t('listing.expectedQuantity') : t('listing.quantity'),
-      value: `${formatQuantity(listing.quantityTotal ?? 0)} ${nameIn(listing.unit, language)}`,
-    },
+    quantity(),
     {
       label: planned ? t('listing.readyDate') : t('listing.harvestDate'),
       value: formatReportDate(listing.readyDate ?? ''),

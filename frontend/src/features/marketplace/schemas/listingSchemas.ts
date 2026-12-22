@@ -10,6 +10,7 @@ export type ListingErrorKey =
   | 'quantityInvalid'
   | 'quantityTooBig'
   | 'wholeNumber'
+  | 'alreadySold'
   | 'unitRequired'
   | 'dateRequired'
   | 'dateInPast'
@@ -84,10 +85,16 @@ export type PlannedListingValues = z.infer<ReturnType<typeof plannedListingSchem
  * @param today today in Sri Lanka for planned produce; null for a recorded harvest, which has no
  * ready date to change
  * @param counted whether the listing is counted, not weighed
+ * @param sold what is already sold: the new quantity must be more (ATC-061)
  */
-export function editListingSchema(today: string | null, counted: boolean) {
+export function editListingSchema(today: string | null, counted: boolean, sold: number) {
   return z.object({
-    quantity: quantity.refine((value) => wholeIfCounted(value, counted), message('wholeNumber')),
+    quantity: quantity
+      .refine((value) => wholeIfCounted(value, counted), message('wholeNumber'))
+      .refine(
+        (value) => sold === 0 || !isQuantity(value) || Number(value) > sold,
+        message('alreadySold'),
+      ),
     readyDate: today === null ? z.string() : dateFrom(today),
   })
 }

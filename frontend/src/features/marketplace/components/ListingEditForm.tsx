@@ -7,6 +7,7 @@ import { useActiveUnits } from '../../../components/form'
 import { Alert, Input } from '../../../components/ui'
 import { todayInSriLanka } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
+import { formatQuantity } from '../../../lib/quantity'
 import { useUpdateListing } from '../api/mutations'
 import type { Listing } from '../api/queries'
 import {
@@ -16,6 +17,7 @@ import {
 } from '../schemas/listingSchemas'
 import styles from './ListingForm.module.css'
 import { ListingFormButtons } from './ListingFormButtons'
+import { soldQuantity } from './soldQuantity'
 
 type ListingEditFormProps = { listing: Listing; onDone: () => void }
 
@@ -32,13 +34,15 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
   const [version] = useState(listing.version ?? 0)
   const units = useActiveUnits()
   const counted = units.data?.find((unit) => unit.id === listing.unitId)?.kind === 'COUNT'
+  const sold = soldQuantity(listing)
+  const soldText = `${formatQuantity(sold)} ${nameIn(listing.unit, i18n.language)}`
   const save = useUpdateListing(listing.id ?? 0)
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<EditListingValues>({
-    resolver: zodResolver(editListingSchema(planned ? today : null, counted)),
+    resolver: zodResolver(editListingSchema(planned ? today : null, counted, sold)),
     defaultValues: {
       quantity: String(listing.quantityTotal ?? ''),
       readyDate: listing.readyDate ?? '',
@@ -48,7 +52,7 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
   const field = (name: keyof EditListingValues) => {
     const message = errors[name]?.message
     return {
-      error: message ? t(`errors.${message as ListingErrorKey}`) : undefined,
+      error: message ? t(`errors.${message as ListingErrorKey}`, { sold: soldText }) : undefined,
       ...register(name),
     }
   }
@@ -81,6 +85,7 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
           label={t(planned ? 'listing.expectedQuantityIn' : 'listing.quantityIn', {
             unit: nameIn(listing.unit, i18n.language),
           })}
+          hint={sold > 0 ? t('listing.alreadySold', { sold: soldText }) : undefined}
           {...field('quantity')}
         />
         {planned && (
