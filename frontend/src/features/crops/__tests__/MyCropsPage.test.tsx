@@ -488,3 +488,101 @@ describe('Farm work (ATC-018)', () => {
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
   })
 })
+
+describe('Fertilizer records (ATC-019)', () => {
+  const use: FarmActivity = {
+    id: 7,
+    activityType: 'FERTILIZING',
+    activityDate: '2020-12-10',
+    fertilizer: {
+      productName: 'Test fertilizer',
+      quantity: 25.5,
+      unitId: 5,
+      unit: { nameEn: 'Kilogram' },
+      costLkr: 1500.5,
+    },
+  }
+  const openFertilizer = async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Farm work' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Fertilizer' }))
+  }
+  const fillIn = async () => {
+    await userEvent.type(screen.getByLabelText('Fertilizer type'), 'Test fertilizer')
+    await userEvent.type(screen.getByLabelText('Amount used'), '25.5')
+    await userEvent.selectOptions(
+      screen.getByLabelText('Unit'),
+      await screen.findByRole('option', { name: 'Kilogram' }),
+    )
+  }
+  const saveUse = () => userEvent.click(screen.getByRole('button', { name: 'Save fertilizer' }))
+
+  beforeEach(() => {
+    cycles = [beans]
+  })
+
+  it('shows used fertilizer with its amount and cost, or without a cost', async () => {
+    activities = [use, { ...use, id: 8, fertilizer: { ...use.fertilizer, costLkr: null } }]
+    await openFertilizer()
+
+    const items = await screen.findAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Test fertilizer · 25.5 Kilogram · Rs 1,500.50')
+    expect(items[1]).toHaveTextContent(/Test fertilizer · 25.5 Kilogram$/)
+  })
+
+  it('saves the use with its cost, and empties the form', async () => {
+    saveAnswer = () => json(201, use)
+    await openFertilizer()
+    await fillIn()
+    await userEvent.type(screen.getByLabelText('Cost in Rs (optional)'), '1500.50')
+    await saveUse()
+
+    expect(await screen.findByText('The work is saved.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Fertilizer type')).toHaveValue('')
+    expect(requests).toEqual([
+      {
+        method: 'POST',
+        path: '/api/crops/crop-cycles/21/fertilizer-uses',
+        body: {
+          productName: 'Test fertilizer',
+          quantity: 25.5,
+          unitId: 5,
+          applicationDate: todayInSriLanka(),
+          costLkr: 1500.5,
+        },
+      },
+    ])
+  })
+
+  it('sends no cost when it is left empty', async () => {
+    await openFertilizer()
+    await fillIn()
+    await saveUse()
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0].body).toMatchObject({ costLkr: null })
+  })
+
+  it('needs the type, amount and unit', async () => {
+    await openFertilizer()
+    await saveUse()
+
+    expect(await screen.findByText('Enter the fertilizer type.')).toBeInTheDocument()
+    expect(screen.getByText('Enter the amount.')).toBeInTheDocument()
+    expect(screen.getByText('Choose the unit.')).toBeInTheDocument()
+    expect(requests).toEqual([])
+  })
+
+  it('says why it was not saved, and forgets it on the other form', async () => {
+    saveAnswer = () => json(409, { status: 409 })
+    await openFertilizer()
+    await fillIn()
+    await saveUse()
+    const text = 'This crop is finished, so no work can be added.'
+    expect(await screen.findByText(text)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Farm work' }))
+    expect(screen.queryByText(text)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Work done')).toBeInTheDocument()
+  })
+})

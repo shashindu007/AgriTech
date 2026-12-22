@@ -65,6 +65,7 @@
   },
   "activity": {
     "title": "Farm work",
+    "add": "Add",
     "loading": "Loading the work…",
     "loadError": "The work could not be loaded. Close this and try again.",
     "empty": "No work saved yet. Add what you did today or on an earlier day.",
@@ -88,12 +89,14 @@
     "OTHER": "Other work"
   },
   "fertilizer": {
+    "title": "Fertilizer",
     "product": "Fertilizer type",
     "productHint": "For example Urea, TSP or MOP.",
     "quantity": "Amount used",
     "unit": "Unit",
     "date": "Date used",
-    "cost": "Cost in Rs (optional)"
+    "cost": "Cost in Rs (optional)",
+    "save": "Save fertilizer"
   },
   "expense": {
     "category": "Cost type",

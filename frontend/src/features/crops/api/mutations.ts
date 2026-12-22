@@ -1,14 +1,16 @@
-// Changes to the signed-in farmer's crop cycles and the records of a crop (ATC-016 to ATC-018).
+// Changes to the signed-in farmer's crop cycles and the records of a crop (ATC-016 to ATC-019).
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 import type { ActivityValues } from '../schemas/activitySchemas'
 import type { CropCycleValues } from '../schemas/cropCycleSchemas'
+import type { FertilizerValues } from '../schemas/fertilizerSchemas'
 import { cropKeys, type CropCycle, type FarmActivity } from './queries'
 
 type NewCropCycle = components['schemas']['CreateCropCycleRequest']
 type ChangeStage = components['schemas']['ChangeStageRequest']
 type NewActivity = components['schemas']['RecordActivityRequest']
+type NewFertilizerUse = components['schemas']['RecordFertilizerRequest']
 type CropCyclePlan = components['schemas']['UpdateCropCycleRequest']
 
 /** The form's texts as the server wants them: numbers, and null for what was left empty. */
@@ -70,6 +72,22 @@ export function useRecordActivity(cycleId: number) {
       } satisfies NewActivity)
     },
     // Also the crop itself: it may have been finished on another phone
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
+  })
+}
+
+/** Saves used fertilizer. The server saves its cost, when given, with the crop's costs. */
+export function useRecordFertilizer(cycleId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (values: FertilizerValues) =>
+      api.post<FarmActivity>(`/api/crops/crop-cycles/${String(cycleId)}/fertilizer-uses`, {
+        productName: values.productName,
+        quantity: Number(values.quantity),
+        unitId: Number(values.unitId),
+        applicationDate: values.applicationDate,
+        costLkr: values.costLkr === '' ? null : Number(values.costLkr),
+      } satisfies NewFertilizerUse),
     onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
   })
 }

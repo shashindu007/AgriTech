@@ -1,4 +1,4 @@
-/* The work done for a crop, inside its card (ATC-018). */
+/* The work done for a crop, inside its card (ATC-018, ATC-019). */
 .panel {
   display: flex;
   flex-direction: column;
@@ -43,4 +43,10 @@
 
 .start {
   align-self: flex-start;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
