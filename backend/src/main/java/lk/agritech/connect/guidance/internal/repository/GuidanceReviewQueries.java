@@ -50,6 +50,7 @@ public class GuidanceReviewQueries {
 			 as body, ga.source_name, ga.source_url,
 			       ga.source_published_on, ga.author_id, ga.review_note, ga.reviewed_by, ga.reviewed_at,
 			       ga.published_at, ga.created_at, ga.updated_at, ga.officer_advised,
+			       ga.safety_checked_by, ga.safety_checked_at,
 			       c.name_en as crop_name_en, c.name_si as crop_name_si, c.name_ta as crop_name_ta,
 			       array(select gad.district_id from guidance_article_districts gad
 			             where gad.article_id = ga.id order by gad.district_id) as district_ids
@@ -61,6 +62,39 @@ public class GuidanceReviewQueries {
 
 	/** Locks only the article row, not the crop, while a review step changes it. */
 	private static final String SELECT_FOR_UPDATE = SELECT_ONE + "\nfor update of ga";
+
+	/**
+	 * Locks every version of an article, always in the same order, so two administrators
+	 * who change different versions wait for each other and never block each other.
+	 */
+	private static final String LOCK_VERSIONS = """
+			select ga.id
+			from guidance_articles ga
+			where ga.translation_group_id = (select one.translation_group_id from guidance_articles one
+			                                 where one.id = :id)
+			order by ga.id
+			for update of ga
+			""";
+
+	private static final String SELECT_VERSIONS = COLUMNS_START + "ga.body" + COLUMNS_END + """
+			where ga.translation_group_id = (select one.translation_group_id from guidance_articles one
+			                                 where one.id = :id)
+			order by ga.id
+			""";
+
+	private static final String SELECT_VERSION_LIST = """
+			select id, language, status
+			from guidance_articles
+			where translation_group_id = :group
+			order by language, id
+			""";
+
+	private static final String SAVE_SAFETY_CHECK = """
+			update guidance_articles
+			set safety_checked_by = cast(:checkedBy as bigint),
+			    safety_checked_at = case when cast(:checkedBy as bigint) is not null then now() end
+			where id = :id
+			""";
 
 	private static final String STATUS_FILTER = "where (cast(:status as varchar) is null or ga.status = :status)\n";
 
@@ -133,11 +167,12 @@ public class GuidanceReviewQueries {
 			where id = :id
 			""";
 
-	private static final String CROP_EXISTS = "select exists (select 1 from crops where id = :id)";
+	private static final String CROP_ACTIVE = "select exists (select 1 from crops where id = :id and is_active)";
 
 	private static final String SELECT_CROPS = """
 			select c.id, c.name_en, c.name_si, c.name_ta
 			from crops c
+			where c.is_active
 			order by c.name_en, c.id
 			""";
 
@@ -175,16 +210,52 @@ public class GuidanceReviewQueries {
 		return this.jdbc.sql(SELECT_FOR_UPDATE).param("id", id).query((row, number) -> toRow(row)).optional();
 	}
 
-	/** Saves a new draft as the first version of a new article, and returns its ID. */
-	public long insertDraft(ArticleContent content, GuidanceLanguage language, long authorId) {
+	/**
+	 * Every version of the article with this ID, in any language and status, locked until
+	 * the transaction ends. Empty when there is no such article. Must be called inside a
+	 * transaction.
+	 * <p>
+	 * They are read after the lock, so the result has what another administrator saved
+	 * while this one waited, also a version that was just added.
+	 */
+	public List<AdminArticleRow> findVersionsForUpdate(long id) {
+		this.jdbc.sql(LOCK_VERSIONS).param("id", id).query(Long.class).list();
+		return this.jdbc.sql(SELECT_VERSIONS).param("id", id).query((row, number) -> toRow(row)).list();
+	}
+
+	/** The versions of an article, in any status, without their text. */
+	public List<Version> findVersions(UUID group) {
+		return this.jdbc.sql(SELECT_VERSION_LIST)
+			.param("group", group)
+			.query((row, number) -> new Version(row.getLong("id"), GuidanceLanguage.valueOf(row.getString("language")),
+					ArticleStatus.valueOf(row.getString("status"))))
+			.list();
+	}
+
+	/**
+	 * Saves who confirmed the wording of a version, now; null when nobody confirmed the
+	 * wording it has.
+	 */
+	public void saveSafetyCheck(long id, Long checkedBy) {
+		Map<String, Object> params = new HashMap<>();
+		params.put("id", id);
+		params.put("checkedBy", checkedBy);
+		this.jdbc.sql(SAVE_SAFETY_CHECK).params(params).update();
+	}
+
+	/**
+	 * Saves a new draft and returns its ID.
+	 * @param group a new ID for a new article, or the group of the article it translates
+	 */
+	public long insertDraft(ArticleContent content, GuidanceLanguage language, UUID group, long authorId) {
 		Map<String, Object> params = contentParams(content);
-		params.put("group", UUID.randomUUID());
+		params.put("group", group);
 		params.put("language", language.name());
 		params.put("authorId", authorId);
 		return this.jdbc.sql(INSERT_DRAFT).params(params).query(Long.class).single();
 	}
 
-	/** Changes a draft or an article in review. */
+	/** Saves the content of a version; its status and review details stay. */
 	public void updateContent(long id, ArticleContent content, GuidanceLanguage language) {
 		Map<String, Object> params = contentParams(content);
 		params.put("id", id);
@@ -216,12 +287,12 @@ public class GuidanceReviewQueries {
 		this.jdbc.sql(ARCHIVE).param("id", id).update();
 	}
 
-	/** Whether a crop with this ID exists in the crops module's list. */
-	public boolean cropExists(int cropId) {
-		return Boolean.TRUE.equals(this.jdbc.sql(CROP_EXISTS).param("id", cropId).query(Boolean.class).single());
+	/** Whether a crop with this ID exists and was not deactivated (ATC-098). */
+	public boolean isActiveCrop(int cropId) {
+		return Boolean.TRUE.equals(this.jdbc.sql(CROP_ACTIVE).param("id", cropId).query(Boolean.class).single());
 	}
 
-	/** Every crop, by English name, for the article form. */
+	/** Every active crop, by English name, for the article form. */
 	public List<GuidanceQueries.CropOption> findCrops() {
 		return this.jdbc.sql(SELECT_CROPS)
 			.query((row, number) -> new GuidanceQueries.CropOption(row.getInt("id"), row.getString("name_en"),
@@ -262,7 +333,8 @@ public class GuidanceReviewQueries {
 				content, row.getString("crop_name_en"), row.getString("crop_name_si"), row.getString("crop_name_ta"),
 				row.getObject("author_id", Long.class), row.getString("review_note"),
 				row.getObject("reviewed_by", Long.class), instant(row, "reviewed_at"), instant(row, "published_at"),
-				instant(row, "created_at"), instant(row, "updated_at"));
+				instant(row, "created_at"), instant(row, "updated_at"), row.getObject("safety_checked_by", Long.class),
+				instant(row, "safety_checked_at"));
 	}
 
 	private static List<Integer> districtIds(Array array) throws SQLException {
@@ -275,6 +347,11 @@ public class GuidanceReviewQueries {
 	private static Instant instant(ResultSet row, String column) throws SQLException {
 		OffsetDateTime value = row.getObject(column, OffsetDateTime.class);
 		return (value != null) ? value.toInstant() : null;
+	}
+
+	/** One language version of an article. */
+	public record Version(long id, GuidanceLanguage language, ArticleStatus status) {
+
 	}
 
 }

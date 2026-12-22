@@ -7,12 +7,15 @@ import { App } from './App'
 import { createQueryClient } from './queryClient'
 import { routes } from './router'
 
-// Feature pages load data (for example /prices). The server answers with an empty price list.
+// Feature pages load data (for example /prices). The server answers with empty lists: no farms
+// or plots for /farm, an empty page for everything else.
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () =>
-      Response.json({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
+    vi.fn(async (path: string) =>
+      ['/api/farms/farms', '/api/farms/plots'].includes(String(path))
+        ? Response.json([])
+        : Response.json({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
     ),
   )
 })
@@ -54,7 +57,14 @@ describe('App layout and pages', () => {
   it('has the PC header menu from the Final UI', () => {
     renderAt('/')
 
-    expect(linkNames(pcMenu())).toEqual(['Home', 'My farm', 'Market', 'Prices', 'Guidance'])
+    expect(linkNames(pcMenu())).toEqual([
+      'Home',
+      'My farm',
+      'Market',
+      'Prices',
+      'Weather',
+      'Guidance',
+    ])
   })
 
   it('shows the phone menu with 5 items, and hides the PC menu on a phone', () => {
@@ -81,6 +91,14 @@ describe('App layout and pages', () => {
 
     expect(router.state.location.pathname).toBe('/farm')
     expect(screen.getByRole('heading', { level: 1, name: 'My farm' })).toBeInTheDocument()
+  })
+
+  it('opens the weather from Home, because the phone menu has no place for it', async () => {
+    const router = renderAt('/')
+
+    await userEvent.click(screen.getByRole('link', { name: 'See the weather forecast' }))
+
+    expect(router.state.location.pathname).toBe('/weather')
   })
 
   it('has a skip link and a main area for keyboard users', () => {

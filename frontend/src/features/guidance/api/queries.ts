@@ -94,6 +94,7 @@ export function useGuidanceFilterOptions() {
 export type AdminGuidanceList = components['schemas']['AdminGuidanceListResponse']
 export type AdminGuidanceSummary = components['schemas']['AdminGuidanceSummary']
 export type AdminGuidanceArticle = components['schemas']['AdminGuidanceArticleResponse']
+export type AdminGuidanceVersion = components['schemas']['AdminGuidanceVersion']
 export type GuidanceFormOptions = components['schemas']['GuidanceFormOptionsResponse']
 export type ArticleStatus = NonNullable<AdminGuidanceArticle['status']>
 export type ArticleType = NonNullable<AdminGuidanceArticle['articleType']>

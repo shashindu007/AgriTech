@@ -49,7 +49,8 @@ public record CorrectGuidanceArticleRequest(@NotNull(message = "Choose guide or 
 						message = "Say whether farmers should contact an officer.") Boolean officerAdvised,
 		@Schema(description = "Why it is corrected. Kept in the audit history.") @NotBlank(
 				message = "Say why you are correcting it.") @Size(max = GuidanceLimits.REASON_MAX,
-						message = "Keep the reason to 500 characters or fewer.") String reason) {
+						message = "Keep the reason to 500 characters or fewer.") String reason,
+		@Schema(nullable = true, description = GuidanceLimits.SAFETY_CHECK) Boolean safetyWordingChecked) {
 
 	/** The corrected content: text trimmed, empty optional values as null. */
 	public ArticleContent content() {

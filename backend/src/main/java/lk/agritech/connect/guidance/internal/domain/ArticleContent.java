@@ -27,6 +27,31 @@ public record ArticleContent(ArticleType articleType, Integer cropId, CropStage 
 		districtIds = (districtIds != null) ? districtIds.stream().distinct().sorted().toList() : List.of();
 	}
 
+	/**
+	 * Whether both have the same tags: everything the language versions of one article
+	 * share (ATC-046). Title, text and source belong to each version.
+	 */
+	public boolean hasSameTags(ArticleContent other) {
+		return equals(withTagsOf(other));
+	}
+
+	/** Whether farmers read the same words in both. */
+	public boolean hasSameWording(ArticleContent other) {
+		return this.title.equals(other.title) && this.body.equals(other.body);
+	}
+
+	/** This title, text and source, with the tags of another version. */
+	public ArticleContent withTagsOf(ArticleContent other) {
+		return new ArticleContent(other.articleType, other.cropId, other.cropStage, other.topic, this.title, this.body,
+				this.sourceName, this.sourceUrl, this.sourcePublishedOn, other.districtIds, other.officerAdvised);
+	}
+
+	/** The same tags and source, with the text in another language. */
+	public ArticleContent withWording(String newTitle, String newBody) {
+		return new ArticleContent(this.articleType, this.cropId, this.cropStage, this.topic, newTitle, newBody,
+				this.sourceName, this.sourceUrl, this.sourcePublishedOn, this.districtIds, this.officerAdvised);
+	}
+
 	/** The text trimmed, or {@code null} when nothing is left. */
 	public static String clean(String value) {
 		if (value == null) {

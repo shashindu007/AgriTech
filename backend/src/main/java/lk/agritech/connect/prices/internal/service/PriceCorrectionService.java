@@ -69,7 +69,8 @@ public class PriceCorrectionService {
 		PriceCorrection.Values before = this.queries.lockValues(priceId)
 			.orElseThrow(() -> new NotFoundException("Price"));
 
-		PriceLookup.Unit unit = this.queries.findUnit(request.unit()).orElseThrow(() -> invalid("unit", UNKNOWN_UNIT));
+		PriceLookup.Unit unit = this.queries.findUnit(request.unit(), before.unitCode())
+			.orElseThrow(() -> invalid("unit", UNKNOWN_UNIT));
 		if (!unit.usableForPrices()) {
 			throw invalid("unit", AREA_UNIT);
 		}

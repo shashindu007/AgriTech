@@ -1,0 +1,46 @@
+/* One crop cycle (ATC-016). Phone first: the facts are in one column, side by side on wider screens. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.details {
+  margin: 0;
+  color: var(--color-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  width: 100%;
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.facts dt {
+  color: var(--color-text-soft);
+}
+
+.facts dd {
+  margin: var(--space-1) 0 0;
+  font-weight: 800;
+}
+
+.notes {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (min-width: 600px) {
+  .facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

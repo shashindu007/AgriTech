@@ -1,9 +1,12 @@
-import type { RouteObject } from 'react-router'
+import { Link, type RouteObject } from 'react-router'
 import { accountsRoutes } from '../features/accounts'
 import { adminRoutes } from '../features/admin'
+import { cropsRoutes } from '../features/crops'
+import { farmsRoutes } from '../features/farms'
 import { adminGuidanceRoutes, guidanceRoutes } from '../features/guidance'
 import { marketplaceRoutes } from '../features/marketplace'
 import { adminPricesRoutes, pricesRoutes } from '../features/prices'
+import { weatherRoutes } from '../features/weather'
 import { pageTitles } from './navigation'
 import { ErrorPage } from './pages/ErrorPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -25,8 +28,18 @@ export const routes: RouteObject[] = [
         // A page crashed: show the error page inside the layout, so the menu still works
         errorElement: <ErrorPage />,
         children: [
-          { index: true, element: <PlaceholderPage title={pageTitles.home} /> },
-          { path: 'farm', element: <PlaceholderPage title={pageTitles.farm} /> },
+          {
+            index: true,
+            element: (
+              <PlaceholderPage
+                title={pageTitles.home}
+                // The phone menu has no place for Weather, so phones open it from here until
+                // the real Home page with its weather card exists
+                action={<Link to="/weather">{pageTitles.openWeather}</Link>}
+              />
+            ),
+          },
+          { path: 'farm', children: [...farmsRoutes, ...cropsRoutes] },
           {
             path: 'market',
             children: [
@@ -36,6 +49,7 @@ export const routes: RouteObject[] = [
           },
           { path: 'prices', children: pricesRoutes },
           { path: 'admin/prices', children: adminPricesRoutes },
+          { path: 'weather', children: weatherRoutes },
           { path: 'guidance', children: guidanceRoutes },
           { path: 'admin/guidance', children: adminGuidanceRoutes },
           ...accountsRoutes,

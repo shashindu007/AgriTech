@@ -12,6 +12,8 @@ class GuidanceTestData {
 
 	static final String SOURCE = "Test source";
 
+	private static final String ADMIN_EMAIL = "test.guidance.admin@example.com";
+
 	/**
 	 * A made-up reviewer. reviewed_by gets its foreign key when the users table exists.
 	 */
@@ -30,6 +32,11 @@ class GuidanceTestData {
 		return this.jdbc.queryForObject(
 				"insert into crops (name_en, name_si, category) values (?, ?, 'VEGETABLE') returning id", Integer.class,
 				nameEn, nameSi);
+	}
+
+	/** Deactivates a crop, as an administrator can (ATC-098). */
+	void deactivateCrop(int id) {
+		this.jdbc.update("update crops set is_active = false where id = ?", id);
 	}
 
 	/** A new translation group: one article, in one or more languages. */
@@ -80,11 +87,27 @@ class GuidanceTestData {
 		this.jdbc.update("update guidance_articles set officer_advised = true where id = ?", id);
 	}
 
-	/** Removes every row the tests added, children first. */
+	/**
+	 * A made-up administrator, for the columns that point to users (safety_checked_by).
+	 * The roles come from the access token, so no user_roles row is needed.
+	 * @return the ID of the new user
+	 */
+	long admin() {
+		return this.jdbc.queryForObject("""
+				insert into users (full_name, email, password_hash)
+				values ('Test Guidance Admin', ?, 'not-a-real-hash') returning id
+				""", Long.class, ADMIN_EMAIL);
+	}
+
+	/**
+	 * Removes every row the tests added, children first. Only the guidance test user is
+	 * removed, so the test users of other modules are left alone.
+	 */
 	void deleteAll() {
 		this.jdbc.update("delete from guidance_article_districts");
 		this.jdbc.update("delete from guidance_articles");
 		this.jdbc.update("delete from crops");
+		this.jdbc.update("delete from users where email = ?", ADMIN_EMAIL);
 	}
 
 }

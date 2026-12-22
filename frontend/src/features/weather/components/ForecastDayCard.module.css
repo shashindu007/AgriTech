@@ -1,0 +1,34 @@
+/* Two values side by side, also on a phone, so a week is not one long list */
+.values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.value {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-tile);
+  background: var(--color-ground);
+}
+
+.value dt {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.value dd {
+  margin: 0;
+  font-size: var(--text-card-title);
+  font-weight: 700;
+}
+
+.value .missing {
+  font-size: var(--text-body);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
