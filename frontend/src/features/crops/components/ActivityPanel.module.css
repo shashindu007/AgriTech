@@ -1,0 +1,46 @@
+/* The work done for a crop, inside its card (ATC-018). */
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.panel p,
+.title {
+  margin: 0;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.type {
+  font-weight: 800;
+}
+
+.date {
+  color: var(--color-text-soft);
+}
+
+.more {
+  flex-basis: 100%;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.start {
+  align-self: flex-start;
+}

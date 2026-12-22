@@ -1,12 +1,14 @@
-// Changes to the signed-in farmer's crop cycles (ATC-016, ATC-017).
+// Changes to the signed-in farmer's crop cycles and the records of a crop (ATC-016 to ATC-018).
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
+import type { ActivityValues } from '../schemas/activitySchemas'
 import type { CropCycleValues } from '../schemas/cropCycleSchemas'
-import { cropKeys, type CropCycle } from './queries'
+import { cropKeys, type CropCycle, type FarmActivity } from './queries'
 
 type NewCropCycle = components['schemas']['CreateCropCycleRequest']
 type ChangeStage = components['schemas']['ChangeStageRequest']
+type NewActivity = components['schemas']['RecordActivityRequest']
 type CropCyclePlan = components['schemas']['UpdateCropCycleRequest']
 
 /** The form's texts as the server wants them: numbers, and null for what was left empty. */
@@ -49,6 +51,25 @@ export function useChangeStage(id: number) {
     mutationFn: (change: ChangeStage) =>
       api.post<CropCycle>(`/api/crops/crop-cycles/${String(id)}/stage`, change),
     // The key of the list is the start of the stage history's key, so both load again
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
+  })
+}
+
+/** Saves work done for a crop. Only watering can have an amount, so others send none. */
+export function useRecordActivity(cycleId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (values: ActivityValues) => {
+      const hasWater = values.activityType === 'WATERING' && values.waterAmount !== ''
+      return api.post<FarmActivity>(`/api/crops/crop-cycles/${String(cycleId)}/activities`, {
+        activityType: values.activityType,
+        activityDate: values.activityDate,
+        waterAmount: hasWater ? Number(values.waterAmount) : null,
+        waterUnitId: hasWater ? Number(values.waterUnitId) : null,
+        notes: values.notes || null,
+      } satisfies NewActivity)
+    },
+    // Also the crop itself: it may have been finished on another phone
     onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
   })
 }

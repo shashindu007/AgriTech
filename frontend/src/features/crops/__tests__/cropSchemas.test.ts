@@ -99,6 +99,11 @@ describe('Farm activity (ATC-018)', () => {
     expect(errorsOf(result)).toEqual({ activityType: 'typeRequired', activityDate: 'dateRequired' })
   })
 
+  it('takes no date in the future', () => {
+    const result = activitySchema.safeParse({ ...activity, activityDate: '2999-01-01' })
+    expect(errorsOf(result)).toEqual({ activityDate: 'dateInFuture' })
+  })
+
   it('takes a watering amount with its unit', () => {
     const watering = { ...activity, activityType: 'WATERING', waterAmount: '200' }
     expect(errorsOf(activitySchema.safeParse(watering))).toEqual({ waterUnitId: 'unitRequired' })
