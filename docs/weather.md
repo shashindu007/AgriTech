@@ -41,6 +41,24 @@ Change `v1` in `ForecastCache` when the saved shape (`Forecast`, `ForecastDay`) 
 - `fetched_at` is when we got the forecast. `issued_at` (when the source made it) stays empty, because
   Open-Meteo does not send it. Never show one as the other.
 
+## Official warnings (ATC-035)
+
+The Department of Meteorology has no interface for programs, so an administrator copies each warning from the
+official text at `/admin/weather`. Never write or translate the meaning of a warning yourself.
+
+| Endpoint | Who |
+|----------|-----|
+| `GET /api/weather/warnings?districtId=4` | Farmers and administrators: warnings that count now |
+| `GET`, `POST /api/admin/weather/warnings`, `PUT /{id}`, `POST /{id}/end` | Administrators |
+
+- Shown from `issued_at` until just before `valid_until`, in the chosen districts only. Not cached.
+- A warning is never deleted. A wrong one is corrected and a cancelled one is ended, both with a reason. The
+  reason is in the log `audit.weather` until the audit service (ATC-097) exists.
+- Ending a warning sets `valid_until` to that moment. The end it had before is only in the audit line.
+- The only source is `DEPT_OF_METEOROLOGY` (database check). A new source needs a migration.
+- An empty list means that no warning was entered. It does not mean the weather is safe, so never say so.
+- Title and message are in Sinhala and English. The ER diagram has one column for each: it needs an update.
+
 ## Terms of Open-Meteo
 
 Read on 20 Dec 2026: [terms](https://open-meteo.com/en/terms), [licence](https://open-meteo.com/en/licence).

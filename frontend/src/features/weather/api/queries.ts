@@ -1,11 +1,16 @@
-// Reads the weather forecast (ATC-032) from our server, which asks Open-Meteo.
+// Reads the weather forecast (ATC-032), which our server gets from Open-Meteo, and the official
+// warnings (ATC-035), which an administrator enters.
 // Types come from the backend's OpenAPI description (npm run generate:api), never written by hand.
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 
 export type Forecast = components['schemas']['ForecastResponse']
 export type ForecastDay = components['schemas']['ForecastDay']
+export type WeatherWarning = components['schemas']['WeatherWarningResponse']
+export type AdminWeatherWarning = components['schemas']['AdminWeatherWarningResponse']
+export type AdminWeatherWarningList = components['schemas']['AdminWeatherWarningListResponse']
+export type WarningSeverity = NonNullable<WeatherWarning['severity']>
 
 export const forecastKeys = {
   district: (districtId: number | undefined) => ['weather', 'forecast', { districtId }] as const,
@@ -26,5 +31,37 @@ export function useForecast(districtId: number | undefined) {
     enabled: districtId !== undefined,
     staleTime: STALE_TIME,
     refetchInterval: (query) => (query.state.data?.stale ? RETRY_OLD_AFTER : false),
+  })
+}
+
+export const warningKeys = {
+  all: ['weather', 'warnings'] as const,
+  district: (districtId: number) => ['weather', 'warnings', 'active', { districtId }] as const,
+  admin: (page: number) => ['weather', 'warnings', 'admin', { page }] as const,
+}
+
+/** A new warning must reach an open page soon, so ask again every 5 minutes. */
+const WARNINGS_EVERY = 5 * 60 * 1000
+
+/** The official warnings that cover a district now, most severe first. */
+export function useWarnings(districtId: number) {
+  return useQuery({
+    queryKey: warningKeys.district(districtId),
+    queryFn: ({ signal }) =>
+      api.get<WeatherWarning[]>(`/api/weather/warnings?districtId=${districtId}`, signal),
+    staleTime: 0,
+    refetchInterval: WARNINGS_EVERY,
+  })
+}
+
+export const ADMIN_WARNINGS_PATH = '/api/admin/weather/warnings'
+
+/** One page of all warnings, also the ones that are over. For administrators. */
+export function useAdminWarnings(page: number) {
+  return useQuery({
+    queryKey: warningKeys.admin(page),
+    queryFn: ({ signal }) =>
+      api.get<AdminWeatherWarningList>(`${ADMIN_WARNINGS_PATH}?page=${page}`, signal),
+    placeholderData: keepPreviousData,
   })
 }
