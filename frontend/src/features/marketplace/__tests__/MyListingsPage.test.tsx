@@ -63,6 +63,8 @@ let sourcesStatus: number
 let saved: unknown[]
 let saveStatus: number
 let failedLoads: number
+let unitsStatus: number
+let unitsAsked: number
 
 beforeEach(() => {
   listings = []
@@ -72,6 +74,8 @@ beforeEach(() => {
   saved = []
   saveStatus = 201
   failedLoads = 0
+  unitsStatus = 200
+  unitsAsked = 0
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const address = String(path)
     if (init?.method === 'POST' && address === '/api/marketplace/listings') {
@@ -83,6 +87,8 @@ beforeEach(() => {
     if (address === '/api/marketplace/listings/mine') return json(listStatus, listings)
     if (address === '/api/marketplace/listings/sources') return json(sourcesStatus, sources)
     if (address === '/api/shared/units') {
+      unitsAsked += 1
+      if (unitsStatus !== 200) return json(unitsStatus, { status: unitsStatus })
       return json(200, [
         { id: 5, kind: 'WEIGHT', nameEn: 'Kilogram' },
         { id: 8, kind: 'VOLUME', nameEn: 'Litre' },
@@ -256,6 +262,24 @@ describe('My listings (ATC-054)', () => {
     sourcesStatus = 200
     await click('Try again')
     expect(await screen.findByLabelText('Harvest')).toBeInTheDocument()
+  })
+
+  it('says when the units did not load, asks once, and can try again', async () => {
+    unitsStatus = 500
+    await openForm()
+    // A harvest is listed in its own unit, so this form does not need the units
+    expect(screen.getByLabelText('Harvest')).toBeInTheDocument()
+    await click('Expected, not harvested yet')
+    expect(await screen.findByText(/The units could not be loaded/)).toBeInTheDocument()
+    // Long enough for the old page to ask many times
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(unitsAsked).toBe(1)
+    expect(screen.getByText(/The units could not be loaded/)).toBeInTheDocument()
+
+    unitsStatus = 200
+    await click('Try again')
+    await userEvent.selectOptions(await screen.findByLabelText('Crop'), 'Test beans · North Field')
+    expect(screen.getByLabelText('Unit')).toHaveValue('5')
   })
 
   it('keeps the open form when a save fails and nothing can load again', async () => {

@@ -43,7 +43,7 @@ export function ListingEditor({ onDone }: Readonly<{ onDone: () => void }>) {
         </>
       )
     }
-    if (!sources.data || units.isPending) return <p role="status">{t('page.loading')}</p>
+    if (!sources.data) return <p role="status">{t('page.loading')}</p>
 
     const harvests = sources.data.harvests ?? []
     const crops = sources.data.crops ?? []
@@ -71,6 +71,29 @@ export function ListingEditor({ onDone }: Readonly<{ onDone: () => void }>) {
       </>
     )
 
+    const plannedForm = () => {
+      if (crops.length === 0) return nothing(t('listing.noCrops'))
+      // Without units the form is not opened: its unit drop-down would ask for them again, which
+      // closes and opens the form without end
+      if (units.isError && !units.data) {
+        return (
+          <>
+            <Alert tone="error">{t('listing.unitsError')}</Alert>
+            <div className={styles.buttons}>
+              <Button variant="secondary" onClick={() => void units.refetch()}>
+                {t('page.retry')}
+              </Button>
+              <Button variant="secondary" onClick={onDone}>
+                {t('listing.cancel')}
+              </Button>
+            </div>
+          </>
+        )
+      }
+      if (units.isPending) return <p role="status">{t('page.loading')}</p>
+      return <PlannedListingForm crops={crops} {...form} />
+    }
+
     return (
       <>
         <div className={styles.choice} role="group" aria-label={t('listing.kind')}>
@@ -88,12 +111,7 @@ export function ListingEditor({ onDone }: Readonly<{ onDone: () => void }>) {
           ) : (
             nothing(t('listing.noHarvests'))
           ))}
-        {kind === 'planned' &&
-          (crops.length > 0 ? (
-            <PlannedListingForm crops={crops} {...form} />
-          ) : (
-            nothing(t('listing.noCrops'))
-          ))}
+        {kind === 'planned' && plannedForm()}
       </>
     )
   }
