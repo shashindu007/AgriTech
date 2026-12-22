@@ -39,6 +39,12 @@ public enum ErrorCode {
 	/** Too many attempts in a short time (sign-in, password reset). */
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts"),
 
+	/**
+	 * A service outside our system (for example the weather forecast) does not answer,
+	 * and there is no saved data to show instead.
+	 */
+	SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable"),
+
 	/** Unexpected problem on the server. Details are only in the server log. */
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Server error");
 

@@ -1,0 +1,40 @@
+{
+  "page": {
+    "title": "Weather forecast",
+    "intro": "Temperature, rain, wind and humidity for the next days, to help you plan farm work.",
+    "district": "District"
+  },
+  "result": {
+    "title": "Forecast for {{district}} town",
+    "period": "{{from}} to {{to}}.",
+    "estimate": "A forecast is an estimate, not a certainty, and your farm may have different weather.",
+    "updated": "Updated:",
+    "credit": "Weather data by Open-Meteo.com"
+  },
+  "day": {
+    "today": "Today",
+    "tempMax": "Highest temperature",
+    "tempMin": "Lowest temperature",
+    "rain": "Rain in the day",
+    "rainChance": "Chance of rain",
+    "wind": "Strongest wind",
+    "humidity": "Average humidity",
+    "notAvailable": "Not available"
+  },
+  "state": {
+    "loading": "Loading the weather forecast…",
+    "chooseTitle": "Choose a district",
+    "chooseText": "The forecast for its main town is shown here.",
+    "oldTitle": "This is an old forecast",
+    "oldText": "A newer forecast could not be loaded, so this is the last one we have. The weather may have changed. Check the update time below.",
+    "emptyTitle": "No forecast for this district",
+    "emptyText": "Try again later.",
+    "downTitle": "The weather service is not available now",
+    "downText": "Wait a few minutes and try again. Your saved farm records are safe.",
+    "errorTitle": "The forecast could not be loaded",
+    "errorText": "Check your internet connection and try again.",
+    "noAccessTitle": "Sign in to see the weather",
+    "noAccessText": "The weather forecast is for signed-in farmers.",
+    "retry": "Try again"
+  }
+}
