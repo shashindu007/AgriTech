@@ -32,8 +32,8 @@ type CropCycleFormProps = {
 
 /**
  * Plan a crop on a plot (ATC-016): crop, optional variety and season, planting and expected
- * harvest dates, and an optional planned quantity with its unit. The planned quantity is a
- * plan, not a harvest (ATC-021). The same rules as the server (CropCycleRules).
+ * harvest dates, and an optional planned quantity with its unit. The farmer sees it as the
+ * expected harvest, not an actual one (ATC-021). The same rules as the server (CropCycleRules).
  *
  * A saved cycle keeps its plot and crop, so only the other fields are shown for it.
  */

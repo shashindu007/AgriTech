@@ -12,7 +12,7 @@ import { StagePanel } from './StagePanel'
 
 type CropCycleCardProps = { cycle: CropCycle; onEdit: () => void }
 
-/** One crop on one plot, with its stage, dates and planned quantity (ATC-016 to ATC-020). */
+/** One crop on one plot, with its stage, dates and expected harvest (ATC-016 to ATC-020). */
 export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
   const { t, i18n } = useTranslation('crops')
   const language = i18n.language
@@ -31,7 +31,7 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
       label: t('cycle.expectedHarvestDate'),
       value: formatReportDate(cycle.expectedHarvestDate ?? ''),
     },
-    // A plan, never shown as a harvest (ATC-021)
+    // Labelled as expected, so it is not read as an actual harvest (ATC-021)
     ...(cycle.plannedQuantity == null
       ? []
       : [
