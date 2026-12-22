@@ -39,6 +39,7 @@ let cycles: CropCycle[]
 let plots: Plot[]
 let varieties: unknown[]
 let requests: Request[]
+let stageStatus: number
 /** The answer to the next save; a success when not set */
 let saveAnswer: (() => Response) | undefined
 /** When set, both lists fail with this status */
@@ -49,6 +50,7 @@ beforeEach(() => {
   plots = [northField]
   varieties = [{ id: 31, cropId: 3, nameEn: 'Test green', active: true }]
   requests = []
+  stageStatus = 200
   saveAnswer = undefined
   listStatus = undefined
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
@@ -64,6 +66,12 @@ beforeEach(() => {
     if (address === '/api/crops/crops/3/varieties') return json(200, varieties)
     if (address === '/api/shared/units') {
       return json(200, [{ id: 5, code: 'KG', kind: 'WEIGHT', nameEn: 'Kilogram' }])
+    }
+    if (address === '/api/crops/crop-cycles/21/stage-changes') {
+      return json(stageStatus, [
+        { stage: 'LAND_PREP', changedAt: '2020-11-20T05:00:00Z' },
+        { stage: 'GROWING', changedAt: '2020-12-10T05:00:00Z' },
+      ])
     }
     if (listStatus) return json(listStatus, { status: listStatus })
     if (address === '/api/crops/crop-cycles') return json(200, cycles)
@@ -251,5 +259,90 @@ describe('My crops page (ATC-016)', () => {
 
     expect(await screen.findByRole('heading', { name: 'පරීක්ෂණ බෝංචි' })).toBeInTheDocument()
     expect(screen.getByText('1,250.5 කිලෝග්‍රෑම්')).toBeInTheDocument()
+  })
+})
+
+describe('Crop stages (ATC-017)', () => {
+  const openStages = async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Change stage' }))
+  }
+  const chooseStage = (name: string) =>
+    userEvent.selectOptions(screen.getByLabelText('New stage'), name)
+  const saveStage = () => userEvent.click(screen.getByRole('button', { name: 'Save stage' }))
+
+  beforeEach(() => {
+    cycles = [beans]
+  })
+
+  it('shows when the crop moved to each stage', async () => {
+    await openStages()
+
+    const items = await screen.findAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Land preparationFri 20 Nov 2020, 10:30 am',
+      'GrowingThu 10 Dec 2020, 10:30 am',
+    ])
+  })
+
+  it('moves the crop to another stage and shows it on the card', async () => {
+    await openStages()
+    expect(screen.queryByRole('option', { name: 'Growing' })).not.toBeInTheDocument()
+    await chooseStage('Flowering')
+    cycles = [{ ...beans, currentStage: 'FLOWERING' }]
+    await saveStage()
+
+    expect(await screen.findByText('Flowering')).toBeInTheDocument()
+    expect(requests).toEqual([
+      { method: 'POST', path: '/api/crops/crop-cycles/21/stage', body: { stage: 'FLOWERING' } },
+    ])
+    expect(screen.queryByRole('button', { name: 'Save stage' })).not.toBeInTheDocument()
+  })
+
+  it('asks for a stage before saving', async () => {
+    await openStages()
+    await saveStage()
+
+    expect(await screen.findByText('Choose the stage.')).toBeInTheDocument()
+    expect(requests).toEqual([])
+  })
+
+  it('warns that completing a crop cannot be undone', async () => {
+    await openStages()
+    await chooseStage('Completed')
+
+    expect(
+      screen.getByText('This finishes the crop. You cannot change its plan or stage after that.'),
+    ).toBeInTheDocument()
+  })
+
+  it.each([
+    [409, 'The stage of this crop was already changed. Check it and try again.'],
+    [500, 'The crop could not be saved. Check your internet connection and try again.'],
+  ])('says why the stage was not saved (%i)', async (status, text) => {
+    saveAnswer = () => json(status, { status })
+    await openStages()
+    await chooseStage('Flowering')
+    await saveStage()
+
+    expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
+  it('shows only the dates for a finished crop', async () => {
+    cycles = [{ ...beans, status: 'COMPLETED', currentStage: 'COMPLETED' }]
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Stage dates' }))
+
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
+    expect(screen.queryByLabelText('New stage')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+  })
+
+  it('says when the dates did not load', async () => {
+    stageStatus = 500
+    await openStages()
+
+    expect(await screen.findByText(/The stage dates could not be loaded/)).toBeInTheDocument()
   })
 })

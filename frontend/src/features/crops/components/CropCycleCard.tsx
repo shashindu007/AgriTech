@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import type { CropCycle } from '../api/queries'
 import styles from './CropCycleCard.module.css'
+import { StagePanel } from './StagePanel'
 
 /** 1250.5 -> "1,250.5", the same in every language */
 const formatQuantity = (value: number) =>
@@ -11,10 +13,11 @@ const formatQuantity = (value: number) =>
 
 type CropCycleCardProps = { cycle: CropCycle; onEdit: () => void }
 
-/** One crop on one plot, with its stage, dates and planned quantity (ATC-016). */
+/** One crop on one plot, with its stage, dates and planned quantity (ATC-016, ATC-017). */
 export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
   const { t, i18n } = useTranslation('crops')
   const language = i18n.language
+  const [stageOpen, setStageOpen] = useState(false)
   const active = cycle.status === 'ACTIVE'
   const details = [
     cycle.plotName,
@@ -63,10 +66,19 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
         </dl>
       </Tile>
       {cycle.notes && <p className={styles.notes}>{cycle.notes}</p>}
-      {active && (
-        <Button variant="secondary" className={styles.edit} onClick={onEdit}>
-          {t('card.edit')}
-        </Button>
+      {stageOpen ? (
+        <StagePanel cycle={cycle} onClose={() => setStageOpen(false)} />
+      ) : (
+        <div className={styles.buttons}>
+          <Button variant="secondary" onClick={() => setStageOpen(true)}>
+            {active ? t('stage.change') : t('stage.history')}
+          </Button>
+          {active && (
+            <Button variant="secondary" onClick={onEdit}>
+              {t('card.edit')}
+            </Button>
+          )}
+        </div>
       )}
     </Card>
   )
