@@ -80,8 +80,8 @@ class SecurityTests {
 	void validTokenGetsPastSecurity() {
 		String token = this.issuer.issue(1, Set.of("FARMER")).value();
 
-		// No controller exists yet, so getting past security means a 404, not a 401
-		assertThat(withToken(token)).hasStatus(HttpStatus.NOT_FOUND);
+		// A farmer with no farms gets past security to an empty plot list (ATC-010)
+		assertThat(withToken(token)).hasStatus(HttpStatus.OK);
 	}
 
 	@Test

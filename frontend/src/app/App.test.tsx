@@ -7,12 +7,15 @@ import { App } from './App'
 import { createQueryClient } from './queryClient'
 import { routes } from './router'
 
-// Feature pages load data (for example /prices). The server answers with an empty price list.
+// Feature pages load data (for example /prices). The server answers with empty lists: no farms
+// or plots for /farm, an empty page for everything else.
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () =>
-      Response.json({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
+    vi.fn(async (path: string) =>
+      ['/api/farms/farms', '/api/farms/plots'].includes(String(path))
+        ? Response.json([])
+        : Response.json({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
     ),
   )
 })

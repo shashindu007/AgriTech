@@ -1,0 +1,117 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ApiError } from '../../../api/client'
+import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
+import { useFarmFormOptions, useFarms, usePlots, type Farm } from '../api/queries'
+import { FarmCard, type PlotEditing } from '../components/FarmCard'
+import { FarmForm } from '../components/FarmForm'
+import styles from './MyFarmPage.module.css'
+
+/** Which form is open. Only one at a time, so the page never has two unsaved forms. */
+type Editing =
+  | { kind: 'newFarm' }
+  | { kind: 'farm'; farmId: number }
+  | { kind: 'plot'; farmId: number; plot: NonNullable<PlotEditing> }
+  | undefined
+
+/**
+ * My farm (ATC-010): the signed-in farmer's farms and the plots on them. The server shows
+ * each farmer only their own farms and checks this on every request.
+ */
+export function MyFarmPage() {
+  const { t } = useTranslation('farms')
+  const farms = useFarms()
+  const plots = usePlots()
+  const lists = useFarmFormOptions()
+  const [editing, setEditing] = useState<Editing>()
+
+  const failed = farms.error ?? plots.error
+  const noAccess = failed instanceof ApiError && (failed.status === 401 || failed.status === 403)
+  const listsUnavailable = lists.isPending || lists.isError
+  const close = () => setEditing(undefined)
+
+  const addFarm = (
+    <Button withIcon onClick={() => setEditing({ kind: 'newFarm' })}>
+      {t('page.addFarm')}
+    </Button>
+  )
+
+  const content = () => {
+    if (noAccess) {
+      return (
+        <Alert tone="error" title={t('state.noAccessTitle')}>
+          {t('state.noAccessText')}
+        </Alert>
+      )
+    }
+    if (failed) {
+      return (
+        <Alert tone="error" title={t('state.loadErrorTitle')}>
+          <p>{t('state.loadErrorText')}</p>
+          <Button
+            variant="secondary"
+            onClick={() => void Promise.all([farms.refetch(), plots.refetch()])}
+          >
+            {t('state.retry')}
+          </Button>
+        </Alert>
+      )
+    }
+    if (!farms.data || !plots.data) {
+      return <p role="status">{t('page.loading')}</p>
+    }
+    const allPlots = plots.data
+    const newFarmForm = editing?.kind === 'newFarm' && (
+      <FarmForm lists={lists.data} listsUnavailable={listsUnavailable} onDone={close} />
+    )
+    // Keep the form in one place whether or not the list is empty. If it moved, React would
+    // build it again after the first save and the "New farm" form would stay open.
+    if (farms.data.length === 0 && !newFarmForm) {
+      return <EmptyState title={t('empty.title')} text={t('empty.text')} action={addFarm} />
+    }
+    return (
+      <div className={styles.farms}>
+        {newFarmForm}
+        {farms.data.map((farm: Farm) =>
+          editing?.kind === 'farm' && editing.farmId === farm.id ? (
+            <FarmForm
+              key={farm.id}
+              farm={farm}
+              lists={lists.data}
+              listsUnavailable={listsUnavailable}
+              onDone={close}
+            />
+          ) : (
+            <FarmCard
+              key={farm.id}
+              farm={farm}
+              plots={allPlots.filter((plot) => plot.farmId === farm.id)}
+              lists={lists.data}
+              listsUnavailable={listsUnavailable}
+              plotEditing={
+                editing?.kind === 'plot' && editing.farmId === farm.id ? editing.plot : undefined
+              }
+              onEditFarm={() => setEditing({ kind: 'farm', farmId: farm.id ?? 0 })}
+              onEditPlot={(plot) =>
+                setEditing(plot ? { kind: 'plot', farmId: farm.id ?? 0, plot } : undefined)
+              }
+            />
+          ),
+        )}
+      </div>
+    )
+  }
+
+  const showAddButton = !noAccess && !failed && (farms.data?.length ?? 0) > 0
+  return (
+    <div className={styles.page}>
+      <PageHeader
+        title={t('page.title')}
+        subtitle={t('page.intro')}
+        actions={showAddButton && editing?.kind !== 'newFarm' ? addFarm : undefined}
+      />
+      {lists.isError && !noAccess && <Alert tone="warning">{t('state.listsError')}</Alert>}
+      {content()}
+    </div>
+  )
+}
