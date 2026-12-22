@@ -1,0 +1,106 @@
+{
+  "page": {
+    "title": "My reminders",
+    "intro": "The farm work you plan. Only you can see it.",
+    "back": "Back to my farm",
+    "add": "Add a reminder",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "noMessages": "Check this page for your tasks. We do not send messages yet.",
+    "emptyTitle": "No open reminders",
+    "emptyText": "Add a reminder for planting, watering, fertilizer or harvest, so you do not forget the work.",
+    "noAccessTitle": "Sign in as a farmer",
+    "noAccessText": "Only farmers can keep reminders. Sign in with your farmer account.",
+    "loadErrorTitle": "Your reminders could not be loaded",
+    "loadErrorText": "Check your internet connection and try again.",
+    "reloadError": "The latest reminders could not be loaded. This list may be old.",
+    "showDone": "Show finished work",
+    "hideDone": "Hide finished work",
+    "doneTitle": "Finished work",
+    "nothingDone": "Nothing is marked as done yet."
+  },
+  "group": {
+    "late": "Late",
+    "today": "Today",
+    "week": "Next 7 days",
+    "later": "Later"
+  },
+  "type": {
+    "PLANTING": "Planting",
+    "WATERING": "Watering",
+    "FERTILIZER": "Fertilizer",
+    "HARVEST": "Harvest",
+    "OTHER": "Other work"
+  },
+  "repeat": {
+    "no": "Does not repeat",
+    "day": "Every day",
+    "week": "Every week",
+    "days": "Every few days"
+  },
+  "row": {
+    "everyDays": "Every {{days}} days",
+    "until": "until {{date}}",
+    "notInUse": "This crop is finished or the plot is not used any more, so this does not repeat. Mark it as done or remove it.",
+    "removedPlace": "A plot that is not used any more",
+    "done": "Done",
+    "skip": "Skip this time",
+    "edit": "Change",
+    "remove": "Remove",
+    "confirm": "Remove this reminder?",
+    "confirmRepeat": "Remove this reminder? It will not repeat any more.",
+    "confirmYes": "Yes, remove",
+    "confirmNo": "Keep it"
+  },
+  "form": {
+    "newTitle": "New reminder",
+    "editTitle": "Change the reminder",
+    "type": "Work",
+    "place": "Crop or plot",
+    "placeOptional": "Crop or plot (optional)",
+    "noPlace": "No crop or plot",
+    "noPlaces": "You have no crops or plots yet. Add them on the My farm page, or choose Other work.",
+    "crops": "My crops",
+    "plots": "My plots",
+    "title": "Title",
+    "titleOptional": "Title (optional)",
+    "titleHint": "For example weeding or buying seeds.",
+    "dueAt": "Date and time",
+    "dueAtHint": "Sri Lanka time",
+    "repeat": "Repeat",
+    "days": "Repeat after how many days?",
+    "repeatUntil": "Last day (optional)",
+    "repeatUntilHint": "Without a last day, it repeats until the crop is finished or you remove it.",
+    "placesError": "Your crops and plots could not be loaded. Check your internet connection and try again.",
+    "save": "Save reminder",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "notice": {
+    "done": "Marked as done",
+    "skip": "Skipped this time",
+    "reopen": "The reminder is open again",
+    "remove": "The reminder was removed",
+    "next": "Next time: {{time}}",
+    "lastOne": "This was the last one.",
+    "undo": "Undo",
+    "record": "Record this work in My crops"
+  },
+  "errors": {
+    "typeRequired": "Choose the work.",
+    "placeRequired": "Choose the crop or plot.",
+    "titleRequired": "Write what the work is.",
+    "titleTooLong": "Keep the title to 120 characters or fewer.",
+    "timeRequired": "Choose the date and time.",
+    "timeInPast": "This time is over. Choose a time in the future.",
+    "timeTooFar": "Choose a time in the next 2 years.",
+    "daysInvalid": "Enter a whole number of days from 1 to 60.",
+    "untilTooEarly": "The last day cannot be before the reminder. Choose a later day."
+  },
+  "problem": {
+    "checkFields": "The server did not accept the form. Check the fields and try again.",
+    "notFound": "This reminder, crop or plot was not found. It may have been removed.",
+    "conflict": "This reminder or its crop was already finished or removed. Check the list and try again.",
+    "saveFailed": "The change could not be saved. Check your internet connection and try again."
+  }
+}

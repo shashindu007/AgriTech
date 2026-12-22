@@ -96,6 +96,11 @@ export function MyCropsPage() {
         subtitle={t('page.intro')}
         actions={showPlanButton ? planCrop : undefined}
       />
+      {!noAccess && (
+        <Link to="/farm/reminders" className={styles.back}>
+          {t('page.openReminders')}
+        </Link>
+      )}
       {content()}
     </div>
   )
