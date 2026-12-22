@@ -187,6 +187,43 @@ class HarvestsApiTests {
 	}
 
 	@ParameterizedTest
+	@ValueSource(strings = { "2026-12-09", "2026-12-10" })
+	void thePlantingDateCanMoveUpToTheFirstHarvest(String plantingDate) {
+		recordTwoPickings();
+
+		assertThat(changePlantingDate(plantingDate)).hasStatusOk()
+			.bodyJson()
+			.extractingPath("$.plantingDate")
+			.isEqualTo(plantingDate);
+	}
+
+	@Test
+	void thePlantingDateCannotMovePastTheFirstHarvest() {
+		recordTwoPickings();
+
+		MvcTestResult result = changePlantingDate("2026-12-11");
+
+		assertThat(fieldsOf(result)).containsExactly("plantingDate");
+		assertThat(result).bodyJson()
+			.extractingPath("$.errors[0].message")
+			.isEqualTo("The planting date cannot be after the first harvest (2026-12-10). "
+					+ "Choose that date or an earlier one.");
+		assertThat(this.jdbc.queryForObject("select planting_date from crop_cycles where id = ?", LocalDate.class,
+				this.myCycle))
+			.isEqualTo("2026-12-01");
+	}
+
+	@Test
+	void withoutItsOwnHarvestsThePlantingDateCanMoveFreely() {
+		this.jdbc.update("""
+				insert into harvests (crop_cycle_id, harvest_date, quantity, unit_id, quantity_kg)
+				values (?, date '2026-12-10', 100, 5, 100)
+				""", this.theirCycle);
+
+		assertThat(changePlantingDate("2026-12-11")).hasStatusOk();
+	}
+
+	@ParameterizedTest
 	@CsvSource({ "0, 5", "-5, 5", "10.0005, 5", "1000000000, 5", "0.1, 6", "999999999, 7" })
 	void anAmountThatDoesNotFitIsRejected(String quantity, int unitId) {
 		assertThat(fieldsOf(record(this.myCycle, harvest(quantity, unitId, "")))).containsExactly("quantity");
@@ -268,6 +305,18 @@ class HarvestsApiTests {
 		assertThat(send(HttpMethod.GET, uri(this.theirCycle), null, "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(record(this.theirCycle, harvest("100", KG, ""))).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(count()).isZero();
+	}
+
+	/** The later one is saved first, so the order of saving does not matter. */
+	private void recordTwoPickings() {
+		assertThat(record(this.myCycle, harvest("200", KG, "").replace("2026-12-10", "2026-12-12")))
+			.hasStatus(HttpStatus.CREATED);
+		assertThat(record(this.myCycle, harvest("100", KG, ""))).hasStatus(HttpStatus.CREATED);
+	}
+
+	private MvcTestResult changePlantingDate(String date) {
+		return send(HttpMethod.PUT, "/api/crops/crop-cycles/" + this.myCycle,
+				"{\"plantingDate\": \"%s\", \"expectedHarvestDate\": \"2027-03-01\"}".formatted(date), "FARMER");
 	}
 
 	private int count() {

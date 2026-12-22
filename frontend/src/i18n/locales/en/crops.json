@@ -149,6 +149,7 @@
   },
   "problem": {
     "checkFields": "The server did not accept the form. Check the fields and try again.",
+    "plantedAfterHarvest": "The planting date cannot be after your first saved harvest. Choose the date of that harvest or an earlier one.",
     "finished": "This crop is finished, so its plan cannot be changed.",
     "notFound": "This crop or plot was not found. It may have been removed.",
     "saveFailed": "The crop could not be saved. Check your internet connection and try again."

@@ -273,6 +273,26 @@ describe('My crops page (ATC-016)', () => {
     expect(screen.getByLabelText('Planting date')).toHaveValue('2026-12-01')
   })
 
+  it('says how to fix a planting date after the first harvest', async () => {
+    cycles = [beans]
+    saveAnswer = () =>
+      json(400, {
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        errors: [{ field: 'plantingDate', message: 'Test message' }],
+      })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Change plan' }))
+    await screen.findByLabelText('Planting date')
+    await saveCrop()
+
+    expect(
+      await screen.findByText(
+        'The planting date cannot be after your first saved harvest. Choose the date of that harvest or an earlier one.',
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('keeps a unit that was deactivated later', async () => {
     cycles = [{ ...beans, plannedUnitId: 6, plannedUnit: { nameEn: 'Old unit' } }]
     renderPage()

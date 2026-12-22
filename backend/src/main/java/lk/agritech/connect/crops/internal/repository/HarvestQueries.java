@@ -33,6 +33,10 @@ public class HarvestQueries {
 			order by h.harvest_date desc, h.id desc
 			""";
 
+	private static final String FIRST_DATE = """
+			select harvest_date from harvests where crop_cycle_id = :cycleId order by harvest_date limit 1
+			""";
+
 	private static final String FIND = SELECT_HARVESTS + "where h.id = :id";
 
 	/**
@@ -58,6 +62,11 @@ public class HarvestQueries {
 	/** The harvests of a cycle, the latest first. */
 	public List<HarvestRow> list(long cycleId) {
 		return this.jdbc.sql(LIST).param("cycleId", cycleId).query(HarvestQueries::row).list();
+	}
+
+	/** The date of the earliest harvest of a cycle, or empty when it has none. */
+	public Optional<LocalDate> firstDate(long cycleId) {
+		return this.jdbc.sql(FIRST_DATE).param("cycleId", cycleId).query(LocalDate.class).optional();
 	}
 
 	public HarvestRow get(long harvestId) {
