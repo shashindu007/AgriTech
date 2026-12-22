@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, Card, Input, Select } from '../../../components/ui'
+import { nameIn, sortByName } from '../../../lib/names'
 import { usePreferencesStore } from '../../../stores/preferences'
 import { useRegister, useRegisterFormOptions } from '../api/registration'
 import { registerSchema, type ErrorKey, type RegisterFormValues } from '../schemas/registerSchema'
@@ -67,12 +68,7 @@ export function RegisterForm() {
     register.isError &&
     !(register.error instanceof ApiError && [400, 409].includes(register.error.status))
 
-  const districts = [...(lists.data?.districts ?? [])].sort((a, b) =>
-    ((i18n.language === 'si' && a.nameSi) || a.nameEn || '').localeCompare(
-      (i18n.language === 'si' && b.nameSi) || b.nameEn || '',
-      i18n.language,
-    ),
-  )
+  const districts = sortByName(lists.data?.districts ?? [], i18n.language)
 
   return (
     <Card className={styles.card}>
@@ -121,7 +117,7 @@ export function RegisterForm() {
           <option value="">{t('register.choose')}</option>
           {districts.map((district) => (
             <option key={district.id} value={district.id}>
-              {(i18n.language === 'si' && district.nameSi) || district.nameEn}
+              {nameIn(district, i18n.language)}
             </option>
           ))}
         </Select>

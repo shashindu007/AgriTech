@@ -8,7 +8,7 @@ export type RegisterFormOptions = components['schemas']['RegisterFormOptionsResp
 export type NewFarmer = components['schemas']['RegisterFarmerRequest']
 export type RegisteredUser = components['schemas']['RegisteredUserResponse']
 
-/** The 25 districts. They hardly ever change, so they are kept for a day. */
+/** The districts still offered. They hardly ever change, so they are kept for a day. */
 export function useRegisterFormOptions() {
   return useQuery({
     queryKey: ['accounts', 'register-form-options'],

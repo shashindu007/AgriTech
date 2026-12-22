@@ -8,7 +8,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * The lists the sign-up form offers (ATC-001). Open without a token, so it holds no
  * personal data.
  *
- * @param districts all 25 districts, in the official order
+ * @param districts the districts still offered (an administrator can deactivate one), in
+ * the official order
  */
 public record RegisterFormOptionsResponse(List<District> districts) {
 
