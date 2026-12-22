@@ -86,8 +86,9 @@ class SecurityTests {
 
 	@Test
 	void registerAndSignInArePublic() {
-		// The endpoints come with the accounts task: for now "public" means 404, not 401
-		assertThat(this.mvc.post().uri("/api/accounts/register").exchange()).hasStatus(HttpStatus.NOT_FOUND);
+		// "Public" means the request gets past security without a token: register answers
+		// 400 for a missing body (ATC-001); sign-in does not exist yet (ATC-002), so 404
+		assertThat(this.mvc.post().uri("/api/accounts/register").exchange()).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(this.mvc.post().uri("/api/accounts/sign-in").exchange()).hasStatus(HttpStatus.NOT_FOUND);
 	}
 
