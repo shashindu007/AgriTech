@@ -21,6 +21,8 @@ export function MyCropsPage() {
   const close = () => setEditing(undefined)
 
   const failed = cycles.error ?? plots.error
+  // When only a reload fails, the crops and an open form stay: nobody loses what they typed
+  const nothingToShow = failed !== null && (!cycles.data || !plots.data)
   const noAccess = failed instanceof ApiError && (failed.status === 401 || failed.status === 403)
 
   const planCrop = (
@@ -37,7 +39,7 @@ export function MyCropsPage() {
         </Alert>
       )
     }
-    if (failed) {
+    if (nothingToShow) {
       return (
         <Alert tone="error" title={t('page.loadErrorTitle')}>
           <p>{t('page.loadErrorText')}</p>
@@ -82,7 +84,8 @@ export function MyCropsPage() {
     )
   }
 
-  const showPlanButton = !failed && (cycles.data?.length ?? 0) > 0 && editing !== 'new'
+  const showPlanButton =
+    !noAccess && !nothingToShow && (cycles.data?.length ?? 0) > 0 && editing !== 'new'
   return (
     <div className={styles.page}>
       <Link to="/farm" className={styles.back}>
