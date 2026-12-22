@@ -1,30 +1,55 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
-import { Alert, Button, Tile } from '../../../components/ui'
-import { formatReportDate } from '../../../lib/format'
+import { Alert, Button, Chip, Tile } from '../../../components/ui'
+import { formatReportDate, formatRupees } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
-import { useRecordActivity } from '../api/mutations'
-import { useActivities, type CropCycle } from '../api/queries'
+import { useRecordActivity, useRecordFertilizer } from '../api/mutations'
+import { useActivities, type CropCycle, type FarmActivity } from '../api/queries'
 import { ActivityForm } from './ActivityForm'
 import styles from './ActivityPanel.module.css'
 import { problemKey } from './cropProblem'
+import { FertilizerForm } from './FertilizerForm'
 import { formatQuantity } from './quantity'
 
 /** A crop can have work every day, so only the latest is shown at first. */
 const SHOWN_FIRST = 5
 
+type Fertilizer = NonNullable<FarmActivity['fertilizer']>
 type ActivityPanelProps = { cycle: CropCycle; onClose: () => void }
 
-/** The work done for a crop, the latest first, and a form to add more to an active one (ATC-018). */
+/**
+ * The work done for a crop, the latest first, and the forms to add more to an active one:
+ * farm work (ATC-018) or used fertilizer (ATC-019).
+ */
 export function ActivityPanel({ cycle, onClose }: Readonly<ActivityPanelProps>) {
   const { t, i18n } = useTranslation('crops')
   const id = cycle.id ?? 0
   const activities = useActivities(id)
-  const save = useRecordActivity(id)
+  const work = useRecordActivity(id)
+  const fertilizer = useRecordFertilizer(id)
+  const [form, setForm] = useState<'work' | 'fertilizer'>('work')
+  const save = form === 'work' ? work : fertilizer
   const [showAll, setShowAll] = useState(false)
   const all = activities.data ?? []
   const shown = showAll ? all : all.slice(0, SHOWN_FIRST)
+
+  const openForm = (next: typeof form) => {
+    // The message of the last save belongs to the other form
+    work.reset()
+    fertilizer.reset()
+    setForm(next)
+  }
+
+  /** What was used: "Urea · 25 Kilogram · Rs 1,500" */
+  const used = ({ productName, quantity, unit, costLkr }: Fertilizer) =>
+    [
+      productName,
+      `${formatQuantity(quantity ?? 0)} ${nameIn(unit, i18n.language)}`,
+      costLkr != null && formatRupees(costLkr),
+    ]
+      .filter(Boolean)
+      .join(' · ')
 
   const problem = () => {
     if (save.error instanceof ApiError && save.error.status === 409) return t('activity.finished')
@@ -51,6 +76,9 @@ export function ActivityPanel({ cycle, onClose }: Readonly<ActivityPanelProps>) 
                   {formatQuantity(activity.waterAmount)} {nameIn(activity.waterUnit, i18n.language)}
                 </span>
               )}
+              {activity.fertilizer && (
+                <span className={styles.more}>{used(activity.fertilizer)}</span>
+              )}
               {activity.notes && <span className={styles.more}>{activity.notes}</span>}
             </li>
           ))}
@@ -65,13 +93,32 @@ export function ActivityPanel({ cycle, onClose }: Readonly<ActivityPanelProps>) 
       {save.isError && <Alert tone="error">{problem()}</Alert>}
       {save.isSuccess && <p role="status">{t('activity.saved')}</p>}
       {cycle.status === 'ACTIVE' ? (
-        <ActivityForm
-          // Empty again after each save
-          key={save.data?.id ?? 'first'}
-          onSave={(values) => save.mutate(values)}
-          onClose={onClose}
-          pending={save.isPending}
-        />
+        <>
+          <div className={styles.choice} role="group" aria-label={t('activity.add')}>
+            <Chip selected={form === 'work'} onClick={() => openForm('work')}>
+              {t('activity.title')}
+            </Chip>
+            <Chip selected={form === 'fertilizer'} onClick={() => openForm('fertilizer')}>
+              {t('fertilizer.title')}
+            </Chip>
+          </div>
+          {/* The key empties the form after each save */}
+          {form === 'work' ? (
+            <ActivityForm
+              key={work.data?.id ?? 'first'}
+              onSave={(values) => work.mutate(values)}
+              onClose={onClose}
+              pending={work.isPending}
+            />
+          ) : (
+            <FertilizerForm
+              key={fertilizer.data?.id ?? 'first'}
+              onSave={(values) => fertilizer.mutate(values)}
+              onClose={onClose}
+              pending={fertilizer.isPending}
+            />
+          )}
+        </>
       ) : (
         <Button variant="secondary" className={styles.start} onClick={onClose}>
           {t('stage.close')}

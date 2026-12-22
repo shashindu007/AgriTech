@@ -1,6 +1,7 @@
 // Form rules for fertilizer use (ATC-019): type, amount, unit, date and an optional cost.
 // Saved as a FERTILIZING activity with an input usage; the cost becomes an expense.
 import { z } from 'zod'
+import { todayInSriLanka } from '../../../lib/format'
 import { LIMITS, isMoney, isQuantity, message, required } from './amounts'
 
 export const fertilizerSchema = z.object({
@@ -15,7 +16,10 @@ export const fertilizerSchema = z.object({
     .min(1, message('quantityRequired'))
     .refine(isQuantity, message('quantityInvalid')),
   unitId: required('unitRequired'),
-  applicationDate: required('dateRequired'),
+  applicationDate: required('dateRequired').refine(
+    (date) => date <= todayInSriLanka(),
+    message('dateInFuture'),
+  ),
   costLkr: z.string().trim().refine(isMoney, message('amountInvalid')),
 })
 

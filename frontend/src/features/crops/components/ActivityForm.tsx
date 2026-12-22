@@ -13,7 +13,7 @@ import {
 import type { CropErrorKey } from '../schemas/amounts'
 import styles from './CropRecordForms.module.css'
 
-/** Fertilizer use needs its product and amount, so it gets its own form (ATC-019). */
+/** Fertilizer use needs its product and amount, so it has its own form (FertilizerForm). */
 const OFFERED = ACTIVITY_TYPES.filter((type) => type !== 'FERTILIZING')
 
 type ActivityFormProps = {

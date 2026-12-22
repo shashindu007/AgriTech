@@ -146,6 +146,11 @@ describe('Fertilizer use (ATC-019)', () => {
     })
   })
 
+  it('takes no date in the future', () => {
+    const result = fertilizerSchema.safeParse({ ...fertilizer, applicationDate: '2999-01-01' })
+    expect(errorsOf(result)).toEqual({ applicationDate: 'dateInFuture' })
+  })
+
   it('takes a cost in rupees and cents only', () => {
     expect(fertilizerSchema.safeParse({ ...fertilizer, costLkr: '1500.50' }).success).toBe(true)
     expect(errorsOf(fertilizerSchema.safeParse({ ...fertilizer, costLkr: '10.005' }))).toEqual({
