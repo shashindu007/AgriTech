@@ -10,13 +10,18 @@ type HarvestSchemaOptions = {
   plantingDate: string
   /** Today in Sri Lanka ("2026-12-21"): an actual harvest cannot be later */
   today: string
+  /** Ids of the units that are counted, such as pieces: only whole numbers fit */
+  countUnits?: readonly string[]
 }
 
 /**
  * An actual harvest (ATC-022): date, quantity, unit, optional grade and an optional loss that
  * is not more than the quantity. ISO dates ("2026-12-21") sort as text in date order.
  */
-export function harvestSchema({ plantingDate, today }: HarvestSchemaOptions) {
+export function harvestSchema({ plantingDate, today, countUnits = [] }: HarvestSchemaOptions) {
+  const wholeIfCounted = (value: string, unitId: string) =>
+    !countUnits.includes(unitId) || !isQuantity(value) || Number.isInteger(Number(value))
+
   return z
     .object({
       harvestDate: required('dateRequired')
@@ -43,6 +48,14 @@ export function harvestSchema({ plantingDate, today }: HarvestSchemaOptions) {
         Number(harvest.lossQuantity) <= Number(harvest.quantity),
       { ...message('lossTooBig'), path: ['lossQuantity'] },
     )
+    .refine((harvest) => wholeIfCounted(harvest.quantity, harvest.unitId), {
+      ...message('wholeNumber'),
+      path: ['quantity'],
+    })
+    .refine((harvest) => wholeIfCounted(harvest.lossQuantity, harvest.unitId), {
+      ...message('wholeNumber'),
+      path: ['lossQuantity'],
+    })
 }
 
 export type HarvestValues = z.infer<ReturnType<typeof harvestSchema>>

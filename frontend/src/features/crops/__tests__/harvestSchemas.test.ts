@@ -53,6 +53,20 @@ describe('Actual harvest (ATC-022)', () => {
     })
   })
 
+  it('takes only whole numbers for units that are counted', () => {
+    const counted = harvestSchema({
+      plantingDate: '2026-09-01',
+      today: '2026-12-21',
+      countUnits: ['9'],
+    })
+    const pieces = { ...harvest, unitId: '9', quantity: '40', lossQuantity: '2' }
+    expect(counted.safeParse(pieces).success).toBe(true)
+    expect(
+      errorsOf(counted.safeParse({ ...pieces, quantity: '40.5', lossQuantity: '1.5' })),
+    ).toEqual({ quantity: 'wholeNumber', lossQuantity: 'wholeNumber' })
+    expect(counted.safeParse({ ...harvest, quantity: '40.5' }).success).toBe(true)
+  })
+
   it('limits the loss reason', () => {
     const result = schema.safeParse({ ...harvest, lossReason: 'a'.repeat(201) })
     expect(errorsOf(result)).toEqual({ lossReason: 'lossReasonTooLong' })

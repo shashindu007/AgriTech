@@ -141,6 +141,13 @@ class HarvestsApiTests {
 	}
 
 	@Test
+	void piecesAreWholeNumbers() {
+		assertThat(fieldsOf(record(this.myCycle, harvest("40.5", PIECE, "")))).containsExactly("quantity");
+		assertThat(fieldsOf(record(this.myCycle, harvest("40", PIECE, ", \"lossQuantity\": 1.5"))))
+			.containsExactly("lossQuantity");
+	}
+
+	@Test
 	void aHarvestDoesNotChangeTheExpectedQuantity() {
 		this.jdbc.update("update crop_cycles set planned_quantity = 500, planned_unit_id = 5 where id = ?",
 				this.myCycle);
