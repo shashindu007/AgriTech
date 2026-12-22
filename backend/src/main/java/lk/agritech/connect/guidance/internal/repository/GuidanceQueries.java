@@ -71,20 +71,26 @@ public class GuidanceQueries {
 	private static final String SELECT_PAGE = """
 			with picked as (
 			    select distinct on (ga.translation_group_id)
-			           ga.id, ga.article_type, ga.crop_id, ga.crop_stage, ga.topic, ga.language, ga.title,
+			           ga.translation_group_id, ga.id, ga.article_type, ga.crop_id, ga.crop_stage, ga.topic, ga.language, ga.title,
 			           ga.officer_advised, ga.source_name, ga.source_url, ga.source_published_on, ga.published_at,
 			           case when ga.updated_at > ga.published_at then ga.updated_at end as updated_at
 			    from guidance_articles ga
-			""" + FILTER + PICK_ONE_LANGUAGE + """
-			)
-			select p.*, null as body, c.name_en as crop_name_en, c.name_si as crop_name_si,
-			       c.name_ta as crop_name_ta, null as languages
-			from picked p
-			    left join crops c on c.id = p.crop_id
-			order by array_position(""" + TOPIC_ORDER + """
-			, p.topic), p.title, p.id
-			limit :limit offset :offset
-			""";
+			"""
+			+ FILTER + PICK_ONE_LANGUAGE + """
+					)
+					select p.*, null as body, c.name_en as crop_name_en, c.name_si as crop_name_si,
+					       c.name_ta as crop_name_ta,
+					       array(select other.language
+					             from guidance_articles other
+					             where other.translation_group_id = p.translation_group_id
+					               and other.status = 'PUBLISHED'
+					             order by other.language) as languages
+					from picked p
+					    left join crops c on c.id = p.crop_id
+					order by array_position(""" + TOPIC_ORDER + """
+					, p.topic), p.title, p.id
+					limit :limit offset :offset
+					""";
 
 	/** Counts articles, not language versions, so the page count fits the list. */
 	private static final String COUNT = "select count(distinct ga.translation_group_id) from guidance_articles ga\n"
@@ -104,6 +110,15 @@ public class GuidanceQueries {
 			from guidance_articles ga
 			    left join crops c on c.id = ga.crop_id
 			where ga.id = :id and ga.status = 'PUBLISHED'
+			""";
+
+	/** Only published versions: a translation that is not finished is never offered. */
+	private static final String SELECT_VERSIONS = """
+			select other.id, other.language
+			from guidance_articles ga
+			    join guidance_articles other on other.translation_group_id = ga.translation_group_id
+			where ga.id = :id and other.status = 'PUBLISHED'
+			order by other.language
 			""";
 
 	/**
@@ -144,6 +159,14 @@ public class GuidanceQueries {
 	/** A published article, or empty when there is none (or it is not published). */
 	public Optional<GuidanceArticleRow> findPublished(long id) {
 		return this.jdbc.sql(SELECT_ONE).param("id", id).query((row, number) -> toRow(row)).optional();
+	}
+
+	/** The published versions of an article, this one too, by language. */
+	public List<Version> findPublishedVersions(long id) {
+		return this.jdbc.sql(SELECT_VERSIONS)
+			.param("id", id)
+			.query((row, number) -> new Version(row.getLong("id"), GuidanceLanguage.valueOf(row.getString("language"))))
+			.list();
 	}
 
 	/** Crops to offer in the crop filter, by English name. */
@@ -188,6 +211,11 @@ public class GuidanceQueries {
 		return Arrays.stream((Object[]) array.getArray())
 			.map((language) -> GuidanceLanguage.valueOf((String) language))
 			.toList();
+	}
+
+	/** One published language version of an article. */
+	public record Version(long id, GuidanceLanguage language) {
+
 	}
 
 	/** A crop for the crop filter. */

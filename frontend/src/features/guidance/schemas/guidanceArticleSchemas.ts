@@ -20,6 +20,7 @@ export type GuidanceErrorKey =
   | 'dateFuture'
   | 'reasonRequired'
   | 'reasonTooLong'
+  | 'safetyCheckRequired'
   | 'serverInvalid'
 
 const message = (key: GuidanceErrorKey) => ({ message: key })
@@ -40,6 +41,23 @@ const reason = z
 export const reasonSchema = z.object({ reason })
 
 export type ReasonValues = z.infer<typeof reasonSchema>
+
+const title = z
+  .string()
+  .trim()
+  .min(1, message('titleRequired'))
+  .max(LIMITS.title, message('titleTooLong'))
+
+const body = z
+  .string()
+  .trim()
+  .min(1, message('bodyRequired'))
+  .max(LIMITS.body, message('bodyTooLong'))
+
+/** The text of an article in another language (ATC-046); everything else is copied. */
+export const translationSchema = z.object({ title, body })
+
+export type TranslationValues = z.infer<typeof translationSchema>
 
 type ArticleSchemaOptions = {
   /** Today in Sri Lanka ("2026-11-25"): the source date cannot be later */
@@ -65,16 +83,8 @@ export function guidanceArticleSchema({
     cropStage: z.string(),
     topic: z.string().min(1, message('topicRequired')),
     language: z.string().min(1, message('languageRequired')),
-    title: z
-      .string()
-      .trim()
-      .min(1, message('titleRequired'))
-      .max(LIMITS.title, message('titleTooLong')),
-    body: z
-      .string()
-      .trim()
-      .min(1, message('bodyRequired'))
-      .max(LIMITS.body, message('bodyTooLong')),
+    title,
+    body,
     sourceName: z
       .string()
       .trim()
@@ -92,6 +102,8 @@ export function guidanceArticleSchema({
     districtIds: z.array(z.string()),
     // Tell farmers to contact an officer (ATC-044)
     officerAdvised: z.boolean(),
+    // A fluent Sinhala speaker checked the safety wording (ATC-046). The form asks when needed
+    safetyWordingChecked: z.boolean(),
     reason: reasonRequired ? reason : z.string(),
   })
 }
@@ -131,5 +143,6 @@ export function toCorrectRequest(values: GuidanceArticleValues): CorrectGuidance
     districtIds: values.districtIds.map(Number),
     officerAdvised: values.officerAdvised,
     reason: values.reason,
+    safetyWordingChecked: values.safetyWordingChecked || null,
   }
 }

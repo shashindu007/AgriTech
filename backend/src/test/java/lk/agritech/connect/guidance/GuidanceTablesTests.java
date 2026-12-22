@@ -105,6 +105,40 @@ class GuidanceTablesTests {
 	}
 
 	@Test
+	void anArchivedVersionFreesItsLanguage() {
+		UUID group = GuidanceTestData.group();
+		this.data.article(group, "SI", "Old", null, null, "PLANTING", "ARCHIVED");
+
+		assertThatCode(() -> this.data.published(group, "SI", "New", null, null, "PLANTING"))
+			.doesNotThrowAnyException();
+	}
+
+	@Test
+	void aSafetyCheckIsByAKnownUser() {
+		long id = draft();
+		long admin = this.data.admin();
+
+		assertThatCode(() -> this.jdbc.update(
+				"update guidance_articles set safety_checked_by = ?, safety_checked_at = now() where id = ?", admin,
+				id))
+			.doesNotThrowAnyException();
+		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> this.jdbc.update(
+				"update guidance_articles set safety_checked_by = ?, safety_checked_at = now() where id = ?",
+				admin + 1000, id));
+	}
+
+	@Test
+	void aSafetyCheckHasItsPersonAndTime() {
+		long id = draft();
+		long admin = this.data.admin();
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(
+				() -> this.jdbc.update("update guidance_articles set safety_checked_by = ? where id = ?", admin, id));
+		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(
+				() -> this.jdbc.update("update guidance_articles set safety_checked_at = now() where id = ?", id));
+	}
+
+	@Test
 	void unknownTopicStageAndLanguageAreRefused() {
 		assertThatExceptionOfType(DataIntegrityViolationException.class)
 			.isThrownBy(() -> this.data.published(GuidanceTestData.group(), "EN", "Bad topic", null, null, "WEEDING"));

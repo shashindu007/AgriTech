@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../../../api/client'
 import { Button, Input, Select, Textarea } from '../../../components/ui'
 import type { components } from '../../../api/generated/schema'
 import type { AdminGuidanceArticle, GuidanceTopic } from '../api/queries'
@@ -15,6 +14,9 @@ import {
 } from '../schemas/guidanceArticleSchemas'
 import { guidanceToday } from './dates'
 import { districtName } from './districts'
+import { SafetyCheck } from './SafetyCheck'
+import { asksForSafetyCheck, invalidFields } from './serverErrors'
+import { correctionNeedsCheck } from './versionRules'
 import styles from './AdminGuidance.module.css'
 
 type GuidanceCrop = components['schemas']['GuidanceCrop']
@@ -37,6 +39,7 @@ const FIELDS = [
   'districtIds',
   'officerAdvised',
   'reason',
+  'safetyWordingChecked',
 ] as const satisfies readonly (keyof GuidanceArticleValues)[]
 
 type FieldName = (typeof FIELDS)[number]
@@ -79,6 +82,7 @@ function startValues(article: AdminGuidanceArticle | undefined): GuidanceArticle
     districtIds: (article?.districtIds ?? []).map(String),
     officerAdvised: article?.officerAdvised ?? false,
     reason: '',
+    safetyWordingChecked: false,
   }
 }
 
@@ -115,20 +119,35 @@ export function GuidanceArticleForm({
     defaultValues: startValues(article),
   })
 
-  const topic = useWatch({ control, name: 'topic' })
+  const [topic, officerAdvised, title, body] = useWatch({
+    control,
+    name: ['topic', 'officerAdvised', 'title', 'body'],
+  })
+  // The server can ask for the check when this screen could not know that it is needed
+  const [checkAsked, setCheckAsked] = useState(false)
+  const checkNeeded =
+    checkAsked ||
+    (correcting &&
+      article !== undefined &&
+      correctionNeedsCheck(article, { topic, officerAdvised, title, body }, officerTopics))
   const alwaysAdvised = officerTopics.some((officerTopic) => officerTopic === topic)
 
   const submit = handleSubmit(async (values) => {
+    if (checkNeeded && !values.safetyWordingChecked) {
+      setError('safetyWordingChecked', { message: 'safetyCheckRequired' })
+      return
+    }
     try {
-      await onSave(values)
+      // A tick that is no longer shown is not sent
+      await onSave({ ...values, safetyWordingChecked: checkNeeded && values.safetyWordingChecked })
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
-        const body = error.body as { errors?: { field?: string }[] } | null
-        for (const invalid of body?.errors ?? []) {
-          const name = FIELDS.find((field) => field === invalid.field)
-          if (name) {
-            setError(name, { message: 'serverInvalid' })
-          }
+      setCheckAsked((asked) => asked || asksForSafetyCheck(error))
+      for (const invalid of invalidFields(error)) {
+        const name = FIELDS.find((field) => field === invalid)
+        if (name) {
+          setError(name, {
+            message: name === 'safetyWordingChecked' ? 'safetyCheckRequired' : 'serverInvalid',
+          })
         }
       }
       // Other failures are shown by the page (ActionError)
@@ -279,6 +298,8 @@ export function GuidanceArticleForm({
         )}
         {errors.officerAdvised && <p className={styles.error}>{t('admin.errors.serverInvalid')}</p>}
       </fieldset>
+
+      {checkNeeded && <SafetyCheck {...field('safetyWordingChecked')} />}
 
       {correcting && (
         <Textarea

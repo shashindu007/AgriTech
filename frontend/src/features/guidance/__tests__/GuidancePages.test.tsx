@@ -135,6 +135,16 @@ describe('Guidance list', () => {
     expect(link).not.toHaveTextContent('In English')
   })
 
+  it('shows every language of an article, each in its own name (ATC-046)', async () => {
+    fetchMock.mockResolvedValue(json(200, list([{ ...planting, languages: ['EN', 'SI'] }])))
+    usePreferencesStore.setState({ language: 'en' })
+    renderAt('/guidance')
+
+    const link = await screen.findByRole('link', { name: /Test planting guide/ })
+    expect(link).toHaveTextContent('සිංහල · English')
+    expect(within(link).getByText('සිංහල')).toHaveAttribute('lang', 'si')
+  })
+
   it('filters by topic chip, crop and stage, and keeps them in the address', async () => {
     fetchMock.mockResolvedValue(json(200, list([planting])))
     const user = userEvent.setup()
@@ -380,6 +390,36 @@ describe('Guidance article', () => {
 
     expect(await screen.findByText('Available in Sinhala only')).toBeInTheDocument()
     expect(screen.queryByText('Available in English only')).not.toBeInTheDocument()
+  })
+
+  it('opens the version in the other language (ATC-046)', async () => {
+    usePreferencesStore.setState({ language: 'en' })
+    const versions: GuidanceArticle['versions'] = [
+      { id: 11, language: 'EN' },
+      { id: 12, language: 'SI' },
+    ]
+    fetchMock.mockImplementation(async (path: string) =>
+      path.endsWith('/12')
+        ? json(200, { ...article, id: 12, language: 'SI', title: 'පරීක්ෂණ මාතෘකාව', versions })
+        : json(200, { ...article, versions }),
+    )
+    const router = renderAt('/guidance/11')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'සිංහලෙන් කියවන්න' }))
+
+    expect(await screen.findByRole('heading', { name: 'පරීක්ෂණ මාතෘකාව' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/guidance/12')
+    expect(screen.getByRole('button', { name: 'Read in English' })).toBeInTheDocument()
+    // It can be read in English, so "Sinhala only" would be wrong
+    expect(screen.queryByText('Available in Sinhala only')).not.toBeInTheDocument()
+  })
+
+  it('offers no other language when only one is published (ATC-046)', async () => {
+    fetchMock.mockResolvedValue(json(200, { ...article, versions: [{ id: 11, language: 'EN' }] }))
+    renderAt('/guidance/11')
+
+    await screen.findByRole('list', { name: 'Steps' })
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('says when an article is not found', async () => {

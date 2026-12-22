@@ -17,6 +17,7 @@ import lk.agritech.connect.guidance.internal.web.dto.GuidanceDistrict;
 import lk.agritech.connect.guidance.internal.web.dto.GuidanceFilterOptionsResponse;
 import lk.agritech.connect.guidance.internal.web.dto.GuidanceListResponse;
 import lk.agritech.connect.guidance.internal.web.dto.GuidanceSource;
+import lk.agritech.connect.guidance.internal.web.dto.GuidanceVersion;
 import lk.agritech.connect.shared.error.NotFoundException;
 
 import org.springframework.stereotype.Service;
@@ -27,7 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
  * district it is meant for (ATC-043). Only published articles are shown, each with its
  * tags, its source, its publish date and, when it was corrected after publishing, its
  * update date (ATC-040). High-risk articles tell the farmer to contact an officer
- * (ATC-044).
+ * (ATC-044). An article in more than one language is one article, and says which
+ * languages it has (ATC-046).
  */
 @Service
 public class GuidanceService {
@@ -68,7 +70,7 @@ public class GuidanceService {
 			.orElseThrow(() -> new NotFoundException("Guidance article"));
 		return new GuidanceArticleResponse(row.id(), row.articleType(), crop(row), row.cropStage(), row.topic(),
 				toDistricts(this.districts.findTags(row.id())), row.language(), row.title(), row.body(), source(row),
-				row.publishedAt(), row.updatedAt(), row.languages(), contactOfficer(row));
+				row.publishedAt(), row.updatedAt(), row.languages(), versions(row.id()), contactOfficer(row));
 	}
 
 	/** Crops and districts that have published guidance, for the filters. */
@@ -82,13 +84,20 @@ public class GuidanceService {
 
 	static GuidanceArticleSummary toSummary(GuidanceArticleRow row, List<DistrictTag> districts) {
 		return new GuidanceArticleSummary(row.id(), row.articleType(), crop(row), row.cropStage(), row.topic(),
-				toDistricts(districts), row.language(), row.title(), source(row), row.publishedAt(), row.updatedAt(),
-				contactOfficer(row));
+				toDistricts(districts), row.language(), row.languages(), row.title(), source(row), row.publishedAt(),
+				row.updatedAt(), contactOfficer(row));
 	}
 
 	static List<GuidanceDistrict> toDistricts(List<DistrictTag> tags) {
 		return tags.stream()
 			.map((tag) -> new GuidanceDistrict(tag.id(), tag.nameEn(), tag.nameSi(), tag.nameTa()))
+			.toList();
+	}
+
+	private List<GuidanceVersion> versions(long id) {
+		return this.queries.findPublishedVersions(id)
+			.stream()
+			.map((version) -> new GuidanceVersion(version.id(), version.language()))
 			.toList();
 	}
 
