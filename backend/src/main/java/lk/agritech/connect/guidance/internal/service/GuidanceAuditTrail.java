@@ -45,6 +45,7 @@ public class GuidanceAuditTrail {
 			.addKeyValue("actorId", actorId)
 			.addKeyValue("at", article.updatedAt())
 			.addKeyValue("source", article.content().sourceName())
+			.addKeyValue("safetyCheckedBy", article.safetyCheckedBy())
 			.log("Guidance article {} published by user {}", article.id(), actorId);
 	}
 
@@ -69,6 +70,7 @@ public class GuidanceAuditTrail {
 			.addKeyValue("reason", reason)
 			.addKeyValue("before", before)
 			.addKeyValue("after", after.content())
+			.addKeyValue("safetyCheckedBy", after.safetyCheckedBy())
 			.log("Published guidance article {} corrected by user {}", after.id(), actorId);
 	}
 

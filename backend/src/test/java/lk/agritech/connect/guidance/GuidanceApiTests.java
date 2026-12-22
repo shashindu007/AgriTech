@@ -250,6 +250,22 @@ class GuidanceApiTests {
 	}
 
 	@Test
+	void theListSaysWhichLanguagesAreFinished() {
+		UUID both = GuidanceTestData.group();
+		this.data.published(both, "EN", "Land", null, null, "LAND_PREP");
+		this.data.published(both, "SI", "Land (Sinhala)", null, null, "LAND_PREP");
+		UUID unfinished = GuidanceTestData.group();
+		this.data.published(unfinished, "EN", "Planting", null, null, "PLANTING");
+		this.data.article(unfinished, "SI", "Planting (Sinhala draft)", null, null, "PLANTING", "IN_REVIEW");
+
+		MvcTestResult result = get(PATH + "?language=SI", "FARMER");
+
+		assertThat(result).bodyJson().extractingPath("$.items[0].languages").isEqualTo(List.of("EN", "SI"));
+		assertThat(result).bodyJson().extractingPath("$.items[1].title").isEqualTo("Planting");
+		assertThat(result).bodyJson().extractingPath("$.items[1].languages").isEqualTo(List.of("EN"));
+	}
+
+	@Test
 	void pagesThroughTheList() {
 		this.data.published(GuidanceTestData.group(), "EN", "Land", null, null, "LAND_PREP");
 		this.data.published(GuidanceTestData.group(), "EN", "Planting", null, null, "PLANTING");
@@ -273,7 +289,7 @@ class GuidanceApiTests {
 	void oneArticleHasItsTextAndLanguages() {
 		UUID group = GuidanceTestData.group();
 		long english = this.data.published(group, "EN", "Planting", this.beans, "PLANTING", "PLANTING");
-		this.data.published(group, "SI", "Planting (Sinhala)", this.beans, "PLANTING", "PLANTING");
+		long sinhala = this.data.published(group, "SI", "Planting (Sinhala)", this.beans, "PLANTING", "PLANTING");
 		this.data.article(group, "TA", "Planting (Tamil draft)", this.beans, "PLANTING", "PLANTING", "DRAFT");
 
 		MvcTestResult result = get(PATH + "/" + english, "FARMER");
@@ -284,6 +300,9 @@ class GuidanceApiTests {
 		assertThat(result).bodyJson().extractingPath("$.crop.nameSi").isEqualTo("බෝංචි");
 		// The Tamil draft is not published, so it is not offered
 		assertThat(result).bodyJson().extractingPath("$.languages").asArray().containsExactly("EN", "SI");
+		assertThat(result).bodyJson()
+			.extractingPath("$.versions[*].id")
+			.isEqualTo(List.of((int) english, (int) sinhala));
 	}
 
 	@Test

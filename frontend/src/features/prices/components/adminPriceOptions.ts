@@ -16,7 +16,7 @@ export type AdminPriceOptions = {
 }
 
 /** Sinhala name when the screen is in Sinhala and the name exists, otherwise English. */
-function localName(language: string, english = '', sinhala?: string | null): string {
+export function localName(language: string, english = '', sinhala?: string | null): string {
   return (language === 'si' && sinhala) || english
 }
 

@@ -71,6 +71,10 @@ function server(path: string, init?: RequestInit): Response {
     const summary: AdminGuidanceSummary = { ...saved }
     return json(200, { items: [summary], page: 0, size: 20, totalItems: 1, totalPages: 1 })
   }
+  if (path.endsWith('/translations')) {
+    saved = { ...saved, ...(body as Partial<AdminGuidanceArticle>), id: 9, status: 'DRAFT' }
+    return json(201, saved)
+  }
   const step = /\/(\d+)\/([a-z-]+)$/.exec(path)
   if (step) {
     const change =
@@ -327,6 +331,18 @@ describe('Published guidance', () => {
     expect(screen.getByLabelText('Kandy')).not.toBeChecked()
   })
 
+  it('keeps its crop when the crop was deactivated (ATC-098)', async () => {
+    saved = { ...published, crop: { id: 8, nameEn: 'Test crop' } }
+    renderAt('/admin/guidance/5')
+
+    expect(await screen.findByLabelText('Crop')).toHaveDisplayValue('Test crop')
+    await userEvent.type(screen.getByLabelText('Why are you correcting it?'), 'Fixed a typo.')
+    await userEvent.click(screen.getByRole('button', { name: 'Save correction' }))
+
+    await waitFor(() => expect(changes()).toEqual(['POST /5/correct']))
+    expect(lastBody()).toMatchObject({ cropId: 8 })
+  })
+
   it('is corrected with a reason, without changing its language', async () => {
     saved = published
     renderAt('/admin/guidance/5')
@@ -394,5 +410,185 @@ describe('Published guidance', () => {
       await screen.findByText('Check this field: the server did not accept it.'),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Crop')).toHaveAttribute('aria-invalid', 'true')
+  })
+})
+
+describe('Language versions (ATC-046)', () => {
+  const english = { id: 5, language: 'EN', status: 'PUBLISHED' } as const
+  const sinhala = { id: 6, language: 'SI', status: 'PUBLISHED' } as const
+  const published: AdminGuidanceArticle = { ...draft, status: 'PUBLISHED', versions: [english] }
+  const tick = 'A fluent Sinhala speaker checked the safety wording'
+  const conflict = () => json(409, { code: 'CONFLICT', detail: 'Server sentence.' })
+  const needsCheck = () =>
+    json(400, { code: 'VALIDATION_FAILED', errors: [{ field: 'safetyWordingChecked' }] })
+
+  async function typeTranslation() {
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Sinhala version' }))
+    await userEvent.type(screen.getByLabelText('Title in Sinhala'), 'පරීක්ෂණ මාතෘකාව')
+    await userEvent.type(screen.getByLabelText('Steps in Sinhala'), 'පියවර එක')
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+  }
+
+  async function saveCorrection() {
+    await userEvent.type(screen.getByLabelText('Why are you correcting it?'), 'Test reason.')
+    await userEvent.click(screen.getByRole('button', { name: 'Save correction' }))
+  }
+
+  it('adds the Sinhala version next to the original text, and opens the new draft', async () => {
+    saved = published
+    const router = renderAt('/admin/guidance/5')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Sinhala version' }))
+    const original = screen.getByRole('region', { name: 'Original text' })
+    expect(original).toHaveTextContent('Test planting guide')
+    expect(original).toHaveTextContent('Test step two.')
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByText('Enter a title.')).toBeInTheDocument()
+    expect(changes()).toEqual([])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await typeTranslation()
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/guidance/9'))
+    expect(changes()).toEqual(['POST /5/translations'])
+    expect(lastBody()).toEqual({ language: 'SI', title: 'පරීක්ෂණ මාතෘකාව', body: 'පියවර එක' })
+  })
+
+  it('links to the other versions, and offers only a missing language', async () => {
+    saved = { ...published, versions: [english, sinhala] }
+    renderAt('/admin/guidance/5')
+
+    const versions = await screen.findByRole('list', { name: 'Languages' })
+    expect(within(versions).getByRole('link', { name: 'Sinhala' })).toHaveAttribute(
+      'href',
+      '/admin/guidance/6',
+    )
+    expect(versions).toHaveTextContent('English (this one)')
+    expect(screen.queryByRole('button', { name: /^Add .* version$/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps the typed text when another admin added the language first', async () => {
+    saved = published
+    renderAt('/admin/guidance/5')
+    await screen.findByRole('button', { name: 'Add Sinhala version' })
+    saved = { ...published, versions: [english, { ...sinhala, status: 'DRAFT' }] }
+    forced = conflict()
+    await typeTranslation()
+
+    expect(
+      await screen.findByText(/The Sinhala version of this article already exists/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open the Sinhala version' })).toHaveAttribute(
+      'href',
+      '/admin/guidance/6',
+    )
+    expect(screen.getByLabelText('Steps in Sinhala')).toHaveValue('පියවර එක')
+  })
+
+  it('marks a translation field the server did not accept', async () => {
+    saved = published
+    forced = json(400, { code: 'VALIDATION_FAILED', errors: [{ field: 'title' }] })
+    renderAt('/admin/guidance/5')
+    await typeTranslation()
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Title in Sinhala')).toHaveAttribute('aria-invalid', 'true'),
+    )
+  })
+
+  it('publishes a Sinhala safety article only after the wording is confirmed', async () => {
+    saved = { ...draft, language: 'SI', status: 'IN_REVIEW', safetyCheckNeeded: true }
+    renderAt('/admin/guidance/5')
+
+    const publish = await screen.findByRole('button', { name: 'Publish' })
+    expect(publish).toBeDisabled()
+    await userEvent.click(screen.getByLabelText(tick))
+    await userEvent.click(publish)
+
+    expect(await screen.findByText('Farmers can now see this guidance.')).toBeInTheDocument()
+    expect(lastBody()).toEqual({ safetyWordingChecked: true })
+  })
+
+  it('asks for the check when only the server knows that publishing needs it', async () => {
+    saved = { ...draft, language: 'SI', status: 'IN_REVIEW', safetyCheckNeeded: false }
+    forced = needsCheck()
+    renderAt('/admin/guidance/5')
+
+    const publish = await screen.findByRole('button', { name: 'Publish' })
+    expect(screen.queryByLabelText(tick)).not.toBeInTheDocument()
+    await userEvent.click(publish)
+
+    expect(await screen.findByText(/then tick the box/)).toBeInTheDocument()
+    await userEvent.click(await screen.findByLabelText(tick))
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }))
+    expect(await screen.findByText('Farmers can now see this guidance.')).toBeInTheDocument()
+  })
+
+  it('needs the check when the words of a Sinhala safety article are corrected', async () => {
+    saved = {
+      ...published,
+      language: 'SI',
+      officerAdvised: true,
+      safetyCheckNeeded: true,
+      safetyCheckedAt: '2026-12-02T03:00:00Z',
+    }
+    renderAt('/admin/guidance/5')
+
+    const title = await screen.findByLabelText('Title')
+    // The saved words were checked already
+    expect(screen.queryByLabelText(tick)).not.toBeInTheDocument()
+    await userEvent.type(title, ' 2')
+    expect(await screen.findByLabelText(tick)).toBeInTheDocument()
+    await saveCorrection()
+    expect(await screen.findByText(/then tick the box/)).toBeInTheDocument()
+    expect(changes()).toEqual([])
+
+    await userEvent.click(screen.getByLabelText(tick))
+    await userEvent.click(screen.getByRole('button', { name: 'Save correction' }))
+    await waitFor(() => expect(changes()).toEqual(['POST /5/correct']))
+    expect(lastBody()).toMatchObject({ safetyWordingChecked: true })
+  })
+
+  it('needs the check when an English correction makes the Sinhala version a safety article', async () => {
+    saved = { ...published, versions: [english, sinhala] }
+    renderAt('/admin/guidance/5')
+
+    const officer = await screen.findByLabelText('Tell farmers to contact an officer')
+    expect(screen.queryByLabelText(tick)).not.toBeInTheDocument()
+    await userEvent.click(officer)
+    await userEvent.click(await screen.findByLabelText(tick))
+    // Not a safety article after all: the tick goes away and is not sent
+    await userEvent.click(officer)
+    expect(screen.queryByLabelText(tick)).not.toBeInTheDocument()
+    await saveCorrection()
+
+    await waitFor(() => expect(changes()).toEqual(['POST /5/correct']))
+    expect(lastBody()).toMatchObject({ officerAdvised: false, safetyWordingChecked: null })
+  })
+
+  it('asks for the check when only the server knows that a correction needs it', async () => {
+    saved = published
+    forced = needsCheck()
+    renderAt('/admin/guidance/5')
+    await screen.findByLabelText('Title')
+    await saveCorrection()
+
+    expect(await screen.findByLabelText(tick)).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('explains that a draft cannot change tags shared with a published version', async () => {
+    saved = { ...draft, versions: [{ ...english, status: 'DRAFT' }, sinhala] }
+    forced = conflict()
+    renderAt('/admin/guidance/5')
+
+    await userEvent.selectOptions(await screen.findByLabelText('Topic'), 'IRRIGATION')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText(/This article is published in Sinhala/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open the Sinhala version' })).toHaveAttribute(
+      'href',
+      '/admin/guidance/6',
+    )
+    expect(screen.queryByText('Server sentence.')).not.toBeInTheDocument()
   })
 })

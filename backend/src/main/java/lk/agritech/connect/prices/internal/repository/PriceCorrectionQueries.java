@@ -30,10 +30,14 @@ public class PriceCorrectionQueries {
 			for update of mp
 			""";
 
-	/** A unit by its code (KG) or English name (Kilogram), any upper or lower case. */
+	/**
+	 * A unit by its code (KG) or English name (Kilogram), any upper or lower case. A
+	 * deactivated unit (ATC-098) is found only when the price already has it.
+	 */
 	private static final String SELECT_UNIT = """
 			select id, code, kind from units
-			where lower(code) = lower(:unit) or lower(name_en) = lower(:unit)
+			where (lower(code) = lower(:unit) or lower(name_en) = lower(:unit))
+			  and (is_active or code = :savedUnit)
 			""";
 
 	private static final String UPDATE_PRICE = """
@@ -61,10 +65,15 @@ public class PriceCorrectionQueries {
 			.optional();
 	}
 
-	/** The unit with this code or name, or empty when there is none. */
-	public Optional<PriceLookup.Unit> findUnit(String codeOrName) {
+	/**
+	 * The unit with this code or name, or empty when there is none to choose.
+	 * @param savedUnitCode the unit the price has now, which it may keep even when the
+	 * unit was deactivated
+	 */
+	public Optional<PriceLookup.Unit> findUnit(String codeOrName, String savedUnitCode) {
 		return this.jdbc.sql(SELECT_UNIT)
 			.param("unit", codeOrName.strip())
+			.param("savedUnit", savedUnitCode)
 			.query((row, number) -> new PriceLookup.Unit(row.getShort("id"), row.getString("code"),
 					row.getString("kind")))
 			.optional();

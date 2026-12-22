@@ -180,6 +180,24 @@ class AdminMarketPriceApiTests {
 	}
 
 	@Test
+	void formOptionsLeaveOutDeactivatedItems() {
+		this.data.crop("Test crop");
+		this.data.deactivateCrop("Test crop");
+		this.data.deactivateVariety("Green");
+		this.data.deactivateUnit("G");
+
+		MvcTestResult result = getFormOptions("ADMIN");
+
+		assertThat(result).bodyJson()
+			.extractingPath("$.crops[*].nameEn")
+			.asArray()
+			.contains("Beans")
+			.doesNotContain("Test crop");
+		assertThat(result).bodyJson().extractingPath("$.crops[0].varieties").asArray().isEmpty();
+		assertThat(result).bodyJson().extractingPath("$.units[*].code").asArray().contains("KG").doesNotContain("G");
+	}
+
+	@Test
 	void formOptionsLeaveOutAreaUnits() {
 		MvcTestResult result = getFormOptions("ADMIN");
 
