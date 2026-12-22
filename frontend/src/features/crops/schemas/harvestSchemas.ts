@@ -1,24 +1,8 @@
-// Form rules for the expected harvest (ATC-021) and an actual harvest (ATC-022). The server
-// checks the same rules (crops CropCycleRules and HarvestRules). Values are text, as the form
-// fields give them.
+// Form rules for an actual harvest (ATC-022). The server checks the same rules (crops
+// HarvestRules). Values are text, as the form fields give them. The expected harvest is part of
+// the crop form (cropCycleSchemas).
 import { z } from 'zod'
 import { LIMITS, isQuantity, message, optionalText, required } from './amounts'
-
-/**
- * The expected harvest of a crop cycle (ATC-021): its planned quantity and unit. It is a plan,
- * never shown as an actual harvest. Leaving both empty removes the plan.
- */
-export const expectedHarvestSchema = z
-  .object({
-    plannedQuantity: z.string().trim().refine(isQuantity, message('quantityInvalid')),
-    plannedUnitId: z.string(),
-  })
-  .refine((plan) => plan.plannedQuantity === '' || plan.plannedUnitId !== '', {
-    ...message('unitRequired'),
-    path: ['plannedUnitId'],
-  })
-
-export type ExpectedHarvestValues = z.infer<typeof expectedHarvestSchema>
 
 type HarvestSchemaOptions = {
   /** The planting date of the crop cycle ("2026-09-01"): a harvest cannot be earlier */

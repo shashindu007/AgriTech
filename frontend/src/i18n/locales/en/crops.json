@@ -161,18 +161,26 @@
     "save": "Save expected harvest"
   },
   "harvest": {
-    "title": "Record a harvest",
-    "actualLabel": "Actual",
+    "title": "Harvest",
+    "actualLabel": "Actual harvest",
     "date": "Harvest date",
     "quantity": "Quantity harvested",
     "unit": "Unit",
     "grade": "Quality grade (optional)",
     "noGrade": "No grade",
     "lossQuantity": "Quantity lost (optional)",
-    "lossHint": "Part of this harvest that was damaged or could not be used.",
+    "lossHint": "Part of this harvest that was damaged or could not be used, in the same unit.",
     "lossReason": "Reason for the loss (optional)",
     "notes": "Notes (optional)",
     "available": "Free to list",
-    "save": "Save harvest"
+    "save": "Save harvest",
+    "loading": "Loading the harvests…",
+    "loadError": "The harvests could not be loaded. Close this and try again.",
+    "empty": "No harvest saved yet. Add what you really harvested, one record for each picking.",
+    "gradeCode": "Grade {{code}}",
+    "lost": "Lost: {{loss}}",
+    "saved": "The harvest is saved.",
+    "finished": "This crop is finished, so no harvest can be added.",
+    "saveFailed": "The harvest could not be saved. Check your internet connection and try again."
   }
 }

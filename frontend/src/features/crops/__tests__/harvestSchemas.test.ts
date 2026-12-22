@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
-import { emptyHarvest, expectedHarvestSchema, harvestSchema } from '../schemas/harvestSchemas'
+import { emptyHarvest, harvestSchema } from '../schemas/harvestSchemas'
 
 /** The error key of each field that failed, for example { quantity: 'quantityRequired' }. */
 function errorsOf(result: z.ZodSafeParseResult<unknown>) {
@@ -8,29 +8,6 @@ function errorsOf(result: z.ZodSafeParseResult<unknown>) {
     (result.error?.issues ?? []).map((issue) => [issue.path.join('.'), issue.message]),
   )
 }
-
-describe('Expected harvest (ATC-021)', () => {
-  it('may be left empty', () => {
-    expect(
-      expectedHarvestSchema.safeParse({ plannedQuantity: '', plannedUnitId: '' }).success,
-    ).toBe(true)
-  })
-
-  it('needs a unit for the quantity', () => {
-    const noUnit = { plannedQuantity: '800', plannedUnitId: '' }
-    expect(errorsOf(expectedHarvestSchema.safeParse(noUnit))).toEqual({
-      plannedUnitId: 'unitRequired',
-    })
-    expect(expectedHarvestSchema.safeParse({ ...noUnit, plannedUnitId: '5' }).success).toBe(true)
-  })
-
-  it('refuses a quantity that is not above 0', () => {
-    const zero = { plannedQuantity: '0', plannedUnitId: '5' }
-    expect(errorsOf(expectedHarvestSchema.safeParse(zero))).toEqual({
-      plannedQuantity: 'quantityInvalid',
-    })
-  })
-})
 
 describe('Actual harvest (ATC-022)', () => {
   const schema = harvestSchema({ plantingDate: '2026-09-01', today: '2026-12-21' })
