@@ -159,7 +159,7 @@ describe('Plan a crop form (ATC-016)', () => {
     usePreferencesStore.setState({ language: 'si' })
     renderForm()
 
-    expect(screen.getByLabelText('සිටවූ දිනය')).toBeInTheDocument()
+    expect(screen.getByLabelText('සිටුවන දිනය')).toBeInTheDocument()
     expect(await screen.findByRole('option', { name: 'බෝංචි' })).toBeInTheDocument()
   })
 })

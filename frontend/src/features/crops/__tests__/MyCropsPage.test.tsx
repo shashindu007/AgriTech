@@ -43,6 +43,7 @@ let requests: Request[]
 let saveAnswer: (() => Response) | undefined
 /** When set, both lists fail with this status */
 let listStatus: number | undefined
+let listsFailed: number
 
 beforeEach(() => {
   cycles = []
@@ -51,6 +52,7 @@ beforeEach(() => {
   requests = []
   saveAnswer = undefined
   listStatus = undefined
+  listsFailed = 0
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     const address = String(path)
@@ -65,7 +67,10 @@ beforeEach(() => {
     if (address === '/api/shared/units') {
       return json(200, [{ id: 5, code: 'KG', kind: 'WEIGHT', nameEn: 'Kilogram' }])
     }
-    if (listStatus) return json(listStatus, { status: listStatus })
+    if (listStatus) {
+      listsFailed += 1
+      return json(listStatus, { status: listStatus })
+    }
     if (address === '/api/crops/crop-cycles') return json(200, cycles)
     if (address === '/api/farms/plots') return json(200, plots)
     return json(404, { status: 404, code: 'NOT_FOUND' })
@@ -207,6 +212,16 @@ describe('My crops page (ATC-016)', () => {
     expect(screen.getByLabelText('Planting date')).toHaveValue('2026-12-01')
   })
 
+  it('keeps a unit that was deactivated later', async () => {
+    cycles = [{ ...beans, plannedUnitId: 6, plannedUnit: { nameEn: 'Old unit' } }]
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Change plan' }))
+
+    const unit = await screen.findByLabelText('Unit')
+    expect(unit).toHaveValue('6')
+    expect(within(unit).getByRole('option', { name: 'Old unit' })).toBeInTheDocument()
+  })
+
   it('closes the form without saving', async () => {
     renderPage()
     await userEvent.click(await screen.findByRole('button', { name: 'Plan a crop' }))
@@ -242,6 +257,30 @@ describe('My crops page (ATC-016)', () => {
     await userEvent.click(retry)
 
     expect(await screen.findByText('No crops yet')).toBeInTheDocument()
+  })
+
+  it('keeps the open form when a save fails and the crops cannot load again', async () => {
+    cycles = [beans]
+    renderPage()
+    await planBeans()
+    saveAnswer = () => {
+      // The connection is lost: from now on the lists fail too
+      listStatus = 503
+      return json(503, { status: 503 })
+    }
+    await saveCrop()
+
+    expect(await screen.findByText(/could not be saved/)).toBeInTheDocument()
+    await waitFor(() => expect(listsFailed).toBeGreaterThan(0))
+    expect(screen.getByLabelText('Planting date')).toHaveValue('2026-12-01')
+    expect(screen.queryByText('Your crops could not be loaded')).not.toBeInTheDocument()
+
+    listStatus = undefined
+    saveAnswer = undefined
+    await saveCrop()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save crop' })).not.toBeInTheDocument(),
+    )
   })
 
   it('is shown in Sinhala', async () => {
