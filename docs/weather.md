@@ -50,7 +50,8 @@ Read on 20 Dec 2026: [terms](https://open-meteo.com/en/terms), [licence](https:/
   **ask info@open-meteo.com before the public launch.**
 - The data is CC BY 4.0. The credit link must stay next to the forecast.
 - For a paid plan set `OPEN_METEO_URL=https://customer-api.open-meteo.com` and `OPEN_METEO_API_KEY` in the
-  server's `.env`. No code change is needed.
+  server's `.env`. No code change is needed. The key travels in the request URL, so a failed call is
+  logged only as the HTTP status or the kind of error (`OpenMeteoClient`), never with the URL or the answer.
 
 ## Tests
 

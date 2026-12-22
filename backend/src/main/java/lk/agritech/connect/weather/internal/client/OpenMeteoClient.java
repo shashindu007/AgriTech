@@ -16,11 +16,13 @@ import lk.agritech.connect.weather.internal.domain.WeatherPoint;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.util.UriBuilder;
 
 /**
@@ -73,10 +75,23 @@ public class OpenMeteoClient {
 		try {
 			reply = this.http.get().uri((uri) -> forecastUri(uri, point)).retrieve().body(OpenMeteoReply.class);
 		}
+		catch (RestClientResponseException ex) {
+			throw new WeatherSourceException("Open-Meteo answered HTTP " + ex.getStatusCode().value(), ex);
+		}
 		catch (RestClientException ex) {
-			throw new WeatherSourceException("Open-Meteo request failed: " + ex.getMessage(), ex);
+			throw new WeatherSourceException("Open-Meteo request failed: " + reason(ex), ex);
 		}
 		return toDays(reply);
+	}
+
+	/**
+	 * The kind of failure, for example {@code HttpTimeoutException}. Our own words, not
+	 * the library's message: that can hold the request URL (with a paid plan, the API
+	 * key) or the answer body, and the message goes to the logs.
+	 */
+	private static String reason(RestClientException ex) {
+		Throwable cause = NestedExceptionUtils.getMostSpecificCause(ex);
+		return cause.getClass().getSimpleName();
 	}
 
 	private URI forecastUri(UriBuilder uri, WeatherPoint point) {

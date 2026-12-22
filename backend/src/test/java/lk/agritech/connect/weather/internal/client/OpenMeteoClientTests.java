@@ -122,18 +122,62 @@ class OpenMeteoClientTests {
 		assertThatExceptionOfType(WeatherSourceException.class).isThrownBy(() -> fetch(""));
 	}
 
+	@ParameterizedTest
+	@ValueSource(ints = { 401, 429, 500 })
+	void anErrorAnswerSaysTheStatusButNotTheKey(int status) {
+		this.server.expect(queryParam("apikey", "paid-key"))
+			.andRespond(withStatus(HttpStatus.valueOf(status)).contentType(MediaType.APPLICATION_JSON)
+				.body("{\"error\": true, \"reason\": \"test\"}"));
+
+		assertThatExceptionOfType(WeatherSourceException.class).isThrownBy(() -> fetch("paid-key"))
+			// Not the answer body either: it is the other service's text, not ours to log
+			.satisfies((ex) -> assertThat(ex.getMessage()).isEqualTo("Open-Meteo answered HTTP " + status))
+			.satisfies(OpenMeteoClientTests::hasNoKey);
+	}
+
 	@Test
-	void aServiceThatDoesNotAnswerIsAFailureWithoutTheKeyInTheMessage() throws IOException {
+	void aServiceThatDoesNotAnswerIsAFailureWithoutTheKey() throws IOException {
 		// Accepts the connection but never answers
 		try (ServerSocket silent = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-			RestClient.Builder slow = RestClient.builder()
-				.baseUrl("http://localhost:" + silent.getLocalPort())
-				.requestFactory(OpenMeteoClient.requestFactory(Duration.ofMillis(500), Duration.ofMillis(200)));
-			OpenMeteoClient client = new OpenMeteoClient(slow, "paid-key");
+			OpenMeteoClient client = clientFor(silent.getLocalPort());
 
 			assertThatExceptionOfType(WeatherSourceException.class)
 				.isThrownBy(() -> client.fetchDays(DistrictTown.KANDY.point()))
-				.satisfies((ex) -> assertThat(ex.getMessage()).doesNotContain("paid-key"));
+				.satisfies((ex) -> assertThat(ex.getMessage())
+					.isEqualTo("Open-Meteo request failed: HttpTimeoutException"))
+				.satisfies(OpenMeteoClientTests::hasNoKey);
+		}
+	}
+
+	@Test
+	void aServiceThatCannotBeReachedIsAFailureWithoutTheKey() throws IOException {
+		int closedPort;
+		try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+			closedPort = socket.getLocalPort();
+		}
+		OpenMeteoClient client = clientFor(closedPort);
+
+		assertThatExceptionOfType(WeatherSourceException.class)
+			.isThrownBy(() -> client.fetchDays(DistrictTown.KANDY.point()))
+			.satisfies((ex) -> assertThat(ex.getMessage()).startsWith("Open-Meteo request failed: ")
+				.doesNotContain("localhost"))
+			.satisfies(OpenMeteoClientTests::hasNoKey);
+	}
+
+	private static OpenMeteoClient clientFor(int port) {
+		RestClient.Builder local = RestClient.builder()
+			.baseUrl("http://localhost:" + port)
+			.requestFactory(OpenMeteoClient.requestFactory(Duration.ofMillis(500), Duration.ofMillis(200)));
+		return new OpenMeteoClient(local, "paid-key");
+	}
+
+	/**
+	 * The key must not reach the logs or Sentry: not in the message, and not in any
+	 * cause, because a logged exception prints its whole chain.
+	 */
+	private static void hasNoKey(Throwable ex) {
+		for (Throwable current = ex; current != null; current = current.getCause()) {
+			assertThat(current.toString()).doesNotContain("paid-key").doesNotContain("apikey");
 		}
 	}
 

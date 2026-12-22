@@ -93,6 +93,7 @@ public class ForecastService {
 			return response(districtId, refresh(point), false);
 		}
 		catch (WeatherSourceException ex) {
+			// A safe message: the client leaves out the URL, the API key and the answer
 			log.warn("No new forecast for {}: {}", gridKey, ex.getMessage());
 			this.cache.pause(gridKey);
 			return oldForecast(districtId, saved);
