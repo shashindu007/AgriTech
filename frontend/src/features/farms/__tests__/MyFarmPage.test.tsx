@@ -50,19 +50,25 @@ let plots: Plot[]
 let requests: Request[]
 /** The answer to the next change (POST, PUT, DELETE); a success when not set */
 let changeAnswer: (() => Response) | undefined
+/** When set, the plot list answers only after this promise ends (a slow plot list) */
+let plotsWait: Promise<void> | undefined
 
 beforeEach(() => {
   farms = []
   plots = []
   requests = []
   changeAnswer = undefined
+  plotsWait = undefined
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     const address = String(path)
     if (method === 'GET') {
       if (address === '/api/farms/form-options') return json(200, formOptions)
       if (address === '/api/farms/farms') return json(200, farms)
-      if (address === '/api/farms/plots') return json(200, plots)
+      if (address === '/api/farms/plots') {
+        await plotsWait
+        return json(200, plots)
+      }
       return json(404, { status: 404, code: 'NOT_FOUND' })
     }
     requests.push({
@@ -196,9 +202,13 @@ describe('My farm page', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'New farm' })).toBeNull())
   })
 
-  it('closes the form and shows the new farm when the list now has it', async () => {
+  it('closes the form when the plot list loads after the farm list', async () => {
+    let plotsLoaded = () => {}
     changeAnswer = () => {
       farms = [hillFarm]
+      plotsWait = new Promise((done) => {
+        plotsLoaded = done
+      })
       return json(201, hillFarm)
     }
     renderPage()
@@ -210,8 +220,12 @@ describe('My farm page', () => {
     await userEvent.selectOptions(within(form).getByLabelText('District'), 'Kandy')
     await userEvent.click(within(form).getByRole('button', { name: 'Save farm' }))
 
+    // The farm list has the new farm, but the plot list is still loading
     expect(await screen.findByRole('heading', { name: 'Hill Farm' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'New farm' })).toBeNull()
+    plotsLoaded()
+
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'New farm' })).toBeNull())
+    expect(screen.getByRole('heading', { name: 'Hill Farm' })).toBeInTheDocument()
   })
 
   it('marks the name when the farmer already has a farm called that', async () => {
