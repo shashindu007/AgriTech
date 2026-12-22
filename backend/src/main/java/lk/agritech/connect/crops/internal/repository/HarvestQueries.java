@@ -5,6 +5,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,6 +50,32 @@ public class HarvestQueries {
 			returning id
 			""";
 
+	private static final String SELECT_STOCK = """
+			select h.id, h.crop_cycle_id, h.harvest_date, h.unit_id, h.grade_id, g.code,
+			       h.quantity - coalesce(h.loss_quantity, 0) - h.quantity_committed as available,
+			       u.name_en, u.name_si, u.name_ta
+			from harvests h
+			    join units u on u.id = h.unit_id
+			    left join quality_grades g on g.id = h.grade_id
+			where h.crop_cycle_id in (:cycleIds)
+			""";
+
+	private static final String LIST_STOCK = SELECT_STOCK + """
+			and h.quantity - coalesce(h.loss_quantity, 0) - h.quantity_committed > 0
+			order by h.harvest_date desc, h.id desc
+			""";
+
+	private static final String FIND_STOCK = SELECT_STOCK + "and h.id = :id";
+
+	/**
+	 * The check and the change are one statement, so two listings at the same moment can
+	 * never take the same produce.
+	 */
+	private static final String COMMIT = """
+			update harvests set quantity_committed = quantity_committed + :quantity, updated_at = now()
+			where id = :id and quantity - coalesce(loss_quantity, 0) - quantity_committed >= :quantity
+			""";
+
 	private final JdbcClient jdbc;
 
 	HarvestQueries(JdbcClient jdbc) {
@@ -83,6 +110,42 @@ public class HarvestQueries {
 			.optional();
 	}
 
+	/** Harvests of these cycles with something left to list, the latest first. */
+	public List<StockRow> listStock(Collection<Long> cycleIds) {
+		if (cycleIds.isEmpty()) {
+			return List.of();
+		}
+		return this.jdbc.sql(LIST_STOCK).param("cycleIds", cycleIds).query(HarvestQueries::stock).list();
+	}
+
+	/** The harvest when it is of one of these cycles, also when nothing is left. */
+	public Optional<StockRow> findStock(long harvestId, Collection<Long> cycleIds) {
+		if (cycleIds.isEmpty()) {
+			return Optional.empty();
+		}
+		return this.jdbc.sql(FIND_STOCK)
+			.param("cycleIds", cycleIds)
+			.param("id", harvestId)
+			.query(HarvestQueries::stock)
+			.optional();
+	}
+
+	/**
+	 * Keeps a part of the harvest for a listing.
+	 * @return false when less than this quantity is left; then nothing changes
+	 */
+	public boolean commit(long harvestId, BigDecimal quantity) {
+		return this.jdbc.sql(COMMIT).param("id", harvestId).param("quantity", quantity).update() == 1;
+	}
+
+	private static StockRow stock(ResultSet row, int number) throws SQLException {
+		TranslatedNames unit = new TranslatedNames(row.getString("name_en"), row.getString("name_si"),
+				row.getString("name_ta"));
+		return new StockRow(row.getLong("id"), row.getLong("crop_cycle_id"),
+				row.getObject("harvest_date", LocalDate.class), row.getObject("grade_id", Integer.class),
+				row.getString("code"), row.getBigDecimal("available"), row.getShort("unit_id"), unit);
+	}
+
 	private static HarvestRow row(ResultSet row, int number) throws SQLException {
 		// getObject keeps an empty grade as null (getInt would turn it into 0)
 		Harvest harvest = new Harvest(row.getObject("harvest_date", LocalDate.class), row.getBigDecimal("quantity"),
@@ -96,6 +159,12 @@ public class HarvestQueries {
 	/** What the farmer entered. The grade, loss, reason and notes may be null. */
 	public record Harvest(LocalDate date, BigDecimal quantity, short unitId, Integer gradeId, BigDecimal lossQuantity,
 			String lossReason, String notes) {
+
+	}
+
+	/** What is left of a harvest: without the loss and what is already in listings. */
+	public record StockRow(long id, long cycleId, LocalDate date, Integer gradeId, String gradeCode,
+			BigDecimal available, short unitId, TranslatedNames unit) {
 
 	}
 
