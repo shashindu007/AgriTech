@@ -132,7 +132,14 @@ export function CropCycleForm({
           hint={t('cycle.plannedQuantityHint')}
           {...field('plannedQuantity')}
         />
-        <UnitSelect kind="WEIGHT" label={t('cycle.plannedUnit')} {...field('plannedUnitId')} />
+        <UnitSelect
+          kind="WEIGHT"
+          saved={
+            cycle?.plannedUnitId ? { id: cycle.plannedUnitId, ...cycle.plannedUnit } : undefined
+          }
+          label={t('cycle.plannedUnit')}
+          {...field('plannedUnitId')}
+        />
       </div>
       <Textarea label={t('cycle.notes')} rows={3} {...field('notes')} />
       {problem && <Alert tone="error">{problem}</Alert>}
