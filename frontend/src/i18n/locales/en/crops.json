@@ -38,6 +38,7 @@
     "save": "Save crop",
     "editTitle": "Change the plan: {{crop}}",
     "saving": "Saving…",
+    "listsError": "The lists for this form could not be loaded. Check your internet connection and try again.",
     "cancel": "Cancel"
   },
   "season": {

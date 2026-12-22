@@ -34,6 +34,7 @@
     "noHarvests": "You have no harvest left to list. Record a harvest on the My crops page first.",
     "noCrops": "You have no growing crops. Plan a crop on the My crops page first.",
     "sourcesError": "Your harvests and crops could not be loaded. Check your internet connection and try again.",
+    "unitsError": "The units could not be loaded. Check your internet connection and try again.",
     "save": "Save draft",
     "saving": "Saving…",
     "cancel": "Cancel"
