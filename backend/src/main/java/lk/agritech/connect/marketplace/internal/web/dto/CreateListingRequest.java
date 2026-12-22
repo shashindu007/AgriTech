@@ -27,6 +27,6 @@ public record CreateListingRequest(
 				message = BAD_QUANTITY) BigDecimal quantity,
 		@Schema(nullable = true) Short unitId, @Schema(nullable = true) LocalDate readyDate) {
 
-	private static final String BAD_QUANTITY = "Enter a number above 0, with up to 3 decimals.";
+	static final String BAD_QUANTITY = "Enter a number above 0, with up to 3 decimals.";
 
 }

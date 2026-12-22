@@ -13,7 +13,7 @@ import lk.agritech.connect.shared.error.NotFoundException;
  * reading the harvests or crop_cycles tables.
  * <p>
  * Every method answers only for the given owner, so produce of another farmer is "not
- * found" (404), never "forbidden".
+ * found" (404), never "forbidden". Only {@link #release} has no owner to check.
  */
 public interface HarvestsApi {
 
@@ -38,5 +38,14 @@ public interface HarvestsApi {
 	 * @throws ConflictException when less than this quantity is left
 	 */
 	HarvestStock commit(long harvestId, long ownerId, BigDecimal quantity);
+
+	/**
+	 * Gives back a part that was kept with {@link #commit}, so it can be listed again
+	 * (ATC-056). The caller has checked that the listing is the farmer's own. The owner
+	 * is not asked again, because it must also work after the farmer has removed the
+	 * plot. Call it in the transaction that changes the listing.
+	 * @param quantity above 0, and not more than was kept
+	 */
+	void release(long harvestId, BigDecimal quantity);
 
 }
