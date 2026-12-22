@@ -26,6 +26,7 @@ export const mainNav: Pick<NavItem, 'to' | 'label'>[] = [
   { to: '/farm', label: 'My farm' },
   { to: '/market', label: 'Market' },
   { to: '/prices', label: 'Prices' },
+  { to: '/weather', label: 'Weather' },
   { to: '/guidance', label: 'Guidance' },
 ]
 
@@ -46,6 +47,7 @@ export const pageTitles = {
   prices: 'Reference prices',
   guidance: 'Guidance',
   profile: 'Profile',
+  openWeather: 'See the weather forecast',
   comingSoon: 'This page is coming soon.',
   notFound: 'Page not found',
   notFoundText: 'This page does not exist. It may have moved.',

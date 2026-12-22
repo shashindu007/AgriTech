@@ -54,7 +54,7 @@ content type `application/problem+json`). It is built in `shared/error`.
 - `code` says what went wrong. The website uses it to pick the message in the user's language.
   Codes are listed in `shared/error/ErrorCode.java` and never change once used:
   `VALIDATION_FAILED`, `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`,
-  `CONFLICT`, `TOO_MANY_REQUESTS`, `INTERNAL_ERROR`.
+  `CONFLICT`, `TOO_MANY_REQUESTS`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
 - `errors` is only there for `VALIDATION_FAILED`: one entry per field that failed a check.
 - `detail` is a short English message for the user. Write it in simple words and say how to fix the problem.
 - A `500` never shows what happened inside the server. The details go only to the server log.
@@ -65,6 +65,7 @@ In a service, throw instead of building the answer yourself:
 |-----------|-------|--------|
 | Not found, or it belongs to someone else | `new NotFoundException("Plot")` | 404 |
 | Breaks a business rule now (not enough quantity, offer expired) | `new ConflictException("Only 100 kg is left. Lower the quantity.")` | 409 |
+| An outside service is down and there is no saved data to show | `new ApiException(ErrorCode.SERVICE_UNAVAILABLE, "message")` | 503 |
 | Any other case with its own code | `new ApiException(ErrorCode.X, "message")` | from the code |
 
 For input checks, put Jakarta Validation annotations with a clear message on the request record,
