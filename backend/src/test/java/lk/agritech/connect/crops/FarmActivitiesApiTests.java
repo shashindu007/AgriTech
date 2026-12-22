@@ -88,7 +88,7 @@ class FarmActivitiesApiTests {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "WATERING", "WEEDING", "PRUNING", "SPRAYING", "FERTILIZING", "PEST_OBSERVATION", "OTHER" })
+	@ValueSource(strings = { "WATERING", "WEEDING", "PRUNING", "SPRAYING", "PEST_OBSERVATION", "OTHER" })
 	void recordsEachKindOfWorkWithOnlyADate(String type) {
 		MvcTestResult result = record(this.myCycle, work(type, ""));
 
@@ -147,6 +147,11 @@ class FarmActivitiesApiTests {
 
 		assertThat(fieldsOf(record(this.myCycle, work("WATERING", more)))).containsExactly(field);
 		assertThat(list(this.myCycle)).bodyJson().extractingPath("$").isEqualTo(List.of());
+	}
+
+	@Test
+	void fertilizingNeedsItsOwnRecord() {
+		assertThat(fieldsOf(record(this.myCycle, work("FERTILIZING", "")))).containsExactly("activityType");
 	}
 
 	@Test

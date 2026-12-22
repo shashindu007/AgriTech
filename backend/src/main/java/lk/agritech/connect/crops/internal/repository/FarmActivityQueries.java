@@ -15,17 +15,23 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Database work for farm activities (ATC-018), with plain SQL. These queries do not check
- * the owner, so the service checks the crop cycle first.
+ * Database work for farm activities (ATC-018, ATC-019), with plain SQL. These queries do
+ * not check the owner, so the service checks the crop cycle first.
  */
 @Repository
 public class FarmActivityQueries {
 
 	private static final String SELECT_ACTIVITIES = """
 			select a.id, a.activity_type, a.activity_date, a.water_amount, a.water_unit_id, a.notes,
-			       u.name_en, u.name_si, u.name_ta
+			       u.name_en, u.name_si, u.name_ta,
+			       used.product_name, used.quantity, used.unit_id,
+			       used_unit.name_en as used_unit_en, used_unit.name_si as used_unit_si, used_unit.name_ta as used_unit_ta,
+			       cost.amount_lkr
 			from farm_activities a
 			    left join units u on u.id = a.water_unit_id
+			    left join input_usages used on used.activity_id = a.id and used.input_type = 'FERTILIZER'
+			    left join units used_unit on used_unit.id = used.unit_id
+			    left join expenses cost on cost.id = used.expense_id
 			""";
 
 	private static final String LIST = SELECT_ACTIVITIES + """
@@ -87,7 +93,19 @@ public class FarmActivityQueries {
 		Work work = new Work(ActivityType.valueOf(row.getString("activity_type")),
 				row.getObject("activity_date", LocalDate.class), row.getBigDecimal("water_amount"),
 				(unitId != null) ? unitId.shortValue() : null, row.getString("notes"));
-		return new ActivityRow(row.getLong("id"), work, unit);
+		return new ActivityRow(row.getLong("id"), work, unit, fertilizer(row));
+	}
+
+	/** The fertilizer of a fertilizing activity, or null for other work. */
+	private static Fertilizer fertilizer(ResultSet row) throws SQLException {
+		String product = row.getString("product_name");
+		if (product == null) {
+			return null;
+		}
+		TranslatedNames unit = new TranslatedNames(row.getString("used_unit_en"), row.getString("used_unit_si"),
+				row.getString("used_unit_ta"));
+		return new Fertilizer(product, row.getBigDecimal("quantity"), row.getShort("unit_id"), unit,
+				row.getBigDecimal("amount_lkr"));
 	}
 
 	/** The work the farmer entered. */
@@ -95,8 +113,14 @@ public class FarmActivityQueries {
 
 	}
 
-	/** Saved work, with the names of its water unit (null without one). */
-	public record ActivityRow(long id, Work work, TranslatedNames waterUnit) {
+	/** Used fertilizer. The cost is null when the farmer entered none. */
+	public record Fertilizer(String productName, BigDecimal quantity, short unitId, TranslatedNames unit,
+			BigDecimal costLkr) {
+
+	}
+
+	/** Saved work, with the names of its water unit and its fertilizer (null without). */
+	public record ActivityRow(long id, Work work, TranslatedNames waterUnit, Fertilizer fertilizer) {
 
 	}
 
