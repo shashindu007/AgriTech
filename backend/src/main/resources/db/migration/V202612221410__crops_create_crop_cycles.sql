@@ -45,6 +45,8 @@ CREATE TABLE crop_stage_changes
     stage         VARCHAR(20) NOT NULL,
     changed_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     changed_by    BIGINT      NOT NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT crop_stage_changes_pk PRIMARY KEY (id),
     CONSTRAINT crop_stage_changes_cycle_fk FOREIGN KEY (crop_cycle_id) REFERENCES crop_cycles (id),
     CONSTRAINT crop_stage_changes_changed_by_fk FOREIGN KEY (changed_by) REFERENCES users (id),
