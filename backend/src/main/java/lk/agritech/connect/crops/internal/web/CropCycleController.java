@@ -6,8 +6,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lk.agritech.connect.crops.internal.service.CropCycleService;
+import lk.agritech.connect.crops.internal.web.dto.ChangeStageRequest;
 import lk.agritech.connect.crops.internal.web.dto.CreateCropCycleRequest;
 import lk.agritech.connect.crops.internal.web.dto.CropCycleResponse;
+import lk.agritech.connect.crops.internal.web.dto.StageChangeResponse;
 import lk.agritech.connect.crops.internal.web.dto.UpdateCropCycleRequest;
 
 import org.springframework.http.HttpStatus;
@@ -69,6 +71,22 @@ class CropCycleController {
 	CropCycleResponse update(@PathVariable long id, @Valid @RequestBody UpdateCropCycleRequest request,
 			@AuthenticationPrincipal Jwt user) {
 		return this.service.update(id, userId(user), request);
+	}
+
+	@GetMapping("/{id}/stage-changes")
+	@Operation(summary = "The stages of one of my crop cycles",
+			description = "Each stage with the time it started, the oldest first. 404 when the cycle is not mine.")
+	List<StageChangeResponse> stageChanges(@PathVariable long id, @AuthenticationPrincipal Jwt user) {
+		return this.service.stageChanges(id, userId(user));
+	}
+
+	@PostMapping("/{id}/stage")
+	@Operation(summary = "Move one of my crop cycles to another stage",
+			description = "Saves the date of the change. COMPLETED finishes the cycle. 404 when the cycle is not "
+					+ "mine; 409 when it is finished or already in this stage.")
+	CropCycleResponse changeStage(@PathVariable long id, @Valid @RequestBody ChangeStageRequest request,
+			@AuthenticationPrincipal Jwt user) {
+		return this.service.changeStage(id, userId(user), request.stage());
 	}
 
 	/** The subject of our access tokens is the user ID (AccessTokenIssuer). */

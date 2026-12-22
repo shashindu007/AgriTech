@@ -16,6 +16,7 @@ import lk.agritech.connect.crops.internal.repository.CropCycleQueries.Plan;
 import lk.agritech.connect.crops.internal.repository.CropQueries;
 import lk.agritech.connect.crops.internal.web.dto.CreateCropCycleRequest;
 import lk.agritech.connect.crops.internal.web.dto.CropCycleResponse;
+import lk.agritech.connect.crops.internal.web.dto.StageChangeResponse;
 import lk.agritech.connect.crops.internal.web.dto.UpdateCropCycleRequest;
 import lk.agritech.connect.farms.FarmsApi;
 import lk.agritech.connect.farms.PlotSummary;
@@ -117,6 +118,36 @@ public class CropCycleService {
 		if (!this.cycles.updateActive(cycleId, plan)) {
 			throw new ConflictException(FINISHED);
 		}
+		return get(cycleId, ownerId);
+	}
+
+	/**
+	 * The stages the cycle went through, with their dates, the oldest first (ATC-017).
+	 * @throws NotFoundException when the cycle is not this owner's
+	 */
+	@Transactional(readOnly = true)
+	public List<StageChangeResponse> stageChanges(long cycleId, long ownerId) {
+		get(cycleId, ownerId);
+		return this.cycles.listStageChanges(cycleId)
+			.stream()
+			.map((change) -> new StageChangeResponse(change.stage(), change.changedAt()))
+			.toList();
+	}
+
+	/**
+	 * Moves an active cycle to another stage and saves the date (ATC-017). Any other
+	 * stage is allowed, also an earlier one, so a wrong choice can be corrected. The
+	 * completed stage finishes the cycle.
+	 * @throws NotFoundException when the cycle is not this owner's (404)
+	 * @throws ConflictException when the cycle is finished or already in this stage (409)
+	 */
+	@Transactional
+	public CropCycleResponse changeStage(long cycleId, long ownerId, CropStage stage) {
+		CropCycleRules.checkStageCanChange(get(cycleId, ownerId).status());
+		if (!this.cycles.changeStage(cycleId, stage, CropCycleRules.statusAfter(stage))) {
+			throw new ConflictException("This crop is already in this stage. Choose another stage.");
+		}
+		this.cycles.insertStageChange(cycleId, stage, ownerId);
 		return get(cycleId, ownerId);
 	}
 

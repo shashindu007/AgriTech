@@ -3,7 +3,9 @@ package lk.agritech.connect.crops.internal.repository;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -56,6 +58,18 @@ public class CropCycleQueries {
 			insert into crop_stage_changes (crop_cycle_id, stage, changed_by) values (:cycleId, :stage, :changedBy)
 			""";
 
+	private static final String LIST_STAGE_CHANGES = """
+			select stage, changed_at from crop_stage_changes where crop_cycle_id = :cycleId order by changed_at, id
+			""";
+
+	/**
+	 * Only an active cycle in another stage, so two taps on Save write one stage change.
+	 */
+	private static final String CHANGE_STAGE = """
+			update crop_cycles set current_stage = :stage, status = :status, updated_at = now()
+			where id = :id and status = 'ACTIVE' and current_stage <> :stage
+			""";
+
 	/** Only an active cycle: one that was finished a moment ago is not changed. */
 	private static final String UPDATE_ACTIVE = """
 			update crop_cycles
@@ -101,6 +115,27 @@ public class CropCycleQueries {
 			.update();
 	}
 
+	/** The stages the cycle went through, the oldest first. */
+	public List<StageChange> listStageChanges(long cycleId) {
+		return this.jdbc.sql(LIST_STAGE_CHANGES)
+			.param("cycleId", cycleId)
+			.query((row, number) -> new StageChange(CropStage.valueOf(row.getString("stage")),
+					row.getObject("changed_at", OffsetDateTime.class).toInstant()))
+			.list();
+	}
+
+	/**
+	 * @return whether the stage was changed (false when the cycle is finished or already
+	 * in this stage)
+	 */
+	public boolean changeStage(long cycleId, CropStage stage, CycleStatus status) {
+		return this.jdbc.sql(CHANGE_STAGE)
+			.param("id", cycleId)
+			.param("stage", stage.name())
+			.param("status", status.name())
+			.update() == 1;
+	}
+
 	/**
 	 * @return whether the cycle was changed (false when it is not active any more)
 	 */
@@ -141,6 +176,11 @@ public class CropCycleQueries {
 	/** What the farmer plans and may change later. */
 	public record Plan(Integer varietyId, Season season, LocalDate plantingDate, LocalDate expectedHarvestDate,
 			BigDecimal plannedQuantity, Short plannedUnitId, String notes) {
+
+	}
+
+	/** When a cycle moved to a stage. */
+	public record StageChange(CropStage stage, Instant changedAt) {
 
 	}
 
