@@ -22,7 +22,7 @@ public class FarmQueries {
 			select f.id, f.name, f.district_id, f.village,
 			       (select count(*) from plots p where p.farm_id = f.id and p.archived_at is null) as plot_count
 			from farms f
-			where f.owner_id = :ownerId
+			where f.farmer_id = :ownerId
 			""";
 
 	private static final String LIST = SELECT_FARMS + " order by lower(f.name)";
@@ -34,15 +34,15 @@ public class FarmQueries {
 	 * caller).
 	 */
 	private static final String INSERT = """
-			insert into farms (owner_id, name, district_id, village)
+			insert into farms (farmer_id, name, district_id, village)
 			values (:ownerId, :name, :districtId, :village)
-			on conflict (owner_id, (lower(name))) do nothing
+			on conflict (farmer_id, (lower(name))) do nothing
 			returning id
 			""";
 
 	private static final String UPDATE = """
 			update farms set name = :name, district_id = :districtId, village = :village, updated_at = now()
-			where id = :id and owner_id = :ownerId
+			where id = :id and farmer_id = :ownerId
 			""";
 
 	private static final String DISTRICT_EXISTS = """

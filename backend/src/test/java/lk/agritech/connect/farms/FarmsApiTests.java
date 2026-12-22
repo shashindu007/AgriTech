@@ -176,6 +176,16 @@ class FarmsApiTests {
 	}
 
 	@Test
+	void aNullCharacterInTheTextsIs400NotAServerError() {
+		MvcTestResult result = send("POST", FARMS, """
+				{"name": "Hill\\u0000Farm", "districtId": 4, "village": "Test\\u0000Village"}
+				""", this.me);
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray().contains("name", "village");
+	}
+
+	@Test
 	void anUnknownDistrictIsAFieldError() {
 		MvcTestResult result = send("POST", FARMS, GOOD.replace("4", "99"), this.me);
 

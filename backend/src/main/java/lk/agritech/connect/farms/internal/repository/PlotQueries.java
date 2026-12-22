@@ -23,7 +23,7 @@ public class PlotQueries {
 			from plots p
 			    join farms f on f.id = p.farm_id
 			    join units u on u.id = p.area_unit_id
-			where f.owner_id = :ownerId and p.archived_at is null
+			where f.farmer_id = :ownerId and p.archived_at is null
 			""";
 
 	private static final String LIST = SELECT_PLOTS + " order by lower(f.name), lower(p.name)";
@@ -48,13 +48,13 @@ public class PlotQueries {
 			update plots p
 			set name = :name, area_value = :areaValue, area_unit_id = :unitId, area_sq_m = :areaSqM, updated_at = now()
 			from farms f
-			where p.id = :id and f.id = p.farm_id and f.owner_id = :ownerId and p.archived_at is null
+			where p.id = :id and f.id = p.farm_id and f.farmer_id = :ownerId and p.archived_at is null
 			""";
 
 	private static final String ARCHIVE = """
 			update plots p set archived_at = now(), updated_at = now()
 			from farms f
-			where p.id = :id and f.id = p.farm_id and f.owner_id = :ownerId and p.archived_at is null
+			where p.id = :id and f.id = p.farm_id and f.farmer_id = :ownerId and p.archived_at is null
 			""";
 
 	private final JdbcClient jdbc;

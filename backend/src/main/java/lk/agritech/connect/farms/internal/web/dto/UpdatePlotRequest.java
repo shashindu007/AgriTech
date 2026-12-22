@@ -6,6 +6,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -19,7 +20,8 @@ import jakarta.validation.constraints.Size;
  * {@code SQ_M}
  */
 public record UpdatePlotRequest(
-		@NotNull(message = NAME_SIZE) @Size(min = 1, max = 100, message = NAME_SIZE) String name,
+		@NotNull(message = NAME_SIZE) @Size(min = 1, max = 100, message = NAME_SIZE) @Pattern(
+				regexp = SaveFarmRequest.NO_CONTROL_CHARS, message = SaveFarmRequest.BAD_CHARS) String name,
 		@NotNull(message = AREA_NEEDED) @Positive(message = AREA_NEEDED) @DecimalMax(value = MAX_AREA,
 				message = AREA_TOO_LARGE) @Digits(integer = 9, fraction = 3, message = DECIMALS) BigDecimal areaValue,
 		@NotBlank(message = UNIT_NEEDED) String areaUnitCode) {

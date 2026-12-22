@@ -42,8 +42,9 @@ public class FarmsTestData {
 	 * @return the ID of a new farm in Kandy (district 4)
 	 */
 	public long farm(long ownerId, String name) {
-		return this.jdbc.queryForObject("insert into farms (owner_id, name, district_id) values (?, ?, 4) returning id",
-				Long.class, ownerId, name);
+		return this.jdbc.queryForObject(
+				"insert into farms (farmer_id, name, district_id) values (?, ?, 4) returning id", Long.class, ownerId,
+				name);
 	}
 
 	/**

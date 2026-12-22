@@ -196,6 +196,24 @@ describe('My farm page', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'New farm' })).toBeNull())
   })
 
+  it('closes the form and shows the new farm when the list now has it', async () => {
+    changeAnswer = () => {
+      farms = [hillFarm]
+      return json(201, hillFarm)
+    }
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a farm' }))
+    const form = card('New farm')
+    await waitFor(() => expect(within(form).getByLabelText('District')).toBeEnabled())
+
+    await userEvent.type(within(form).getByLabelText('Farm name'), 'Hill Farm')
+    await userEvent.selectOptions(within(form).getByLabelText('District'), 'Kandy')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save farm' }))
+
+    expect(await screen.findByRole('heading', { name: 'Hill Farm' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'New farm' })).toBeNull()
+  })
+
   it('marks the name when the farmer already has a farm called that', async () => {
     farms = [hillFarm]
     changeAnswer = () => json(409, { status: 409, code: 'CONFLICT', detail: 'Name taken' })

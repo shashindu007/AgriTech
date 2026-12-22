@@ -7,19 +7,20 @@
 CREATE TABLE farms
 (
     id          BIGINT GENERATED ALWAYS AS IDENTITY,
-    owner_id    BIGINT       NOT NULL,
+    farmer_id   BIGINT       NOT NULL,
     name        VARCHAR(100) NOT NULL,
     district_id SMALLINT     NOT NULL,
+    is_active   BOOLEAN      NOT NULL DEFAULT TRUE,
     village     VARCHAR(100),
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT farms_pk PRIMARY KEY (id),
-    CONSTRAINT farms_owner_fk FOREIGN KEY (owner_id) REFERENCES users (id),
+    CONSTRAINT farms_farmer_fk FOREIGN KEY (farmer_id) REFERENCES users (id),
     CONSTRAINT farms_district_fk FOREIGN KEY (district_id) REFERENCES districts (id)
 );
 
--- Also serves "my farms" (owner_id first)
-CREATE UNIQUE INDEX farms_owner_name_uk ON farms (owner_id, lower(name));
+-- Also serves "my farms" (farmer_id first)
+CREATE UNIQUE INDEX farms_farmer_name_uk ON farms (farmer_id, lower(name));
 
 -- A piece of land on a farm. The area is kept as entered (value + unit) and always also in
 -- square metres (docs/rules/backend.md), so areas in different units can be compared and added.

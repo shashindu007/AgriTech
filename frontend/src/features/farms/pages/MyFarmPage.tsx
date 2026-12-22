@@ -64,12 +64,10 @@ export function MyFarmPage() {
     const newFarmForm = editing?.kind === 'newFarm' && (
       <FarmForm lists={lists.data} listsUnavailable={listsUnavailable} onDone={close} />
     )
-    if (farms.data.length === 0) {
-      return (
-        newFarmForm || (
-          <EmptyState title={t('empty.title')} text={t('empty.text')} action={addFarm} />
-        )
-      )
+    // Keep the form in one place whether or not the list is empty. If it moved, React would
+    // build it again after the first save and the "New farm" form would stay open.
+    if (farms.data.length === 0 && !newFarmForm) {
+      return <EmptyState title={t('empty.title')} text={t('empty.text')} action={addFarm} />
     }
     return (
       <div className={styles.farms}>
