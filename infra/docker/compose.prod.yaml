@@ -60,6 +60,9 @@ services:
       VALKEY_PORT: "6379"
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env, at least 32 characters}
+      # Weather forecast (docs/weather.md). Set both in .env only for a paid Open-Meteo plan.
+      OPEN_METEO_URL: ${OPEN_METEO_URL:-https://api.open-meteo.com}
+      OPEN_METEO_API_KEY: ${OPEN_METEO_API_KEY:-}
       # JSON log lines for Loki (docs/monitoring/logs.md)
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       # Error tracking (docs/monitoring/sentry.md). Empty DSN = Sentry off.

@@ -1,0 +1,62 @@
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.about h2 {
+  font-size: var(--text-section);
+}
+
+.about p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.about time {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* Phone first: one day per row */
+.days {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cards in one row are equally tall */
+.days li {
+  display: grid;
+}
+
+/* Each link is at least 44px tall, so it is easy to tap (docs/rules/ui-design.md) */
+.credit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.credit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+@media (min-width: 700px) {
+  .days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
