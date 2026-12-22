@@ -53,7 +53,7 @@ public class HarvestQueries {
 	private static final String SELECT_STOCK = """
 			select h.id, h.crop_cycle_id, h.harvest_date, h.unit_id, h.grade_id, g.code,
 			       h.quantity - coalesce(h.loss_quantity, 0) - h.quantity_committed as available,
-			       u.name_en, u.name_si, u.name_ta
+			       u.kind, u.name_en, u.name_si, u.name_ta
 			from harvests h
 			    join units u on u.id = h.unit_id
 			    left join quality_grades g on g.id = h.grade_id
@@ -143,7 +143,8 @@ public class HarvestQueries {
 				row.getString("name_ta"));
 		return new StockRow(row.getLong("id"), row.getLong("crop_cycle_id"),
 				row.getObject("harvest_date", LocalDate.class), row.getObject("grade_id", Integer.class),
-				row.getString("code"), row.getBigDecimal("available"), row.getShort("unit_id"), unit);
+				row.getString("code"), row.getBigDecimal("available"), row.getShort("unit_id"), row.getString("kind"),
+				unit);
 	}
 
 	private static HarvestRow row(ResultSet row, int number) throws SQLException {
@@ -164,7 +165,7 @@ public class HarvestQueries {
 
 	/** What is left of a harvest: without the loss and what is already in listings. */
 	public record StockRow(long id, long cycleId, LocalDate date, Integer gradeId, String gradeCode,
-			BigDecimal available, short unitId, TranslatedNames unit) {
+			BigDecimal available, short unitId, String unitKind, TranslatedNames unit) {
 
 	}
 

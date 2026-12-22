@@ -53,7 +53,8 @@
     "quantityTooBig": "This is more than what is left of the harvest. Lower the quantity.",
     "unitRequired": "Choose the unit.",
     "dateRequired": "Enter the date.",
-    "dateInPast": "The date cannot be in the past. Choose today or later."
+    "dateInPast": "The date cannot be in the past. Choose today or later.",
+    "wholeNumber": "Pieces must be a whole number, for example 12."
   },
   "problem": {
     "checkFields": "The server did not accept the form. Check the fields and try again.",

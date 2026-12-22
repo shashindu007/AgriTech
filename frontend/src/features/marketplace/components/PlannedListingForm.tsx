@@ -20,6 +20,8 @@ type PlannedListingFormProps = {
   onSave: (listing: NewListing) => void
   onCancel: () => void
   pending: boolean
+  /** Ids of the units that are counted, such as pieces: only whole numbers fit */
+  countUnits: readonly string[]
 }
 
 /** A listing of a crop that is still growing, marked as expected (ATC-054). */
@@ -28,6 +30,7 @@ export function PlannedListingForm({
   onSave,
   onCancel,
   pending,
+  countUnits,
 }: Readonly<PlannedListingFormProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const language = i18n.language
@@ -38,7 +41,7 @@ export function PlannedListingForm({
     setValue,
     formState: { errors },
   } = useForm<PlannedListingValues>({
-    resolver: zodResolver(plannedListingSchema(today)),
+    resolver: zodResolver(plannedListingSchema(today, countUnits)),
     defaultValues: { cropCycleId: '', quantity: '', unitId: '', readyDate: '' },
   })
 

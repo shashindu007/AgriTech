@@ -15,7 +15,10 @@ import lk.agritech.connect.crops.internal.repository.HarvestQueries;
 import lk.agritech.connect.crops.internal.repository.HarvestQueries.StockRow;
 import lk.agritech.connect.crops.internal.web.dto.CropCycleResponse;
 import lk.agritech.connect.shared.error.ConflictException;
+import lk.agritech.connect.shared.error.InvalidField;
+import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
+import lk.agritech.connect.shared.masterdata.UnitRules;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,7 +69,9 @@ class HarvestStockService implements HarvestsApi {
 	@Transactional
 	public HarvestStock commit(long harvestId, long ownerId, BigDecimal quantity) {
 		Map<Long, CropCycleResponse> mine = cyclesOf(ownerId);
-		find(harvestId, mine);
+		if (!UnitRules.quantityFits(quantity, find(harvestId, mine).unitKind())) {
+			throw new InvalidInputException(List.of(new InvalidField("quantity", "Enter a whole number of pieces.")));
+		}
 		boolean kept = this.harvests.commit(harvestId, quantity);
 		StockRow now = find(harvestId, mine);
 		if (!kept) {

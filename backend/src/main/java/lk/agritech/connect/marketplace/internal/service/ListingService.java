@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import lk.agritech.connect.crops.GrowingCrop;
@@ -22,6 +23,8 @@ import lk.agritech.connect.shared.error.InvalidField;
 import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
 import lk.agritech.connect.shared.masterdata.MasterDataService;
+import lk.agritech.connect.shared.masterdata.UnitResponse;
+import lk.agritech.connect.shared.masterdata.UnitRules;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -103,8 +106,12 @@ public class ListingService {
 		if (request.cropCycleId() == null) {
 			errors.add(new InvalidField("cropCycleId", "Choose the crop."));
 		}
-		if (request.unitId() == null || !isProduceUnit(request.unitId())) {
+		Optional<UnitResponse> unit = produceUnit(request.unitId());
+		if (unit.isEmpty()) {
 			errors.add(new InvalidField("unitId", "Choose a weight unit or pieces from the list."));
+		}
+		else if (!UnitRules.quantityFits(request.quantity(), unit.get().kind())) {
+			errors.add(new InvalidField("quantity", "Enter a whole number of pieces."));
 		}
 		if (request.readyDate() == null || request.readyDate().isBefore(LocalDate.now(SRI_LANKA))) {
 			errors.add(new InvalidField("readyDate", "Enter when it should be ready: today or later."));
@@ -122,10 +129,11 @@ public class ListingService {
 		return this.farms.findOwnedPlot(plotId, farmerId).orElseThrow(() -> new NotFoundException("Plot")).districtId();
 	}
 
-	private boolean isProduceUnit(short unitId) {
+	private Optional<UnitResponse> produceUnit(Short unitId) {
 		return this.masterData.listUnits(false)
 			.stream()
-			.anyMatch((unit) -> unit.id() == unitId && PRODUCE_KINDS.contains(unit.kind()));
+			.filter((unit) -> unitId != null && unit.id() == unitId && PRODUCE_KINDS.contains(unit.kind()))
+			.findFirst();
 	}
 
 	private static void checkEmpty(String field, Object value, List<InvalidField> errors) {

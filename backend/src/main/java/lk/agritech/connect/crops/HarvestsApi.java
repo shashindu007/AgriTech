@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import lk.agritech.connect.shared.error.ConflictException;
+import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
 
 /**
@@ -32,6 +33,7 @@ public interface HarvestsApi {
 	 * the transaction that saves the listing: when that fails, nothing is kept.
 	 * @param quantity above 0, in the unit of the harvest
 	 * @return the harvest, with what is left after this
+	 * @throws InvalidInputException when pieces are not a whole number
 	 * @throws NotFoundException when the harvest is not this owner's
 	 * @throws ConflictException when less than this quantity is left
 	 */

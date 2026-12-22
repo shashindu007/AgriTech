@@ -62,6 +62,7 @@ let sources: { harvests: HarvestStock[]; crops: GrowingCrop[] }
 let sourcesStatus: number
 let saved: unknown[]
 let saveStatus: number
+let failedLoads: number
 
 beforeEach(() => {
   listings = []
@@ -70,6 +71,7 @@ beforeEach(() => {
   sourcesStatus = 200
   saved = []
   saveStatus = 201
+  failedLoads = 0
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const address = String(path)
     if (init?.method === 'POST' && address === '/api/marketplace/listings') {
@@ -77,6 +79,7 @@ beforeEach(() => {
       if (saveStatus === 201) listings = [harvested]
       return json(saveStatus, saveStatus === 201 ? harvested : { status: saveStatus })
     }
+    if (listStatus === 503 && address.startsWith('/api/marketplace/')) failedLoads += 1
     if (address === '/api/marketplace/listings/mine') return json(listStatus, listings)
     if (address === '/api/marketplace/listings/sources') return json(sourcesStatus, sources)
     if (address === '/api/shared/units') {
@@ -253,6 +256,55 @@ describe('My listings (ATC-054)', () => {
     sourcesStatus = 200
     await click('Try again')
     expect(await screen.findByLabelText('Harvest')).toBeInTheDocument()
+  })
+
+  it('keeps the open form when a save fails and nothing can load again', async () => {
+    listings = [planned]
+    await openForm()
+    await chooseHarvest()
+    await userEvent.type(screen.getByLabelText('Quantity to sell (Kilogram)'), '10')
+    // The connection is lost: the save and every reload fail
+    saveStatus = 503
+    listStatus = 503
+    sourcesStatus = 503
+    failedLoads = 0
+    await click('Save draft')
+
+    expect(await screen.findByText(/The listing could not be saved/)).toBeInTheDocument()
+    await waitFor(() => expect(failedLoads).toBe(2))
+    expect(screen.getByLabelText('Quantity to sell (Kilogram)')).toHaveValue('10')
+    expect(screen.queryByText('Your listings could not be loaded')).not.toBeInTheDocument()
+
+    saveStatus = 201
+    listStatus = 200
+    sourcesStatus = 200
+    await click('Save draft')
+    expect(await screen.findByText('Harvested')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('takes only whole numbers of pieces', async () => {
+    sources.harvests = [{ ...stock, unitId: 9, unit: { nameEn: 'Piece' } }]
+    await openForm()
+    await chooseHarvest()
+    await userEvent.type(screen.getByLabelText('Quantity to sell (Piece)'), '10.5')
+    await click('Save draft')
+    expect(
+      await screen.findByText('Pieces must be a whole number, for example 12.'),
+    ).toBeInTheDocument()
+
+    await choosePlanned()
+    await userEvent.selectOptions(screen.getByLabelText('Unit'), '9')
+    const quantity = screen.getByLabelText('Expected quantity')
+    await userEvent.clear(quantity)
+    await userEvent.type(quantity, '10.5')
+    await click('Save draft')
+    expect(
+      await screen.findByText('Pieces must be a whole number, for example 12.'),
+    ).toBeInTheDocument()
+    expect(saved).toEqual([])
   })
 
   it('asks to sign in as a farmer', async () => {

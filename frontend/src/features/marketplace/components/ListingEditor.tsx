@@ -25,11 +25,15 @@ export function ListingEditor({ onDone }: Readonly<{ onDone: () => void }>) {
   const sources = useListingSources()
   // Asked here, so the planned form can fill in the unit as soon as it opens
   const units = useActiveUnits()
+  const countUnits = (units.data ?? [])
+    .filter((unit) => unit.kind === 'COUNT')
+    .map((unit) => String(unit.id))
   const create = useCreateListing()
   const [chosenKind, setChosenKind] = useState<'harvest' | 'planned'>()
 
   const content = () => {
-    if (sources.isError) {
+    // When only a reload fails, the form stays with what the farmer typed
+    if (sources.isError && !sources.data) {
       return (
         <>
           <Alert tone="error">{t('listing.sourcesError')}</Alert>
@@ -54,6 +58,7 @@ export function ListingEditor({ onDone }: Readonly<{ onDone: () => void }>) {
         create.mutate(listing, { onSuccess: onDone }),
       onCancel: onDone,
       pending: create.isPending,
+      countUnits,
     }
     const nothing = (text: string) => (
       <>

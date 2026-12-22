@@ -261,6 +261,16 @@ class CreateListingApiTests {
 		assertThat(fieldsOf(create(planned(this.myCycle, "10", KG, TODAY.minusDays(1))))).containsExactly("readyDate");
 	}
 
+	@Test
+	void piecesAreWholeNumbers() {
+		this.jdbc.update("update harvests set unit_id = ?, quantity_kg = null where id = ?", PIECE, this.myHarvest);
+
+		assertThat(fieldsOf(create(harvested(this.myHarvest, "10.5")))).containsExactly("quantity");
+		assertThat(fieldsOf(create(planned(this.myCycle, "10.5", PIECE, TODAY)))).containsExactly("quantity");
+		assertThat(committed()).isEqualByComparingTo("0");
+		assertThat(create(harvested(this.myHarvest, "10"))).hasStatus(HttpStatus.CREATED);
+	}
+
 	private BigDecimal committed() {
 		return this.jdbc.queryForObject("select quantity_committed from harvests where id = ?", BigDecimal.class,
 				this.myHarvest);

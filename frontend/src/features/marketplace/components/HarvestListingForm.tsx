@@ -20,6 +20,8 @@ type HarvestListingFormProps = {
   onSave: (listing: NewListing) => void
   onCancel: () => void
   pending: boolean
+  /** Ids of the units that are counted, such as pieces: only whole numbers fit */
+  countUnits: readonly string[]
 }
 
 /**
@@ -31,17 +33,21 @@ export function HarvestListingForm({
   onSave,
   onCancel,
   pending,
+  countUnits,
 }: Readonly<HarvestListingFormProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const language = i18n.language
   const available = new Map(harvests.map((row) => [String(row.harvestId), row.available ?? 0]))
+  const counted = harvests
+    .filter((row) => countUnits.includes(String(row.unitId)))
+    .map((row) => String(row.harvestId))
   const {
     control,
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<HarvestListingValues>({
-    resolver: zodResolver(harvestListingSchema(available)),
+    resolver: zodResolver(harvestListingSchema(available, counted)),
     defaultValues: { harvestId: '', quantity: '' },
   })
   const harvestId = useWatch({ control, name: 'harvestId' })

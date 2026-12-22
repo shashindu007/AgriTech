@@ -18,6 +18,8 @@ export function MyListingsPage() {
   const [creating, setCreating] = useState(false)
 
   const failed = listings.error
+  // When only a reload fails, the listings and an open form stay: nobody loses what they typed
+  const nothingToShow = failed !== null && !listings.data
   const noAccess = failed instanceof ApiError && (failed.status === 401 || failed.status === 403)
 
   const createButton = (
@@ -34,7 +36,7 @@ export function MyListingsPage() {
         </Alert>
       )
     }
-    if (failed) {
+    if (nothingToShow) {
       return (
         <Alert tone="error" title={t('page.loadErrorTitle')}>
           <p>{t('page.loadErrorText')}</p>
@@ -60,7 +62,7 @@ export function MyListingsPage() {
     )
   }
 
-  const showButton = !failed && (listings.data?.length ?? 0) > 0 && !creating
+  const showButton = !noAccess && (listings.data?.length ?? 0) > 0 && !creating
   return (
     <div className={styles.page}>
       <Link to="/market" className={styles.back}>

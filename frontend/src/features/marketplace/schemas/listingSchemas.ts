@@ -9,6 +9,7 @@ export type ListingErrorKey =
   | 'quantityRequired'
   | 'quantityInvalid'
   | 'quantityTooBig'
+  | 'wholeNumber'
   | 'unitRequired'
   | 'dateRequired'
   | 'dateInPast'
@@ -21,11 +22,19 @@ const quantity = z
   .min(1, message('quantityRequired'))
   .refine(isQuantity, message('quantityInvalid'))
 
+/** Things that are counted, such as pieces, are whole numbers. */
+const wholeIfCounted = (value: string, counted: boolean) =>
+  !counted || !isQuantity(value) || Number.isInteger(Number(value))
+
 /**
  * A listing from a recorded harvest. It has the unit of the harvest.
  * @param available what is left to list of each harvest, by its id
+ * @param counted ids of the harvests that are counted, not weighed
  */
-export function harvestListingSchema(available: ReadonlyMap<string, number>) {
+export function harvestListingSchema(
+  available: ReadonlyMap<string, number>,
+  counted: readonly string[],
+) {
   return z
     .object({ harvestId: z.string().min(1, message('harvestRequired')), quantity })
     .refine(
@@ -35,6 +44,10 @@ export function harvestListingSchema(available: ReadonlyMap<string, number>) {
         path: ['quantity'],
       },
     )
+    .refine((listing) => wholeIfCounted(listing.quantity, counted.includes(listing.harvestId)), {
+      ...message('wholeNumber'),
+      path: ['quantity'],
+    })
 }
 
 export type HarvestListingValues = z.infer<ReturnType<typeof harvestListingSchema>>
@@ -42,17 +55,23 @@ export type HarvestListingValues = z.infer<ReturnType<typeof harvestListingSchem
 /**
  * A listing of an expected harvest.
  * @param today today in Sri Lanka ("2026-12-22"); ISO dates sort as text in date order
+ * @param countUnits ids of the units that are counted
  */
-export function plannedListingSchema(today: string) {
-  return z.object({
-    cropCycleId: z.string().min(1, message('cropRequired')),
-    quantity,
-    unitId: z.string().min(1, message('unitRequired')),
-    readyDate: z
-      .string()
-      .min(1, message('dateRequired'))
-      .refine((date) => date === '' || date >= today, message('dateInPast')),
-  })
+export function plannedListingSchema(today: string, countUnits: readonly string[]) {
+  return z
+    .object({
+      cropCycleId: z.string().min(1, message('cropRequired')),
+      quantity,
+      unitId: z.string().min(1, message('unitRequired')),
+      readyDate: z
+        .string()
+        .min(1, message('dateRequired'))
+        .refine((date) => date === '' || date >= today, message('dateInPast')),
+    })
+    .refine((listing) => wholeIfCounted(listing.quantity, countUnits.includes(listing.unitId)), {
+      ...message('wholeNumber'),
+      path: ['quantity'],
+    })
 }
 
 export type PlannedListingValues = z.infer<ReturnType<typeof plannedListingSchema>>
