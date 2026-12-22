@@ -1,5 +1,6 @@
 import { Link, type RouteObject } from 'react-router'
 import { adminRoutes } from '../features/admin'
+import { cropsRoutes } from '../features/crops'
 import { farmsRoutes } from '../features/farms'
 import { adminGuidanceRoutes, guidanceRoutes } from '../features/guidance'
 import { marketplaceRoutes } from '../features/marketplace'
@@ -37,7 +38,7 @@ export const routes: RouteObject[] = [
               />
             ),
           },
-          { path: 'farm', children: farmsRoutes },
+          { path: 'farm', children: [...farmsRoutes, ...cropsRoutes] },
           {
             path: 'market',
             children: [
