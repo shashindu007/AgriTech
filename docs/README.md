@@ -10,3 +10,4 @@
 | `runbook/`             | How to deploy, restart, read logs, restore a backup, rotate secrets (written Mon 26 Oct) |
 | `ai-prompts.md`        | Shared AI prompt template (Work Plan 8.2)                                       |
 | `testing.md`           | How to write backend tests: `@IntegrationTest`, `@ModuleTest`, coverage report |
+| `weather.md`           | Weather forecast: caching, what is in Valkey, Open-Meteo terms                 |

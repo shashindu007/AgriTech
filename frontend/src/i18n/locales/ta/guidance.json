@@ -38,6 +38,11 @@
     "GUIDE": "Guide",
     "ADVISORY": "Advisory"
   },
+  "languageName": {
+    "SI": "සිංහල",
+    "EN": "English",
+    "TA": "தமிழ்"
+  },
   "list": {
     "label": "Guidance articles",
     "source": "Source: {{name}}",
@@ -91,6 +96,11 @@
       "EN": "This article is not translated yet, so it is shown in English.",
       "SI": "This article is not translated yet, so it is shown in Sinhala.",
       "TA": "This article is not translated yet, so it is shown in Tamil."
+    },
+    "readIn": {
+      "SI": "සිංහලෙන් කියවන්න",
+      "EN": "Read in English",
+      "TA": "தமிழில் படிக்க"
     },
     "notFoundTitle": "Guidance not found",
     "notFoundText": "This article does not exist or is not published. Go back to the guidance list."
@@ -164,6 +174,21 @@
       "archiveNote": "Take it down when it is out of date or wrong. Farmers will no longer see it.",
       "archiveLabel": "Why is it archived?"
     },
+    "versions": {
+      "title": "Languages",
+      "thisOne": "{{language}} (this one)",
+      "add": "Add {{language}} version",
+      "original": "Original text",
+      "note": "Translate the meaning exactly. Never add or leave out advice, amounts or doses. The tags and the source are copied, and it is saved as a draft.",
+      "titleField": "Title in {{language}}",
+      "bodyField": "Steps in {{language}}",
+      "cancel": "Cancel"
+    },
+    "safety": {
+      "title": "Sinhala safety wording",
+      "note": "Farmers act on these words. Ask a fluent Sinhala speaker to check the Sinhala version before you confirm.",
+      "checked": "A fluent Sinhala speaker checked the safety wording"
+    },
     "field": {
       "type": "Type",
       "language": "Language of the text",
@@ -234,7 +259,11 @@
       "dateFuture": "The source date cannot be in the future.",
       "reasonRequired": "Enter a reason.",
       "reasonTooLong": "Keep the reason to 500 characters or fewer.",
-      "serverInvalid": "Check this field: the server did not accept it."
+      "serverInvalid": "Check this field: the server did not accept it.",
+      "safetyCheckRequired": "Ask a fluent Sinhala speaker to check the safety wording, then tick the box.",
+      "languageTaken": "The {{language}} version of this article already exists. Change that one instead.",
+      "tagsShared": "This article is published in {{language}}, and every language shares the same type, crop, stage, topic, areas and officer advice. To change them, correct the published version.",
+      "openVersion": "Open the {{language}} version"
     }
   }
 }

@@ -1,0 +1,26 @@
+/* My farm (ATC-010): one column on phone and PC, like the other feature pages. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 1040px;
+}
+
+.farms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.crops {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+@media (min-width: 1024px) {
+  .page {
+    gap: var(--space-7);
+  }
+}

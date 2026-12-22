@@ -66,7 +66,7 @@ describe('Plan a crop form (ATC-016)', () => {
       await screen.findByRole('option', { name: 'Test bean variety' }),
     )
     await userEvent.selectOptions(screen.getByLabelText('Season (optional)'), 'MAHA')
-    await userEvent.type(screen.getByLabelText('Planned quantity (optional)'), '500')
+    await userEvent.type(screen.getByLabelText('Expected harvest (optional)'), '500')
     await userEvent.selectOptions(screen.getByLabelText('Unit'), 'Kilogram')
     await save()
 
@@ -141,7 +141,7 @@ describe('Plan a crop form (ATC-016)', () => {
   it('needs a unit for a planned quantity', async () => {
     const onSave = renderForm()
     await fillRequired()
-    await userEvent.type(screen.getByLabelText('Planned quantity (optional)'), '500')
+    await userEvent.type(screen.getByLabelText('Expected harvest (optional)'), '500')
     await save()
 
     expect(await screen.findByText('Choose the unit.')).toBeInTheDocument()

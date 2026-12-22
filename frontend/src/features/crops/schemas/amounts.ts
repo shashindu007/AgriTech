@@ -10,6 +10,7 @@ export type CropErrorKey =
   | 'typeRequired'
   | 'categoryRequired'
   | 'dateRequired'
+  | 'dateInFuture'
   | 'plantingDateRequired'
   | 'harvestDateRequired'
   | 'harvestBeforePlanting'

@@ -4,13 +4,15 @@ import { Badge } from '../../../components/ui'
 import { guidanceLanguage, type GuidanceSummary } from '../api/queries'
 import { formatSriLankaDay } from './dates'
 import { DistrictBadge } from './DistrictBadge'
+import { LanguagesBadge } from './LanguagesBadge'
 import styles from './GuidanceTile.module.css'
 
 /**
  * One published article in the list: a tile you tap to read it. Topic, stage and crop are
  * written out, and the source and publish date are always shown, with the update date when it
  * was corrected after publishing (ATC-040). An article that is not in the screen's language
- * names the language it is in, so it is never shown as if it were translated.
+ * names the language it is in, so it is never shown as if it were translated. Every language it
+ * can be read in is listed (ATC-046).
  */
 export function GuidanceTile({ article }: Readonly<{ article: GuidanceSummary }>) {
   const { t, i18n } = useTranslation('guidance')
@@ -34,6 +36,7 @@ export function GuidanceTile({ article }: Readonly<{ article: GuidanceSummary }>
           <Badge>{crop}</Badge>
           <DistrictBadge districts={article.districts} />
           {article.contactOfficer && <Badge tone="alert">{t('officer.badge')}</Badge>}
+          <LanguagesBadge languages={article.languages} />
           {otherLanguage && <Badge tone="alert">{t(`list.onlyIn.${otherLanguage}`)}</Badge>}
         </span>
         <span className={styles.title} lang={article.language?.toLowerCase()}>

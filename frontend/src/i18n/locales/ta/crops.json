@@ -1,4 +1,26 @@
 {
+  "page": {
+    "title": "My crops",
+    "intro": "What you plan and grow on your plots. Only you can see it.",
+    "back": "Back to my farm",
+    "planCrop": "Plan a crop",
+    "loading": "Loading your crops…",
+    "emptyTitle": "No crops yet",
+    "emptyText": "Plan your first crop on one of your plots. Its work, costs and harvest are saved with it.",
+    "noPlotsTitle": "Add a plot first",
+    "noPlotsText": "A crop grows on a plot. Add your farm and its plots, then plan your crops here.",
+    "openFarm": "Open my farm",
+    "noAccessTitle": "Sign in as a farmer",
+    "noAccessText": "Only farmers can keep crops. Sign in with your farmer account.",
+    "loadErrorTitle": "Your crops could not be loaded",
+    "loadErrorText": "Check your internet connection and try again.",
+    "retry": "Try again"
+  },
+  "card": {
+    "planned": "Expected harvest (not actual)",
+    "edit": "Change plan",
+    "abandoned": "Stopped"
+  },
   "cycle": {
     "formTitle": "Plan a crop",
     "plot": "Plot",
@@ -9,11 +31,14 @@
     "noSeason": "No season",
     "plantingDate": "Planting date",
     "expectedHarvestDate": "Expected harvest date",
-    "plannedQuantity": "Planned quantity (optional)",
-    "plannedQuantityHint": "How much you plan to harvest. This is a plan, not an actual harvest.",
+    "plannedQuantity": "Expected harvest (optional)",
+    "plannedQuantityHint": "How much you expect to harvest. This is not the actual harvest.",
     "plannedUnit": "Unit",
     "notes": "Notes (optional)",
-    "save": "Save crop"
+    "save": "Save crop",
+    "editTitle": "Change the plan: {{crop}}",
+    "saving": "Saving…",
+    "cancel": "Cancel"
   },
   "season": {
     "YALA": "Yala",
@@ -23,6 +48,14 @@
   "stage": {
     "label": "Crop stage",
     "change": "Change stage",
+    "history": "Stage dates",
+    "new": "New stage",
+    "save": "Save stage",
+    "close": "Close",
+    "loading": "Loading the stages…",
+    "loadError": "The stage dates could not be loaded. Close this and try again.",
+    "completeWarning": "This finishes the crop. You cannot change its plan or stage after that.",
+    "conflict": "The stage of this crop was already changed. Check it and try again.",
     "LAND_PREP": "Land preparation",
     "PLANTING": "Planting",
     "GROWING": "Growing",
@@ -31,6 +64,17 @@
     "COMPLETED": "Completed"
   },
   "activity": {
+    "title": "Farm work",
+    "add": "Add",
+    "loading": "Loading the work…",
+    "loadError": "The work could not be loaded. Close this and try again.",
+    "empty": "No work saved yet. Add what you did today or on an earlier day.",
+    "showAll": "Show all ({{total}})",
+    "waterMethodHint": "If you want, write how you watered, for example by hose or drip.",
+    "save": "Save work",
+    "saved": "The work is saved.",
+    "finished": "This crop is finished, so no work can be added.",
+    "saveFailed": "The work could not be saved. Check your internet connection and try again.",
     "type": "Work done",
     "date": "Date",
     "waterAmount": "Water amount (optional)",
@@ -45,14 +89,26 @@
     "OTHER": "Other work"
   },
   "fertilizer": {
+    "title": "Fertilizer",
     "product": "Fertilizer type",
     "productHint": "For example Urea, TSP or MOP.",
     "quantity": "Amount used",
     "unit": "Unit",
     "date": "Date used",
-    "cost": "Cost in Rs (optional)"
+    "cost": "Cost in Rs (optional)",
+    "save": "Save fertilizer"
   },
   "expense": {
+    "title": "Costs",
+    "loading": "Loading the costs…",
+    "loadError": "The costs could not be loaded. Close this and try again.",
+    "empty": "No costs saved yet. Add what you paid for this crop.",
+    "descriptionHint": "For example how many workers, or the amount and unit.",
+    "fertilizerHint": "If you saved this cost with the fertilizer, do not add it again.",
+    "save": "Save cost",
+    "saved": "The cost is saved.",
+    "finished": "This crop is finished, so no cost can be added.",
+    "saveFailed": "The cost could not be saved. Check your internet connection and try again.",
     "category": "Cost type",
     "date": "Date",
     "amount": "Amount in Rs",
@@ -65,6 +121,36 @@
     "TRANSPORT": "Transport",
     "WATER": "Water",
     "OTHER": "Other"
+  },
+  "errors": {
+    "plotRequired": "Choose the plot.",
+    "cropRequired": "Choose the crop.",
+    "stageRequired": "Choose the stage.",
+    "typeRequired": "Choose the work done.",
+    "categoryRequired": "Choose the cost type.",
+    "dateRequired": "Enter the date.",
+    "dateInFuture": "The date cannot be in the future. Choose today or an earlier day.",
+    "plantingDateRequired": "Enter the planting date.",
+    "harvestDateRequired": "Enter the expected harvest date.",
+    "harvestBeforePlanting": "The harvest date cannot be before the planting date. Choose a later date.",
+    "quantityRequired": "Enter the amount.",
+    "quantityInvalid": "Enter a number above 0, with up to 3 decimals.",
+    "unitRequired": "Choose the unit.",
+    "amountRequired": "Enter the amount in Rs.",
+    "amountInvalid": "Enter an amount in Rs above 0, with up to 2 decimals.",
+    "productRequired": "Enter the fertilizer type.",
+    "productTooLong": "Keep it to 100 characters or fewer.",
+    "descriptionTooLong": "Keep the details to 200 characters or fewer.",
+    "notesTooLong": "Keep the notes to 2000 characters or fewer.",
+    "harvestDateFuture": "The harvest date cannot be after today. Choose today or an earlier date.",
+    "lossTooBig": "The loss cannot be more than the quantity harvested. Check both numbers.",
+    "lossReasonTooLong": "Keep the reason to 200 characters or fewer."
+  },
+  "problem": {
+    "checkFields": "The server did not accept the form. Check the fields and try again.",
+    "finished": "This crop is finished, so its plan cannot be changed.",
+    "notFound": "This crop or plot was not found. It may have been removed.",
+    "saveFailed": "The crop could not be saved. Check your internet connection and try again."
   },
   "expected": {
     "title": "Expected harvest",
@@ -88,28 +174,5 @@
     "notes": "Notes (optional)",
     "available": "Free to list",
     "save": "Save harvest"
-  },
-  "errors": {
-    "plotRequired": "Choose the plot.",
-    "cropRequired": "Choose the crop.",
-    "stageRequired": "Choose the stage.",
-    "typeRequired": "Choose the work done.",
-    "categoryRequired": "Choose the cost type.",
-    "dateRequired": "Enter the date.",
-    "plantingDateRequired": "Enter the planting date.",
-    "harvestDateRequired": "Enter the expected harvest date.",
-    "harvestBeforePlanting": "The harvest date cannot be before the planting date. Choose a later date.",
-    "quantityRequired": "Enter the amount.",
-    "quantityInvalid": "Enter a number above 0, with up to 3 decimals.",
-    "unitRequired": "Choose the unit.",
-    "amountRequired": "Enter the amount in Rs.",
-    "amountInvalid": "Enter an amount in Rs above 0, with up to 2 decimals.",
-    "productRequired": "Enter the fertilizer type.",
-    "productTooLong": "Keep it to 100 characters or fewer.",
-    "descriptionTooLong": "Keep the details to 200 characters or fewer.",
-    "notesTooLong": "Keep the notes to 2000 characters or fewer.",
-    "harvestDateFuture": "The harvest date cannot be after today. Choose today or an earlier date.",
-    "lossTooBig": "The loss cannot be more than the quantity harvested. Check both numbers.",
-    "lossReasonTooLong": "Keep the reason to 200 characters or fewer."
   }
 }

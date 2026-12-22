@@ -1,0 +1,6 @@
+/* Choice between the farm work and the fertilizer form (ATC-019). */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
