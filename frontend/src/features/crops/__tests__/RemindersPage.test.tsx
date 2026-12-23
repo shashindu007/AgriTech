@@ -1,5 +1,5 @@
-import { QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -46,6 +46,7 @@ let requests: Request[]
 let listStatus: number
 let placesStatus: number
 let placeCalls: number
+let offline: boolean
 let answer: () => Response
 
 beforeEach(() => {
@@ -54,10 +55,12 @@ beforeEach(() => {
   listStatus = 200
   placesStatus = 200
   placeCalls = 0
+  offline = false
   answer = () => json(200, {})
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     const address = String(path)
+    if (offline) throw new TypeError('Failed to fetch')
     if (method !== 'GET') {
       const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined
       requests.push({ method, path: address, body })
@@ -82,6 +85,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  onlineManager.setOnline(true)
   act(() => usePreferencesStore.setState({ language: 'en' }))
 })
 
@@ -94,6 +98,12 @@ function renderPage() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+}
+
+/** The phone loses or gets its internet connection. */
+function setOffline(value: boolean) {
+  offline = value
+  act(() => onlineManager.setOnline(!value))
 }
 
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }))
@@ -267,6 +277,55 @@ describe('My reminders (ATC-036)', () => {
     await click('Try again')
     expect(await screen.findByLabelText('Work')).toBeInTheDocument()
   }, 20_000)
+
+  it('says so when the page is opened without internet, and loads when it is back', async () => {
+    setOffline(true)
+    renderPage()
+    expect(
+      await screen.findByText('Your reminders could not be loaded', {}, { timeout: 8000 }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+
+    setOffline(false)
+    expect(await screen.findByText('Buy seeds')).toBeInTheDocument()
+  }, 15_000)
+
+  it('says so when "Done" is tapped without internet, and does not send it later', async () => {
+    renderPage()
+    const late = await group('Late')
+    setOffline(true)
+    await userEvent.click(late.getByRole('button', { name: 'Done' }))
+    expect(await screen.findByText(/The change could not be saved/)).toBeInTheDocument()
+    expect(late.getByRole('button', { name: 'Done' })).toBeEnabled()
+
+    setOffline(false)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(requests).toEqual([])
+  })
+
+  it('says so when the form is opened without internet', async () => {
+    renderPage()
+    await screen.findByText('Buy seeds')
+    setOffline(true)
+    await click('Add a reminder')
+
+    expect(
+      await screen.findByText(/crops and plots could not be loaded/, {}, { timeout: 8000 }),
+    ).toBeInTheDocument()
+  }, 15_000)
+
+  it('shows a message for a year with 5 digits and sends nothing', async () => {
+    await openNewForm()
+    await userEvent.selectOptions(screen.getByLabelText('Work'), 'Watering')
+    await userEvent.selectOptions(screen.getByLabelText('Crop or plot'), 'North Field')
+    fireEvent.change(screen.getByLabelText('Date and time'), {
+      target: { value: '20262-12-24T06:00' },
+    })
+    await click('Save reminder')
+
+    expect(await screen.findByText(/The year has 4 digits/)).toBeInTheDocument()
+    expect(requests).toEqual([])
+  })
 
   it('shows an error, not an empty list, when the reminders cannot be loaded', async () => {
     listStatus = 403

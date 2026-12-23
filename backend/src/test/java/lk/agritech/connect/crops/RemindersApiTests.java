@@ -316,6 +316,12 @@ class RemindersApiTests {
 	}
 
 	@Test
+	void aLastDayWithFiveDigitsInTheYearIsRefused() {
+		assertThat(fieldsOf(create(forCrop(EVERY_3_DAYS + ", \"repeatUntil\": \"+12026-01-01\""))))
+			.containsExactly("repeatUntil");
+	}
+
+	@Test
 	void theRepeatsEndAfterTheLastDay() {
 		long id = add(forCrop(EVERY_3_DAYS + ", \"repeatUntil\": \"" + day(3) + "\""));
 

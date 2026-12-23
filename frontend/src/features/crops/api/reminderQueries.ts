@@ -13,11 +13,16 @@ export const reminderKeys = {
 /** Asked again, so a reminder moves to "Late" on a page that stays open */
 const REFRESH = 5 * 60 * 1000
 
-/** My open reminders, the earliest first. */
+/**
+ * My open reminders, the earliest first. Without internet the request must fail, not wait, so the
+ * farmer sees a message instead of "Loading" for ever.
+ */
 export function useOpenReminders() {
   return useQuery({
     queryKey: reminderKeys.list('OPEN'),
     queryFn: ({ signal }) => api.get<Reminder[]>('/api/crops/reminders?status=OPEN', signal),
+    networkMode: 'always',
+    refetchOnReconnect: true,
     refetchInterval: REFRESH,
   })
 }
@@ -27,5 +32,7 @@ export function useDoneReminders() {
   return useQuery({
     queryKey: reminderKeys.list('DONE'),
     queryFn: ({ signal }) => api.get<Reminder[]>('/api/crops/reminders?status=DONE', signal),
+    networkMode: 'always',
+    refetchOnReconnect: true,
   })
 }

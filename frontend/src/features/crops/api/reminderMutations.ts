@@ -24,20 +24,31 @@ function toRequest(values: ReminderValues): SaveReminder {
   }
 }
 
-/** Loads the lists again, also after an error: the reminder may be done on another phone. */
-function useReload() {
+/**
+ * For every change to the reminders. Without internet it must fail with a message, not wait and
+ * be sent later by itself. The lists load again also after an error: the reminder may be done on
+ * another phone.
+ */
+function useChangeOptions() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: reminderKeys.all })
+  return {
+    networkMode: 'always',
+    onSettled: (_answer: unknown, error: unknown) => {
+      const reloaded = queryClient.invalidateQueries({ queryKey: reminderKeys.all })
+      // After an error the farmer sees the message at once, not after the reload
+      return error ? undefined : reloaded
+    },
+  } as const
 }
 
 /** Saves a new reminder, or the changed one with this id. */
 export function useSaveReminder(id?: number) {
   return useMutation({
+    ...useChangeOptions(),
     mutationFn: (values: ReminderValues) =>
       id === undefined
         ? api.post<Reminder>('/api/crops/reminders', toRequest(values))
         : api.put<Reminder>(`/api/crops/reminders/${String(id)}`, toRequest(values)),
-    onSettled: useReload(),
   })
 }
 
@@ -46,6 +57,7 @@ export type ReminderAction = { id: number; action: 'done' | 'skip' | 'reopen' | 
 /** One tap on a reminder. Done and skip answer with the next one when it repeats. */
 export function useReminderAction() {
   return useMutation({
+    ...useChangeOptions(),
     mutationFn: async ({ id, action }: ReminderAction): Promise<FinishedReminder> => {
       const address = `/api/crops/reminders/${String(id)}`
       if (action === 'remove') {
@@ -57,6 +69,5 @@ export function useReminderAction() {
       }
       return api.post<FinishedReminder>(`${address}/${action}`)
     },
-    onSettled: useReload(),
   })
 }

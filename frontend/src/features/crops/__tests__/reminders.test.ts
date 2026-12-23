@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { toFieldValue } from '../../../lib/sriLankaTime'
 import type { Reminder } from '../api/reminderQueries'
 import { groupOf } from '../components/reminderGroups'
 import {
@@ -47,6 +48,22 @@ describe('Reminder form rules (ATC-036)', () => {
     expect(errorsOf(late, '2020-01-01T06:00')).toEqual({})
     expect(errorsOf({ ...watering, dueAt: '2099-01-01T06:00' })).toEqual({ dueAt: 'timeTooFar' })
     expect(errorsOf({ ...watering, dueAt: '' })).toMatchObject({ dueAt: 'timeRequired' })
+  })
+
+  it('refuses a year with 5 digits, which a browser accepts', () => {
+    expect(errorsOf({ ...watering, dueAt: '20262-12-24T06:00' })).toEqual({ dueAt: 'timeInvalid' })
+    expect(errorsOf({ ...watering, repeat: 'day', repeatUntil: '20262-12-24' })).toEqual({
+      repeatUntil: 'untilTooLate',
+    })
+  })
+
+  it('repeats for 10 years at most', () => {
+    const inDays = (days: number) =>
+      toFieldValue(new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()).slice(0, 10)
+    expect(errorsOf({ ...watering, repeat: 'day', repeatUntil: inDays(3650) })).toEqual({})
+    expect(errorsOf({ ...watering, repeat: 'day', repeatUntil: inDays(3651) })).toEqual({
+      repeatUntil: 'untilTooLate',
+    })
   })
 
   it.each(['', '0', '61', '1.5', 'two'])('does not repeat every "%s" days', (days) => {

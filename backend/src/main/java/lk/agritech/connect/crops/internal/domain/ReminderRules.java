@@ -17,6 +17,9 @@ public final class ReminderRules {
 	/** A later time is almost surely a typing mistake in the year. */
 	private static final Duration FURTHEST = Duration.ofDays(2 * 365L);
 
+	/** The same for the last day of the repeats. Also keeps the year at 4 digits. */
+	private static final int FURTHEST_LAST_DAY = 10 * 365;
+
 	private ReminderRules() {
 	}
 
@@ -61,6 +64,9 @@ public final class ReminderRules {
 		}
 		else if (until != null && until.isBefore(dayOf(dueAt))) {
 			invalid.add(new InvalidField("repeatUntil", "The last day cannot be before the reminder."));
+		}
+		else if (until != null && until.isAfter(dayOf(now).plusDays(FURTHEST_LAST_DAY))) {
+			invalid.add(new InvalidField("repeatUntil", "Choose a last day in the next 10 years."));
 		}
 		return invalid;
 	}

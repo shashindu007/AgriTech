@@ -2,7 +2,8 @@
 // ReminderRules). Values are text, as the form fields give them. Each message is a key in
 // reminders.json (errors.*).
 import { z } from 'zod'
-import { toFieldValue, toInstant } from '../../../lib/sriLankaTime'
+import { todayInSriLanka } from '../../../lib/format'
+import { isDateTime, toFieldValue, toInstant } from '../../../lib/sriLankaTime'
 import type { Reminder } from '../api/reminderQueries'
 
 export const REMINDER_TYPES = ['PLANTING', 'WATERING', 'FERTILIZER', 'HARVEST', 'OTHER'] as const
@@ -16,27 +17,35 @@ export type ReminderErrorKey =
   | 'titleRequired'
   | 'titleTooLong'
   | 'timeRequired'
+  | 'timeInvalid'
   | 'timeInPast'
   | 'timeTooFar'
   | 'daysInvalid'
   | 'untilTooEarly'
+  | 'untilTooLate'
 
 const MAX_TITLE = 120
 const MAX_DAYS = 60
 const DAY_MS = 24 * 60 * 60 * 1000
 const FURTHEST_MS = 2 * 365 * DAY_MS
+const FURTHEST_LAST_DAY_MS = 10 * 365 * DAY_MS
 
 const message = (key: ReminderErrorKey) => ({ message: key })
 
 const isDays = (value: string) =>
   /^\d{1,2}$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_DAYS
 
+/** False also for a day that does not exist, such as one with 5 digits in the year. */
+const isNearLastDay = (day: string) =>
+  new Date(day).getTime() - new Date(todayInSriLanka()).getTime() <= FURTHEST_LAST_DAY_MS
+
 /**
  * @param savedTime the time of the reminder before a change, as the field holds it: a late
  * reminder may keep it
  */
 export function reminderSchema(savedTime?: string) {
-  const isNewTime = (time: string) => time !== '' && time !== savedTime
+  // An empty or wrong time already has its own message
+  const isNewTime = (time: string) => isDateTime(time) && time !== savedTime
   const fromNow = (time: string) => new Date(toInstant(time)).getTime() - Date.now()
   return z
     .object({
@@ -48,6 +57,7 @@ export function reminderSchema(savedTime?: string) {
       dueAt: z
         .string()
         .min(1, message('timeRequired'))
+        .refine((time) => time === '' || isDateTime(time), message('timeInvalid'))
         .refine((time) => !isNewTime(time) || fromNow(time) > 0, message('timeInPast'))
         .refine((time) => !isNewTime(time) || fromNow(time) <= FURTHEST_MS, message('timeTooFar')),
       repeat: z.enum(REPEATS),
@@ -71,6 +81,11 @@ export function reminderSchema(savedTime?: string) {
       ({ repeat, repeatUntil, dueAt }) =>
         repeat === 'no' || repeatUntil === '' || repeatUntil >= dueAt.slice(0, 10),
       { ...message('untilTooEarly'), path: ['repeatUntil'] },
+    )
+    .refine(
+      ({ repeat, repeatUntil }) =>
+        repeat === 'no' || repeatUntil === '' || isNearLastDay(repeatUntil),
+      { ...message('untilTooLate'), path: ['repeatUntil'] },
     )
 }
 

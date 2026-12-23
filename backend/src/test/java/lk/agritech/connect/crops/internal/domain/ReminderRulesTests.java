@@ -63,6 +63,14 @@ class ReminderRulesTests {
 		assertThat(ReminderRules.checkTimes(TOMORROW, null, 3, day, NOW)).isEmpty();
 	}
 
+	@Test
+	void theLastDayIsInTheNextTenYears() {
+		LocalDate furthest = ReminderRules.dayOf(NOW).plusDays(3650);
+		assertThat(ReminderRules.checkTimes(TOMORROW, null, 3, furthest, NOW)).isEmpty();
+		assertThat(fields(ReminderRules.checkTimes(TOMORROW, null, 3, furthest.plusDays(1), NOW)))
+			.containsExactly("repeatUntil");
+	}
+
 	private static List<String> timeProblems(Instant dueAt, Instant saved) {
 		return fields(ReminderRules.checkTimes(dueAt, saved, null, null, NOW));
 	}

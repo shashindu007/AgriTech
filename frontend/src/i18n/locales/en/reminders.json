@@ -92,10 +92,12 @@
     "titleRequired": "Write what the work is.",
     "titleTooLong": "Keep the title to 120 characters or fewer.",
     "timeRequired": "Choose the date and time.",
+    "timeInvalid": "Enter a correct date and time. The year has 4 digits.",
     "timeInPast": "This time is over. Choose a time in the future.",
     "timeTooFar": "Choose a time in the next 2 years.",
     "daysInvalid": "Enter a whole number of days from 1 to 60.",
-    "untilTooEarly": "The last day cannot be before the reminder. Choose a later day."
+    "untilTooEarly": "The last day cannot be before the reminder. Choose a later day.",
+    "untilTooLate": "Choose a last day in the next 10 years."
   },
   "problem": {
     "checkFields": "The server did not accept the form. Check the fields and try again.",

@@ -13,7 +13,7 @@ import {
   type WarningErrorKey,
   type WarningValues,
 } from '../schemas/warningSchemas'
-import { toFieldValue } from './sriLankaTime'
+import { toFieldValue } from '../../../lib/sriLankaTime'
 import styles from './Warnings.module.css'
 
 const FIELDS = [
