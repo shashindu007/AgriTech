@@ -66,6 +66,7 @@ public class ListingSearchQueries {
 			       d.name_en as district_en, d.name_si as district_si, d.name_ta as district_ta
 			""" + FROM + """
 			order by hit.exact desc,
+			         case when :soonest then l.listing_kind = 'PLANNED' and l.ready_date < :today end,
 			         case when :soonest then greatest(l.ready_date, cast(:today as date)) end,
 			         l.created_at desc, l.id desc
 			limit :size offset :offset
@@ -104,7 +105,8 @@ public class ListingSearchQueries {
 
 	/**
 	 * Exact matches first, then in the chosen order.
-	 * @param today produce that was ready before today counts as ready today
+	 * @param today for {@link ListingSort#SOONEST}: what was harvested before today is
+	 * ready today, and planned produce with a ready date before today comes last
 	 */
 	public List<FoundListing> findPage(SearchWords words, ListingFilter filter, ListingSort sort, LocalDate today,
 			int size, long offset) {
