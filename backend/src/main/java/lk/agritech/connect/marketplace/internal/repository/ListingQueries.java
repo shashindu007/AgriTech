@@ -1,0 +1,169 @@
+package lk.agritech.connect.marketplace.internal.repository;
+
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import lk.agritech.connect.marketplace.internal.domain.ListingKind;
+import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
+import lk.agritech.connect.shared.masterdata.TranslatedNames;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Database work for produce listings (ATC-054), with plain SQL. It joins only the shared
+ * lists for their names (crops, varieties, grades, units, districts).
+ */
+@Repository
+public class ListingQueries {
+
+	private static final String SELECT_LISTINGS = """
+			select l.id, l.listing_kind, l.crop_id, l.quantity_total, l.quantity_available, l.ready_date, l.status,
+			       l.version, l.harvest_id, l.crop_cycle_id, l.unit_id, u.kind as unit_kind, g.code,
+			       c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta,
+			       v.name as variety_en, v.name_si as variety_si, v.name_ta as variety_ta,
+			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
+			       d.name_en as district_en, d.name_si as district_si, d.name_ta as district_ta
+			from produce_listings l
+			    join crops c on c.id = l.crop_id
+			    left join crop_varieties v on v.id = l.variety_id
+			    left join quality_grades g on g.id = l.grade_id
+			    join units u on u.id = l.unit_id
+			    join districts d on d.id = l.district_id
+			where l.farmer_id = :farmerId
+			""";
+
+	private static final String LIST = SELECT_LISTINGS + "order by l.created_at desc, l.id desc";
+
+	private static final String FIND = SELECT_LISTINGS + "and l.id = :id";
+
+	/** Two changes to one listing wait for each other. */
+	private static final String FIND_FOR_UPDATE = FIND + " for update of l";
+
+	private static final String UPDATE = """
+			update produce_listings
+			set quantity_total = :total, quantity_available = :available, ready_date = :readyDate,
+			    version = version + 1, updated_at = now()
+			where id = :id
+			""";
+
+	private static final String UPDATE_STATUS = """
+			update produce_listings set status = :status, version = version + 1, updated_at = now() where id = :id
+			""";
+
+	/** A new listing is a draft, and nothing of it is sold. */
+	private static final String INSERT = """
+			insert into produce_listings (farmer_id, listing_kind, harvest_id, crop_cycle_id, crop_id, variety_id,
+			                              grade_id, quantity_total, quantity_available, unit_id, ready_date, district_id)
+			values (:farmerId, :kind, :harvestId, :cycleId, :cropId, :varietyId,
+			        :gradeId, :quantity, :quantity, :unitId, :readyDate, :districtId)
+			returning id
+			""";
+
+	private final JdbcClient jdbc;
+
+	ListingQueries(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	/** The farmer's listings, the newest first. */
+	public List<ListingRow> list(long farmerId) {
+		return this.jdbc.sql(LIST).param("farmerId", farmerId).query(ListingQueries::row).list();
+	}
+
+	public ListingRow get(long listingId, long farmerId) {
+		return this.jdbc.sql(FIND)
+			.param("farmerId", farmerId)
+			.param("id", listingId)
+			.query(ListingQueries::row)
+			.single();
+	}
+
+	/**
+	 * The farmer's listing, locked until the end of the transaction.
+	 */
+	public Optional<ListingRow> findForUpdate(long listingId, long farmerId) {
+		return this.jdbc.sql(FIND_FOR_UPDATE)
+			.param("farmerId", farmerId)
+			.param("id", listingId)
+			.query(ListingQueries::row)
+			.optional();
+	}
+
+	/** Call {@link #findForUpdate} first: it checks the farmer and locks the listing. */
+	public void update(long listingId, BigDecimal total, BigDecimal available, LocalDate readyDate) {
+		this.jdbc.sql(UPDATE)
+			.param("id", listingId)
+			.param("total", total)
+			.param("available", available)
+			.param("readyDate", readyDate)
+			.update();
+	}
+
+	/** Call {@link #findForUpdate} first: it checks the farmer and locks the listing. */
+	public void updateStatus(long listingId, ListingStatus status) {
+		this.jdbc.sql(UPDATE_STATUS).param("id", listingId).param("status", status.name()).update();
+	}
+
+	/**
+	 * @return the ID of the new listing
+	 */
+	public long insert(long farmerId, NewListing listing) {
+		return this.jdbc.sql(INSERT)
+			.param("farmerId", farmerId)
+			.param("kind", listing.kind().name())
+			.param("harvestId", listing.harvestId(), Types.BIGINT)
+			.param("cycleId", listing.cropCycleId(), Types.BIGINT)
+			.param("cropId", listing.cropId())
+			.param("varietyId", listing.varietyId(), Types.INTEGER)
+			.param("gradeId", listing.gradeId(), Types.INTEGER)
+			.param("quantity", listing.quantity())
+			.param("unitId", listing.unitId())
+			.param("readyDate", listing.readyDate())
+			.param("districtId", listing.districtId())
+			.query(Long.class)
+			.single();
+	}
+
+	private static ListingRow row(ResultSet row, int number) throws SQLException {
+		return new ListingRow(row.getLong("id"), ListingKind.valueOf(row.getString("listing_kind")),
+				row.getObject("harvest_id", Long.class), row.getObject("crop_cycle_id", Long.class),
+				row.getInt("crop_id"), names(row, "crop"), names(row, "variety"), row.getString("code"),
+				row.getBigDecimal("quantity_total"), row.getBigDecimal("quantity_available"), row.getShort("unit_id"),
+				row.getString("unit_kind"), names(row, "unit"), row.getObject("ready_date", LocalDate.class),
+				names(row, "district"), ListingStatus.valueOf(row.getString("status")), row.getInt("version"));
+	}
+
+	/** The names of a joined list item, or null when the listing has none. */
+	private static TranslatedNames names(ResultSet row, String item) throws SQLException {
+		String english = row.getString(item + "_en");
+		return (english != null)
+				? new TranslatedNames(english, row.getString(item + "_si"), row.getString(item + "_ta")) : null;
+	}
+
+	/**
+	 * A listing to save. It has a harvest or a crop cycle, never both. The variety and
+	 * grade may be null.
+	 */
+	public record NewListing(ListingKind kind, Long harvestId, Long cropCycleId, int cropId, Integer varietyId,
+			Integer gradeId, BigDecimal quantity, short unitId, LocalDate readyDate, short districtId) {
+
+	}
+
+	/**
+	 * A saved listing with the names the screen shows. A planned one has a crop cycle and
+	 * no harvest.
+	 */
+	public record ListingRow(long id, ListingKind kind, Long harvestId, Long cropCycleId, int cropId,
+			TranslatedNames crop, TranslatedNames variety, String gradeCode, BigDecimal quantityTotal,
+			BigDecimal quantityAvailable, short unitId, String unitKind, TranslatedNames unit, LocalDate readyDate,
+			TranslatedNames district, ListingStatus status, int version) {
+
+	}
+
+}
