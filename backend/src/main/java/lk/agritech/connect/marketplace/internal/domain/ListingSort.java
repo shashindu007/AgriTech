@@ -6,7 +6,10 @@ public enum ListingSort {
 	/** The last created listing first. */
 	NEWEST,
 
-	/** What can be collected first. Harvested produce is ready now. */
+	/**
+	 * What can be collected first. Harvested produce is ready now. Planned produce that
+	 * is late comes last, because nobody knows when it is ready.
+	 */
 	SOONEST
 
 }
