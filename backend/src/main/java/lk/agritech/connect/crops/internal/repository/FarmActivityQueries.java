@@ -5,6 +5,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,7 +23,7 @@ import org.springframework.stereotype.Repository;
 public class FarmActivityQueries {
 
 	private static final String SELECT_ACTIVITIES = """
-			select a.id, a.activity_type, a.activity_date, a.water_amount, a.water_unit_id, a.notes,
+			select a.id, a.crop_cycle_id, a.activity_type, a.activity_date, a.water_amount, a.water_unit_id, a.notes,
 			       u.name_en, u.name_si, u.name_ta,
 			       used.product_name, used.quantity, used.unit_id,
 			       used_unit.name_en as used_unit_en, used_unit.name_si as used_unit_si, used_unit.name_ta as used_unit_ta,
@@ -37,6 +38,11 @@ public class FarmActivityQueries {
 	private static final String LIST = SELECT_ACTIVITIES + """
 			where a.crop_cycle_id = :cycleId
 			order by a.activity_date desc, a.id desc
+			""";
+
+	private static final String LIST_BETWEEN = SELECT_ACTIVITIES + """
+			where a.crop_cycle_id in (:cycleIds) and a.activity_date between :from and :to
+			order by a.activity_date, a.id
 			""";
 
 	private static final String FIND = SELECT_ACTIVITIES + "where a.id = :id";
@@ -63,6 +69,20 @@ public class FarmActivityQueries {
 	/** The work done for a cycle, the latest first. */
 	public List<ActivityRow> list(long cycleId) {
 		return this.jdbc.sql(LIST).param("cycleId", cycleId).query(FarmActivityQueries::row).list();
+	}
+
+	/**
+	 * The work done of these cycles from the first to the last day, in date order
+	 * (ATC-024).
+	 * @param cycleIds at least one
+	 */
+	public List<OfCycle<ActivityRow>> listBetween(Collection<Long> cycleIds, LocalDate from, LocalDate to) {
+		return this.jdbc.sql(LIST_BETWEEN)
+			.param("cycleIds", cycleIds)
+			.param("from", from)
+			.param("to", to)
+			.query((row, number) -> new OfCycle<>(row.getLong("crop_cycle_id"), row(row, number)))
+			.list();
 	}
 
 	public ActivityRow get(long activityId) {

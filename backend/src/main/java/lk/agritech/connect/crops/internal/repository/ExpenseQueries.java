@@ -5,6 +5,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Repository;
 public class ExpenseQueries {
 
 	private static final String SELECT_EXPENSES = """
-			select e.id, e.category, e.amount_lkr, e.expense_date, e.description, used.product_name
+			select e.id, e.crop_cycle_id, e.category, e.amount_lkr, e.expense_date, e.description, used.product_name
 			from expenses e
 			    left join input_usages used on used.expense_id = e.id
 			""";
@@ -29,6 +30,11 @@ public class ExpenseQueries {
 	private static final String LIST = SELECT_EXPENSES + """
 			where e.crop_cycle_id = :cycleId
 			order by e.expense_date desc, e.id desc
+			""";
+
+	private static final String LIST_BETWEEN = SELECT_EXPENSES + """
+			where e.crop_cycle_id in (:cycleIds) and e.expense_date between :from and :to
+			order by e.expense_date, e.id
 			""";
 
 	private static final String FIND = SELECT_EXPENSES + "where e.id = :id";
@@ -55,6 +61,19 @@ public class ExpenseQueries {
 	/** The costs of a cycle, the latest first. */
 	public List<ExpenseRow> list(long cycleId) {
 		return this.jdbc.sql(LIST).param("cycleId", cycleId).query(ExpenseQueries::row).list();
+	}
+
+	/**
+	 * The costs of these cycles from the first to the last day, in date order (ATC-024).
+	 * @param cycleIds at least one
+	 */
+	public List<OfCycle<ExpenseRow>> listBetween(Collection<Long> cycleIds, LocalDate from, LocalDate to) {
+		return this.jdbc.sql(LIST_BETWEEN)
+			.param("cycleIds", cycleIds)
+			.param("from", from)
+			.param("to", to)
+			.query((row, number) -> new OfCycle<>(row.getLong("crop_cycle_id"), row(row, number)))
+			.list();
 	}
 
 	public ExpenseRow get(long expenseId) {

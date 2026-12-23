@@ -166,6 +166,19 @@ class ListingFilterApiTests {
 	}
 
 	@Test
+	void plannedProduceThatIsLateComesLastInSoonest() {
+		long harvested = harvested(this.beans, KANDY, null, TODAY.minusDays(7));
+		long later = planned(this.beans, KANDY, 60, KG, TODAY.plusDays(20));
+		long today = planned(this.beans, KANDY, 60, KG, TODAY);
+		long yesterday = planned(this.beans, KANDY, 60, KG, TODAY.minusDays(1));
+		long veryLate = planned(this.beans, KANDY, 60, KG, TODAY.minusDays(60));
+
+		assertThat(found("sort=SOONEST")).containsExactly(today, harvested, later, veryLate, yesterday);
+		// The normal order does not change
+		assertThat(found("")).containsExactly(veryLate, yesterday, today, later, harvested);
+	}
+
+	@Test
 	void exactMatchesStayFirstInEveryOrder() {
 		int similarName = crop("Tomatto", null);
 		long similar = planned(similarName, KANDY, 60, KG, TODAY.plusDays(1));
