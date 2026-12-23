@@ -15,7 +15,7 @@ const formOptions: FarmFormOptions = {
   ],
   areaUnits: [
     { code: 'ACRE', nameEn: 'Acre', nameSi: 'අක්කර', toSquareMetres: 4046.86 },
-    { code: 'PERCH', nameEn: 'Perch', nameSi: 'පර්චස්', toSquareMetres: 25.29 },
+    { code: 'PERCH', nameEn: 'Perch', nameSi: 'පර්චස්', toSquareMetres: 25.292875 },
   ],
 }
 
@@ -399,6 +399,23 @@ describe('My farm page', () => {
     expect(
       await within(form).findByText(/too small or too large for this unit/),
     ).toBeInTheDocument()
+  })
+
+  it('shows every area in the unit the farmer chooses, and keeps what was entered', async () => {
+    farms = [hillFarm]
+    plots = [northField]
+    renderPage()
+    await screen.findByText('2.5 Acre')
+
+    await userEvent.selectOptions(screen.getByLabelText('Show areas in'), 'Perch')
+
+    expect(screen.getByText('400 Perch')).toBeInTheDocument()
+    expect(screen.getByText('You entered 2.5 Acre')).toBeInTheDocument()
+    expect(usePreferencesStore.getState().areaUnit).toBe('PERCH')
+
+    await userEvent.selectOptions(screen.getByLabelText('Show areas in'), 'As entered')
+    expect(screen.getByText('2.5 Acre')).toBeInTheDocument()
+    expect(requests).toEqual([])
   })
 
   it('shows how the area of each plot was found', async () => {

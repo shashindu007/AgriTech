@@ -6,7 +6,7 @@ import java.math.RoundingMode;
 /**
  * Plot areas. Every area is also kept in square metres, so areas in acres, perches and
  * hectares can be compared and added up. The factors come from the {@code units} table (1
- * acre = 4,046.86 sq m, 1 perch = 25.29 sq m).
+ * acre = 4,046.86 sq m, 1 perch = 25.292875 sq m, so 1 acre = 160 perches).
  */
 public final class AreaRules {
 

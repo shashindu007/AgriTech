@@ -5,7 +5,9 @@
     "intro": "Your farms and the plots on them. Only you can see them.",
     "addFarm": "Add a farm",
     "loading": "Loading your farms…",
-    "openCrops": "See my crops"
+    "openCrops": "See my crops",
+    "areaUnit": "Show areas in",
+    "areaAsEntered": "As entered"
   },
   "empty": {
     "title": "No farms yet",
@@ -50,7 +52,8 @@
     "locationSaved": "Place saved. Only you can see it.",
     "estimatedMetres": "Estimated area, from {{length}} × {{width}} m",
     "estimatedFeet": "Estimated area, from {{length}} × {{width}} ft",
-    "entered": "Area entered by you"
+    "entered": "Area entered by you",
+    "enteredAs": "You entered {{area}}"
   },
   "plotForm": {
     "newTitle": "New plot",
