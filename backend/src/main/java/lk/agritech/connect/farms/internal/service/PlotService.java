@@ -3,11 +3,13 @@ package lk.agritech.connect.farms.internal.service;
 import java.math.BigDecimal;
 import java.util.List;
 
+import lk.agritech.connect.farms.PlotLocation;
 import lk.agritech.connect.farms.internal.domain.AreaRules;
 import lk.agritech.connect.farms.internal.repository.FarmQueries;
 import lk.agritech.connect.farms.internal.repository.PlotQueries;
 import lk.agritech.connect.farms.internal.web.dto.CreatePlotRequest;
 import lk.agritech.connect.farms.internal.web.dto.PlotResponse;
+import lk.agritech.connect.farms.internal.web.dto.SaveLocation;
 import lk.agritech.connect.farms.internal.web.dto.UpdatePlotRequest;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.InvalidField;
@@ -68,8 +70,7 @@ public class PlotService {
 		}
 		UpdatePlotRequest details = request.details();
 		PlotQueries.Unit unit = areaUnit(details.areaUnitCode(), null);
-		long plotId = this.plots
-			.insert(request.farmId(), details.name(), details.areaValue(), unit.id(), squareMetres(details, unit))
+		long plotId = this.plots.insert(request.farmId(), values(details, unit))
 			.orElseThrow(() -> nameTaken(details.name()));
 		return get(plotId, ownerId);
 	}
@@ -85,8 +86,7 @@ public class PlotService {
 		PlotQueries.Unit unit = areaUnit(request.areaUnitCode(), get(plotId, ownerId).areaUnitCode());
 		boolean changed;
 		try {
-			changed = this.plots.update(plotId, ownerId, request.name(), request.areaValue(), unit.id(),
-					squareMetres(request, unit));
+			changed = this.plots.update(plotId, ownerId, values(request, unit));
 		}
 		catch (DuplicateKeyException ex) {
 			throw nameTaken(request.name());
@@ -105,6 +105,12 @@ public class PlotService {
 		if (!this.plots.archive(plotId, ownerId)) {
 			throw notFound();
 		}
+	}
+
+	private static PlotQueries.PlotValues values(UpdatePlotRequest request, PlotQueries.Unit unit) {
+		SaveLocation location = request.location();
+		return new PlotQueries.PlotValues(request.name(), request.areaValue(), unit.id(), squareMetres(request, unit),
+				(location != null) ? PlotLocation.of(location.latitude(), location.longitude()) : null);
 	}
 
 	/**
@@ -132,7 +138,8 @@ public class PlotService {
 	}
 
 	static PlotResponse toResponse(PlotQueries.PlotRow row) {
-		return new PlotResponse(row.id(), row.farmId(), row.name(), row.areaValue(), row.areaUnitCode(), row.areaSqM());
+		return new PlotResponse(row.id(), row.farmId(), row.name(), row.areaValue(), row.areaUnitCode(), row.areaSqM(),
+				row.location());
 	}
 
 	private static NotFoundException notFound() {

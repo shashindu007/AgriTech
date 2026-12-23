@@ -14,6 +14,9 @@ export type ErrorKey =
   | 'unitRequired'
   | 'farmNameTaken'
   | 'plotNameTaken'
+  | 'latitudeRange'
+  | 'longitudeRange'
+  | 'locationIncomplete'
   | 'serverInvalid'
 
 const message = (key: ErrorKey) => ({ message: key })
@@ -40,6 +43,31 @@ export function areaProblem(text: string): ErrorKey | undefined {
   return area > MAX_AREA ? 'areaTooLarge' : undefined
 }
 
+/** A box around Sri Lanka and its islands, the same as on the server (SaveLocation). */
+const SRI_LANKA = {
+  latitude: { min: 5.8, max: 9.95, problem: 'latitudeRange' },
+  longitude: { min: 79.4, max: 82, problem: 'longitudeRange' },
+} as const
+
+/**
+ * The problem with one coordinate as typed. No place at all is fine, but one coordinate needs the
+ * other one too.
+ */
+export function coordinateProblem(
+  which: keyof typeof SRI_LANKA,
+  text: string,
+  other: string,
+): ErrorKey | undefined {
+  const value = text.trim()
+  if (value === '') {
+    return other.trim() === '' ? undefined : 'locationIncomplete'
+  }
+  const { min, max, problem } = SRI_LANKA[which]
+  return NUMBER_PATTERN.test(value) && Number(value) >= min && Number(value) <= max
+    ? undefined
+    : problem
+}
+
 const name = z.string().trim().min(1, message('nameRequired')).max(100, message('nameTooLong'))
 
 export const farmSchema = z.object({
@@ -51,15 +79,29 @@ export const farmSchema = z.object({
 
 export type FarmFormValues = z.input<typeof farmSchema>
 
-export const plotSchema = z.object({
-  name,
-  areaValue: z.string().superRefine((value, context) => {
-    const problem = areaProblem(value)
-    if (problem) {
-      context.addIssue({ code: 'custom', ...message(problem) })
+export const plotSchema = z
+  .object({
+    name,
+    areaValue: z.string().superRefine((value, context) => {
+      const problem = areaProblem(value)
+      if (problem) {
+        context.addIssue({ code: 'custom', ...message(problem) })
+      }
+    }),
+    areaUnitCode: z.string().min(1, message('unitRequired')),
+    latitude: z.string(),
+    longitude: z.string(),
+  })
+  .superRefine(({ latitude, longitude }, context) => {
+    const problems = {
+      latitude: coordinateProblem('latitude', latitude, longitude),
+      longitude: coordinateProblem('longitude', longitude, latitude),
     }
-  }),
-  areaUnitCode: z.string().min(1, message('unitRequired')),
-})
+    for (const [field, problem] of Object.entries(problems)) {
+      if (problem) {
+        context.addIssue({ code: 'custom', path: [field], ...message(problem) })
+      }
+    }
+  })
 
 export type PlotFormValues = z.input<typeof plotSchema>

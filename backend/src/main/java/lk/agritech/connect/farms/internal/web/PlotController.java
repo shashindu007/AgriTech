@@ -66,7 +66,7 @@ class PlotController {
 
 	@PutMapping("/{id}")
 	@Operation(summary = "Change one of my plots",
-			description = "Name and area. 404 when the plot is not mine; 409 when another plot on the farm has the "
+			description = "Name, area and place. A place that is left out is removed. 404 when the plot is not mine; 409 when another plot on the farm has the "
 					+ "new name.")
 	PlotResponse update(@PathVariable long id, @Valid @RequestBody UpdatePlotRequest request,
 			@AuthenticationPrincipal Jwt user) {

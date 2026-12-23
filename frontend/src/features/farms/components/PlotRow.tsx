@@ -13,7 +13,7 @@ type PlotRowProps = {
 }
 
 /**
- * One plot: its name and area, as entered and in square metres. Removing asks first, on the
+ * One plot: its name, its area as entered and in square metres, and whether its place is saved. Removing asks first, on the
  * row itself, because the plot then leaves every list.
  */
 export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
@@ -34,6 +34,7 @@ export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
             {t('plot.squareMetres', { value: formatNumber(plot.areaSqM) })}
           </span>
         </p>
+        {plot.location && <p className={styles.plotArea}>{t('plot.locationSaved')}</p>}
       </div>
       {confirming ? (
         <div className={styles.confirm}>

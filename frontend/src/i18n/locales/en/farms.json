@@ -46,7 +46,8 @@
     "confirmRemove": "Remove the plot “{{name}}”? It will no longer show in your lists.",
     "confirmYes": "Yes, remove",
     "confirmNo": "Keep it",
-    "removing": "Removing…"
+    "removing": "Removing…",
+    "locationSaved": "Place saved. Only you can see it."
   },
   "plotForm": {
     "newTitle": "New plot",
@@ -59,7 +60,15 @@
     "choose": "Choose…",
     "save": "Save plot",
     "saving": "Saving…",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "location": "Where is the plot? (optional)",
+    "locationHint": "Tap the map to put the pin on your plot, or type the coordinates. Only you can see the exact place.",
+    "mapLabel": "Map to choose the place of the plot. Move with the arrow keys and press Enter to choose the middle.",
+    "latitude": "Latitude",
+    "latitudeHint": "For example, 7.2917",
+    "longitude": "Longitude",
+    "longitudeHint": "For example, 80.6417",
+    "removeLocation": "Remove the place"
   },
   "errors": {
     "nameRequired": "Enter a name.",
@@ -75,6 +84,9 @@
     "plotNameTaken": "This farm already has a plot with this name. Use another name.",
     "serverInvalid": "Check this field.",
     "notFound": "This farm or plot no longer exists. The list has been updated.",
-    "saveFailed": "It could not be saved. Check your internet connection and try again."
+    "saveFailed": "It could not be saved. Check your internet connection and try again.",
+    "latitudeRange": "Enter a latitude in Sri Lanka, from 5.8 to 9.95.",
+    "longitudeRange": "Enter a longitude in Sri Lanka, from 79.4 to 82.",
+    "locationIncomplete": "Enter both numbers, or leave both empty."
   }
 }

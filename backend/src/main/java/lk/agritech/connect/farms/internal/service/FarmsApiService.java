@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import lk.agritech.connect.farms.FarmsApi;
+import lk.agritech.connect.farms.PlotLocation;
 import lk.agritech.connect.farms.PlotSummary;
 import lk.agritech.connect.farms.internal.repository.PlotQueries;
 
@@ -38,6 +39,12 @@ class FarmsApiService implements FarmsApi {
 	@Transactional(readOnly = true)
 	public Map<Long, Short> findPlotDistricts(Collection<Long> plotIds) {
 		return this.plots.findDistricts(plotIds);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Long, PlotLocation> findPlotLocations(Collection<Long> plotIds) {
+		return this.plots.findLocations(plotIds);
 	}
 
 	private static PlotSummary toSummary(PlotQueries.PlotRow row) {

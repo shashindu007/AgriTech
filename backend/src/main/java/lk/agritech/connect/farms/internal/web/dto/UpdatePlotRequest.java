@@ -2,6 +2,8 @@ package lk.agritech.connect.farms.internal.web.dto;
 
 import java.math.BigDecimal;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -18,13 +20,15 @@ import jakarta.validation.constraints.Size;
  * @param areaValue the area in the chosen unit, above 0, at most 3 decimals
  * @param areaUnitCode an area unit code: {@code ACRE}, {@code HECTARE}, {@code PERCH} or
  * {@code SQ_M}
+ * @param location where the plot is, or null for no place. Leaving it out of a change
+ * removes the saved place.
  */
 public record UpdatePlotRequest(
 		@NotNull(message = NAME_SIZE) @Size(min = 1, max = 100, message = NAME_SIZE) @Pattern(
 				regexp = SaveFarmRequest.NO_CONTROL_CHARS, message = SaveFarmRequest.BAD_CHARS) String name,
 		@NotNull(message = AREA_NEEDED) @Positive(message = AREA_NEEDED) @DecimalMax(value = MAX_AREA,
 				message = AREA_TOO_LARGE) @Digits(integer = 9, fraction = 3, message = DECIMALS) BigDecimal areaValue,
-		@NotBlank(message = UNIT_NEEDED) String areaUnitCode) {
+		@NotBlank(message = UNIT_NEEDED) String areaUnitCode, @Schema(nullable = true) @Valid SaveLocation location) {
 
 	static final String NAME_SIZE = "Enter a plot name with up to 100 characters.";
 
