@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../stores/session'
-import { ApiError, REFRESH_URL, api, refreshAccessToken } from './client'
+import { ApiError, REFRESH_URL, api, onUserChange, refreshAccessToken } from './client'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -102,6 +102,43 @@ describe('api client', () => {
       accessToken: 'token-1',
       user: { id: 7, fullName: 'Test Farmer' },
     })
+  })
+
+  it('does not repeat a request as another user who signed in in another tab', async () => {
+    const forget = vi.fn()
+    onUserChange(forget)
+    useSessionStore.getState().signIn('token-a', { id: 7, fullName: 'User A', roles: ['FARMER'] })
+    fetchMock.mockResolvedValueOnce(json(401, {})).mockResolvedValueOnce(
+      json(200, {
+        accessToken: 'token-b',
+        user: { id: 8, fullName: 'User B', roles: ['BUYER'] },
+      }),
+    )
+
+    await expect(api.delete('/api/farms/plots/12')).rejects.toMatchObject({
+      status: 401,
+      code: 'USER_CHANGED',
+    })
+
+    expect(calledUrls()).toEqual(['/api/farms/plots/12', REFRESH_URL])
+    expect(forget).toHaveBeenCalledOnce()
+    expect(useSessionStore.getState()).toMatchObject({ accessToken: 'token-b', user: { id: 8 } })
+    onUserChange(() => {})
+  })
+
+  it('keeps the loaded data when the same user gets a new token', async () => {
+    const forget = vi.fn()
+    onUserChange(forget)
+    useSessionStore.getState().signIn('token-a', { id: 7, fullName: 'User A', roles: ['FARMER'] })
+    fetchMock
+      .mockResolvedValueOnce(json(401, {}))
+      .mockResolvedValueOnce(json(200, { accessToken: 'token-a2', user: { id: 7, roles: [] } }))
+      .mockResolvedValueOnce(json(200, { ok: true }))
+
+    await expect(api.get('/api/farms/plots')).resolves.toEqual({ ok: true })
+
+    expect(forget).not.toHaveBeenCalled()
+    onUserChange(() => {})
   })
 
   it.each([
