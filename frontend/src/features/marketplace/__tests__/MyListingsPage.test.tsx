@@ -109,6 +109,8 @@ beforeEach(() => {
               ...row,
               status: body.status ?? row.status,
               quantityTotal: body.quantity ?? row.quantityTotal,
+              // Nothing is sold in these tests
+              quantityAvailable: body.quantity ?? row.quantityAvailable,
               version: (row.version ?? 0) + 1,
             }
           : row,
@@ -562,5 +564,47 @@ describe('Changing a listing (ATC-056)', () => {
     await click('Save changes')
     await waitFor(() => expect(changes).toHaveLength(2))
     expect(changes[1].body).toMatchObject({ version: 0 })
+  })
+})
+
+describe('What is sold and what is left (ATC-061)', () => {
+  const partlySold: Listing = {
+    ...harvested,
+    status: 'ACTIVE',
+    quantityTotal: 60,
+    quantityAvailable: 45,
+  }
+
+  it.each([
+    ['ACTIVE', 45, 'Available', '45 of 60 Kilogram'],
+    ['SOLD_OUT', 0, 'Available', '0 of 60 Kilogram'],
+    // The unsold part went back to the harvest, so it is not available here any more
+    ['CLOSED', 45, 'Sold', '15 of 60 Kilogram'],
+  ] as const)('shows it on a listing that is %s', async (status, available, label, amount) => {
+    listings = [{ ...partlySold, status, quantityAvailable: available }]
+    renderPage()
+    expect(await screen.findByText(amount)).toBeInTheDocument()
+    expect(screen.getByText(label)).toBeInTheDocument()
+  })
+
+  it('does not let the farmer go down to what is already sold', async () => {
+    listings = [partlySold]
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(screen.getByText('15 Kilogram is already sold.')).toBeInTheDocument()
+    const quantity = screen.getByLabelText('Quantity to sell (Kilogram)')
+    await userEvent.clear(quantity)
+    await userEvent.type(quantity, '15')
+    await click('Save changes')
+    expect(
+      await screen.findByText(
+        '15 Kilogram is already sold. Enter more than that, or close the listing.',
+      ),
+    ).toBeInTheDocument()
+    expect(changes).toEqual([])
+
+    await userEvent.type(quantity, '.5')
+    await click('Save changes')
+    await waitFor(() => expect(changes).toHaveLength(1))
   })
 })
