@@ -1,0 +1,19 @@
+/* Search box of the Market page (ATC-057). On a phone the button is under the field. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (min-width: 600px) {
+  /* The field has a label above it and a hint under it, so the button lines up with its middle */
+  .form {
+    flex-direction: row;
+    align-items: center;
+  }
+}

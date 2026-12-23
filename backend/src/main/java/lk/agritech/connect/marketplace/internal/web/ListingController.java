@@ -26,8 +26,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * A farmer's own produce listings (ATC-054, ATC-056). Only farmers may call it. The
- * search for buyers comes with ATC-057.
+ * A farmer's own produce listings (ATC-054, ATC-056). Only farmers may call it. Buyers
+ * use {@link ListingSearchController}.
  */
 @RestController
 @RequestMapping("/api/marketplace/listings")

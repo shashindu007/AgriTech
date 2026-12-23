@@ -22,8 +22,10 @@ psql -v ON_ERROR_STOP=1 \
 	--set migrator_password="$AGRITECH_MIGRATOR_PASSWORD" \
 	--set app_password="$AGRITECH_APP_PASSWORD" \
 	--set db_name="$POSTGRES_DB" <<-'SQL'
-	-- PostGIS needs a superuser to install, so it is done here and not in a Flyway migration.
+	-- Extensions need more rights than the migration user has, so they are installed here and not
+	-- in a Flyway migration. pg_trgm finds words with small typing mistakes (produce search, ATC-057).
 	CREATE EXTENSION IF NOT EXISTS postgis;
+	CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public;
 
 	CREATE ROLE agritech_migrator LOGIN PASSWORD :'migrator_password';
 	CREATE ROLE agritech_app LOGIN PASSWORD :'app_password';
@@ -32,7 +34,7 @@ psql -v ON_ERROR_STOP=1 \
 	REVOKE ALL ON DATABASE :"db_name" FROM PUBLIC;
 	GRANT CONNECT ON DATABASE :"db_name" TO agritech_migrator, agritech_app;
 
-	-- "public" only holds PostGIS (types and functions): both users may use it, nobody may create in it.
+	-- "public" only holds the extensions (types and functions): both users may use it, nobody may create in it.
 	REVOKE ALL ON SCHEMA public FROM PUBLIC;
 	GRANT USAGE ON SCHEMA public TO agritech_migrator, agritech_app;
 
@@ -47,7 +49,7 @@ psql -v ON_ERROR_STOP=1 \
 	ALTER DEFAULT PRIVILEGES FOR ROLE agritech_migrator IN SCHEMA agritech
 		GRANT USAGE, SELECT ON SEQUENCES TO agritech_app;
 
-	-- Unqualified table names resolve to "agritech" first, then PostGIS in "public".
+	-- Unqualified table names resolve to "agritech" first, then the extensions in "public".
 	ALTER ROLE agritech_migrator SET search_path = agritech, public;
 	ALTER ROLE agritech_app SET search_path = agritech, public;
 	SQL

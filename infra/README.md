@@ -51,6 +51,16 @@ extra `GRANT`: default privileges give `agritech_app` access to every table the 
 The init script only runs when the database volume is **empty** (the first `up`). After changing the
 script or the passwords in `.env`, reset with `down -v` and start again.
 
+### Add an extension
+The init script installs the extensions `postgis` and `pg_trgm` (produce search, ATC-057). A database
+that was made before 23 Dec 2026 has no `pg_trgm`, and the backend stops at startup with a message
+about it. Install it once, also on staging and production before updating the backend there. Your data
+stays. On your computer:
+
+```bash
+docker compose -f infra/docker/compose.local.yaml exec postgres psql -U postgres -d agritech -c "CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public"
+```
+
 ## Run the whole app in Docker
 
 Use this to try the app without Java or Node on your computer, or to test the Docker images.

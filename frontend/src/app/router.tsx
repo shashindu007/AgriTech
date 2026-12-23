@@ -40,22 +40,7 @@ export const routes: RouteObject[] = [
             ),
           },
           { path: 'farm', children: [...farmsRoutes, ...cropsRoutes(<CropAlerts />)] },
-          {
-            path: 'market',
-            children: [
-              {
-                index: true,
-                element: (
-                  <PlaceholderPage
-                    title={pageTitles.market}
-                    // Until the real Market page with its search exists (ATC-057)
-                    action={<Link to="/market/listings">{pageTitles.openListings}</Link>}
-                  />
-                ),
-              },
-              ...marketplaceRoutes,
-            ],
-          },
+          { path: 'market', children: marketplaceRoutes },
           { path: 'prices', children: pricesRoutes },
           { path: 'admin/prices', children: adminPricesRoutes },
           { path: 'weather', children: weatherRoutes },
