@@ -4,6 +4,8 @@
  * <h2>Public paths (no token needed)</h2>
  * <ul>
  * <li>{@code POST /api/accounts/register}, {@code POST /api/accounts/sign-in}</li>
+ * <li>{@code GET /api/accounts/register/form-options} (districts for the sign-up
+ * form)</li>
  * <li>{@code /v3/api-docs/**}, {@code /swagger-ui/**}, {@code /health}</li>
  * </ul>
  * Actuator endpoints ({@code /actuator/prometheus}) are open only on the private

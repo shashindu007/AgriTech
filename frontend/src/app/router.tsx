@@ -1,4 +1,5 @@
 import { Link, type RouteObject } from 'react-router'
+import { accountsRoutes } from '../features/accounts'
 import { adminRoutes } from '../features/admin'
 import { cropsRoutes } from '../features/crops'
 import { farmsRoutes } from '../features/farms'
@@ -46,6 +47,7 @@ export const routes: RouteObject[] = [
           { path: 'admin/weather', children: adminWeatherRoutes },
           { path: 'guidance', children: guidanceRoutes },
           { path: 'admin/guidance', children: adminGuidanceRoutes },
+          ...accountsRoutes,
           { path: 'profile', element: <PlaceholderPage title={pageTitles.profile} /> },
           { path: 'admin', children: adminRoutes },
           { path: '*', element: <NotFoundPage /> },

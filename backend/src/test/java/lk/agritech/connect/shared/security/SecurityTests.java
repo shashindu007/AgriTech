@@ -93,6 +93,14 @@ class SecurityTests {
 	}
 
 	@Test
+	void onlyReadingTheSignUpListsIsPublic() {
+		assertThat(this.mvc.get().uri("/api/accounts/register/form-options").exchange()).hasStatusOk();
+		// Other methods on the same path, and other accounts paths, still need a token
+		assertUnauthorized(this.mvc.post().uri("/api/accounts/register/form-options").exchange());
+		assertUnauthorized(this.mvc.get().uri("/api/accounts/me").exchange());
+	}
+
+	@Test
 	void apiDocsAndHealthArePublic() {
 		assertThat(this.mvc.get().uri("/v3/api-docs").exchange()).hasStatusOk();
 		assertThat(this.mvc.get().uri("/health").exchange()).hasStatusOk();

@@ -12,7 +12,7 @@ class SearchWordsTests {
 
 	@ParameterizedTest
 	@NullSource
-	@ValueSource(strings = { "", "   ", "\t\n", "\0" })
+	@ValueSource(strings = { "", "   ", "\t\n", "\0", ",", " , ," })
 	void noTextGivesNoWords(String text) {
 		assertThat(SearchWords.of(text).patterns()).isEmpty();
 		assertThat(SearchWords.of(text).similar()).isEmpty();
@@ -24,6 +24,12 @@ class SearchWordsTests {
 
 		assertThat(words.patterns()).containsExactly("%green%", "%bg%", "%බෝංචි%", "%A-12345%");
 		assertThat(words.similar()).containsExactly("green", "", "", "");
+	}
+
+	@Test
+	void commasOnlySeparateWords() {
+		assertThat(SearchWords.of("carrot,")).isEqualTo(SearchWords.of("carrot"));
+		assertThat(SearchWords.of("green,beans , බෝංචි")).isEqualTo(SearchWords.of("green beans බෝංචි"));
 	}
 
 	@Test

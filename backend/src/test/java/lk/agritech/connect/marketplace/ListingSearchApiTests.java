@@ -107,7 +107,7 @@ class ListingSearchApiTests {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "beans", "BEANS", " ean ", "බෝංචි", "බෝං", "ශ්රී", "ශ්\u200Dරී", "பீன்ஸ்", "green", "පච්ච",
-			"green beans", "beans green", "බෝංචි green" })
+			"green beans", "beans green", "beans,", "beans, green", "බෝංචි green" })
 	void findsACropOrVarietyInEveryLanguage(String text) {
 		long greenBeans = listing(this.beans, variety(this.beans, "Test Green", "පච්ච"));
 		listing(this.tomato, null);

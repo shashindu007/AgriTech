@@ -113,6 +113,19 @@ describe('Market page (ATC-057)', () => {
     expect(new URLSearchParams(router.state.location.search).get('q')).toBe('red beans & 5%')
   })
 
+  it('keeps the focus after a search, so a keyboard user can go on', async () => {
+    renderAt('/market')
+    await screen.findByText('2 listings found')
+    await userEvent.type(box(), 'beans{Enter}')
+    await waitFor(() => expect(asked.at(-1)).toEqual(['beans', '0']))
+    expect(box()).toHaveFocus()
+
+    await userEvent.type(box(), ' green')
+    await click('Search')
+    await waitFor(() => expect(asked.at(-1)).toEqual(['beans green', '0']))
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveFocus()
+  })
+
   it('opens a shared link, and the back button brings back the text and its results', async () => {
     answer = (text) => json(200, found(text === 'tomato' ? tomatoes : beans))
     const router = renderAt('/market?q=beans')
@@ -212,6 +225,37 @@ describe('Market page (ATC-057)', () => {
     answer = () => json(200, found(beans))
     act(() => onlineManager.setOnline(true))
     expect(await screen.findByRole('heading', { name: 'Test beans' })).toBeInTheDocument()
+  })
+
+  /** Loads the page again in the background, as after a lost connection */
+  const reload = () => {
+    act(() => onlineManager.setOnline(false))
+    act(() => onlineManager.setOnline(true))
+  }
+
+  it('keeps the list and says that it may be old when a reload fails', async () => {
+    renderAt('/market')
+    await screen.findByRole('heading', { name: 'Test beans' })
+    answer = () => json(500, { status: 500 })
+    reload()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This list may be old')
+    expect(screen.getByRole('heading', { name: 'Test beans' })).toBeInTheDocument()
+
+    answer = () => json(200, found(tomatoes))
+    await click('Try again')
+    expect(await screen.findByText('1 listing found')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('takes the list away when a reload says that the user is signed out', async () => {
+    renderAt('/market')
+    await screen.findByRole('heading', { name: 'Test beans' })
+    answer = () => json(401, { status: 401 })
+    reload()
+
+    expect(await screen.findByText('Sign in to see the market')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Test beans' })).not.toBeInTheDocument()
   })
 
   it.each([401, 403])('asks to sign in when the server refuses (%i)', async (status) => {

@@ -1,5 +1,6 @@
 // Types the translation keys from the English files, so t('typo.key') is a TypeScript error.
 import 'i18next'
+import type enAccounts from './locales/en/accounts.json'
 import type enAdmin from './locales/en/admin.json'
 import type enCommon from './locales/en/common.json'
 import type enCrops from './locales/en/crops.json'
@@ -15,6 +16,7 @@ declare module 'i18next' {
   interface CustomTypeOptions {
     defaultNS: 'common'
     resources: {
+      accounts: typeof enAccounts
       common: typeof enCommon
       crops: typeof enCrops
       farms: typeof enFarms
