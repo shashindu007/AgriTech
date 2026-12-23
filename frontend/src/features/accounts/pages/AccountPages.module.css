@@ -1,0 +1,12 @@
+/* Sign-up and sign-in pages (ATC-001, ATC-002): one narrow column, easy to fill in on a phone. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 560px;
+}
+
+.switch {
+  margin: 0;
+  color: var(--color-text-soft);
+}

@@ -25,6 +25,12 @@ class SecurityConfig {
 	/** Open without a token. Register and sign-in endpoints are added by accounts. */
 	static final String[] PUBLIC_POST = { "/api/accounts/register", "/api/accounts/sign-in" };
 
+	/**
+	 * Read-only and open without a token: the district list of the sign-up form
+	 * (ATC-001), needed before the person has an account. It holds no personal data.
+	 */
+	static final String[] PUBLIC_GET = { "/api/accounts/register/form-options" };
+
 	static final String[] PUBLIC_ANY = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/health", "/error" };
 
 	/**
@@ -44,6 +50,8 @@ class SecurityConfig {
 			.logout(AbstractHttpConfigurer::disable)
 			.requestCache(AbstractHttpConfigurer::disable)
 			.authorizeHttpRequests((requests) -> requests.requestMatchers(HttpMethod.POST, PUBLIC_POST)
+				.permitAll()
+				.requestMatchers(HttpMethod.GET, PUBLIC_GET)
 				.permitAll()
 				.requestMatchers(PUBLIC_ANY)
 				.permitAll()
