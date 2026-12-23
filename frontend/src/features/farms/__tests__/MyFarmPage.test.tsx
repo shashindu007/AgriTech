@@ -14,8 +14,8 @@ const formOptions: FarmFormOptions = {
     { id: 7, nameEn: 'Galle', nameSi: 'ගාල්ල' },
   ],
   areaUnits: [
-    { code: 'ACRE', nameEn: 'Acre', nameSi: 'අක්කර' },
-    { code: 'PERCH', nameEn: 'Perch', nameSi: 'පර්චස්' },
+    { code: 'ACRE', nameEn: 'Acre', nameSi: 'අක්කර', toSquareMetres: 4046.86 },
+    { code: 'PERCH', nameEn: 'Perch', nameSi: 'පර්චස්', toSquareMetres: 25.29 },
   ],
 }
 
@@ -341,6 +341,87 @@ describe('My farm page', () => {
       method: 'PUT',
       body: { name: 'North Field 2', location: { latitude: 7.2917, longitude: 80.6417 } },
     })
+  })
+
+  it('calculates the area from a length and a width', async () => {
+    const form = await openNewPlot()
+    await userEvent.selectOptions(
+      within(form).getByLabelText('How to give the area'),
+      'From length and width',
+    )
+    expect(within(form).queryByLabelText('Area')).not.toBeInTheDocument()
+
+    await userEvent.type(within(form).getByLabelText('Length'), '30')
+    await userEvent.type(within(form).getByLabelText('Width'), '20')
+    expect(within(form).getByText('Estimated area: 0.148 Acre')).toBeInTheDocument()
+    await userEvent.selectOptions(within(form).getByLabelText('Length and width in'), 'Feet')
+    expect(within(form).getByText('Estimated area: 0.014 Acre')).toBeInTheDocument()
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0].body).toEqual({
+      farmId: 1,
+      name: 'North',
+      measurements: { length: 30, width: 20, unit: 'FOOT' },
+      areaUnitCode: 'ACRE',
+    })
+  })
+
+  it('refuses a length or width that is zero, negative or not a number', async () => {
+    const form = await openNewPlot()
+    await userEvent.selectOptions(
+      within(form).getByLabelText('How to give the area'),
+      'From length and width',
+    )
+
+    await userEvent.type(within(form).getByLabelText('Length'), '0')
+    await userEvent.type(within(form).getByLabelText('Width'), '-20')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    expect(
+      await within(form).findAllByText('Enter a number above 0, for example 30.'),
+    ).toHaveLength(2)
+    expect(requests).toEqual([])
+  })
+
+  it('asks for another unit when the calculated area does not fit it', async () => {
+    changeAnswer = () =>
+      json(400, { status: 400, code: 'VALIDATION_FAILED', errors: [{ field: 'areaUnitCode' }] })
+    const form = await openNewPlot()
+    await userEvent.selectOptions(
+      within(form).getByLabelText('How to give the area'),
+      'From length and width',
+    )
+    await userEvent.type(within(form).getByLabelText('Length'), '1')
+    await userEvent.type(within(form).getByLabelText('Width'), '1')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    expect(
+      await within(form).findByText(/too small or too large for this unit/),
+    ).toBeInTheDocument()
+  })
+
+  it('shows how the area of each plot was found', async () => {
+    farms = [hillFarm]
+    plots = [
+      northField,
+      {
+        ...northField,
+        id: 12,
+        name: 'South Field',
+        areaMethod: 'LENGTH_WIDTH',
+        measurements: { length: 100, width: 50, unit: 'FOOT' },
+      },
+    ]
+    renderPage()
+
+    expect(await screen.findByText('Area entered by you')).toBeInTheDocument()
+    expect(screen.getByText('Estimated area, from 100 × 50 ft')).toBeInTheDocument()
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1])
+    const form = card('Edit plot')
+    expect(within(form).getByLabelText('Length')).toHaveValue('100')
+    expect(within(form).getByLabelText('Length and width in')).toHaveValue('FOOT')
   })
 
   it('says how to fix an area that is not a number or has too many decimals', async () => {

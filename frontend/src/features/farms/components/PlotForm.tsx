@@ -2,12 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Card, Input, Select } from '../../../components/ui'
+import { Alert, Button, Card, Input } from '../../../components/ui'
 import { useSavePlot } from '../api/mutations'
 import type { FarmFormOptions, Plot } from '../api/queries'
 import { plotSchema, type PlotFormValues } from '../schemas/farmSchemas'
 import { errorText, saveProblem } from './farmText'
 import styles from './FarmForms.module.css'
+import { PlotAreaFields } from './PlotAreaFields'
 import { PlotLocationFields } from './PlotLocationFields'
 
 /** Which form field shows a problem the server found */
@@ -15,6 +16,9 @@ const FIELDS: Record<string, keyof PlotFormValues> = {
   name: 'name',
   areaValue: 'areaValue',
   areaUnitCode: 'areaUnitCode',
+  'measurements.length': 'length',
+  'measurements.width': 'width',
+  'measurements.unit': 'lengthUnit',
   'location.latitude': 'latitude',
   'location.longitude': 'longitude',
 }
@@ -29,7 +33,7 @@ type PlotFormProps = {
   onDone: () => void
 }
 
-/** Add a plot to a farm, or change its name, area (ATC-010) and place (ATC-011). */
+/** Add a plot to a farm, or change its name, area (ATC-010, ATC-012) and place (ATC-011). */
 export function PlotForm({
   farmId,
   plot,
@@ -37,7 +41,7 @@ export function PlotForm({
   listsUnavailable,
   onDone,
 }: Readonly<PlotFormProps>) {
-  const { t, i18n } = useTranslation('farms')
+  const { t } = useTranslation('farms')
   const savePlot = useSavePlot()
   const [problem, setProblem] = useState<'notFound' | 'saveFailed'>()
   const {
@@ -51,7 +55,11 @@ export function PlotForm({
     resolver: zodResolver(plotSchema),
     defaultValues: {
       name: plot?.name ?? '',
+      areaMethod: plot?.areaMethod ?? 'ENTERED',
       areaValue: plot?.areaValue === undefined ? '' : String(plot.areaValue),
+      length: String(plot?.measurements?.length ?? ''),
+      width: String(plot?.measurements?.width ?? ''),
+      lengthUnit: plot?.measurements?.unit ?? 'METRE',
       // Acre is what most farmers use, so a new plot starts with it
       areaUnitCode: plot?.areaUnitCode ?? 'ACRE',
       latitude: String(plot?.location?.latitude ?? ''),
@@ -64,7 +72,16 @@ export function PlotForm({
     setProblem(undefined)
     const details = {
       name: values.name.trim(),
-      areaValue: Number(values.areaValue.trim()),
+      // One or the other: the server calculates the area from a length and a width
+      ...(values.areaMethod === 'ENTERED'
+        ? { areaValue: Number(values.areaValue) }
+        : {
+            measurements: {
+              length: Number(values.length),
+              width: Number(values.width),
+              unit: values.lengthUnit,
+            },
+          }),
       areaUnitCode: values.areaUnitCode,
       // Left out when empty; the server then saves the plot without a place
       location:
@@ -80,7 +97,11 @@ export function PlotForm({
           setError('name', { message: 'plotNameTaken' })
         } else if (found.kind === 'fields') {
           for (const field of found.fields) {
-            setError(FIELDS[field] ?? 'name', { message: 'serverInvalid' })
+            // The server only refuses the unit of a calculated area when the number does not fit it
+            const misfit = field === 'areaUnitCode' && values.areaMethod === 'LENGTH_WIDTH'
+            setError(FIELDS[field] ?? 'name', {
+              message: misfit ? 'unitDoesNotFit' : 'serverInvalid',
+            })
           }
         } else {
           setProblem(found.key)
@@ -92,39 +113,22 @@ export function PlotForm({
   return (
     <Card title={plot ? t('plotForm.editTitle') : t('plotForm.newTitle')} className={styles.card}>
       <form className={styles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
-        <div className={styles.fields}>
-          <Input
-            label={t('plotForm.name')}
-            hint={t('plotForm.nameHint')}
-            autoComplete="off"
-            maxLength={100}
-            error={errorText(t, errors.name?.message)}
-            {...register('name')}
-          />
-          <Input
-            label={t('plotForm.area')}
-            hint={t('plotForm.areaHint')}
-            inputMode="decimal"
-            autoComplete="off"
-            error={errorText(t, errors.areaValue?.message)}
-            {...register('areaValue')}
-          />
-          <Select
-            label={t('plotForm.unit')}
-            disabled={listsUnavailable}
-            error={errorText(t, errors.areaUnitCode?.message)}
-            {...register('areaUnitCode')}
-          >
-            <option value="">{t('plotForm.choose')}</option>
-            {(lists?.areaUnits ?? [])
-              .filter((unit) => unit.active !== false || unit.code === plot?.areaUnitCode)
-              .map((unit) => (
-                <option key={unit.code} value={unit.code}>
-                  {(i18n.language === 'si' && unit.nameSi) || unit.nameEn}
-                </option>
-              ))}
-          </Select>
-        </div>
+        <Input
+          label={t('plotForm.name')}
+          hint={t('plotForm.nameHint')}
+          autoComplete="off"
+          maxLength={100}
+          error={errorText(t, errors.name?.message)}
+          {...register('name')}
+        />
+        <PlotAreaFields
+          lists={lists}
+          listsUnavailable={listsUnavailable}
+          currentUnitCode={plot?.areaUnitCode}
+          register={register}
+          control={control}
+          errors={errors}
+        />
         <PlotLocationFields
           latitude={latitude}
           longitude={longitude}

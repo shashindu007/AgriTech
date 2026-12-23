@@ -38,6 +38,7 @@ export function useSavePlot() {
             name: plot.name,
             areaValue: plot.areaValue,
             areaUnitCode: plot.areaUnitCode,
+            measurements: plot.measurements,
             location: plot.location,
           } satisfies PlotValues)
         : api.post<Plot>('/api/farms/plots', plot),

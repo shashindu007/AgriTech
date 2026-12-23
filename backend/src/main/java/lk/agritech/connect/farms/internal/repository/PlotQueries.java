@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import lk.agritech.connect.farms.PlotLocation;
+import lk.agritech.connect.farms.internal.domain.AreaMethod;
+import lk.agritech.connect.farms.internal.domain.LengthUnit;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -25,6 +27,7 @@ public class PlotQueries {
 
 	private static final String SELECT_PLOTS = """
 			select p.id, p.farm_id, p.name, p.area_value, u.code as area_unit_code, p.area_sq_m, f.district_id,
+			       p.length_value, p.width_value, p.length_unit,
 			       st_y(p.location::geometry) as latitude, st_x(p.location::geometry) as longitude
 			from plots p
 			    join farms f on f.id = p.farm_id
@@ -62,8 +65,10 @@ public class PlotQueries {
 
 	/** A second plot with the same name on the farm is skipped (409 in the caller). */
 	private static final String INSERT = """
-			insert into plots (farm_id, name, area_value, area_unit_id, area_sq_m, location)
-			values (:farmId, :name, :areaValue, :unitId, :areaSqM, %s)
+			insert into plots (farm_id, name, area_value, area_unit_id, area_sq_m,
+			                   area_method, length_value, width_value, length_unit, location)
+			values (:farmId, :name, :areaValue, :unitId, :areaSqM,
+			        :areaMethod, :lengthValue, :widthValue, :lengthUnit, %s)
 			on conflict (farm_id, (lower(name))) where archived_at is null do nothing
 			returning id
 			""".formatted(POINT);
@@ -71,7 +76,8 @@ public class PlotQueries {
 	private static final String UPDATE = """
 			update plots p
 			set name = :name, area_value = :areaValue, area_unit_id = :unitId, area_sq_m = :areaSqM,
-			    location = %s, updated_at = now()
+			    area_method = :areaMethod, length_value = :lengthValue, width_value = :widthValue,
+			    length_unit = :lengthUnit, location = %s, updated_at = now()
 			from farms f
 			where p.id = :id and f.id = p.farm_id and f.farmer_id = :ownerId and p.archived_at is null
 			""".formatted(POINT);
@@ -155,10 +161,16 @@ public class PlotQueries {
 
 	private static JdbcClient.StatementSpec withValues(JdbcClient.StatementSpec statement, PlotValues values) {
 		PlotLocation location = values.location();
+		Rectangle rectangle = values.rectangle();
+		AreaMethod method = (rectangle != null) ? AreaMethod.LENGTH_WIDTH : AreaMethod.ENTERED;
 		return statement.param("name", values.name())
 			.param("areaValue", values.areaValue())
 			.param("unitId", values.unitId())
 			.param("areaSqM", values.areaSqM())
+			.param("areaMethod", method.name())
+			.param("lengthValue", (rectangle != null) ? rectangle.length() : null, Types.NUMERIC)
+			.param("widthValue", (rectangle != null) ? rectangle.width() : null, Types.NUMERIC)
+			.param("lengthUnit", (rectangle != null) ? rectangle.unit().name() : null, Types.VARCHAR)
 			.param("latitude", (location != null) ? location.latitude() : null, Types.NUMERIC)
 			.param("longitude", (location != null) ? location.longitude() : null, Types.NUMERIC);
 	}
@@ -173,7 +185,13 @@ public class PlotQueries {
 	private static PlotRow row(ResultSet row, int number) throws SQLException {
 		return new PlotRow(row.getLong("id"), row.getLong("farm_id"), row.getString("name"),
 				row.getBigDecimal("area_value"), row.getString("area_unit_code"), row.getBigDecimal("area_sq_m"),
-				row.getShort("district_id"), location(row));
+				row.getShort("district_id"), rectangle(row), location(row));
+	}
+
+	private static Rectangle rectangle(ResultSet row) throws SQLException {
+		String unit = row.getString("length_unit");
+		return (unit != null) ? new Rectangle(row.getBigDecimal("length_value"), row.getBigDecimal("width_value"),
+				LengthUnit.valueOf(unit)) : null;
 	}
 
 	private static PlotLocation location(ResultSet row) throws SQLException {
@@ -184,19 +202,26 @@ public class PlotQueries {
 	/**
 	 * What is saved for a plot.
 	 *
+	 * @param rectangle the length and width the area was calculated from, or null when it
+	 * was entered
 	 * @param location the place, or null
 	 */
-	public record PlotValues(String name, BigDecimal areaValue, short unitId, BigDecimal areaSqM,
+	public record PlotValues(String name, BigDecimal areaValue, short unitId, BigDecimal areaSqM, Rectangle rectangle,
 			PlotLocation location) {
 
 	}
 
+	/** A length and a width as entered (ATC-012). */
+	public record Rectangle(BigDecimal length, BigDecimal width, LengthUnit unit) {
+
+	}
+
 	/**
-	 * One plot in use, with the district of its farm. The location is null when not
-	 * given.
+	 * One plot in use, with the district of its farm. The length and width, and the
+	 * location, are null when not given.
 	 */
 	public record PlotRow(long id, long farmId, String name, BigDecimal areaValue, String areaUnitCode,
-			BigDecimal areaSqM, short districtId, PlotLocation location) {
+			BigDecimal areaSqM, short districtId, Rectangle rectangle, PlotLocation location) {
 
 	}
 

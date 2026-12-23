@@ -13,6 +13,9 @@ public final class AreaRules {
 	/** Only units of this kind can measure land. */
 	public static final String AREA_KIND = "AREA";
 
+	/** The most decimals an area is saved with, in the unit the farmer chose. */
+	private static final int AREA_DECIMALS = 3;
+
 	private AreaRules() {
 	}
 
@@ -23,6 +26,25 @@ public final class AreaRules {
 	 */
 	public static BigDecimal toSquareMetres(BigDecimal value, BigDecimal toSquareMetres) {
 		return value.multiply(toSquareMetres).setScale(2, RoundingMode.HALF_UP);
+	}
+
+	/**
+	 * The area of a plot that is about a rectangle (ATC-012): length × width.
+	 * @param unit the unit of both
+	 * @return the area in square metres, rounded to 2 decimals
+	 */
+	public static BigDecimal toSquareMetres(BigDecimal length, BigDecimal width, LengthUnit unit) {
+		return length.multiply(unit.metres()).multiply(width.multiply(unit.metres())).setScale(2, RoundingMode.HALF_UP);
+	}
+
+	/**
+	 * The other way round, to show a calculated area in the unit the farmer chose.
+	 * @param toSquareMetres the factor of that unit ({@code units.to_base_factor})
+	 * @return the area in that unit, rounded to 3 decimals; 0 when the unit is far too
+	 * large for it
+	 */
+	public static BigDecimal fromSquareMetres(BigDecimal squareMetres, BigDecimal toSquareMetres) {
+		return squareMetres.divide(toSquareMetres, AREA_DECIMALS, RoundingMode.HALF_UP);
 	}
 
 }

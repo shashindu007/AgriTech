@@ -47,7 +47,10 @@
     "confirmYes": "Yes, remove",
     "confirmNo": "Keep it",
     "removing": "Removing…",
-    "locationSaved": "Place saved. Only you can see it."
+    "locationSaved": "Place saved. Only you can see it.",
+    "estimatedMetres": "Estimated area, from {{length}} × {{width}} m",
+    "estimatedFeet": "Estimated area, from {{length}} × {{width}} ft",
+    "entered": "Area entered by you"
   },
   "plotForm": {
     "newTitle": "New plot",
@@ -68,7 +71,19 @@
     "latitudeHint": "For example, 7.2917",
     "longitude": "Longitude",
     "longitudeHint": "For example, 80.6417",
-    "removeLocation": "Remove the place"
+    "removeLocation": "Remove the place",
+    "areaGroup": "How large is the plot?",
+    "method": "How to give the area",
+    "methodEntered": "I know the area",
+    "methodLengthWidth": "From length and width",
+    "length": "Length",
+    "width": "Width",
+    "lengthUnit": "Length and width in",
+    "metre": "Metres",
+    "foot": "Feet",
+    "showIn": "Show the area in",
+    "estimate": "Estimated area: {{area}}",
+    "estimateHint": "Enter the length and width to see the estimated area. This suits a plot with four straight sides."
   },
   "errors": {
     "nameRequired": "Enter a name.",
@@ -87,6 +102,9 @@
     "saveFailed": "It could not be saved. Check your internet connection and try again.",
     "latitudeRange": "Enter a latitude in Sri Lanka, from 5.8 to 9.95.",
     "longitudeRange": "Enter a longitude in Sri Lanka, from 79.4 to 82.",
-    "locationIncomplete": "Enter both numbers, or leave both empty."
+    "locationIncomplete": "Enter both numbers, or leave both empty.",
+    "unitDoesNotFit": "The area is too small or too large for this unit. Choose another unit.",
+    "lengthRequired": "Enter a number above 0, for example 30.",
+    "lengthTooLarge": "Enter a number up to 10,000."
   }
 }

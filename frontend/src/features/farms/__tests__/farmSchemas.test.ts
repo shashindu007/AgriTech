@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areaProblem, coordinateProblem } from '../schemas/farmSchemas'
+import { areaProblem, coordinateProblem, lengthProblem } from '../schemas/farmSchemas'
 
 describe('area rule (same as the server)', () => {
   it.each(['2', '2.5', '0.125', '.5', '1000000', ' 3 '])('takes %s', (value) => {
@@ -17,6 +17,23 @@ describe('area rule (same as the server)', () => {
     ['1000000.001', 'areaTooLarge'],
   ])('refuses %j with %s', (value, problem) => {
     expect(areaProblem(value)).toBe(problem)
+  })
+})
+
+describe('length and width rule (same as the server)', () => {
+  it.each(['30', '12.5', '0.001', '10000'])('takes %s', (value) => {
+    expect(lengthProblem(value)).toBeUndefined()
+  })
+
+  it.each([
+    ['', 'lengthRequired'],
+    ['long', 'lengthRequired'],
+    ['0', 'lengthRequired'],
+    ['-5', 'lengthRequired'],
+    ['1.2345', 'areaDecimals'],
+    ['10000.5', 'lengthTooLarge'],
+  ])('refuses %j with %s', (value, problem) => {
+    expect(lengthProblem(value)).toBe(problem)
   })
 })
 
