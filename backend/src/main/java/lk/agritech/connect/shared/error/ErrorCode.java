@@ -36,6 +36,12 @@ public enum ErrorCode {
 	/** The request breaks a business rule, for example not enough quantity left. */
 	CONFLICT(HttpStatus.CONFLICT, "Conflict"),
 
+	/** Planned produce cannot be published, because its crop is not growing any more. */
+	CROP_FINISHED(HttpStatus.CONFLICT, "Crop finished"),
+
+	/** Not possible, because the farmer has removed the plot. */
+	PLOT_REMOVED(HttpStatus.CONFLICT, "Plot removed"),
+
 	/** Too many attempts in a short time (sign-in, password reset). */
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts"),
 

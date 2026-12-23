@@ -4,9 +4,13 @@ import { formatReportDate } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { Listing } from '../api/queries'
+import { ListingActions } from './ListingActions'
 import styles from './ListingCard.module.css'
 
-/** One of my listings, with its status and whether the produce is harvested yet (ATC-054). */
+/**
+ * One of my listings, with its status and whether the produce is harvested yet (ATC-054), and the
+ * buttons to change it (ATC-056).
+ */
 export function ListingCard({ listing }: Readonly<{ listing: Listing }>) {
   const { t, i18n } = useTranslation('marketplace')
   const language = i18n.language
@@ -54,6 +58,7 @@ export function ListingCard({ listing }: Readonly<{ listing: Listing }>) {
           ))}
         </dl>
       </Tile>
+      <ListingActions listing={listing} />
     </Card>
   )
 }

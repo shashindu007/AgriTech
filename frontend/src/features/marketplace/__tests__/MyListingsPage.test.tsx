@@ -21,9 +21,11 @@ const harvested: Listing = {
   quantityTotal: 1250.5,
   quantityAvailable: 1250.5,
   unit: kilogram,
+  unitId: 5,
   readyDate: '2020-12-20',
   district: { nameEn: 'Kandy' },
   status: 'DRAFT',
+  version: 3,
 }
 const planned: Listing = {
   id: 2,
@@ -31,9 +33,11 @@ const planned: Listing = {
   crop: beans,
   quantityTotal: 300,
   unit: kilogram,
+  unitId: 5,
   readyDate: '2021-03-01',
   district: { nameEn: 'Kandy' },
   status: 'DRAFT',
+  version: 0,
 }
 const stock: HarvestStock = {
   harvestId: 6,
@@ -63,6 +67,9 @@ let sourcesStatus: number
 let saved: unknown[]
 let saveStatus: number
 let failedLoads: number
+let changes: { method: string; path: string; body: unknown }[]
+let changeStatus: number
+let changeCode: string | undefined
 let unitsStatus: number
 let unitsAsked: number
 
@@ -74,6 +81,9 @@ beforeEach(() => {
   saved = []
   saveStatus = 201
   failedLoads = 0
+  changes = []
+  changeStatus = 200
+  changeCode = undefined
   unitsStatus = 200
   unitsAsked = 0
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
@@ -82,6 +92,28 @@ beforeEach(() => {
       saved.push(JSON.parse(String(init.body)))
       if (saveStatus === 201) listings = [harvested]
       return json(saveStatus, saveStatus === 201 ? harvested : { status: saveStatus })
+    }
+    const id = /^\/api\/marketplace\/listings\/(\d+)/.exec(address)?.[1]
+    if (id) {
+      const body = JSON.parse(String(init?.body)) as {
+        status?: Listing['status']
+        quantity?: number
+      }
+      changes.push({ method: String(init?.method), path: address, body })
+      if (changeStatus !== 200) {
+        return json(changeStatus, { status: changeStatus, code: changeCode })
+      }
+      listings = listings.map((row) =>
+        row.id === Number(id)
+          ? {
+              ...row,
+              status: body.status ?? row.status,
+              quantityTotal: body.quantity ?? row.quantityTotal,
+              version: (row.version ?? 0) + 1,
+            }
+          : row,
+      )
+      return json(200, {})
     }
     if (listStatus === 503 && address.startsWith('/api/marketplace/')) failedLoads += 1
     if (address === '/api/marketplace/listings/mine') return json(listStatus, listings)
@@ -355,5 +387,180 @@ describe('My listings (ATC-054)', () => {
 
     expect(await screen.findByRole('heading', { name: 'පරීක්ෂණ බෝංචි' })).toBeInTheDocument()
     expect(screen.getByText('අපේක්ෂිතයි, තවම නෙළා නැත')).toBeInTheDocument()
+  })
+})
+
+describe('Changing a listing (ATC-056)', () => {
+  async function openCard(listing: Listing) {
+    listings = [listing]
+    renderPage()
+    await screen.findByRole('heading', { name: 'Test beans' })
+  }
+
+  it('publishes a draft, pauses it and publishes it again', async () => {
+    await openCard(harvested)
+    await click('Publish')
+    expect(await screen.findByText('Active')).toBeInTheDocument()
+    await click('Pause')
+    expect(await screen.findByText('Paused')).toBeInTheDocument()
+    await click('Publish again')
+    expect(await screen.findByText('Active')).toBeInTheDocument()
+
+    // Each change sends the version of the listing the farmer saw
+    expect(changes).toEqual(
+      [
+        { status: 'ACTIVE', version: 3 },
+        { status: 'PAUSED', version: 4 },
+        { status: 'ACTIVE', version: 5 },
+      ].map((body) => ({ method: 'POST', path: '/api/marketplace/listings/1/status', body })),
+    )
+  })
+
+  it('warns before closing, and shows no buttons after it', async () => {
+    await openCard({ ...harvested, status: 'ACTIVE' })
+    await click('Close')
+    expect(screen.getByText(/What is not sold goes back to your harvest/)).toBeInTheDocument()
+    await click('Keep it')
+    expect(changes).toEqual([])
+
+    await click('Close')
+    await click('Close this listing')
+    expect(await screen.findByText('Closed')).toBeInTheDocument()
+    expect(changes).toHaveLength(1)
+    expect(changes[0].body).toEqual({ status: 'CLOSED', version: 3 })
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
+  it('does not speak of a harvest when planned produce is closed', async () => {
+    await openCard(planned)
+    await click('Close')
+    expect(screen.getByText(/create a new listing/)).toBeInTheDocument()
+  })
+
+  it.each(['SOLD_OUT', 'CLOSED', 'REMOVED'] as const)('has no buttons when %s', async (status) => {
+    await openCard({ ...harvested, status })
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  })
+
+  it('changes the quantity of a harvest listing', async () => {
+    await openCard(harvested)
+    await click('Edit')
+    const quantity = screen.getByLabelText('Quantity to sell (Kilogram)')
+    expect(quantity).toHaveValue('1250.5')
+    expect(screen.queryByLabelText('Ready to collect from')).not.toBeInTheDocument()
+    await userEvent.clear(quantity)
+    await click('Save changes')
+    expect(await screen.findByText('Enter the quantity.')).toBeInTheDocument()
+
+    await userEvent.type(quantity, '800')
+    await click('Save changes')
+    expect(await screen.findByText('800 Kilogram')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument(),
+    )
+    expect(changes).toEqual([
+      {
+        method: 'PUT',
+        path: '/api/marketplace/listings/1',
+        body: { quantity: 800, readyDate: null, version: 3 },
+      },
+    ])
+  })
+
+  it('changes planned produce, with a ready date from today', async () => {
+    await openCard(planned)
+    await click('Edit')
+    expect(screen.getByLabelText('Expected quantity (Kilogram)')).toHaveValue('300')
+    // Its ready date is in the past
+    await click('Save changes')
+    expect(
+      await screen.findByText('The date cannot be in the past. Choose today or later.'),
+    ).toBeInTheDocument()
+    const date = screen.getByLabelText('Ready to collect from')
+    await userEvent.clear(date)
+    await userEvent.type(date, '2099-04-01')
+    await click('Save changes')
+
+    await waitFor(() => expect(changes).toHaveLength(1))
+    expect(changes[0].body).toEqual({ quantity: 300, readyDate: '2099-04-01', version: 0 })
+  })
+
+  it('takes only whole numbers of pieces', async () => {
+    await openCard({ ...harvested, unitId: 9, unit: { nameEn: 'Piece' } })
+    await click('Edit')
+    await click('Save changes')
+    expect(
+      await screen.findByText('Pieces must be a whole number, for example 12.'),
+    ).toBeInTheDocument()
+    expect(changes).toEqual([])
+  })
+
+  it.each([
+    [400, 'The ready date has passed. Choose Edit, change the date, then publish.'],
+    [404, 'This listing was not found. It may have been removed.'],
+    [409, 'This listing was changed on another screen. Look at it again, then try again.'],
+    [500, 'The listing could not be saved. Check your internet connection and try again.'],
+  ])('says why it was not published (%i)', async (status, text) => {
+    changeStatus = status
+    await openCard(planned)
+    await click('Publish')
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    // The message goes away with the next step
+    await click('Edit')
+    expect(screen.queryByText(text)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [400, /The server did not accept the form/],
+    [404, /This listing was not found/],
+    [409, /Too little of the harvest is left, or the listing was changed/],
+    [500, /The listing could not be saved/],
+  ])('keeps the form and says why an edit was not saved (%i)', async (status, text) => {
+    changeStatus = status
+    await openCard(harvested)
+    await click('Edit')
+    await click('Save changes')
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(screen.getByLabelText('Quantity to sell (Kilogram)')).toHaveValue('1250.5')
+  })
+
+  it.each([
+    ['DRAFT', 'Publish'],
+    ['PAUSED', 'Publish again'],
+  ] as const)('says when the crop of a %s listing is finished', async (status, button) => {
+    changeStatus = 409
+    changeCode = 'CROP_FINISHED'
+    await openCard({ ...planned, status })
+    await click(button)
+    expect(await screen.findByText(/This crop is finished/)).toBeInTheDocument()
+    expect(screen.queryByText(/changed on another screen/)).not.toBeInTheDocument()
+  })
+
+  it('says when the quantity cannot go up because the plot was removed', async () => {
+    changeStatus = 409
+    changeCode = 'PLOT_REMOVED'
+    await openCard(harvested)
+    await click('Edit')
+    await click('Save changes')
+    expect(await screen.findByText(/The plot of this harvest was removed/)).toBeInTheDocument()
+  })
+
+  it('sends the version the farmer opened, also when the list has loaded again', async () => {
+    changeStatus = 409
+    await openCard(planned)
+    await click('Edit')
+    const date = screen.getByLabelText('Ready to collect from')
+    await userEvent.clear(date)
+    await userEvent.type(date, '2099-04-01')
+    // Changed on another phone: the list loads the newer version after the refusal
+    listings = [{ ...planned, quantityTotal: 200, version: 1 }]
+    await click('Save changes')
+    expect(await screen.findByText(/changed on another screen/)).toBeInTheDocument()
+    expect(await screen.findByText('200 Kilogram')).toBeInTheDocument()
+
+    await click('Save changes')
+    await waitFor(() => expect(changes).toHaveLength(2))
+    expect(changes[1].body).toMatchObject({ version: 0 })
   })
 })

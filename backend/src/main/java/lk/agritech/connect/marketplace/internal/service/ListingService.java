@@ -1,5 +1,6 @@
 package lk.agritech.connect.marketplace.internal.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -12,13 +13,18 @@ import lk.agritech.connect.crops.HarvestStock;
 import lk.agritech.connect.crops.HarvestsApi;
 import lk.agritech.connect.farms.FarmsApi;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
+import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries.ListingRow;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries.NewListing;
+import lk.agritech.connect.marketplace.internal.web.dto.ChangeListingStatusRequest;
 import lk.agritech.connect.marketplace.internal.web.dto.CreateListingRequest;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingSourcesResponse;
+import lk.agritech.connect.marketplace.internal.web.dto.UpdateListingRequest;
+import lk.agritech.connect.shared.error.ApiException;
 import lk.agritech.connect.shared.error.ConflictException;
+import lk.agritech.connect.shared.error.ErrorCode;
 import lk.agritech.connect.shared.error.InvalidField;
 import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
@@ -30,9 +36,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * A farmer's produce listings (ATC-054). A listing comes from a recorded harvest, or is
- * marked as planned. The crops module checks that the harvest or crop is the farmer's
- * own.
+ * A farmer's produce listings (ATC-054, ATC-056). A listing comes from a recorded
+ * harvest, or is marked as planned. The crops module checks that the harvest or crop is
+ * the farmer's own.
  */
 @Service
 public class ListingService {
@@ -41,6 +47,8 @@ public class ListingService {
 
 	/** The same kinds of unit a harvest can have. */
 	private static final Set<String> PRODUCE_KINDS = Set.of("WEIGHT", "COUNT");
+
+	private static final String WHOLE_PIECES = "Enter a whole number of pieces.";
 
 	private final ListingQueries listings;
 
@@ -84,6 +92,118 @@ public class ListingService {
 		return toResponse(this.listings.get(this.listings.insert(farmerId, listing), farmerId));
 	}
 
+	/**
+	 * Changes the quantity, and the ready date of planned produce (ATC-056). The harvest
+	 * keeps more or less for the listing in the same transaction.
+	 * @throws NotFoundException when the listing is not this farmer's (404)
+	 * @throws InvalidInputException when a value does not fit (400)
+	 * @throws ConflictException when the listing is not open or was changed in the
+	 * meantime, or when too little of the harvest is left (409)
+	 */
+	@Transactional
+	public ListingResponse update(long listingId, long farmerId, UpdateListingRequest request) {
+		ListingRow now = lock(listingId, farmerId, request.version());
+		if (!now.status().isOpen()) {
+			throw new ConflictException("This listing is finished, so it cannot be changed.");
+		}
+		boolean planned = now.kind() == ListingKind.PLANNED;
+		BigDecimal sold = now.quantityTotal().subtract(now.quantityAvailable());
+		List<InvalidField> errors = new ArrayList<>();
+		if (!UnitRules.quantityFits(request.quantity(), now.unitKind())) {
+			errors.add(new InvalidField("quantity", WHOLE_PIECES));
+		}
+		else if (request.quantity().compareTo(sold) <= 0) {
+			errors.add(new InvalidField("quantity", sold.stripTrailingZeros().toPlainString()
+					+ " is already sold. Enter more than that, or close the listing."));
+		}
+		if (planned) {
+			checkReadyDate(request.readyDate(), errors);
+		}
+		else {
+			checkEmpty("readyDate", request.readyDate(), errors);
+		}
+		throwIfAny(errors);
+		if (!planned) {
+			moveStock(now, farmerId, request.quantity().subtract(now.quantityTotal()));
+		}
+		this.listings.update(listingId, request.quantity(), request.quantity().subtract(sold),
+				planned ? request.readyDate() : now.readyDate());
+		return toResponse(this.listings.get(listingId, farmerId));
+	}
+
+	/**
+	 * Publishes, pauses or closes a listing (ATC-056). Closing gives what is not sold
+	 * back to the harvest. The listing keeps its numbers, so what was sold can still be
+	 * seen.
+	 * @throws NotFoundException when the listing is not this farmer's (404)
+	 * @throws InvalidInputException when planned produce is published after its ready
+	 * date (400)
+	 * @throws ConflictException when the listing cannot move to this status or was
+	 * changed in the meantime (409)
+	 * @throws ApiException when planned produce is published after its crop is finished
+	 * (409)
+	 */
+	@Transactional
+	public ListingResponse changeStatus(long listingId, long farmerId, ChangeListingStatusRequest request) {
+		ListingRow now = lock(listingId, farmerId, request.version());
+		ListingStatus next = request.status();
+		if (!now.status().canBecome(next)) {
+			throw new ConflictException("A listing cannot go from " + now.status() + " to " + next + ".");
+		}
+		boolean planned = now.kind() == ListingKind.PLANNED;
+		if (next == ListingStatus.ACTIVE && planned) {
+			checkStillGrowing(now, farmerId);
+		}
+		if (next == ListingStatus.ACTIVE && planned && isPast(now.readyDate())) {
+			throw new InvalidInputException(List.of(new InvalidField("readyDate",
+					"The ready date has passed. Change it to today or later, then publish.")));
+		}
+		if (next == ListingStatus.CLOSED && !planned) {
+			moveStock(now, farmerId, now.quantityAvailable().negate());
+		}
+		this.listings.updateStatus(listingId, next);
+		return toResponse(this.listings.get(listingId, farmerId));
+	}
+
+	/** The listing, when nobody changed it since the farmer opened it. */
+	private ListingRow lock(long listingId, long farmerId, int version) {
+		ListingRow listing = this.listings.findForUpdate(listingId, farmerId)
+			.orElseThrow(() -> new NotFoundException("Listing"));
+		if (listing.version() != version) {
+			throw new ConflictException("This listing was changed in the meantime. Look at it again, then try again.");
+		}
+		return listing;
+	}
+
+	/**
+	 * After the crop is finished the farmer lists the real harvest. Publishing the
+	 * planned listing too would offer the same produce twice.
+	 */
+	private void checkStillGrowing(ListingRow listing, long farmerId) {
+		if (this.harvests.findGrowingCrop(listing.cropCycleId(), farmerId).isEmpty()) {
+			throw new ApiException(ErrorCode.CROP_FINISHED,
+					"This crop is finished or its plot was removed. Close this listing and list your harvest instead.");
+		}
+	}
+
+	/** Keeps more of the harvest for the listing, or gives back a part. */
+	private void moveStock(ListingRow listing, long farmerId, BigDecimal difference) {
+		if (difference.signum() > 0) {
+			try {
+				this.harvests.commit(listing.harvestId(), farmerId, difference);
+			}
+			catch (NotFoundException ex) {
+				// The listing is there, but the harvest of a removed plot cannot give
+				// more
+				throw new ApiException(ErrorCode.PLOT_REMOVED,
+						"The plot of this harvest was removed, so the quantity cannot go up. Keep it or lower it.");
+			}
+		}
+		else if (difference.signum() < 0) {
+			this.harvests.release(listing.harvestId(), difference.negate());
+		}
+	}
+
 	private NewListing fromHarvest(long farmerId, CreateListingRequest request) {
 		List<InvalidField> errors = new ArrayList<>();
 		if (request.harvestId() == null) {
@@ -111,11 +231,9 @@ public class ListingService {
 			errors.add(new InvalidField("unitId", "Choose a weight unit or pieces from the list."));
 		}
 		else if (!UnitRules.quantityFits(request.quantity(), unit.get().kind())) {
-			errors.add(new InvalidField("quantity", "Enter a whole number of pieces."));
+			errors.add(new InvalidField("quantity", WHOLE_PIECES));
 		}
-		if (request.readyDate() == null || request.readyDate().isBefore(LocalDate.now(SRI_LANKA))) {
-			errors.add(new InvalidField("readyDate", "Enter when it should be ready: today or later."));
-		}
+		checkReadyDate(request.readyDate(), errors);
 		checkEmpty("harvestId", request.harvestId(), errors);
 		throwIfAny(errors);
 		GrowingCrop crop = this.harvests.findGrowingCrop(request.cropCycleId(), farmerId)
@@ -136,6 +254,16 @@ public class ListingService {
 			.findFirst();
 	}
 
+	private static void checkReadyDate(LocalDate readyDate, List<InvalidField> errors) {
+		if (readyDate == null || isPast(readyDate)) {
+			errors.add(new InvalidField("readyDate", "Enter when it should be ready: today or later."));
+		}
+	}
+
+	private static boolean isPast(LocalDate date) {
+		return date.isBefore(LocalDate.now(SRI_LANKA));
+	}
+
 	private static void checkEmpty(String field, Object value, List<InvalidField> errors) {
 		if (value != null) {
 			errors.add(new InvalidField(field, "Leave this out for this kind of listing."));
@@ -150,8 +278,8 @@ public class ListingService {
 
 	private static ListingResponse toResponse(ListingRow row) {
 		return new ListingResponse(row.id(), row.kind(), row.cropId(), row.crop(), row.variety(), row.gradeCode(),
-				row.quantityTotal(), row.quantityAvailable(), row.unit(), row.readyDate(), row.district(),
-				row.status());
+				row.quantityTotal(), row.quantityAvailable(), row.unitId(), row.unit(), row.readyDate(), row.district(),
+				row.status(), row.version());
 	}
 
 }

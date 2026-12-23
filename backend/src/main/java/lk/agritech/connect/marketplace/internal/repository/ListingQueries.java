@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
 import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
@@ -23,7 +24,7 @@ public class ListingQueries {
 
 	private static final String SELECT_LISTINGS = """
 			select l.id, l.listing_kind, l.crop_id, l.quantity_total, l.quantity_available, l.ready_date, l.status,
-			       g.code,
+			       l.version, l.harvest_id, l.crop_cycle_id, l.unit_id, u.kind as unit_kind, g.code,
 			       c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta,
 			       v.name as variety_en, v.name_si as variety_si, v.name_ta as variety_ta,
 			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
@@ -40,6 +41,20 @@ public class ListingQueries {
 	private static final String LIST = SELECT_LISTINGS + "order by l.created_at desc, l.id desc";
 
 	private static final String FIND = SELECT_LISTINGS + "and l.id = :id";
+
+	/** Two changes to one listing wait for each other. */
+	private static final String FIND_FOR_UPDATE = FIND + " for update of l";
+
+	private static final String UPDATE = """
+			update produce_listings
+			set quantity_total = :total, quantity_available = :available, ready_date = :readyDate,
+			    version = version + 1, updated_at = now()
+			where id = :id
+			""";
+
+	private static final String UPDATE_STATUS = """
+			update produce_listings set status = :status, version = version + 1, updated_at = now() where id = :id
+			""";
 
 	/** A new listing is a draft, and nothing of it is sold. */
 	private static final String INSERT = """
@@ -70,6 +85,32 @@ public class ListingQueries {
 	}
 
 	/**
+	 * The farmer's listing, locked until the end of the transaction.
+	 */
+	public Optional<ListingRow> findForUpdate(long listingId, long farmerId) {
+		return this.jdbc.sql(FIND_FOR_UPDATE)
+			.param("farmerId", farmerId)
+			.param("id", listingId)
+			.query(ListingQueries::row)
+			.optional();
+	}
+
+	/** Call {@link #findForUpdate} first: it checks the farmer and locks the listing. */
+	public void update(long listingId, BigDecimal total, BigDecimal available, LocalDate readyDate) {
+		this.jdbc.sql(UPDATE)
+			.param("id", listingId)
+			.param("total", total)
+			.param("available", available)
+			.param("readyDate", readyDate)
+			.update();
+	}
+
+	/** Call {@link #findForUpdate} first: it checks the farmer and locks the listing. */
+	public void updateStatus(long listingId, ListingStatus status) {
+		this.jdbc.sql(UPDATE_STATUS).param("id", listingId).param("status", status.name()).update();
+	}
+
+	/**
 	 * @return the ID of the new listing
 	 */
 	public long insert(long farmerId, NewListing listing) {
@@ -91,10 +132,11 @@ public class ListingQueries {
 
 	private static ListingRow row(ResultSet row, int number) throws SQLException {
 		return new ListingRow(row.getLong("id"), ListingKind.valueOf(row.getString("listing_kind")),
+				row.getObject("harvest_id", Long.class), row.getObject("crop_cycle_id", Long.class),
 				row.getInt("crop_id"), names(row, "crop"), names(row, "variety"), row.getString("code"),
-				row.getBigDecimal("quantity_total"), row.getBigDecimal("quantity_available"), names(row, "unit"),
-				row.getObject("ready_date", LocalDate.class), names(row, "district"),
-				ListingStatus.valueOf(row.getString("status")));
+				row.getBigDecimal("quantity_total"), row.getBigDecimal("quantity_available"), row.getShort("unit_id"),
+				row.getString("unit_kind"), names(row, "unit"), row.getObject("ready_date", LocalDate.class),
+				names(row, "district"), ListingStatus.valueOf(row.getString("status")), row.getInt("version"));
 	}
 
 	/** The names of a joined list item, or null when the listing has none. */
@@ -113,10 +155,14 @@ public class ListingQueries {
 
 	}
 
-	/** A saved listing with the names the screen shows. */
-	public record ListingRow(long id, ListingKind kind, int cropId, TranslatedNames crop, TranslatedNames variety,
-			String gradeCode, BigDecimal quantityTotal, BigDecimal quantityAvailable, TranslatedNames unit,
-			LocalDate readyDate, TranslatedNames district, ListingStatus status) {
+	/**
+	 * A saved listing with the names the screen shows. A planned one has a crop cycle and
+	 * no harvest.
+	 */
+	public record ListingRow(long id, ListingKind kind, Long harvestId, Long cropCycleId, int cropId,
+			TranslatedNames crop, TranslatedNames variety, String gradeCode, BigDecimal quantityTotal,
+			BigDecimal quantityAvailable, short unitId, String unitKind, TranslatedNames unit, LocalDate readyDate,
+			TranslatedNames district, ListingStatus status, int version) {
 
 	}
 

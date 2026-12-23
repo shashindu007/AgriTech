@@ -15,8 +15,9 @@ public record ListingResponse(long id,
 		TranslatedNames crop, @Schema(nullable = true) TranslatedNames variety,
 		@Schema(nullable = true, description = "Code of the quality grade, for example A.") String gradeCode,
 		BigDecimal quantityTotal, @Schema(description = "What is not sold yet.") BigDecimal quantityAvailable,
-		TranslatedNames unit,
+		short unitId, TranslatedNames unit,
 		@Schema(description = "The harvest date, or for planned produce when it should be ready.") LocalDate readyDate,
-		TranslatedNames district, ListingStatus status) {
+		TranslatedNames district, ListingStatus status,
+		@Schema(description = "Send it back with a change. An older version is refused (409).") int version) {
 
 }

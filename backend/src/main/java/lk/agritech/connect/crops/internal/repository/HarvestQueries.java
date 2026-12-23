@@ -80,6 +80,11 @@ public class HarvestQueries {
 			where id = :id and quantity - coalesce(loss_quantity, 0) - quantity_committed >= :quantity
 			""";
 
+	private static final String RELEASE = """
+			update harvests set quantity_committed = quantity_committed - :quantity, updated_at = now()
+			where id = :id and quantity_committed >= :quantity
+			""";
+
 	private final JdbcClient jdbc;
 
 	HarvestQueries(JdbcClient jdbc) {
@@ -145,6 +150,14 @@ public class HarvestQueries {
 	 */
 	public boolean commit(long harvestId, BigDecimal quantity) {
 		return this.jdbc.sql(COMMIT).param("id", harvestId).param("quantity", quantity).update() == 1;
+	}
+
+	/**
+	 * Gives back a part that was kept for a listing.
+	 * @return false when less than this quantity was kept; then nothing changes
+	 */
+	public boolean release(long harvestId, BigDecimal quantity) {
+		return this.jdbc.sql(RELEASE).param("id", harvestId).param("quantity", quantity).update() == 1;
 	}
 
 	private static StockRow stock(ResultSet row, int number) throws SQLException {

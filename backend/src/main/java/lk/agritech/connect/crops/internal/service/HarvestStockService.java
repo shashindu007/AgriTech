@@ -83,6 +83,15 @@ class HarvestStockService implements HarvestsApi {
 		return toStock(now, mine.get(now.cycleId()));
 	}
 
+	@Override
+	@Transactional
+	public void release(long harvestId, BigDecimal quantity) {
+		if (!this.harvests.release(harvestId, quantity)) {
+			// Never the farmer's mistake: a listing gives back only what it has kept
+			throw new IllegalStateException("Harvest " + harvestId + " has less than this in listings");
+		}
+	}
+
 	private StockRow find(long harvestId, Map<Long, CropCycleResponse> mine) {
 		return this.harvests.findStock(harvestId, mine.keySet()).orElseThrow(() -> new NotFoundException("Harvest"));
 	}
