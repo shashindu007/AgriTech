@@ -4,20 +4,21 @@ import { Badge, Button, Card, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import type { CropCycle } from '../api/queries'
+import { ActivityPanel } from './ActivityPanel'
 import styles from './CropCycleCard.module.css'
+import { formatQuantity } from '../../../lib/quantity'
+import { ExpensePanel } from './ExpensePanel'
+import { HarvestPanel } from './HarvestPanel'
 import { StagePanel } from './StagePanel'
-
-/** 1250.5 -> "1,250.5", the same in every language */
-const formatQuantity = (value: number) =>
-  value.toLocaleString('en-LK', { maximumFractionDigits: 3 })
 
 type CropCycleCardProps = { cycle: CropCycle; onEdit: () => void }
 
-/** One crop on one plot, with its stage, dates and planned quantity (ATC-016, ATC-017). */
+/** One crop on one plot, with its stage, dates and expected harvest (ATC-016 to ATC-022). */
 export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
   const { t, i18n } = useTranslation('crops')
   const language = i18n.language
-  const [stageOpen, setStageOpen] = useState(false)
+  const [panel, setPanel] = useState<'stage' | 'activities' | 'expenses' | 'harvests'>()
+  const closePanel = () => setPanel(undefined)
   const active = cycle.status === 'ACTIVE'
   const details = [
     cycle.plotName,
@@ -31,7 +32,7 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
       label: t('cycle.expectedHarvestDate'),
       value: formatReportDate(cycle.expectedHarvestDate ?? ''),
     },
-    // A plan, never shown as a harvest (ATC-021)
+    // Labelled as expected, so it is not read as an actual harvest (ATC-021)
     ...(cycle.plannedQuantity == null
       ? []
       : [
@@ -66,12 +67,23 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
         </dl>
       </Tile>
       {cycle.notes && <p className={styles.notes}>{cycle.notes}</p>}
-      {stageOpen ? (
-        <StagePanel cycle={cycle} onClose={() => setStageOpen(false)} />
-      ) : (
+      {panel === 'stage' && <StagePanel cycle={cycle} onClose={closePanel} />}
+      {panel === 'activities' && <ActivityPanel cycle={cycle} onClose={closePanel} />}
+      {panel === 'expenses' && <ExpensePanel cycle={cycle} onClose={closePanel} />}
+      {panel === 'harvests' && <HarvestPanel cycle={cycle} onClose={closePanel} />}
+      {!panel && (
         <div className={styles.buttons}>
-          <Button variant="secondary" onClick={() => setStageOpen(true)}>
+          <Button variant="secondary" onClick={() => setPanel('stage')}>
             {active ? t('stage.change') : t('stage.history')}
+          </Button>
+          <Button variant="secondary" onClick={() => setPanel('activities')}>
+            {t('activity.title')}
+          </Button>
+          <Button variant="secondary" onClick={() => setPanel('expenses')}>
+            {t('expense.title')}
+          </Button>
+          <Button variant="secondary" onClick={() => setPanel('harvests')}>
+            {t('harvest.title')}
           </Button>
           {active && (
             <Button variant="secondary" onClick={onEdit}>

@@ -7,6 +7,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lk.agritech.connect.crops.CropResponse;
 import lk.agritech.connect.crops.CropsApi;
 import lk.agritech.connect.crops.VarietyResponse;
+import lk.agritech.connect.crops.internal.service.HarvestService;
+import lk.agritech.connect.crops.internal.web.dto.QualityGradeResponse;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,8 +26,11 @@ class CropListController {
 
 	private final CropsApi crops;
 
-	CropListController(CropsApi crops) {
+	private final HarvestService harvests;
+
+	CropListController(CropsApi crops, HarvestService harvests) {
 		this.crops = crops;
+		this.harvests = harvests;
 	}
 
 	@GetMapping
@@ -45,6 +50,13 @@ class CropListController {
 	@Operation(summary = "List the active varieties of a crop", description = "For dropdowns, by English name.")
 	List<VarietyResponse> varieties(@PathVariable int cropId) {
 		return this.crops.listVarieties(cropId, false);
+	}
+
+	@GetMapping("/{cropId}/quality-grades")
+	@Operation(summary = "List the quality grades of a crop",
+			description = "For dropdowns, by code: the grades of this crop and the ones for all crops (ATC-022).")
+	List<QualityGradeResponse> qualityGrades(@PathVariable int cropId) {
+		return this.harvests.listGrades(cropId);
 	}
 
 }
