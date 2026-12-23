@@ -5,8 +5,12 @@ import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { FoundListing } from '../api/queries'
 import styles from './ListingCard.module.css'
+import { ReportListing } from './ReportListing'
 
-/** A listing in the produce search, as buyers see it (ATC-057). The place is only the district. */
+/**
+ * A listing in the produce search, as buyers see it (ATC-057), with a way to report it (ATC-062). The
+ * place is only the district.
+ */
 export function FoundListingCard({ listing }: Readonly<{ listing: FoundListing }>) {
   const { t, i18n } = useTranslation('marketplace')
   const language = i18n.language
@@ -46,6 +50,7 @@ export function FoundListingCard({ listing }: Readonly<{ listing: FoundListing }
           ))}
         </dl>
       </Tile>
+      <ReportListing listing={listing} />
     </Card>
   )
 }

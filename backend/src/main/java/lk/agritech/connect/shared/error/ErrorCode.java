@@ -42,6 +42,9 @@ public enum ErrorCode {
 	/** Not possible, because the farmer has removed the plot. */
 	PLOT_REMOVED(HttpStatus.CONFLICT, "Plot removed"),
 
+	/** The user already has an open report about the same listing or user. */
+	REPORT_EXISTS(HttpStatus.CONFLICT, "Report exists"),
+
 	/** Too many attempts in a short time (sign-in, password reset). */
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts"),
 
