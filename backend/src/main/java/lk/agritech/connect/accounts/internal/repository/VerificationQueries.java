@@ -47,6 +47,7 @@ public class VerificationQueries {
 	private static final String REMOVE_APPROVAL = """
 			update verification_requests set status = 'REMOVED', decided_at = now(), decided_by = :removedBy
 			where user_id = :userId and role_id = :roleId and status = 'APPROVED'
+			returning id
 			""";
 
 	private static final String DECIDE = """
@@ -121,16 +122,18 @@ public class VerificationQueries {
 	}
 
 	/**
-	 * The user is not verified in this role any more. Does nothing when they were not.
+	 * The user is not verified in this role any more.
 	 * @param removedBy the administrator who took it back, or null when the user caused
 	 * it
+	 * @return the request that was approved, or empty when there was none
 	 */
-	public void removeApproval(long userId, Role role, Long removedBy) {
-		this.jdbc.sql(REMOVE_APPROVAL)
+	public Optional<Long> removeApproval(long userId, Role role, Long removedBy) {
+		return this.jdbc.sql(REMOVE_APPROVAL)
 			.param("userId", userId)
 			.param("roleId", role.id())
 			.param("removedBy", removedBy, Types.BIGINT)
-			.update();
+			.query(Long.class)
+			.optional();
 	}
 
 	/**

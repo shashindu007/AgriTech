@@ -1,6 +1,7 @@
 package lk.agritech.connect.accounts;
 
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.audit.AuditTestRows;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -131,6 +132,12 @@ class BuyerApiTests {
 		assertThat(save(buyer, "Test Buyer", "Famous Traders", 4)).bodyJson()
 			.extractingPath("$.verification.status")
 			.isEqualTo("REMOVED");
+		Long request = this.jdbc.queryForObject("select id from verification_requests", Long.class);
+		assertThat(new AuditTestRows(this.jdbc).of("verification_requests", request)).singleElement()
+			.satisfies((row) -> {
+				assertThat(row.actorId()).isEqualTo(buyer);
+				assertThat(row.action()).isEqualTo("VERIFICATION_REMOVED");
+			});
 		assertThat(ask(buyer)).hasStatus(HttpStatus.CREATED);
 	}
 
