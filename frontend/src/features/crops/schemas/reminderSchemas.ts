@@ -26,7 +26,8 @@ export type ReminderErrorKey =
 
 const MAX_TITLE = 120
 const MAX_DAYS = 60
-const DAY_MS = 24 * 60 * 60 * 1000
+const HOUR_MS = 60 * 60 * 1000
+const DAY_MS = 24 * HOUR_MS
 const FURTHEST_MS = 2 * 365 * DAY_MS
 const FURTHEST_LAST_DAY_MS = 10 * 365 * DAY_MS
 
@@ -99,14 +100,34 @@ export function repeatDays({
   return { no: undefined, day: 1, week: 7, days: Number(days) }[repeat]
 }
 
-/** A new reminder: tomorrow at 6:00 am, when farm work starts. The farmer can change it. */
-export function newReminder(now: Date = new Date()): ReminderValues {
-  const tomorrow = toFieldValue(new Date(now.getTime() + DAY_MS).toISOString()).slice(0, 10)
+/** What the form starts with, when the farmer comes from a day or crop of the calendar (ATC-024). */
+export type ReminderStart = {
+  /** Today or later, like "2026-12-26" */
+  day?: string
+  /** "crop:21" or "plot:9" */
+  place?: string
+}
+
+/**
+ * A new reminder: tomorrow or on the chosen day at 6:00 am, when farm work starts. For today it is
+ * the next full hour. The farmer can change it.
+ */
+export function newReminder(now: Date = new Date(), start: ReminderStart = {}): ReminderValues {
+  const day = (time: number) => toFieldValue(new Date(time).toISOString())
+  const today = day(now.getTime()).slice(0, 10)
+  const nextHour = day(now.getTime() + HOUR_MS)
+  const tomorrow = `${day(now.getTime() + DAY_MS).slice(0, 10)}T06:00`
+  const chosen = () => {
+    if (!start.day || start.day < today) return tomorrow
+    if (start.day > today) return `${start.day}T06:00`
+    // In the last hour of the day nothing is left of today
+    return nextHour.startsWith(today) ? `${nextHour.slice(0, 13)}:00` : tomorrow
+  }
   return {
     reminderType: '',
-    place: '',
+    place: start.place ?? '',
     title: '',
-    dueAt: `${tomorrow}T06:00`,
+    dueAt: chosen(),
     repeat: 'no',
     days: '',
     repeatUntil: '',
