@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '../../../api/client'
@@ -8,11 +8,16 @@ import { CropCycleCard } from '../components/CropCycleCard'
 import { CropCycleEditor } from '../components/CropCycleEditor'
 import styles from './MyCropsPage.module.css'
 
+type MyCropsPageProps = {
+  /** Shown above the crops. From the weather feature (ATC-034), so the router passes it in. */
+  weatherAlerts?: ReactNode
+}
+
 /**
  * My crops (ATC-016): the crops on the signed-in farmer's plots. The server shows each farmer
  * only their own and checks this on every request.
  */
-export function MyCropsPage() {
+export function MyCropsPage({ weatherAlerts }: Readonly<MyCropsPageProps>) {
   const { t } = useTranslation('crops')
   const cycles = useCropCycles()
   const plots = useMyPlots()
@@ -101,6 +106,7 @@ export function MyCropsPage() {
           {t('page.openReminders')}
         </Link>
       )}
+      {!noAccess && (cycles.data?.length ?? 0) > 0 && weatherAlerts}
       {content()}
     </div>
   )

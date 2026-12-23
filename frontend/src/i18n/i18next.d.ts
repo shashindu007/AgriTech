@@ -9,6 +9,7 @@ import type enMarketplace from './locales/en/marketplace.json'
 import type enPrices from './locales/en/prices.json'
 import type enReminders from './locales/en/reminders.json'
 import type enWeather from './locales/en/weather.json'
+import type enWeatherAlerts from './locales/en/weatherAlerts.json'
 
 declare module 'i18next' {
   interface CustomTypeOptions {
@@ -23,6 +24,7 @@ declare module 'i18next' {
       reminders: typeof enReminders
       admin: typeof enAdmin
       weather: typeof enWeather
+      weatherAlerts: typeof enWeatherAlerts
     }
   }
 }

@@ -1,0 +1,28 @@
+{
+  "title": "Weather alerts for my crops",
+  "card": {
+    "today": "today, {{date}}",
+    "value": {
+      "HEAVY_RAIN": "Forecast rain in the day: {{value}} mm",
+      "HIGH_TEMP": "Forecast highest temperature: {{value}} °C",
+      "STRONG_WIND": "Forecast strongest wind: {{value}} km/h"
+    },
+    "crops": "Crops that may be affected:",
+    "place": "This is the forecast for {{district}} town, not for your exact plot.",
+    "notCertain": "Forecasts can change. This is a possible risk, not an official warning.",
+    "credit": "Weather data by Open-Meteo.com",
+    "updated": "Updated:",
+    "forecast": "See the forecast",
+    "guidance": "Open farming guidance",
+    "dismiss": "Hide this alert",
+    "dismissError": "The alert could not be hidden. Check your internet connection and try again."
+  },
+  "state": {
+    "loading": "Loading weather alerts…",
+    "empty": "There are no weather alerts for your crops now. The weather can still change, so check the forecast too.",
+    "errorTitle": "Weather alerts could not be loaded",
+    "errorText": "There may be alerts that you cannot see here. Check your internet connection and try again.",
+    "errorOldText": "The alerts shown here may be old. Check your internet connection and try again.",
+    "retry": "Try again"
+  }
+}

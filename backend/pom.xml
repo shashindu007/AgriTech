@@ -18,6 +18,8 @@
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<springdoc.version>3.3.0</springdoc.version>
 		<sentry.version>8.69.0</sentry.version>
+		<!-- A new version can need a new Flyway file: see V202612231345__shared_create_jobrunr_tables.sql -->
+		<jobrunr.version>9.1.1</jobrunr.version>
 
 		<!-- Code quality tooling -->
 		<jacoco.version>0.8.16</jacoco.version>
@@ -89,6 +91,12 @@
 		<dependency>
 			<groupId>io.sentry</groupId>
 			<artifactId>sentry-logback</artifactId>
+		</dependency>
+		<!-- Background jobs, saved in our database: see docs/weather.md (alerts) -->
+		<dependency>
+			<groupId>org.jobrunr</groupId>
+			<artifactId>jobrunr-spring-boot-4-starter</artifactId>
+			<version>${jobrunr.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.flywaydb</groupId>

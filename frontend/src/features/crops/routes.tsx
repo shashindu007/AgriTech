@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 import { MyCropsPage } from './pages/MyCropsPage'
 import { RemindersPage } from './pages/RemindersPage'
@@ -5,8 +6,10 @@ import { RemindersPage } from './pages/RemindersPage'
 /**
  * Pages of the crops feature (ATC-016, ATC-036), placed under /farm by app/router.tsx. The server lets
  * only farmers in; the role guard on the route comes with ATC-009.
+ * @param weatherAlerts shown above the crops (ATC-034). Features do not import each other, so
+ * app/router.tsx connects them.
  */
-export const cropsRoutes: RouteObject[] = [
-  { path: 'crops', element: <MyCropsPage /> },
+export const cropsRoutes = (weatherAlerts: ReactNode): RouteObject[] => [
+  { path: 'crops', element: <MyCropsPage weatherAlerts={weatherAlerts} /> },
   { path: 'reminders', element: <RemindersPage /> },
 ]

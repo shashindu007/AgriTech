@@ -68,9 +68,9 @@ beforeEach(() => {
   forecastMock = vi.fn(async () => json(200, forecast))
   warningsMock = vi.fn(async () => json(200, []))
   vi.stubGlobal('fetch', async (path: string) => {
-    if (path.includes('/districts')) {
-      return json(200, districts)
-    }
+    if (path.includes('/districts')) return json(200, districts)
+    // Tested in CropAlerts.test.tsx
+    if (path === '/api/weather/alerts') return json(200, [])
     return (
       path.includes('/warnings') ? warningsMock(path) : forecastMock(path)
     ) as Promise<Response>

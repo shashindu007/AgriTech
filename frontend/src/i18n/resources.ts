@@ -9,6 +9,7 @@ import enMarketplace from './locales/en/marketplace.json'
 import enPrices from './locales/en/prices.json'
 import enReminders from './locales/en/reminders.json'
 import enWeather from './locales/en/weather.json'
+import enWeatherAlerts from './locales/en/weatherAlerts.json'
 import siAdmin from './locales/si/admin.json'
 import siCommon from './locales/si/common.json'
 import siCrops from './locales/si/crops.json'
@@ -18,6 +19,7 @@ import siMarketplace from './locales/si/marketplace.json'
 import siPrices from './locales/si/prices.json'
 import siReminders from './locales/si/reminders.json'
 import siWeather from './locales/si/weather.json'
+import siWeatherAlerts from './locales/si/weatherAlerts.json'
 import taAdmin from './locales/ta/admin.json'
 import taCommon from './locales/ta/common.json'
 import taCrops from './locales/ta/crops.json'
@@ -27,6 +29,7 @@ import taMarketplace from './locales/ta/marketplace.json'
 import taPrices from './locales/ta/prices.json'
 import taReminders from './locales/ta/reminders.json'
 import taWeather from './locales/ta/weather.json'
+import taWeatherAlerts from './locales/ta/weatherAlerts.json'
 
 export const resources = {
   en: {
@@ -39,6 +42,7 @@ export const resources = {
     reminders: enReminders,
     admin: enAdmin,
     weather: enWeather,
+    weatherAlerts: enWeatherAlerts,
   },
   si: {
     common: siCommon,
@@ -50,6 +54,7 @@ export const resources = {
     reminders: siReminders,
     admin: siAdmin,
     weather: siWeather,
+    weatherAlerts: siWeatherAlerts,
   },
   ta: {
     common: taCommon,
@@ -61,5 +66,6 @@ export const resources = {
     reminders: taReminders,
     admin: taAdmin,
     weather: taWeather,
+    weatherAlerts: taWeatherAlerts,
   },
 } as const

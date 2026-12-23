@@ -44,6 +44,8 @@ public class CropCycleQueries {
 			order by (c.status = 'ACTIVE') desc, c.planting_date desc, c.id desc
 			""";
 
+	private static final String LIST_ACTIVE = SELECT_CYCLES + "where c.status = 'ACTIVE' order by c.id";
+
 	private static final String FIND = SELECT_CYCLES + "where c.id = :id";
 
 	private static final String INSERT = """
@@ -91,6 +93,11 @@ public class CropCycleQueries {
 			return List.of();
 		}
 		return this.jdbc.sql(LIST_FOR_PLOTS).param("plotIds", plotIds).query(CropCycleQueries::row).list();
+	}
+
+	/** The active cycles of all farmers, for background jobs (ATC-034). */
+	public List<CropCycleRow> listActive() {
+		return this.jdbc.sql(LIST_ACTIVE).query(CropCycleQueries::row).list();
 	}
 
 	/** Any cycle with this ID. The caller checks that its plot is the farmer's. */
