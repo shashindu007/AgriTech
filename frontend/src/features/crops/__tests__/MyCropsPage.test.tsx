@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayInSriLanka } from '../../../lib/format'
 import { usePreferencesStore } from '../../../stores/preferences'
-import type { CropCycle, Expense, FarmActivity, Plot } from '../api/queries'
+import type { CropCycle, Expense, FarmActivity, Harvest, Plot } from '../api/queries'
 import { MyCropsPage } from '../pages/MyCropsPage'
 
 // Made-up crops and plots only (docs/rules/README.md)
@@ -45,11 +45,17 @@ let activities: FarmActivity[]
 let activityStatus: number
 let expenses: Expense[]
 let expenseStatus: number
+let harvests: Harvest[]
+let harvestStatus: number
+let gradeStatus: number
 /** The answer to the next save; a success when not set */
 let saveAnswer: (() => Response) | undefined
 /** When set, both lists fail with this status */
 let listStatus: number | undefined
 let listsFailed: number
+/** The variety list or the units fail with 500; how often they were asked is counted */
+let choicesFail: 'varieties' | 'units' | undefined
+let choicesAsked: number
 
 beforeEach(() => {
   cycles = []
@@ -61,9 +67,14 @@ beforeEach(() => {
   activityStatus = 200
   expenses = []
   expenseStatus = 200
+  harvests = []
+  harvestStatus = 200
+  gradeStatus = 200
   saveAnswer = undefined
   listStatus = undefined
   listsFailed = 0
+  choicesFail = undefined
+  choicesAsked = 0
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     const address = String(path)
@@ -74,11 +85,16 @@ beforeEach(() => {
     if (address === '/api/crops/crops') {
       return json(200, [{ id: 3, nameEn: 'Test beans', active: true }])
     }
+    if (choicesFail && address.endsWith(`/${choicesFail}`)) {
+      choicesAsked += 1
+      return json(500, { status: 500 })
+    }
     if (address === '/api/crops/crops/3/varieties') return json(200, varieties)
     if (address === '/api/shared/units') {
       return json(200, [
         { id: 5, code: 'KG', kind: 'WEIGHT', nameEn: 'Kilogram' },
         { id: 8, code: 'L', kind: 'VOLUME', nameEn: 'Litre' },
+        { id: 9, code: 'PIECE', kind: 'COUNT', nameEn: 'Piece' },
       ])
     }
     if (address === '/api/crops/crop-cycles/21/stage-changes') {
@@ -89,6 +105,13 @@ beforeEach(() => {
     }
     if (address === '/api/crops/crop-cycles/21/activities') return json(activityStatus, activities)
     if (address === '/api/crops/crop-cycles/21/expenses') return json(expenseStatus, expenses)
+    if (address === '/api/crops/crop-cycles/21/harvests') return json(harvestStatus, harvests)
+    if (address === '/api/crops/crops/3/quality-grades') {
+      return json(gradeStatus, [
+        { id: 1, code: 'A' },
+        { id: 2, code: 'B', description: 'Test description' },
+      ])
+    }
     if (listStatus) {
       listsFailed += 1
       return json(listStatus, { status: listStatus })
@@ -273,6 +296,47 @@ describe('My crops page (ATC-016)', () => {
     expect(screen.getByLabelText('Planting date')).toHaveValue('2026-12-01')
   })
 
+  it.each(['varieties', 'units'] as const)(
+    'says when the %s did not load, asks once, and can try again',
+    async (list) => {
+      cycles = [beans]
+      choicesFail = list
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Change plan' }))
+
+      expect(await screen.findByText(/lists for this form could not be loaded/)).toBeInTheDocument()
+      // Long enough for the old page to ask many times
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      expect(choicesAsked).toBe(1)
+      expect(screen.getByText(/lists for this form could not be loaded/)).toBeInTheDocument()
+
+      choicesFail = undefined
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(await screen.findByLabelText('Variety (optional)')).toHaveValue('31')
+      expect(screen.getByLabelText('Unit')).toHaveValue('5')
+    },
+  )
+
+  it('says how to fix a planting date after the first harvest', async () => {
+    cycles = [beans]
+    saveAnswer = () =>
+      json(400, {
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        errors: [{ field: 'plantingDate', message: 'Test message' }],
+      })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Change plan' }))
+    await screen.findByLabelText('Planting date')
+    await saveCrop()
+
+    expect(
+      await screen.findByText(
+        'The planting date cannot be after your first saved harvest. Choose the date of that harvest or an earlier one.',
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('keeps a unit that was deactivated later', async () => {
     cycles = [{ ...beans, plannedUnitId: 6, plannedUnit: { nameEn: 'Old unit' } }]
     renderPage()
@@ -404,7 +468,7 @@ describe('Crop stages (ATC-017)', () => {
     await chooseStage('Completed')
 
     expect(
-      screen.getByText('This finishes the crop. You cannot change its plan or stage after that.'),
+      screen.getByText(/^Save all your harvests first\. This finishes the crop/),
     ).toBeInTheDocument()
   })
 
@@ -786,5 +850,158 @@ describe('Costs (ATC-020)', () => {
 
     expect(await screen.findByRole('listitem')).toHaveTextContent('Labour')
     expect(screen.queryByLabelText('Cost type')).not.toBeInTheDocument()
+  })
+})
+
+describe('Actual harvest (ATC-022)', () => {
+  const picking: Harvest = {
+    id: 6,
+    harvestDate: '2020-12-20',
+    quantity: 450.5,
+    unitId: 5,
+    unit: { nameEn: 'Kilogram' },
+    gradeId: 1,
+    gradeCode: 'A',
+    lossQuantity: 20,
+    lossReason: 'Test rain',
+    notes: 'Test picking',
+  }
+  const openHarvests = async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Harvest' }))
+    await screen.findByRole('option', { name: 'Kilogram' })
+  }
+  const enterQuantity = async (quantity: string) => {
+    await userEvent.type(screen.getByLabelText('Quantity harvested'), quantity)
+    await userEvent.selectOptions(screen.getByLabelText('Unit'), 'Kilogram')
+  }
+  const saveHarvest = () => userEvent.click(screen.getByRole('button', { name: 'Save harvest' }))
+
+  beforeEach(() => {
+    cycles = [beans]
+  })
+
+  it('shows actual harvests apart from the expected one', async () => {
+    harvests = [
+      picking,
+      {
+        ...picking,
+        id: 5,
+        gradeCode: undefined,
+        lossQuantity: undefined,
+        lossReason: 'Test pests',
+      },
+      { id: 4, harvestDate: '2020-12-18', quantity: 100, unit: { nameEn: 'Piece' } },
+    ]
+    await openHarvests()
+
+    const items = await screen.findAllByRole('listitem')
+    expect(items[0]).toHaveTextContent(
+      'Actual harvestSun 20 Dec 2020450.5 Kilogram · Grade ALost: 20 Kilogram · Test rainTest picking',
+    )
+    expect(items[1]).toHaveTextContent('450.5 KilogramLost: Test pests')
+    expect(items[2]).toHaveTextContent('Actual harvestFri 18 Dec 2020100 Piece')
+    expect(items[2]).not.toHaveTextContent('Lost')
+    const expected = screen.getByText('Expected harvest (not actual)')
+    expect(expected.parentElement).toHaveTextContent('1,250.5 Kilogram')
+  })
+
+  it('says when there is no harvest yet, and when they did not load', async () => {
+    await openHarvests()
+    expect(await screen.findByText(/No harvest saved yet/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    harvestStatus = 500
+    await userEvent.click(screen.getByRole('button', { name: 'Harvest' }))
+    expect(await screen.findByText(/The harvests could not be loaded/)).toBeInTheDocument()
+  })
+
+  it('saves a harvest with every detail and empties the form', async () => {
+    saveAnswer = () => json(201, picking)
+    await openHarvests()
+    await enterQuantity('450.5')
+    await userEvent.selectOptions(
+      screen.getByLabelText('Quality grade (optional)'),
+      await screen.findByRole('option', { name: 'B · Test description' }),
+    )
+    await userEvent.type(screen.getByLabelText('Quantity lost (optional)'), '20')
+    await userEvent.type(screen.getByLabelText('Reason for the loss (optional)'), 'Test rain')
+    await userEvent.type(screen.getByLabelText('Notes (optional)'), 'Test picking')
+    await saveHarvest()
+
+    expect(await screen.findByText('The harvest is saved.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Quantity harvested')).toHaveValue('')
+    expect(requests).toEqual([
+      {
+        method: 'POST',
+        path: '/api/crops/crop-cycles/21/harvests',
+        body: {
+          harvestDate: todayInSriLanka(),
+          quantity: 450.5,
+          unitId: 5,
+          gradeId: 2,
+          lossQuantity: 20,
+          lossReason: 'Test rain',
+          notes: 'Test picking',
+        },
+      },
+    ])
+  })
+
+  it('sends nothing for what was left empty, also when the grades did not load', async () => {
+    gradeStatus = 500
+    await openHarvests()
+    expect(
+      await screen.findByText('The list could not be loaded. Reload the page.'),
+    ).toBeInTheDocument()
+    await enterQuantity('100')
+    await saveHarvest()
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0]?.body).toMatchObject({
+      gradeId: null,
+      lossQuantity: null,
+      lossReason: null,
+      notes: null,
+    })
+  })
+
+  it('offers weights and pieces, and refuses a loss above the harvest', async () => {
+    await openHarvests()
+    expect(screen.getByRole('option', { name: 'Piece' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Litre' })).not.toBeInTheDocument()
+
+    await enterQuantity('100')
+    await userEvent.type(screen.getByLabelText('Quantity lost (optional)'), '101')
+    await saveHarvest()
+
+    expect(
+      await screen.findByText(
+        'The loss cannot be more than the quantity harvested. Check both numbers.',
+      ),
+    ).toBeInTheDocument()
+    expect(requests).toEqual([])
+  })
+
+  it.each([
+    [409, 'This crop is finished, so no harvest can be added.'],
+    [500, 'The harvest could not be saved. Check your internet connection and try again.'],
+  ])('says why the harvest was not saved (%i)', async (status, text) => {
+    saveAnswer = () => json(status, { status })
+    await openHarvests()
+    await enterQuantity('100')
+    await saveHarvest()
+
+    expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
+  it('shows the harvests of a finished crop without the form', async () => {
+    cycles = [{ ...beans, status: 'COMPLETED', currentStage: 'COMPLETED' }]
+    harvests = [picking]
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Harvest' }))
+
+    expect(await screen.findByRole('listitem')).toHaveTextContent('Grade A')
+    expect(screen.queryByLabelText('Quantity harvested')).not.toBeInTheDocument()
   })
 })

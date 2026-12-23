@@ -2,7 +2,8 @@
 // Saved as a FERTILIZING activity with an input usage; the cost becomes an expense.
 import { z } from 'zod'
 import { todayInSriLanka } from '../../../lib/format'
-import { LIMITS, isMoney, isQuantity, message, required } from './amounts'
+import { isQuantity } from '../../../lib/quantity'
+import { LIMITS, isMoney, message, required } from './amounts'
 
 export const fertilizerSchema = z.object({
   productName: z
