@@ -101,6 +101,11 @@ export function MyCropsPage({ weatherAlerts }: Readonly<MyCropsPageProps>) {
         subtitle={t('page.intro')}
         actions={showPlanButton ? planCrop : undefined}
       />
+      {!noAccess && (
+        <Link to="/farm/reminders" className={styles.back}>
+          {t('page.openReminders')}
+        </Link>
+      )}
       {!noAccess && (cycles.data?.length ?? 0) > 0 && weatherAlerts}
       {content()}
     </div>

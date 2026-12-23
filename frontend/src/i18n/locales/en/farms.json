@@ -1,5 +1,6 @@
 {
   "page": {
+    "openReminders": "Open my reminders",
     "title": "My farm",
     "intro": "Your farms and the plots on them. Only you can see them.",
     "addFarm": "Add a farm",

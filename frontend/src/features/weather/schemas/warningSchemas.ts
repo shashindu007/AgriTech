@@ -1,9 +1,9 @@
 // Form rules for official warnings (ATC-035). The same rules as the server, so most mistakes are
 // shown before anything is sent. Each message is a key in weather.json (admin.errors.*).
 import { z } from 'zod'
+import { isDateTime, toInstant } from '../../../lib/sriLankaTime'
 import type { CorrectedWarning, NewWarning } from '../api/mutations'
 import type { WarningSeverity } from '../api/queries'
-import { isDateTime, toInstant } from '../components/sriLankaTime'
 
 export type WarningErrorKey =
   | 'severityRequired'

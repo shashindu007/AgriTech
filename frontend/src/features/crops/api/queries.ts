@@ -46,6 +46,9 @@ export function useCropCycles() {
   return useQuery({
     queryKey: cropKeys.cycles,
     queryFn: ({ signal }) => api.get<CropCycle[]>('/api/crops/crop-cycles', signal),
+    // Without internet it must fail with a message, not wait
+    networkMode: 'always',
+    refetchOnReconnect: true,
   })
 }
 
@@ -54,6 +57,9 @@ export function useMyPlots() {
   return useQuery({
     queryKey: cropKeys.plots,
     queryFn: ({ signal }) => api.get<Plot[]>('/api/farms/plots', signal),
+    // Without internet it must fail with a message, not wait
+    networkMode: 'always',
+    refetchOnReconnect: true,
   })
 }
 
