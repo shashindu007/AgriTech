@@ -56,6 +56,15 @@ public class ListingQueries {
 			update produce_listings set status = :status, version = version + 1, updated_at = now() where id = :id
 			""";
 
+	/** The last part makes the listing sold out in the same statement (ATC-061). */
+	private static final String SELL = """
+			update produce_listings
+			set quantity_available = quantity_available - :quantity,
+			    status = case when quantity_available = :quantity then 'SOLD_OUT' else status end,
+			    version = version + 1, updated_at = now()
+			where id = :id
+			""";
+
 	/** A new listing is a draft, and nothing of it is sold. */
 	private static final String INSERT = """
 			insert into produce_listings (farmer_id, listing_kind, harvest_id, crop_cycle_id, crop_id, variety_id,
@@ -108,6 +117,11 @@ public class ListingQueries {
 	/** Call {@link #findForUpdate} first: it checks the farmer and locks the listing. */
 	public void updateStatus(long listingId, ListingStatus status) {
 		this.jdbc.sql(UPDATE_STATUS).param("id", listingId).param("status", status.name()).update();
+	}
+
+	/** Call {@link #findForUpdate} first, and check that enough is left. */
+	public void sell(long listingId, BigDecimal quantity) {
+		this.jdbc.sql(SELL).param("id", listingId).param("quantity", quantity).update();
 	}
 
 	/**
