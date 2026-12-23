@@ -13,6 +13,14 @@ import styles from './RegisterForm.module.css'
 
 const FIELDS = ['fullName', 'email', 'password', 'districtId'] as const
 
+/** The field problems a 400 answer lists; none for any other failure. */
+function invalidFields(error: unknown): { field?: string }[] {
+  if (!(error instanceof ApiError) || error.code !== 'VALIDATION_FAILED') {
+    return []
+  }
+  return (error.body as { errors?: { field?: string }[] } | null)?.errors ?? []
+}
+
 /**
  * Farmer sign-up (ATC-001): name, email, password and the farm's district. The language is
  * the one the farmer is already using. After the account is made, the sign-in page opens.
@@ -49,9 +57,8 @@ export function RegisterForm() {
         onError: (error) => {
           if (error instanceof ApiError && error.status === 409) {
             setError('email', { message: 'emailTaken' })
-          } else if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
-            const body = error.body as { errors?: { field?: string }[] } | null
-            for (const invalid of body?.errors ?? []) {
+          } else {
+            for (const invalid of invalidFields(error)) {
               const name = FIELDS.find((known) => known === invalid.field) ?? 'fullName'
               setError(name, { message: 'serverInvalid' })
             }
@@ -63,10 +70,12 @@ export function RegisterForm() {
 
   const errorText = (message: string | undefined) =>
     message ? t(`errors.${message as ErrorKey}`) : undefined
-  // Shown once under the form: field problems are on the fields
+  // Shown once under the form: field problems are on the fields. A 400 without field problems
+  // still needs a message, or the farmer sees nothing happen.
   const otherFailure =
     register.isError &&
-    !(register.error instanceof ApiError && [400, 409].includes(register.error.status))
+    !(register.error instanceof ApiError && register.error.status === 409) &&
+    invalidFields(register.error).length === 0
 
   const districts = sortByName(lists.data?.districts ?? [], i18n.language)
 

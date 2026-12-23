@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -24,12 +24,15 @@ function json(status: number, body: unknown): Response {
 
 let sent: unknown[]
 let registerAnswer: () => Response
+let offline: boolean
 
 beforeEach(() => {
   sent = []
+  offline = false
   registerAnswer = () =>
     json(201, { id: 1, fullName: 'Test Farmer', email: 'test@example.com', roles: ['FARMER'] })
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (offline) throw new TypeError('Failed to fetch')
     if (String(path) === '/api/accounts/register/form-options') {
       return json(200, formOptions)
     }
@@ -40,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  onlineManager.setOnline(true)
 })
 
 function renderPage() {
@@ -51,6 +55,12 @@ function renderPage() {
     </QueryClientProvider>,
   )
   return router
+}
+
+/** The phone loses or gets its internet connection. */
+function setOffline(value: boolean) {
+  offline = value
+  act(() => onlineManager.setOnline(!value))
 }
 
 /** Waits until the district list has arrived. */
@@ -129,6 +139,61 @@ describe('Farmer sign-up page', () => {
     expect(
       await screen.findByText(
         'An account with this email address already exists. Sign in instead.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('says so when the page is opened without internet, and loads the list when it is back', async () => {
+    setOffline(true)
+    renderPage()
+
+    expect(
+      await screen.findByText(
+        'The district list could not be loaded. Check your internet connection and try again.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('District of your farm')).toBeDisabled()
+
+    setOffline(false)
+    await ready()
+    expect(
+      screen.queryByText(
+        'The district list could not be loaded. Check your internet connection and try again.',
+      ),
+    ).not.toBeInTheDocument()
+  })
+
+  it('says so when "Create account" is tapped without internet, and does not send it later', async () => {
+    renderPage()
+    await ready()
+    await fillIn()
+    setOffline(true)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(
+      await screen.findByText(
+        'Your account could not be created. Check your internet connection and try again.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeEnabled()
+
+    setOffline(false)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(sent).toEqual([])
+  })
+
+  it('shows a message for a 400 answer without field problems', async () => {
+    registerAnswer = () => json(400, { status: 400, code: 'BAD_REQUEST', detail: 'Bad request' })
+    renderPage()
+    await ready()
+
+    await fillIn()
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(
+      await screen.findByText(
+        'Your account could not be created. Check your internet connection and try again.',
       ),
     ).toBeInTheDocument()
   })
