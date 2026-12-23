@@ -48,7 +48,7 @@ public class ListingService {
 	/** The same kinds of unit a harvest can have. */
 	private static final Set<String> PRODUCE_KINDS = Set.of("WEIGHT", "COUNT");
 
-	private static final String WHOLE_PIECES = "Enter a whole number of pieces.";
+	static final String WHOLE_PIECES = "Enter a whole number of pieces.";
 
 	private final ListingQueries listings;
 
