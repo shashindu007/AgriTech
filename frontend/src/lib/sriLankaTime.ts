@@ -1,5 +1,5 @@
-// Date and time fields (<input type="datetime-local">) have no time zone. Warnings are typed and
-// shown in Sri Lanka time, also when the administrator's computer is in another zone (ATC-035).
+// Date and time fields (<input type="datetime-local">) have no time zone. Times are typed and
+// shown in Sri Lanka time, also when the phone or computer is in another zone.
 
 /** Sri Lanka has had one fixed offset, without summer time, since 2006. */
 const OFFSET = '+05:30'

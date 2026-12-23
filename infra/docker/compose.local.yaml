@@ -71,6 +71,8 @@ services:
       VALKEY_PORT: "6379"
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      # Background jobs, such as the weather alerts (docs/weather.md)
+      JOBS_ENABLED: ${JOBS_ENABLED:-true}
       # JSON log lines for Loki (docs/monitoring/logs.md)
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     ports:

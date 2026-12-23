@@ -133,3 +133,33 @@ groups:
         annotations:
           summary: "Less than 10 % of the disk is free ({{ $labels.environment }})."
           runbook_url: https://github.com/shashindu007/AgriTech/blob/main/docs/runbook/monitoring.md#disk-almost-full
+
+      - uid: agritech-failed-jobs
+        title: Failed background jobs
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Failed jobs stay in the database, so count only the new ones of the last hour
+              expr: max by (environment) (delta(jobrunr_jobs_by_state{job="agritech-backend", state="FAILED"}[1h]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        # No numbers: background jobs are switched off here (JOBS_ENABLED)
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "A background job failed in the last hour, also after its retries ({{ $labels.environment }})."
+          runbook_url: https://github.com/shashindu007/AgriTech/blob/main/docs/runbook/monitoring.md#failed-background-jobs

@@ -1,6 +1,8 @@
 package lk.agritech.connect.farms.internal.service;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import lk.agritech.connect.farms.FarmsApi;
@@ -30,6 +32,12 @@ class FarmsApiService implements FarmsApi {
 	@Transactional(readOnly = true)
 	public List<PlotSummary> findOwnedPlots(long ownerId) {
 		return this.plots.list(ownerId).stream().map(FarmsApiService::toSummary).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Long, Short> findPlotDistricts(Collection<Long> plotIds) {
+		return this.plots.findDistricts(plotIds);
 	}
 
 	private static PlotSummary toSummary(PlotQueries.PlotRow row) {

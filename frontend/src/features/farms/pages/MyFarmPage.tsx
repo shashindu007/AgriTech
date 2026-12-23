@@ -117,6 +117,11 @@ export function MyFarmPage() {
           {t('page.openCrops')}
         </Link>
       )}
+      {!noAccess && (
+        <Link to="/farm/reminders" className={styles.crops}>
+          {t('page.openReminders')}
+        </Link>
+      )}
       {content()}
     </div>
   )

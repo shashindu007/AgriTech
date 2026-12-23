@@ -1,0 +1,56 @@
+/* My reminders (ATC-036): one column on phone and PC, like the My crops page. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 1040px;
+}
+
+.link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+/* Stays on the screen when the farmer taps Done far down the list */
+.notice {
+  position: sticky;
+  top: 96px;
+  z-index: 1;
+}
+
+.notice:empty {
+  display: none;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.noticeActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doneButton {
+  align-self: flex-start;
+}
+
+@media (min-width: 1024px) {
+  .page {
+    gap: var(--space-7);
+  }
+}

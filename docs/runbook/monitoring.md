@@ -35,7 +35,7 @@ Oracle server (ADR-008). UptimeRobot checks wait for the HTTPS names (Caddy + Du
 | [Server errors (5xx)](#server-errors-5xx) | More than 5 requests with a 5xx status in 5 minutes | none | warning |
 | [Java memory almost full](#java-memory-almost-full) | More than 90 % of the Java heap used | 10 min | warning |
 | [Disk almost full](#disk-almost-full) | Less than 10 % of the disk free | 5 min | critical |
-| Failed background jobs | Not yet: JobRunr is not in the backend | | |
+| [Failed background jobs](#failed-background-jobs) | A job failed in the last hour, also after its retries | none | warning |
 
 ### Backend down
 
@@ -85,12 +85,21 @@ logs and backups fail.
 3. Check that Prometheus (15 days) and Loki keep only their set number of days.
 4. Never delete database files or backups by hand.
 
-### Failed background jobs (not yet)
+### Failed background jobs
 
-The Work Plan asks for an alert on failed background jobs. The backend has no JobRunr yet, so
-there is nothing to count. Add this rule in the same PR as the first JobRunr job: JobRunr can
-publish its job numbers to Micrometer, and the rule checks that the number of failed jobs does
-not grow.
+JobRunr runs our background jobs. A job that throws an error is tried again. This alert means that
+the retries failed too.
+
+| Job | Runs | When it fails |
+|-----|------|---------------|
+| `weather-alerts` ([docs/weather.md](../weather.md)) | Every hour | Farmers see older weather alerts |
+
+1. Read the error in Sentry or in Grafana -> Explore -> Loki. The weather job logs
+   `Weather alerts of district ... could not be checked` with the reason.
+2. Did the next run work? Then there is nothing to repair: a run always checks everything again.
+3. It fails every time: fix it in a PR. Until then, `JOBS_ENABLED=false` stops **all** background jobs.
+
+Open-Meteo being down is not a failed job: the alerts stay as they are, and the next run tries again.
 
 ## Email setup (on the server)
 
