@@ -2,6 +2,7 @@
 // the wrong language). Add a feature namespace here when a feature adds its own files.
 import enAdmin from './locales/en/admin.json'
 import enCommon from './locales/en/common.json'
+import enCrops from './locales/en/crops.json'
 import enFarms from './locales/en/farms.json'
 import enGuidance from './locales/en/guidance.json'
 import enMarketplace from './locales/en/marketplace.json'
@@ -9,6 +10,7 @@ import enPrices from './locales/en/prices.json'
 import enWeather from './locales/en/weather.json'
 import siAdmin from './locales/si/admin.json'
 import siCommon from './locales/si/common.json'
+import siCrops from './locales/si/crops.json'
 import siFarms from './locales/si/farms.json'
 import siGuidance from './locales/si/guidance.json'
 import siMarketplace from './locales/si/marketplace.json'
@@ -16,6 +18,7 @@ import siPrices from './locales/si/prices.json'
 import siWeather from './locales/si/weather.json'
 import taAdmin from './locales/ta/admin.json'
 import taCommon from './locales/ta/common.json'
+import taCrops from './locales/ta/crops.json'
 import taFarms from './locales/ta/farms.json'
 import taGuidance from './locales/ta/guidance.json'
 import taMarketplace from './locales/ta/marketplace.json'
@@ -25,6 +28,7 @@ import taWeather from './locales/ta/weather.json'
 export const resources = {
   en: {
     common: enCommon,
+    crops: enCrops,
     farms: enFarms,
     guidance: enGuidance,
     marketplace: enMarketplace,
@@ -34,6 +38,7 @@ export const resources = {
   },
   si: {
     common: siCommon,
+    crops: siCrops,
     farms: siFarms,
     guidance: siGuidance,
     marketplace: siMarketplace,
@@ -43,6 +48,7 @@ export const resources = {
   },
   ta: {
     common: taCommon,
+    crops: taCrops,
     farms: taFarms,
     guidance: taGuidance,
     marketplace: taMarketplace,
