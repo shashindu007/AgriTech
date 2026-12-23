@@ -35,6 +35,8 @@ public record CorrectWeatherWarningRequest(@NotNull(message = "Choose how seriou
 		@NotEmpty(message = "Choose at least one district.") @Size(max = WarningLimits.DISTRICTS_MAX,
 				message = "Choose 25 districts or fewer.") List<@NotNull(
 						message = WarningLimits.CHOOSE_DISTRICT) Integer> districtIds,
+		@Schema(description = "The version of the warning that was opened.") @NotNull(
+				message = "Send the version of the warning.") Integer version,
 		@Schema(description = "Why it is corrected. Kept in the audit history.") @NotBlank(
 				message = "Enter a reason.") @Size(max = WarningLimits.REASON_MAX,
 						message = "Keep the reason to 500 characters or fewer.") String reason) {

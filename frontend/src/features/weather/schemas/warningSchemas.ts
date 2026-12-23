@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import type { CorrectedWarning, NewWarning } from '../api/mutations'
 import type { WarningSeverity } from '../api/queries'
-import { toInstant } from '../components/sriLankaTime'
+import { isDateTime, toInstant } from '../components/sriLankaTime'
 
 export type WarningErrorKey =
   | 'severityRequired'
@@ -14,6 +14,7 @@ export type WarningErrorKey =
   | 'linkInvalid'
   | 'linkTooLong'
   | 'timeRequired'
+  | 'timeInvalid'
   | 'issuedFuture'
   | 'endBeforeIssue'
   | 'endPast'
@@ -45,6 +46,12 @@ const reason = z
   .min(1, message('reasonRequired'))
   .max(500, message('reasonTooLong'))
 
+/** Typed in Sri Lanka time: "2026-12-22T10:00" */
+const time = z
+  .string()
+  .min(1, message('timeRequired'))
+  .refine((typed) => typed === '' || isDateTime(typed), message('timeInvalid'))
+
 export const endSchema = z.object({ reason })
 
 export type EndValues = z.infer<typeof endSchema>
@@ -63,9 +70,8 @@ export function warningSchema(correcting: boolean) {
         .trim()
         .max(500, message('linkTooLong'))
         .refine((link) => link === '' || WEB_LINK.test(link), message('linkInvalid')),
-      // Typed in Sri Lanka time: "2026-12-22T10:00"
-      issuedAt: z.string().min(1, message('timeRequired')),
-      validUntil: z.string().min(1, message('timeRequired')),
+      issuedAt: time,
+      validUntil: time,
       districtIds: z.array(z.string()).min(1, message('districtsRequired')),
       reason: correcting ? reason : z.string(),
     })
@@ -73,12 +79,15 @@ export function warningSchema(correcting: boolean) {
       const wrong = (path: 'issuedAt' | 'validUntil', key: WarningErrorKey) =>
         context.addIssue({ code: 'custom', path: [path], message: key })
       const now = new Date().toISOString()
-      if (issuedAt && toInstant(issuedAt) > now) {
+      // An empty or wrong time already has its own message
+      const issued = isDateTime(issuedAt)
+      const ends = isDateTime(validUntil)
+      if (issued && toInstant(issuedAt) > now) {
         wrong('issuedAt', 'issuedFuture')
       }
-      if (issuedAt && validUntil && validUntil <= issuedAt) {
+      if (issued && ends && validUntil <= issuedAt) {
         wrong('validUntil', 'endBeforeIssue')
-      } else if (validUntil && toInstant(validUntil) <= now) {
+      } else if (ends && toInstant(validUntil) <= now) {
         wrong('validUntil', 'endPast')
       }
     })
@@ -101,6 +110,7 @@ export function toNewWarning(values: WarningValues): NewWarning {
   }
 }
 
-export function toCorrectedWarning(values: WarningValues): CorrectedWarning {
-  return { ...toNewWarning(values), reason: values.reason }
+/** @param version the version of the warning that was opened, not a newer one */
+export function toCorrectedWarning(values: WarningValues, version: number): CorrectedWarning {
+  return { ...toNewWarning(values), version, reason: values.reason }
 }

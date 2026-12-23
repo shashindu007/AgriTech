@@ -25,6 +25,7 @@ const active: AdminWeatherWarning = {
   validUntil: '2026-12-21T03:30:00Z',
   districtIds: [4, 9],
   active: true,
+  version: 3,
 }
 const over: AdminWeatherWarning = { ...active, id: 2, titleEn: 'Old wind', active: false }
 
@@ -130,6 +131,8 @@ describe('Official warnings for administrators', () => {
   it.each([
     ['Issued at', '2026-12-20T10:01', 'The issue time cannot be in the future.'],
     ['Valid until', '2026-12-20T09:00', 'The end time must be after the issue time.'],
+    ['Issued at', '20262-12-20T09:00', /Enter a correct date and time/],
+    ['Valid until', '20262-12-20T18:00', /Enter a correct date and time/],
     ['Valid until', '2026-12-20T09:59', 'The end time must be in the future.'],
     ['Link to the official page (optional)', 'example.com', /Enter a link that starts with/],
   ])('refuses %s = %s', async (label, value, message) => {
@@ -192,8 +195,48 @@ describe('Official warnings for administrators', () => {
         reason: 'Typing mistake',
         issuedAt: '2026-12-20T03:30:00.000Z',
         districtIds: [4, 9],
+        version: 3,
       },
     })
+  })
+
+  it('sends the version that was opened, also when the list has a newer one', async () => {
+    listed = [active]
+    answer = () => json(409, { code: 'CONFLICT', detail: 'Changed' })
+    renderPage()
+    const item = await row('Heavy rain')
+    await userEvent.click(item.getByRole('button', { name: 'Correct' }))
+    await userEvent.type(item.getByLabelText('Why is it corrected?'), 'Typing mistake')
+
+    // Another administrator adds a district. The refused save loads the list again.
+    listed = [{ ...active, districtIds: [4, 6, 9], version: 4 }]
+    await userEvent.click(item.getByRole('button', { name: 'Save correction' }))
+    expect(await item.findByRole('alert')).toHaveTextContent('Another administrator changed')
+    expect(await item.findByText(/Kandy, Nuwara Eliya, District 9/)).toBeInTheDocument()
+
+    // The form still has the old values, so saving it again must be refused again
+    await userEvent.click(item.getByRole('button', { name: 'Save correction' }))
+    await waitFor(() => expect(sent).toHaveLength(2))
+    expect(sent.map(({ body }) => body.version)).toEqual([3, 3])
+
+    // Opened again, it has the new values and the new version
+    await userEvent.click(item.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(item.getByRole('button', { name: 'Correct' }))
+    await userEvent.type(item.getByLabelText('Why is it corrected?'), 'Typing mistake')
+    await userEvent.click(item.getByRole('button', { name: 'Save correction' }))
+    await waitFor(() => expect(sent).toHaveLength(3))
+    expect(sent[2].body).toMatchObject({ version: 4, districtIds: [4, 6, 9] })
+  })
+
+  it('shows the message of a warning that is over', async () => {
+    renderPage()
+    const item = await row('Old wind')
+    expect(item.getByText('Test message.')).not.toBeVisible()
+
+    await userEvent.click(item.getByText('Show the message'))
+
+    expect(item.getByText('Test message.')).toBeVisible()
+    expect(item.getByText('පරීක්ෂණ පණිවිඩය.')).toBeVisible()
   })
 
   it('ends a warning with a reason, and explains a conflict', async () => {

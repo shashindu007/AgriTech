@@ -21,6 +21,8 @@ CREATE TABLE weather_warnings
     -- When the department issued it, not when we typed it in (that is created_at)
     issued_at   TIMESTAMPTZ  NOT NULL,
     valid_until TIMESTAMPTZ  NOT NULL,
+    -- Goes up with every change, so a correction made from an old form is refused
+    version     INTEGER      NOT NULL DEFAULT 0,
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT weather_warnings_pk PRIMARY KEY (id),

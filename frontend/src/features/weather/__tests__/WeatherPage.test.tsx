@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
@@ -81,6 +81,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  onlineManager.setOnline(true)
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -260,6 +261,36 @@ describe('Official warnings (ATC-035)', () => {
     await userEvent.click(banner().getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Warning: Heavy rain')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('says so when the phone is offline, instead of loading for ever', async () => {
+    renderPage('/weather')
+    const select = screen.getByLabelText('District')
+    await waitFor(() => expect(select).toBeEnabled())
+    act(() => onlineManager.setOnline(false))
+    warningsMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await userEvent.selectOptions(select, 'Kandy')
+
+    expect(await screen.findByText('Official warnings could not be loaded')).toBeInTheDocument()
+    expect(screen.queryByText('Loading official warnings…')).not.toBeInTheDocument()
+  })
+
+  it('takes back "no warnings" when an open page goes offline, and asks again when online', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    renderPage()
+    expect(await screen.findByText(/No official warnings are entered/)).toBeInTheDocument()
+
+    act(() => onlineManager.setOnline(false))
+    warningsMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    await act(() => vi.advanceTimersByTimeAsync(5 * 60 * 1000))
+
+    expect(await screen.findByText('Official warnings could not be loaded')).toBeInTheDocument()
+    expect(screen.queryByText(/No official warnings are entered/)).not.toBeInTheDocument()
+
+    warningsMock.mockResolvedValue(json(200, [warning]))
+    act(() => onlineManager.setOnline(true))
+    expect(await screen.findByText('Warning: Heavy rain')).toBeInTheDocument()
   })
 
   it('still shows warnings when the forecast is down', async () => {

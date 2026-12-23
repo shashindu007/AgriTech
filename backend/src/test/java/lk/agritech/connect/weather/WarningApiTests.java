@@ -90,7 +90,8 @@ class WarningApiTests {
 
 		assertThat(send("GET", ADMIN_PATH, null, "FARMER")).hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(send("POST", ADMIN_PATH, warning(), "FARMER")).hasStatus(HttpStatus.FORBIDDEN);
-		assertThat(send("PUT", ADMIN_PATH + "/" + id, with("reason", "x"), "FARMER")).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(send("PUT", ADMIN_PATH + "/" + id, with("version", 0, "reason", "x"), "FARMER"))
+			.hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(send("POST", ADMIN_PATH + "/" + id + "/end", Map.of("reason", "x"), "FARMER"))
 			.hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(send("GET", KANDY, null, "BUYER")).hasStatus(HttpStatus.FORBIDDEN);
@@ -228,6 +229,35 @@ class WarningApiTests {
 	}
 
 	@Test
+	void aCorrectionFromAnOldFormIsRefusedSoNoChangeIsLost() {
+		long id = add(warning());
+		assertThat(correct(id, with("districtIds", List.of(4, 6, 1), "reason", "One more district"))).hasStatusOk()
+			.bodyJson()
+			.extractingPath("$.version")
+			.isEqualTo(1);
+		this.audit.list.clear();
+
+		MvcTestResult old = correct(id, with("titleEn", "Heavy rains", "reason", "Typing mistake"));
+
+		assertThat(old).hasStatus(HttpStatus.CONFLICT);
+		assertThat(titles(PATH + "?districtId=1")).containsExactly("Heavy rain");
+		assertThat(this.audit.list).isEmpty();
+		assertThat(correct(id, with("titleEn", "Heavy rains", "districtIds", List.of(4, 6, 1), "version", 1, "reason",
+				"Typing mistake")))
+			.hasStatusOk();
+		assertThat(titles(PATH + "?districtId=1")).containsExactly("Heavy rains");
+	}
+
+	@Test
+	void aCorrectionNeedsTheVersion() {
+		long id = add(warning());
+		Map<String, Object> body = with("titleEn", "Changed", "reason", "Typing mistake");
+		body.put("version", null);
+
+		assertInvalid(correct(id, body), "version");
+	}
+
+	@Test
 	void endingHidesItAtOnceAndIsAudited() {
 		long id = add(warning());
 		this.audit.list.clear();
@@ -276,7 +306,11 @@ class WarningApiTests {
 		return this.jdbc.queryForObject("select max(id) from weather_warnings", Long.class);
 	}
 
+	/** Version 0 is a warning that nobody changed yet, unless the body says otherwise. */
 	private MvcTestResult correct(long id, Map<String, Object> body) {
+		if (!body.containsKey("version")) {
+			body.put("version", 0);
+		}
 		return send("PUT", ADMIN_PATH + "/" + id, body, "ADMIN");
 	}
 

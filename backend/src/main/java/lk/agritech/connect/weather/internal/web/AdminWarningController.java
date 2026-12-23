@@ -59,10 +59,11 @@ class AdminWarningController {
 
 	@PutMapping("/{id}")
 	@Operation(summary = "Correct an active warning, with the reason",
-			description = "409 when it is over or nothing was changed. Kept in the audit history.")
+			description = "409 when it is over, nothing was changed, or somebody changed it since it was opened. "
+					+ "Kept in the audit history.")
 	AdminWeatherWarningResponse correct(@PathVariable long id, @Valid @RequestBody CorrectWeatherWarningRequest request,
 			@AuthenticationPrincipal Jwt admin) {
-		return this.service.correct(id, request.content(), request.cleanReason(), userId(admin));
+		return this.service.correct(id, request.content(), request.version(), request.cleanReason(), userId(admin));
 	}
 
 	@PostMapping("/{id}/end")

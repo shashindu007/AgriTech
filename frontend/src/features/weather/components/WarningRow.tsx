@@ -27,6 +27,9 @@ type WarningRowProps = {
 export function WarningRow({ warning, districts }: Readonly<WarningRowProps>) {
   const { t, i18n } = useTranslation('weather')
   const [open, setOpen] = useState<'correct' | 'end'>()
+  // The version that was opened. The list may load again while the form is open, and a newer version
+  // must not hide that somebody else changed the warning.
+  const [version, setVersion] = useState(0)
   const correct = useCorrectWarning(warning.id)
   const end = useEndWarning(warning.id)
 
@@ -37,6 +40,7 @@ export function WarningRow({ warning, districts }: Readonly<WarningRowProps>) {
   const show = (next: 'correct' | 'end' | undefined) => {
     correct.reset()
     end.reset()
+    setVersion(warning.version ?? 0)
     setOpen(next)
   }
 
@@ -57,6 +61,15 @@ export function WarningRow({ warning, districts }: Readonly<WarningRowProps>) {
       <p className={styles.line}>
         {t('admin.districts')} {names.join(', ')}
       </p>
+      <details className={styles.messages}>
+        <summary>{t('admin.showMessage')}</summary>
+        <p className={styles.message} lang="si">
+          {warning.messageSi}
+        </p>
+        <p className={styles.message} lang="en">
+          {warning.messageEn}
+        </p>
+      </details>
       {warning.active && (
         <div className={styles.buttons}>
           {open ? (
@@ -83,7 +96,7 @@ export function WarningRow({ warning, districts }: Readonly<WarningRowProps>) {
           submitLabel={t('admin.save')}
           pending={correct.isPending}
           onSave={async (values) => {
-            await correct.mutateAsync(toCorrectedWarning(values))
+            await correct.mutateAsync(toCorrectedWarning(values, version))
             setOpen(undefined)
           }}
         />

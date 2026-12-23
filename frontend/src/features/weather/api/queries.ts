@@ -43,7 +43,12 @@ export const warningKeys = {
 /** A new warning must reach an open page soon, so ask again every 5 minutes. */
 const WARNINGS_EVERY = 5 * 60 * 1000
 
-/** The official warnings that cover a district now, most severe first. */
+/**
+ * The official warnings that cover a district now, most severe first.
+ *
+ * Also asks when the phone is offline. By default the query would wait without an error, and an old
+ * "no warnings" would stay on the page. Now it fails, and the page says so.
+ */
 export function useWarnings(districtId: number) {
   return useQuery({
     queryKey: warningKeys.district(districtId),
@@ -51,6 +56,9 @@ export function useWarnings(districtId: number) {
       api.get<WeatherWarning[]>(`/api/weather/warnings?districtId=${districtId}`, signal),
     staleTime: 0,
     refetchInterval: WARNINGS_EVERY,
+    networkMode: 'always',
+    // 'always' turns this off, but the warnings must come back as soon as the internet does
+    refetchOnReconnect: true,
   })
 }
 

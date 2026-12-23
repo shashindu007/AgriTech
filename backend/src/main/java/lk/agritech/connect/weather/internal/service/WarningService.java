@@ -94,11 +94,20 @@ public class WarningService {
 		return AdminWeatherWarningResponse.of(find(id), now);
 	}
 
-	/** Corrects an active warning. One that is over stays as it was. */
+	/**
+	 * Corrects an active warning. One that is over stays as it was.
+	 * @param version the version the administrator opened: when somebody changed the
+	 * warning since then, nothing is saved, so their change is not lost
+	 */
 	@Transactional
-	public AdminWeatherWarningResponse correct(long id, WarningContent content, String reason, long adminId) {
+	public AdminWeatherWarningResponse correct(long id, WarningContent content, int version, String reason,
+			long adminId) {
 		Instant now = now();
-		WarningContent before = findActive(id, now).content();
+		WarningRow saved = findActive(id, now);
+		if (saved.version() != version) {
+			throw new ConflictException("This warning was changed in the meantime. Look at it again, then try again.");
+		}
+		WarningContent before = saved.content();
 		if (content.equals(before)) {
 			throw new ConflictException("Nothing was changed. Change the warning first.");
 		}

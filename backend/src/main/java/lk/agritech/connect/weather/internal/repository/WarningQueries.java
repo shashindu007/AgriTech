@@ -26,7 +26,7 @@ public class WarningQueries {
 
 	private static final String SELECT = """
 			select w.id, w.source, w.severity, w.title_en, w.title_si, w.message_en, w.message_si, w.source_url,
-			       w.issued_at, w.valid_until, w.created_at, w.updated_at,
+			       w.issued_at, w.valid_until, w.version, w.created_at, w.updated_at,
 			       array(select wd.district_id::int
 			             from weather_warning_districts wd
 			             where wd.warning_id = w.id
@@ -69,6 +69,7 @@ public class WarningQueries {
 			    source_url = :sourceUrl,
 			    issued_at = :issuedAt,
 			    valid_until = :validUntil,
+			    version = version + 1,
 			    updated_at = :now
 			where id = :id
 			""";
@@ -128,10 +129,11 @@ public class WarningQueries {
 
 	/** Ends a warning at this moment. */
 	public void end(long id, Instant now) {
-		this.jdbc.sql("update weather_warnings set valid_until = :now, updated_at = :now where id = :id")
-			.param("id", id)
-			.param("now", utc(now))
-			.update();
+		this.jdbc.sql("""
+				update weather_warnings
+				set valid_until = :now, version = version + 1, updated_at = :now
+				where id = :id
+				""").param("id", id).param("now", utc(now)).update();
 	}
 
 	private void addDistricts(long id, Collection<Integer> districtIds) {
@@ -162,8 +164,8 @@ public class WarningQueries {
 				row.getString("title_en"), row.getString("title_si"), row.getString("message_en"),
 				row.getString("message_si"), row.getString("source_url"), instant(row, "issued_at"),
 				instant(row, "valid_until"), districtIds);
-		return new WarningRow(row.getLong("id"), row.getString("source"), content, instant(row, "created_at"),
-				instant(row, "updated_at"));
+		return new WarningRow(row.getLong("id"), row.getString("source"), content, row.getInt("version"),
+				instant(row, "created_at"), instant(row, "updated_at"));
 	}
 
 	private static Instant instant(ResultSet row, String column) throws SQLException {

@@ -42,6 +42,20 @@
   white-space: pre-line;
 }
 
+/* The message of a warning in the admin list, also of one that is over */
+.messages summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.messages .message + .message {
+  margin-top: var(--space-4);
+}
+
 .link {
   display: inline-flex;
   align-items: center;

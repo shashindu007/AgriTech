@@ -8,7 +8,10 @@ import { ADMIN_WARNINGS_PATH, warningKeys, type AdminWeatherWarning } from './qu
 export type NewWarning = components['schemas']['CreateWeatherWarningRequest']
 export type CorrectedWarning = components['schemas']['CorrectWeatherWarningRequest']
 
-/** A change shows at once in the admin list and on the weather page. */
+/**
+ * A change shows at once in the admin list and on the weather page. A refused correction or end loads
+ * the list again too, because somebody else may have changed the warning.
+ */
 function useRefreshWarnings() {
   const queryClient = useQueryClient()
   return () => queryClient.invalidateQueries({ queryKey: warningKeys.all })
@@ -28,7 +31,7 @@ export function useCorrectWarning(id: number) {
   return useMutation({
     mutationFn: (warning: CorrectedWarning) =>
       api.put<AdminWeatherWarning>(`${ADMIN_WARNINGS_PATH}/${id}`, warning),
-    onSuccess: () => refresh(),
+    onSettled: () => refresh(),
   })
 }
 
@@ -37,6 +40,6 @@ export function useEndWarning(id: number) {
   return useMutation({
     mutationFn: (reason: string) =>
       api.post<AdminWeatherWarning>(`${ADMIN_WARNINGS_PATH}/${id}/end`, { reason }),
-    onSuccess: () => refresh(),
+    onSettled: () => refresh(),
   })
 }
