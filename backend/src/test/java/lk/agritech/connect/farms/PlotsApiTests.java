@@ -11,11 +11,13 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -100,8 +102,33 @@ class PlotsApiTests {
 	void perchesAreConvertedToo() {
 		long plotId = idOf(create(this.myFarm, "Home Garden", "20", "PERCH"));
 
-		// 20 x 25.29
-		assertThat(this.data.areaSqM(plotId)).isEqualByComparingTo(new BigDecimal("505.80"));
+		// 20 x 25.292875, the same as an eighth of an acre
+		assertThat(this.data.areaSqM(plotId)).isEqualByComparingTo(new BigDecimal("505.86"));
+	}
+
+	@Test
+	void anAcreIsExactly160Perches() {
+		long perches = idOf(create(this.myFarm, "In Perches", "160", "PERCH"));
+		long acre = idOf(create(this.myFarm, "In Acres", "1", "ACRE"));
+
+		assertThat(this.data.areaSqM(perches)).isEqualByComparingTo(this.data.areaSqM(acre));
+	}
+
+	/** The migration of ATC-013 also corrects the plots saved with the rounded factor. */
+	@Test
+	void theCorrectedPerchFactorAlsoCorrectsOldPlots() {
+		long perches = this.data.plot(this.myFarm, "Old Plot");
+		long acre = this.data.plot(this.myFarm, "Other Plot");
+		this.jdbc.update("update plots set area_value = 20, area_unit_id = 3, area_sq_m = 505.80 where id = ?",
+				perches);
+
+		new ResourceDatabasePopulator(
+				new ClassPathResource("db/migration/V202612232300__shared_correct_perch_factor.sql"))
+			.execute(this.jdbc.getDataSource());
+
+		assertThat(this.data.areaSqM(perches)).isEqualByComparingTo(new BigDecimal("505.86"));
+		assertThat(this.data.areaSqM(acre)).isEqualByComparingTo(new BigDecimal("4046.86"));
+		assertThat(get(PLOTS + "/" + perches)).bodyJson().extractingPath("$.areaValue").isEqualTo(20.0);
 	}
 
 	@Test

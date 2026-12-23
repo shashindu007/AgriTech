@@ -3,11 +3,16 @@ package lk.agritech.connect.farms.internal.repository;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import lk.agritech.connect.farms.PlotLocation;
+import lk.agritech.connect.farms.internal.domain.AreaMethod;
+import lk.agritech.connect.farms.internal.domain.LengthUnit;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -21,7 +26,9 @@ import org.springframework.stereotype.Repository;
 public class PlotQueries {
 
 	private static final String SELECT_PLOTS = """
-			select p.id, p.farm_id, p.name, p.area_value, u.code as area_unit_code, p.area_sq_m, f.district_id
+			select p.id, p.farm_id, p.name, p.area_value, u.code as area_unit_code, p.area_sq_m, f.district_id,
+			       p.length_value, p.width_value, p.length_unit,
+			       st_y(p.location::geometry) as latitude, st_x(p.location::geometry) as longitude
 			from plots p
 			    join farms f on f.id = p.farm_id
 			    join units u on u.id = p.area_unit_id
@@ -41,24 +48,39 @@ public class PlotQueries {
 			where p.id in (:plotIds) and p.archived_at is null
 			""";
 
+	private static final String FIND_LOCATIONS = """
+			select id, st_y(location::geometry) as latitude, st_x(location::geometry) as longitude
+			from plots
+			where id in (:plotIds) and archived_at is null and location is not null
+			""";
+
+	/** NULL when there is no place: these functions give NULL for a NULL number. */
+	private static final String POINT = """
+			st_setsrid(st_makepoint(cast(:longitude as double precision), cast(:latitude as double precision)),
+			           4326)::geography""";
+
 	private static final String FIND_UNIT = """
 			select id, code, kind, to_base_factor, is_active from units where code = upper(:code)
 			""";
 
 	/** A second plot with the same name on the farm is skipped (409 in the caller). */
 	private static final String INSERT = """
-			insert into plots (farm_id, name, area_value, area_unit_id, area_sq_m)
-			values (:farmId, :name, :areaValue, :unitId, :areaSqM)
+			insert into plots (farm_id, name, area_value, area_unit_id, area_sq_m,
+			                   area_method, length_value, width_value, length_unit, location)
+			values (:farmId, :name, :areaValue, :unitId, :areaSqM,
+			        :areaMethod, :lengthValue, :widthValue, :lengthUnit, %s)
 			on conflict (farm_id, (lower(name))) where archived_at is null do nothing
 			returning id
-			""";
+			""".formatted(POINT);
 
 	private static final String UPDATE = """
 			update plots p
-			set name = :name, area_value = :areaValue, area_unit_id = :unitId, area_sq_m = :areaSqM, updated_at = now()
+			set name = :name, area_value = :areaValue, area_unit_id = :unitId, area_sq_m = :areaSqM,
+			    area_method = :areaMethod, length_value = :lengthValue, width_value = :widthValue,
+			    length_unit = :lengthUnit, location = %s, updated_at = now()
 			from farms f
 			where p.id = :id and f.id = p.farm_id and f.farmer_id = :ownerId and p.archived_at is null
-			""";
+			""".formatted(POINT);
 
 	private static final String ARCHIVE = """
 			update plots p set archived_at = now(), updated_at = now()
@@ -100,6 +122,17 @@ public class PlotQueries {
 		return districts;
 	}
 
+	/** The exact place of each plot that has one, without an owner check (ATC-031). */
+	public Map<Long, PlotLocation> findLocations(Collection<Long> plotIds) {
+		Map<Long, PlotLocation> locations = new HashMap<>();
+		if (!plotIds.isEmpty()) {
+			this.jdbc.sql(FIND_LOCATIONS).param("plotIds", plotIds).query((row) -> {
+				locations.put(row.getLong("id"), location(row));
+			});
+		}
+		return locations;
+	}
+
 	/** The unit with this code ({@code ACRE}, any case), or empty when there is none. */
 	public Optional<Unit> findUnit(String code) {
 		return this.jdbc.sql(FIND_UNIT)
@@ -113,12 +146,8 @@ public class PlotQueries {
 	 * Saves a plot on a farm. The caller checks first that the farm is the owner's.
 	 * @return the new ID, or empty when the farm already has a plot with this name
 	 */
-	public Optional<Long> insert(long farmId, String name, BigDecimal areaValue, short unitId, BigDecimal areaSqM) {
-		return this.jdbc.sql(INSERT)
-			.params(Map.of("farmId", farmId, "name", name, "areaValue", areaValue, "unitId", unitId, "areaSqM",
-					areaSqM))
-			.query(Long.class)
-			.optional();
+	public Optional<Long> insert(long farmId, PlotValues values) {
+		return withValues(this.jdbc.sql(INSERT), values).param("farmId", farmId).query(Long.class).optional();
 	}
 
 	/**
@@ -126,12 +155,24 @@ public class PlotQueries {
 	 * @throws org.springframework.dao.DuplicateKeyException when another plot on the farm
 	 * has the new name
 	 */
-	public boolean update(long plotId, long ownerId, String name, BigDecimal areaValue, short unitId,
-			BigDecimal areaSqM) {
-		return this.jdbc.sql(UPDATE)
-			.params(Map.of("id", plotId, "ownerId", ownerId, "name", name, "areaValue", areaValue, "unitId", unitId,
-					"areaSqM", areaSqM))
-			.update() == 1;
+	public boolean update(long plotId, long ownerId, PlotValues values) {
+		return withValues(this.jdbc.sql(UPDATE), values).param("id", plotId).param("ownerId", ownerId).update() == 1;
+	}
+
+	private static JdbcClient.StatementSpec withValues(JdbcClient.StatementSpec statement, PlotValues values) {
+		PlotLocation location = values.location();
+		Rectangle rectangle = values.rectangle();
+		AreaMethod method = (rectangle != null) ? AreaMethod.LENGTH_WIDTH : AreaMethod.ENTERED;
+		return statement.param("name", values.name())
+			.param("areaValue", values.areaValue())
+			.param("unitId", values.unitId())
+			.param("areaSqM", values.areaSqM())
+			.param("areaMethod", method.name())
+			.param("lengthValue", (rectangle != null) ? rectangle.length() : null, Types.NUMERIC)
+			.param("widthValue", (rectangle != null) ? rectangle.width() : null, Types.NUMERIC)
+			.param("lengthUnit", (rectangle != null) ? rectangle.unit().name() : null, Types.VARCHAR)
+			.param("latitude", (location != null) ? location.latitude() : null, Types.NUMERIC)
+			.param("longitude", (location != null) ? location.longitude() : null, Types.NUMERIC);
 	}
 
 	/**
@@ -144,12 +185,43 @@ public class PlotQueries {
 	private static PlotRow row(ResultSet row, int number) throws SQLException {
 		return new PlotRow(row.getLong("id"), row.getLong("farm_id"), row.getString("name"),
 				row.getBigDecimal("area_value"), row.getString("area_unit_code"), row.getBigDecimal("area_sq_m"),
-				row.getShort("district_id"));
+				row.getShort("district_id"), rectangle(row), location(row));
 	}
 
-	/** One plot in use, with the district of its farm. */
+	private static Rectangle rectangle(ResultSet row) throws SQLException {
+		String unit = row.getString("length_unit");
+		return (unit != null) ? new Rectangle(row.getBigDecimal("length_value"), row.getBigDecimal("width_value"),
+				LengthUnit.valueOf(unit)) : null;
+	}
+
+	private static PlotLocation location(ResultSet row) throws SQLException {
+		BigDecimal latitude = row.getBigDecimal("latitude");
+		return (latitude != null) ? PlotLocation.of(latitude, row.getBigDecimal("longitude")) : null;
+	}
+
+	/**
+	 * What is saved for a plot.
+	 *
+	 * @param rectangle the length and width the area was calculated from, or null when it
+	 * was entered
+	 * @param location the place, or null
+	 */
+	public record PlotValues(String name, BigDecimal areaValue, short unitId, BigDecimal areaSqM, Rectangle rectangle,
+			PlotLocation location) {
+
+	}
+
+	/** A length and a width as entered (ATC-012). */
+	public record Rectangle(BigDecimal length, BigDecimal width, LengthUnit unit) {
+
+	}
+
+	/**
+	 * One plot in use, with the district of its farm. The length and width, and the
+	 * location, are null when not given.
+	 */
 	public record PlotRow(long id, long farmId, String name, BigDecimal areaValue, String areaUnitCode,
-			BigDecimal areaSqM, short districtId) {
+			BigDecimal areaSqM, short districtId, Rectangle rectangle, PlotLocation location) {
 
 	}
 

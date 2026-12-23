@@ -5,7 +5,9 @@
     "intro": "Your farms and the plots on them. Only you can see them.",
     "addFarm": "Add a farm",
     "loading": "Loading your farms…",
-    "openCrops": "See my crops"
+    "openCrops": "See my crops",
+    "areaUnit": "Show areas in",
+    "areaAsEntered": "As entered"
   },
   "empty": {
     "title": "No farms yet",
@@ -46,7 +48,12 @@
     "confirmRemove": "Remove the plot “{{name}}”? It will no longer show in your lists.",
     "confirmYes": "Yes, remove",
     "confirmNo": "Keep it",
-    "removing": "Removing…"
+    "removing": "Removing…",
+    "locationSaved": "Place saved. Only you can see it.",
+    "estimatedMetres": "Estimated area, from {{length}} × {{width}} m",
+    "estimatedFeet": "Estimated area, from {{length}} × {{width}} ft",
+    "entered": "Area entered by you",
+    "enteredAs": "You entered {{area}}"
   },
   "plotForm": {
     "newTitle": "New plot",
@@ -59,7 +66,27 @@
     "choose": "Choose…",
     "save": "Save plot",
     "saving": "Saving…",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "location": "Where is the plot? (optional)",
+    "locationHint": "Tap the map to put the pin on your plot, or type the coordinates. Only you can see the exact place.",
+    "mapLabel": "Map to choose the place of the plot. Move with the arrow keys and press Enter to choose the middle.",
+    "latitude": "Latitude",
+    "latitudeHint": "For example, 7.2917",
+    "longitude": "Longitude",
+    "longitudeHint": "For example, 80.6417",
+    "removeLocation": "Remove the place",
+    "areaGroup": "How large is the plot?",
+    "method": "How to give the area",
+    "methodEntered": "I know the area",
+    "methodLengthWidth": "From length and width",
+    "length": "Length",
+    "width": "Width",
+    "lengthUnit": "Length and width in",
+    "metre": "Metres",
+    "foot": "Feet",
+    "showIn": "Show the area in",
+    "estimate": "Estimated area: {{area}}",
+    "estimateHint": "Enter the length and width to see the estimated area. This suits a plot with four straight sides."
   },
   "errors": {
     "nameRequired": "Enter a name.",
@@ -75,6 +102,12 @@
     "plotNameTaken": "This farm already has a plot with this name. Use another name.",
     "serverInvalid": "Check this field.",
     "notFound": "This farm or plot no longer exists. The list has been updated.",
-    "saveFailed": "It could not be saved. Check your internet connection and try again."
+    "saveFailed": "It could not be saved. Check your internet connection and try again.",
+    "latitudeRange": "Enter a latitude in Sri Lanka, from 5.8 to 9.95.",
+    "longitudeRange": "Enter a longitude in Sri Lanka, from 79.4 to 82.",
+    "locationIncomplete": "Enter both numbers, or leave both empty.",
+    "unitDoesNotFit": "The area is too small or too large for this unit. Choose another unit.",
+    "lengthRequired": "Enter a number above 0, for example 30.",
+    "lengthTooLarge": "Enter a number up to 10,000."
   }
 }

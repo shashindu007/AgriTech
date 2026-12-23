@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -14,8 +14,8 @@ const formOptions: FarmFormOptions = {
     { id: 7, nameEn: 'Galle', nameSi: 'ගාල්ල' },
   ],
   areaUnits: [
-    { code: 'ACRE', nameEn: 'Acre', nameSi: 'අක්කර' },
-    { code: 'PERCH', nameEn: 'Perch', nameSi: 'පර්චස්' },
+    { code: 'ACRE', nameEn: 'Acre', nameSi: 'අක්කර', toSquareMetres: 4046.86 },
+    { code: 'PERCH', nameEn: 'Perch', nameSi: 'පර්චස්', toSquareMetres: 25.292875 },
   ],
 }
 
@@ -269,6 +269,176 @@ describe('My farm page', () => {
         },
       ]),
     )
+  })
+
+  /** Opens the form of a new plot, with a name and an area already filled in */
+  async function openNewPlot() {
+    farms = [hillFarm]
+    renderPage()
+    const farm = await screen.findByRole('heading', { name: 'Hill Farm' })
+    const section = farm.closest('section') as HTMLElement
+    await userEvent.click(within(section).getByRole('button', { name: 'Add a plot' }))
+    const form = card('New plot')
+    await waitFor(() => expect(within(form).getByLabelText('Unit')).toBeEnabled())
+    await userEvent.type(within(form).getByLabelText('Plot name'), 'North')
+    await userEvent.type(within(form).getByLabelText('Area'), '1')
+    return form
+  }
+
+  it('saves the place that was typed, and shows the pin there', async () => {
+    const form = await openNewPlot()
+
+    await userEvent.type(within(form).getByLabelText('Latitude'), '7.2917')
+    expect(form.querySelector('.leaflet-marker-icon')).toBeNull()
+    await userEvent.type(within(form).getByLabelText('Longitude'), '80.6417')
+    expect(form.querySelector('.leaflet-marker-icon')).not.toBeNull()
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0].body).toMatchObject({ location: { latitude: 7.2917, longitude: 80.6417 } })
+  })
+
+  it('fills in the coordinates when the map is tapped', async () => {
+    const form = await openNewPlot()
+
+    fireEvent.click(within(form).getByRole('region', { name: /^Map to choose the place/ }))
+
+    // jsdom has no layout, so a click lands near the middle of the map: the middle of Sri Lanka
+    expect(Number((within(form).getByLabelText('Latitude') as HTMLInputElement).value)).toBeCloseTo(
+      7.87,
+      1,
+    )
+    await userEvent.click(within(form).getByRole('button', { name: 'Remove the place' }))
+    expect(within(form).getByLabelText('Latitude')).toHaveValue('')
+  })
+
+  it('asks for the other coordinate when only one is typed', async () => {
+    const form = await openNewPlot()
+
+    await userEvent.type(within(form).getByLabelText('Latitude'), '7.2917')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    expect(
+      await within(form).findByText('Enter both numbers, or leave both empty.'),
+    ).toBeInTheDocument()
+    expect(requests).toEqual([])
+  })
+
+  it('keeps the saved place when only the name is changed', async () => {
+    farms = [hillFarm]
+    plots = [{ ...northField, location: { latitude: 7.2917, longitude: 80.6417 } }]
+    renderPage()
+    expect(await screen.findByText('Place saved. Only you can see it.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    const form = card('Edit plot')
+    await waitFor(() => expect(within(form).getByLabelText('Unit')).toBeEnabled())
+    await userEvent.type(within(form).getByLabelText('Plot name'), ' 2')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0]).toMatchObject({
+      method: 'PUT',
+      body: { name: 'North Field 2', location: { latitude: 7.2917, longitude: 80.6417 } },
+    })
+  })
+
+  it('calculates the area from a length and a width', async () => {
+    const form = await openNewPlot()
+    await userEvent.selectOptions(
+      within(form).getByLabelText('How to give the area'),
+      'From length and width',
+    )
+    expect(within(form).queryByLabelText('Area')).not.toBeInTheDocument()
+
+    await userEvent.type(within(form).getByLabelText('Length'), '30')
+    await userEvent.type(within(form).getByLabelText('Width'), '20')
+    expect(within(form).getByText('Estimated area: 0.148 Acre')).toBeInTheDocument()
+    await userEvent.selectOptions(within(form).getByLabelText('Length and width in'), 'Feet')
+    expect(within(form).getByText('Estimated area: 0.014 Acre')).toBeInTheDocument()
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0].body).toEqual({
+      farmId: 1,
+      name: 'North',
+      measurements: { length: 30, width: 20, unit: 'FOOT' },
+      areaUnitCode: 'ACRE',
+    })
+  })
+
+  it('refuses a length or width that is zero, negative or not a number', async () => {
+    const form = await openNewPlot()
+    await userEvent.selectOptions(
+      within(form).getByLabelText('How to give the area'),
+      'From length and width',
+    )
+
+    await userEvent.type(within(form).getByLabelText('Length'), '0')
+    await userEvent.type(within(form).getByLabelText('Width'), '-20')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    expect(
+      await within(form).findAllByText('Enter a number above 0, for example 30.'),
+    ).toHaveLength(2)
+    expect(requests).toEqual([])
+  })
+
+  it('asks for another unit when the calculated area does not fit it', async () => {
+    changeAnswer = () =>
+      json(400, { status: 400, code: 'VALIDATION_FAILED', errors: [{ field: 'areaUnitCode' }] })
+    const form = await openNewPlot()
+    await userEvent.selectOptions(
+      within(form).getByLabelText('How to give the area'),
+      'From length and width',
+    )
+    await userEvent.type(within(form).getByLabelText('Length'), '1')
+    await userEvent.type(within(form).getByLabelText('Width'), '1')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    expect(
+      await within(form).findByText(/too small or too large for this unit/),
+    ).toBeInTheDocument()
+  })
+
+  it('shows every area in the unit the farmer chooses, and keeps what was entered', async () => {
+    farms = [hillFarm]
+    plots = [northField]
+    renderPage()
+    await screen.findByText('2.5 Acre')
+
+    await userEvent.selectOptions(screen.getByLabelText('Show areas in'), 'Perch')
+
+    expect(screen.getByText('400 Perch')).toBeInTheDocument()
+    expect(screen.getByText('You entered 2.5 Acre')).toBeInTheDocument()
+    expect(usePreferencesStore.getState().areaUnit).toBe('PERCH')
+
+    await userEvent.selectOptions(screen.getByLabelText('Show areas in'), 'As entered')
+    expect(screen.getByText('2.5 Acre')).toBeInTheDocument()
+    expect(requests).toEqual([])
+  })
+
+  it('shows how the area of each plot was found', async () => {
+    farms = [hillFarm]
+    plots = [
+      northField,
+      {
+        ...northField,
+        id: 12,
+        name: 'South Field',
+        areaMethod: 'LENGTH_WIDTH',
+        measurements: { length: 100, width: 50, unit: 'FOOT' },
+      },
+    ]
+    renderPage()
+
+    expect(await screen.findByText('Area entered by you')).toBeInTheDocument()
+    expect(screen.getByText('Estimated area, from 100 × 50 ft')).toBeInTheDocument()
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1])
+    const form = card('Edit plot')
+    expect(within(form).getByLabelText('Length')).toHaveValue('100')
+    expect(within(form).getByLabelText('Length and width in')).toHaveValue('FOOT')
   })
 
   it('says how to fix an area that is not a number or has too many decimals', async () => {
