@@ -10,6 +10,7 @@ import {
   reminderSchema,
   valuesOf,
   type ReminderErrorKey,
+  type ReminderStart,
   type ReminderValues,
 } from '../schemas/reminderSchemas'
 import styles from './CropRecordForms.module.css'
@@ -22,6 +23,8 @@ type ReminderFormProps = {
   plots: readonly PlaceChoice[]
   /** The saved reminder to change; leave out for a new one */
   reminder?: Reminder
+  /** What a new one starts with */
+  start?: ReminderStart
   onSave: (values: ReminderValues) => void
   onCancel: () => void
   pending: boolean
@@ -34,6 +37,7 @@ export function ReminderForm({
   crops,
   plots,
   reminder,
+  start,
   onSave,
   onCancel,
   pending,
@@ -48,7 +52,7 @@ export function ReminderForm({
     formState: { errors },
   } = useForm<ReminderValues>({
     resolver: zodResolver(reminderSchema(saved?.dueAt)),
-    defaultValues: saved ?? newReminder(),
+    defaultValues: saved ?? newReminder(new Date(), start),
   })
   const [type, repeat] = useWatch({ control, name: ['reminderType', 'repeat'] })
   const other = type === 'OTHER'

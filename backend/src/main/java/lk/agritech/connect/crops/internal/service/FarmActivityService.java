@@ -169,7 +169,7 @@ public class FarmActivityService {
 		}
 	}
 
-	private static FarmActivityResponse toResponse(ActivityRow row) {
+	static FarmActivityResponse toResponse(ActivityRow row) {
 		Work work = row.work();
 		Fertilizer used = row.fertilizer();
 		FertilizerUseResponse fertilizer = (used != null) ? new FertilizerUseResponse(used.productName(),

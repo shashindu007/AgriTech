@@ -66,7 +66,7 @@ public class ExpenseService {
 		return toResponse(this.expenses.get(id));
 	}
 
-	private static ExpenseResponse toResponse(ExpenseRow row) {
+	static ExpenseResponse toResponse(ExpenseRow row) {
 		Expense expense = row.expense();
 		return new ExpenseResponse(row.id(), expense.category(), expense.date(), expense.amountLkr(),
 				expense.description(), row.productName());

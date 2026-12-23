@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -62,6 +63,12 @@ public class CropCycleQueries {
 
 	private static final String LIST_STAGE_CHANGES = """
 			select stage, changed_at from crop_stage_changes where crop_cycle_id = :cycleId order by changed_at, id
+			""";
+
+	private static final String LIST_STAGE_CHANGES_BETWEEN = """
+			select crop_cycle_id, stage, changed_at from crop_stage_changes
+			where crop_cycle_id in (:cycleIds) and changed_at >= :from and changed_at < :until
+			order by changed_at, id
 			""";
 
 	/**
@@ -124,10 +131,20 @@ public class CropCycleQueries {
 
 	/** The stages the cycle went through, the oldest first. */
 	public List<StageChange> listStageChanges(long cycleId) {
-		return this.jdbc.sql(LIST_STAGE_CHANGES)
-			.param("cycleId", cycleId)
-			.query((row, number) -> new StageChange(CropStage.valueOf(row.getString("stage")),
-					row.getObject("changed_at", OffsetDateTime.class).toInstant()))
+		return this.jdbc.sql(LIST_STAGE_CHANGES).param("cycleId", cycleId).query(CropCycleQueries::stageChange).list();
+	}
+
+	/**
+	 * The stage changes of these cycles in this time, the oldest first (ATC-024).
+	 * @param cycleIds at least one
+	 * @param until this moment itself is not included
+	 */
+	public List<OfCycle<StageChange>> listStageChanges(Collection<Long> cycleIds, Instant from, Instant until) {
+		return this.jdbc.sql(LIST_STAGE_CHANGES_BETWEEN)
+			.param("cycleIds", cycleIds)
+			.param("from", from.atOffset(ZoneOffset.UTC))
+			.param("until", until.atOffset(ZoneOffset.UTC))
+			.query((row, number) -> new OfCycle<>(row.getLong("crop_cycle_id"), stageChange(row, number)))
 			.list();
 	}
 
@@ -158,6 +175,11 @@ public class CropCycleQueries {
 			.param("plannedQuantity", plan.plannedQuantity())
 			.param("plannedUnitId", plan.plannedUnitId())
 			.param("notes", plan.notes());
+	}
+
+	private static StageChange stageChange(ResultSet row, int number) throws SQLException {
+		return new StageChange(CropStage.valueOf(row.getString("stage")),
+				row.getObject("changed_at", OffsetDateTime.class).toInstant());
 	}
 
 	private static CropCycleRow row(ResultSet row, int number) throws SQLException {
