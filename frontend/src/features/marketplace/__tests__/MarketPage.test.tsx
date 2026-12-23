@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -58,6 +58,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   vi.unstubAllGlobals()
+  onlineManager.setOnline(true)
   await act(() => i18n.changeLanguage('en'))
 })
 
@@ -198,6 +199,18 @@ describe('Market page (ATC-057)', () => {
 
     answer = () => json(200, found(beans))
     await click('Try again')
+    expect(await screen.findByRole('heading', { name: 'Test beans' })).toBeInTheDocument()
+  })
+
+  it('says so when the page is opened without internet, and loads when it is back', async () => {
+    act(() => onlineManager.setOnline(false))
+    answer = () => Promise.reject(new TypeError('Failed to fetch'))
+    renderAt('/market')
+    expect(await screen.findByText('The produce could not be loaded')).toBeInTheDocument()
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+
+    answer = () => json(200, found(beans))
+    act(() => onlineManager.setOnline(true))
     expect(await screen.findByRole('heading', { name: 'Test beans' })).toBeInTheDocument()
   })
 

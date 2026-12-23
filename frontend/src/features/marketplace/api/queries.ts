@@ -1,5 +1,5 @@
-// Reads the signed-in farmer's listings (ATC-054) and the produce search (ATC-057). Types come from the backend's OpenAPI
-// description (npm run generate:api), never written by hand.
+// Reads the signed-in farmer's listings (ATC-054) and the produce search (ATC-057). Types come from
+// the backend's OpenAPI description (npm run generate:api), never written by hand.
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
@@ -42,7 +42,7 @@ export function useListingSources() {
 /**
  * One page of the active listings that match the text; without text, all of them. While the next
  * page loads, the current one stays on screen. A new text starts empty, so old results never look
- * like the answer to it.
+ * like the answer to it. Without internet it must fail with a message, not wait.
  *
  * @param page the page number, from 0
  */
@@ -54,5 +54,7 @@ export function useListingSearch(text: string, page: number) {
       api.get<ListingSearch>(`/api/marketplace/listings?${params.toString()}`, signal),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[3] === text ? previous : undefined,
+    networkMode: 'always',
+    refetchOnReconnect: true,
   })
 }
