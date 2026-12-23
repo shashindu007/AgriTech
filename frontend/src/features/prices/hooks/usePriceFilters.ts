@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router'
+import { readDate, readId } from '../../../lib/addressValues'
 import type { PriceFilterOptions, PriceFilters, PriceType } from '../api/queries'
 
 export const PRICE_TYPES = [
@@ -11,28 +12,6 @@ export const PRICE_TYPES = [
 /** The address keys of the filters, the same names the server uses. */
 export const FILTER_NAMES = ['cropId', 'marketId', 'priceType', 'from', 'to'] as const
 export type FilterName = (typeof FILTER_NAMES)[number]
-
-/** A database ID: a whole number from 1. Anything else is ignored. */
-function readId(value: string | null): number | undefined {
-  if (value === null || !/^\d{1,9}$/.test(value)) {
-    return undefined
-  }
-  const id = Number(value)
-  return id >= 1 ? id : undefined
-}
-
-/** A real calendar day like "2026-11-01". "2026-13-01" or "1 Nov" are ignored. */
-function readDate(value: string | null): string | undefined {
-  const match = value === null ? null : /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (!match) {
-    return undefined
-  }
-  const [year, month, day] = match.slice(1).map(Number)
-  const date = new Date(year, month - 1, day)
-  const real =
-    date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
-  return real ? (value ?? undefined) : undefined
-}
 
 function readPriceType(value: string | null): PriceType | undefined {
   return PRICE_TYPES.find((type) => type === value)

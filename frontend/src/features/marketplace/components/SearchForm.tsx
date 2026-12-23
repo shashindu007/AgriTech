@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Input } from '../../../components/ui'
+import { MAX_SEARCH } from '../hooks/useMarketAddress'
 import styles from './SearchForm.module.css'
-
-/** The longest text the server accepts */
-export const MAX_SEARCH = 100
 
 type SearchFormProps = {
   /** The text of the results on screen */

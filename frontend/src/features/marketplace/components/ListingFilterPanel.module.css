@@ -1,0 +1,43 @@
+/* Filters of the Market page (ATC-058). On a phone they open with a button; wider screens always
+   show them, side by side. */
+.panel,
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.closed {
+  display: none;
+}
+
+.clear {
+  align-self: flex-start;
+}
+
+@media (min-width: 600px) {
+  /* Two names, so it always wins over the display of the Button itself */
+  .panel > .toggle {
+    display: none;
+  }
+
+  .closed {
+    display: flex;
+  }
+
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

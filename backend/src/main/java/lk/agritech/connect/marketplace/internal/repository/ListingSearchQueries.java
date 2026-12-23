@@ -6,7 +6,9 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
+import lk.agritech.connect.marketplace.internal.domain.ListingFilter;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
+import lk.agritech.connect.marketplace.internal.domain.ListingSort;
 import lk.agritech.connect.marketplace.internal.domain.SearchWords;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 
@@ -14,8 +16,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Finds the listings buyers can see (ATC-057), with plain SQL. The SQL text is fixed and
- * every value is a parameter. It never reads the farmer, farm or plot.
+ * Finds the listings buyers can see (ATC-057, ATC-058), with plain SQL. The SQL text is
+ * fixed and every value is a parameter. It never reads the farmer, farm or plot.
  */
 @Repository
 public class ListingSearchQueries {
@@ -24,7 +26,7 @@ public class ListingSearchQueries {
 	 * {@code hit.exact}: every word is a part of a crop or variety name, in any language.
 	 * {@code hit.close}: the same, but an English word may have a small typing mistake.
 	 * With no words both are true. chr(8205) is the joiner that {@link SearchWords} also
-	 * takes out.
+	 * takes out. A filter that is null is not used.
 	 */
 	private static final String FROM = """
 			from produce_listings l
@@ -45,6 +47,13 @@ public class ListingSearchQueries {
 			        from unnest(:patterns::text[], :similar::text[]) as word (pattern, maybe_wrong)
 			    ) hit
 			where l.status = 'ACTIVE' and l.quantity_available > 0 and hit.close
+			  and (cast(:cropId as integer) is null or l.crop_id = :cropId)
+			  and (cast(:districtId as integer) is null or l.district_id = :districtId)
+			  and (cast(:grade as varchar) is null or g.code = :grade)
+			  and (cast(:kind as varchar) is null or l.listing_kind = :kind)
+			  and (cast(:minKg as numeric) is null
+			       or (u.kind = 'WEIGHT' and l.quantity_available * u.to_base_factor >= :minKg))
+			  and (cast(:readyBy as date) is null or l.ready_date <= :readyBy)
 			""";
 
 	private static final String COUNT = "select count(*) " + FROM;
@@ -56,8 +65,31 @@ public class ListingSearchQueries {
 			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
 			       d.name_en as district_en, d.name_si as district_si, d.name_ta as district_ta
 			""" + FROM + """
-			order by hit.exact desc, l.created_at desc, l.id desc
+			order by hit.exact desc,
+			         case when :soonest then greatest(l.ready_date, cast(:today as date)) end,
+			         l.created_at desc, l.id desc
 			limit :size offset :offset
+			""";
+
+	private static final String CROPS = """
+			select c.id, c.name_en, c.name_si, c.name_ta from crops c
+			where exists (select 1 from produce_listings l
+			              where l.crop_id = c.id and l.status = 'ACTIVE' and l.quantity_available > 0)
+			order by c.name_en
+			""";
+
+	private static final String DISTRICTS = """
+			select d.id, d.name_en, d.name_si, d.name_ta from districts d
+			where exists (select 1 from produce_listings l
+			              where l.district_id = d.id and l.status = 'ACTIVE' and l.quantity_available > 0)
+			order by d.name_en
+			""";
+
+	private static final String GRADES = """
+			select distinct g.code from quality_grades g
+			where exists (select 1 from produce_listings l
+			              where l.grade_id = g.id and l.status = 'ACTIVE' and l.quantity_available > 0)
+			order by g.code
 			""";
 
 	private final JdbcClient jdbc;
@@ -66,22 +98,56 @@ public class ListingSearchQueries {
 		this.jdbc = jdbc;
 	}
 
-	public long count(SearchWords words) {
-		return withWords(COUNT, words).query(Long.class).single();
+	public long count(SearchWords words, ListingFilter filter) {
+		return matching(COUNT, words, filter).query(Long.class).single();
 	}
 
-	/** Exact matches first, then the newest. */
-	public List<FoundListing> findPage(SearchWords words, int size, long offset) {
-		return withWords(PAGE, words).param("size", size)
+	/**
+	 * Exact matches first, then in the chosen order.
+	 * @param today produce that was ready before today counts as ready today
+	 */
+	public List<FoundListing> findPage(SearchWords words, ListingFilter filter, ListingSort sort, LocalDate today,
+			int size, long offset) {
+		return matching(PAGE, words, filter).param("soonest", sort == ListingSort.SOONEST)
+			.param("today", today)
+			.param("size", size)
 			.param("offset", offset)
 			.query(ListingSearchQueries::row)
 			.list();
 	}
 
-	private JdbcClient.StatementSpec withWords(String sql, SearchWords words) {
+	/** The crops that have an active listing. */
+	public List<FilterChoice> crops() {
+		return choices(CROPS);
+	}
+
+	/** The districts that have an active listing. */
+	public List<FilterChoice> districts() {
+		return choices(DISTRICTS);
+	}
+
+	/** The codes of the quality grades that have an active listing. */
+	public List<String> grades() {
+		return this.jdbc.sql(GRADES).query(String.class).list();
+	}
+
+	private List<FilterChoice> choices(String sql) {
+		return this.jdbc.sql(sql)
+			.query((row, number) -> new FilterChoice(row.getInt("id"), row.getString("name_en"),
+					row.getString("name_si"), row.getString("name_ta")))
+			.list();
+	}
+
+	private JdbcClient.StatementSpec matching(String sql, SearchWords words, ListingFilter filter) {
 		return this.jdbc.sql(sql)
 			.param("patterns", words.patterns().toArray(String[]::new))
-			.param("similar", words.similar().toArray(String[]::new));
+			.param("similar", words.similar().toArray(String[]::new))
+			.param("cropId", filter.cropId())
+			.param("districtId", filter.districtId())
+			.param("grade", filter.grade())
+			.param("kind", (filter.kind() != null) ? filter.kind().name() : null)
+			.param("minKg", filter.minKg())
+			.param("readyBy", filter.readyBy());
 	}
 
 	private static FoundListing row(ResultSet row, int number) throws SQLException {
@@ -96,6 +162,11 @@ public class ListingSearchQueries {
 		String english = row.getString(item + "_en");
 		return (english != null)
 				? new TranslatedNames(english, row.getString(item + "_si"), row.getString(item + "_ta")) : null;
+	}
+
+	/** A crop or district to filter by. The Sinhala and Tamil names may be null. */
+	public record FilterChoice(int id, String nameEn, String nameSi, String nameTa) {
+
 	}
 
 	/** A listing as buyers see it. The variety and grade may be null. */

@@ -43,7 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ListingService {
 
-	private static final ZoneId SRI_LANKA = ZoneId.of("Asia/Colombo");
+	static final ZoneId SRI_LANKA = ZoneId.of("Asia/Colombo");
 
 	/** The same kinds of unit a harvest can have. */
 	private static final Set<String> PRODUCE_KINDS = Set.of("WEIGHT", "COUNT");

@@ -1,17 +1,22 @@
 package lk.agritech.connect.marketplace.internal.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
+import lk.agritech.connect.marketplace.internal.domain.ListingFilter;
+import lk.agritech.connect.marketplace.internal.domain.ListingSort;
 import lk.agritech.connect.marketplace.internal.domain.SearchWords;
 import lk.agritech.connect.marketplace.internal.repository.ListingSearchQueries;
+import lk.agritech.connect.marketplace.internal.repository.ListingSearchQueries.FilterChoice;
 import lk.agritech.connect.marketplace.internal.repository.ListingSearchQueries.FoundListing;
 import lk.agritech.connect.marketplace.internal.web.dto.FoundListingResponse;
+import lk.agritech.connect.marketplace.internal.web.dto.ListingFilterOptionsResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingSearchResponse;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The produce search for buyers (ATC-057). */
+/** The produce search for buyers (ATC-057), with filters and sorting (ATC-058). */
 @Service
 public class ListingSearchService {
 
@@ -22,18 +27,34 @@ public class ListingSearchService {
 	}
 
 	/**
-	 * One page of the active listings that match the text; without text, all of them.
+	 * One page of the active listings that match the text and the filter. Without text,
+	 * every crop and variety matches.
 	 * @param text words from a crop or variety name, or null
 	 */
 	@Transactional(readOnly = true)
-	public ListingSearchResponse search(String text, int page, int size) {
+	public ListingSearchResponse search(String text, ListingFilter filter, ListingSort sort, int page, int size) {
 		SearchWords words = SearchWords.of(text);
-		long totalItems = this.listings.count(words);
-		List<FoundListingResponse> items = this.listings.findPage(words, size, (long) page * size)
+		long totalItems = this.listings.count(words, filter);
+		LocalDate today = LocalDate.now(ListingService.SRI_LANKA);
+		List<FoundListingResponse> items = this.listings.findPage(words, filter, sort, today, size, (long) page * size)
 			.stream()
 			.map(ListingSearchService::toResponse)
 			.toList();
 		return new ListingSearchResponse(items, page, size, totalItems, (int) ((totalItems + size - 1) / size));
+	}
+
+	/** What the filters can offer: only what is for sale now. */
+	@Transactional(readOnly = true)
+	public ListingFilterOptionsResponse filterOptions() {
+		return new ListingFilterOptionsResponse(choices(this.listings.crops()), choices(this.listings.districts()),
+				this.listings.grades());
+	}
+
+	private static List<ListingFilterOptionsResponse.FilterChoice> choices(List<FilterChoice> rows) {
+		return rows.stream()
+			.map((row) -> new ListingFilterOptionsResponse.FilterChoice(row.id(), row.nameEn(), row.nameSi(),
+					row.nameTa()))
+			.toList();
 	}
 
 	private static FoundListingResponse toResponse(FoundListing row) {
