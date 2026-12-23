@@ -152,7 +152,7 @@ public class HarvestService {
 		}
 	}
 
-	private static HarvestResponse toResponse(HarvestRow row) {
+	static HarvestResponse toResponse(HarvestRow row) {
 		Harvest harvest = row.harvest();
 		return new HarvestResponse(row.id(), harvest.date(), harvest.quantity(), harvest.unitId(), row.unit(),
 				harvest.gradeId(), row.gradeCode(), harvest.lossQuantity(), harvest.lossReason(), harvest.notes());
