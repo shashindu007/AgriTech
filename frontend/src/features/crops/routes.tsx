@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
+import { FarmCalendarPage } from './pages/FarmCalendarPage'
 import { MyCropsPage } from './pages/MyCropsPage'
 import { RemindersPage } from './pages/RemindersPage'
 
@@ -12,4 +13,6 @@ import { RemindersPage } from './pages/RemindersPage'
 export const cropsRoutes = (weatherAlerts: ReactNode): RouteObject[] => [
   { path: 'crops', element: <MyCropsPage weatherAlerts={weatherAlerts} /> },
   { path: 'reminders', element: <RemindersPage /> },
+  // The farm calendar (ATC-024)
+  { path: 'calendar', element: <FarmCalendarPage /> },
 ]
