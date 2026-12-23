@@ -17,6 +17,14 @@ public enum ListingStatus {
 	}
 
 	/**
+	 * A part can be sold from a published listing (ATC-061). Also while it is paused:
+	 * that stops new offers, but the farmer can still accept one that was already there.
+	 */
+	public boolean canSell() {
+		return this == ACTIVE || this == PAUSED;
+	}
+
+	/**
 	 * @return whether the farmer can move a listing from this status to the next one
 	 */
 	public boolean canBecome(ListingStatus next) {
