@@ -1,0 +1,109 @@
+package lk.agritech.connect.crops.internal.repository;
+
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import lk.agritech.connect.shared.masterdata.TranslatedNames;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Database work for the actual harvests of a crop cycle (ATC-022), with plain SQL. These
+ * queries do not check the owner, so the service checks the crop cycle first.
+ */
+@Repository
+public class HarvestQueries {
+
+	private static final String SELECT_HARVESTS = """
+			select h.id, h.harvest_date, h.quantity, h.unit_id, h.grade_id, h.loss_quantity, h.loss_reason, h.notes,
+			       u.name_en, u.name_si, u.name_ta, g.code
+			from harvests h
+			    join units u on u.id = h.unit_id
+			    left join quality_grades g on g.id = h.grade_id
+			""";
+
+	private static final String LIST = SELECT_HARVESTS + """
+			where h.crop_cycle_id = :cycleId
+			order by h.harvest_date desc, h.id desc
+			""";
+
+	private static final String FIND = SELECT_HARVESTS + "where h.id = :id";
+
+	/**
+	 * Only for an active cycle. The lock makes a stage change to "completed" wait, so no
+	 * harvest is added to a cycle that is finished at the same moment.
+	 */
+	private static final String INSERT = """
+			insert into harvests (crop_cycle_id, harvest_date, quantity, unit_id, quantity_kg, grade_id, loss_quantity,
+			                      loss_reason, notes)
+			select c.id, :date, :quantity, :unitId, :quantityKg, :gradeId, :lossQuantity, :lossReason, :notes
+			from crop_cycles c
+			where c.id = :cycleId and c.status = 'ACTIVE'
+			for share
+			returning id
+			""";
+
+	private final JdbcClient jdbc;
+
+	HarvestQueries(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	/** The harvests of a cycle, the latest first. */
+	public List<HarvestRow> list(long cycleId) {
+		return this.jdbc.sql(LIST).param("cycleId", cycleId).query(HarvestQueries::row).list();
+	}
+
+	public HarvestRow get(long harvestId) {
+		return this.jdbc.sql(FIND).param("id", harvestId).query(HarvestQueries::row).single();
+	}
+
+	/**
+	 * @param quantityKg the quantity in kilograms, or null when the unit is not a weight
+	 * @return the ID of the new harvest, or empty when the cycle is not active any more
+	 */
+	public Optional<Long> insert(long cycleId, Harvest harvest, BigDecimal quantityKg) {
+		return this.jdbc.sql(INSERT)
+			.param("cycleId", cycleId)
+			.param("date", harvest.date())
+			.param("quantity", harvest.quantity())
+			.param("unitId", harvest.unitId())
+			.param("quantityKg", quantityKg, Types.NUMERIC)
+			.param("gradeId", harvest.gradeId(), Types.INTEGER)
+			.param("lossQuantity", harvest.lossQuantity(), Types.NUMERIC)
+			.param("lossReason", harvest.lossReason(), Types.VARCHAR)
+			.param("notes", harvest.notes(), Types.VARCHAR)
+			.query(Long.class)
+			.optional();
+	}
+
+	private static HarvestRow row(ResultSet row, int number) throws SQLException {
+		// getObject keeps an empty grade as null (getInt would turn it into 0)
+		Harvest harvest = new Harvest(row.getObject("harvest_date", LocalDate.class), row.getBigDecimal("quantity"),
+				row.getShort("unit_id"), row.getObject("grade_id", Integer.class), row.getBigDecimal("loss_quantity"),
+				row.getString("loss_reason"), row.getString("notes"));
+		TranslatedNames unit = new TranslatedNames(row.getString("name_en"), row.getString("name_si"),
+				row.getString("name_ta"));
+		return new HarvestRow(row.getLong("id"), harvest, unit, row.getString("code"));
+	}
+
+	/** What the farmer entered. The grade, loss, reason and notes may be null. */
+	public record Harvest(LocalDate date, BigDecimal quantity, short unitId, Integer gradeId, BigDecimal lossQuantity,
+			String lossReason, String notes) {
+
+	}
+
+	/**
+	 * A saved harvest, with the names of its unit and the code of its grade (or null).
+	 */
+	public record HarvestRow(long id, Harvest harvest, TranslatedNames unit, String gradeCode) {
+
+	}
+
+}

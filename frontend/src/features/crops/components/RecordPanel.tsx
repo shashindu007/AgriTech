@@ -14,7 +14,7 @@ export type RecordRow = { id: number; title: string; date: string; lines: string
 
 type RecordPanelProps = {
   /** Which texts of crops.json to use */
-  texts: 'activity' | 'expense'
+  texts: 'activity' | 'expense' | 'harvest'
   /** The latest first; undefined while loading or when loading failed */
   rows: RecordRow[] | undefined
   loadFailed: boolean
@@ -27,7 +27,7 @@ type RecordPanelProps = {
   children: ReactNode
 }
 
-/** Records of a crop inside its card, with a form to add more (ATC-018 to ATC-020). */
+/** Records of a crop inside its card, with a form to add more (ATC-018 to ATC-022). */
 export function RecordPanel({
   texts,
   rows,
