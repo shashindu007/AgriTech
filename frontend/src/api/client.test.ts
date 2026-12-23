@@ -180,7 +180,7 @@ describe('api client', () => {
   it.each([
     '/api/accounts/sign-in',
     '/api/accounts/register',
-    '/api/accounts/register/buyer',
+    '/api/accounts/register/dealer',
     '/api/accounts/auth/sign-out',
   ])('does not renew the token when %s returns 401', async (path) => {
     fetchMock.mockResolvedValueOnce(json(401, { title: 'Unauthorized' }))

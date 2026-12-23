@@ -17,8 +17,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 record AccountsTestClient(MockMvcTester mvc, AccessTokenIssuer issuer, JdbcTemplate jdbc) {
 
 	void deleteAll() {
-		for (String table : new String[] { "verification_requests", "buyer_profiles", "farmer_profiles", "sessions",
-				"user_roles", "users" }) {
+		for (String table : new String[] { "verification_requests", "files", "buyer_profiles", "dealer_profiles",
+				"officer_profiles", "farmer_profiles", "sessions", "user_roles", "users" }) {
 			this.jdbc.update("delete from " + table);
 		}
 	}

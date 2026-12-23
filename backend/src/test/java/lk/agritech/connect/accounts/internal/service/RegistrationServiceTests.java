@@ -28,7 +28,7 @@ class RegistrationServiceTests {
 
 	private final PasswordEncoder encoder = mock();
 
-	private final RegistrationService service = new RegistrationService(this.users, mock(), this.encoder);
+	private final RegistrationService service = new RegistrationService(this.users, mock(), mock(), this.encoder);
 
 	private final RegisterFarmerRequest request = new RegisterFarmerRequest("Test Farmer", "test@example.com",
 			"paddy2026field", 4, null);

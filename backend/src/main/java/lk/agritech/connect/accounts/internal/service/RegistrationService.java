@@ -13,7 +13,9 @@ import lk.agritech.connect.accounts.internal.repository.UserQueries;
 import lk.agritech.connect.accounts.internal.web.dto.BuyerDetails;
 import lk.agritech.connect.accounts.internal.web.dto.NewAccount;
 import lk.agritech.connect.accounts.internal.web.dto.RegisterBuyerRequest;
+import lk.agritech.connect.accounts.internal.web.dto.RegisterDealerRequest;
 import lk.agritech.connect.accounts.internal.web.dto.RegisterFarmerRequest;
+import lk.agritech.connect.accounts.internal.web.dto.RegisterOfficerRequest;
 import lk.agritech.connect.accounts.internal.web.dto.RegisterFormOptionsResponse;
 import lk.agritech.connect.accounts.internal.web.dto.RegisteredUserResponse;
 import lk.agritech.connect.shared.error.ConflictException;
@@ -25,7 +27,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Someone creates an account: a farmer (ATC-001) or a buyer (ATC-007).
+ * Someone creates an account: a farmer (ATC-001), a buyer (ATC-007), or a dealer or
+ * officer, who has no role until an administrator approves the account (ATC-008).
  * <p>
  * The account, its role and the profile are saved in one transaction, so there is never
  * half an account. The password is kept only as a BCrypt hash. The caller signs in
@@ -48,11 +51,15 @@ public class RegistrationService {
 
 	private final BuyerQueries buyers;
 
+	private final ApplicationService applications;
+
 	private final PasswordEncoder passwordEncoder;
 
-	RegistrationService(UserQueries users, BuyerQueries buyers, PasswordEncoder passwordEncoder) {
+	RegistrationService(UserQueries users, BuyerQueries buyers, ApplicationService applications,
+			PasswordEncoder passwordEncoder) {
 		this.users = users;
 		this.buyers = buyers;
+		this.applications = applications;
 		this.passwordEncoder = passwordEncoder;
 	}
 
@@ -81,6 +88,24 @@ public class RegistrationService {
 				List.of(Role.BUYER));
 		this.buyers.insert(user.id(), details.businessName(), details.districtId(),
 				PhoneNumber.normalize(details.phone()));
+		return user;
+	}
+
+	/** An agro-dealer signs up and waits for approval, without a role (ATC-008). */
+	@Transactional
+	public RegisteredUserResponse registerDealer(RegisterDealerRequest request) {
+		RegisteredUserResponse user = createAccount(request.account(), "account.", request.profile().districtId(),
+				"profile.", List.of());
+		this.applications.openForDealer(user.id(), request.profile());
+		return user;
+	}
+
+	/** An agricultural officer signs up and waits for approval (ATC-008). */
+	@Transactional
+	public RegisteredUserResponse registerOfficer(RegisterOfficerRequest request) {
+		RegisteredUserResponse user = createAccount(request.account(), "account.", request.profile().districtId(),
+				"profile.", List.of());
+		this.applications.openForOfficer(user.id(), request.profile());
 		return user;
 	}
 

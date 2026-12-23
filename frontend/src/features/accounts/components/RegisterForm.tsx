@@ -13,18 +13,33 @@ import {
   type NewUser,
 } from '../api/registration'
 import {
+  EMPTY_PROFILE,
   registerSchemas,
   type AccountKind,
   type ErrorKey,
   type RegisterFormValues,
 } from '../schemas/registerSchema'
 import styles from './AccountForm.module.css'
-import { DistrictField } from './DistrictField'
 import { KindChoice } from './KindChoice'
 import { PasswordField } from './PasswordField'
+import { ProfileFields } from './ProfileFields'
+import { buyerDetails, dealerDetails, officerDetails } from './profileValues'
 import { invalidFields } from './serverFields'
 
-const FIELDS = ['fullName', 'email', 'password', 'districtId', 'businessName', 'phone'] as const
+const FIELDS = [
+  'fullName',
+  'email',
+  'password',
+  'districtId',
+  'businessName',
+  'registrationNumber',
+  'officerNumber',
+  'serviceArea',
+  'phone',
+] as const
+
+/** An administrator approves these accounts first (ATC-008) */
+const needsApproval = (kind: AccountKind) => kind === 'DEALER' || kind === 'OFFICER'
 
 /** What the server needs for this kind of account */
 function newUser(kind: AccountKind, values: RegisterFormValues, language: string): NewUser {
@@ -35,19 +50,22 @@ function newUser(kind: AccountKind, values: RegisterFormValues, language: string
     // The ER diagram keeps language codes upper case (SI, TA, EN); the UI stores them lower case
     preferredLanguage: language.toUpperCase() as 'SI' | 'TA' | 'EN',
   }
-  const districtId = Number(values.districtId)
-  if (kind === 'FARMER') {
-    return { kind, details: { ...account, districtId } }
+  switch (kind) {
+    case 'FARMER':
+      return { kind, details: { ...account, districtId: Number(values.districtId) } }
+    case 'BUYER':
+      return { kind, details: { account, profile: buyerDetails(values) } }
+    case 'DEALER':
+      return { kind, details: { account, profile: dealerDetails(values) } }
+    case 'OFFICER':
+      return { kind, details: { account, profile: officerDetails(values) } }
   }
-  const businessName = values.businessName.trim() || undefined
-  const phone = values.phone.trim() || undefined
-  return { kind, details: { account, profile: { businessName, districtId, phone } } }
 }
 
 /**
- * Sign-up (ATC-001, ATC-007): who you are, name, email, password and what this kind of account
- * needs. The language is the one the user is already using. After the account is made, the
- * sign-in page opens.
+ * Sign-up (ATC-001, ATC-007, ATC-008): who you are, name, email, password and what this kind of
+ * account needs. The language is the one the user is already using. After the account is made,
+ * the sign-in page opens.
  */
 export function RegisterForm() {
   const { t } = useTranslation('accounts')
@@ -64,19 +82,13 @@ export function RegisterForm() {
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchemas[kind]),
-    defaultValues: {
-      fullName: '',
-      email: '',
-      password: '',
-      districtId: '',
-      businessName: '',
-      phone: '',
-    },
+    defaultValues: { fullName: '', email: '', password: '', ...EMPTY_PROFILE },
   })
 
   const onSubmit = handleSubmit((values) => {
     register.mutate(newUser(kind, values, language), {
-      onSuccess: () => void navigate('/sign-in?registered=1'),
+      onSuccess: () =>
+        void navigate(`/sign-in?registered=${needsApproval(kind) ? 'waiting' : '1'}`),
       onError: (error) => {
         if (error instanceof ApiError && error.status === 409) {
           setError('email', { message: 'emailTaken' })
@@ -135,30 +147,12 @@ export function RegisterForm() {
           error={errorText(errors.password?.message)}
           {...field('password')}
         />
-        {kind === 'BUYER' && (
-          <Input
-            label={t('buyer.businessName')}
-            autoComplete="organization"
-            maxLength={100}
-            error={errorText(errors.businessName?.message)}
-            {...field('businessName')}
-          />
-        )}
-        <DistrictField
-          label={kind === 'FARMER' ? t('register.district') : t('buyer.district')}
-          error={errorText(errors.districtId?.message)}
-          {...field('districtId')}
+        <ProfileFields
+          kind={kind}
+          field={field}
+          error={(name) => errorText(errors[name]?.message)}
         />
-        {kind === 'BUYER' && (
-          <Input
-            type="tel"
-            label={t('buyer.phone')}
-            hint={t('buyer.phoneHint')}
-            autoComplete="tel"
-            error={errorText(errors.phone?.message)}
-            {...field('phone')}
-          />
-        )}
+        {needsApproval(kind) && <Alert tone="warning">{t('register.approvalNeeded')}</Alert>}
         {otherFailure && <Alert tone="error">{t('errors.saveFailed')}</Alert>}
         <Button type="submit" withIcon fullWidth disabled={register.isPending || !lists.data}>
           {register.isPending ? t('register.sending') : t('register.submit')}

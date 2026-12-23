@@ -1,6 +1,6 @@
 # Accounts, sessions and roles
 
-Owner: Winuka. Stories ATC-001, ATC-002, ATC-007 and ATC-009.
+Owner: Winuka. Stories ATC-001, ATC-002, ATC-007, ATC-008 and ATC-009.
 
 ## Sign-in
 
@@ -22,6 +22,8 @@ Owner: Winuka. Stories ATC-001, ATC-002, ATC-007 and ATC-009.
 |-----|----------|------|-------------|
 | Farmer | `POST /api/accounts/register` | FARMER at once | `farmer_profiles` |
 | Buyer or trader | `POST /api/accounts/register/buyer` | BUYER at once | `buyer_profiles` |
+| Agro-dealer | `POST /api/accounts/register/dealer` | DEALER after approval | `dealer_profiles` |
+| Agricultural officer | `POST /api/accounts/register/officer` | OFFICER after approval | `officer_profiles` |
 
 A buyer sees and changes the details with `/api/accounts/buyer-profile`. Phone numbers are saved as
 `+94` and 9 digits, however they were typed.
@@ -33,6 +35,28 @@ A buyer can use the market without being verified. `POST
 keeps every request; the newest one of a user and role is the state now, and only `APPROVED` counts
 as verified. A verified buyer who changes the name or the business name becomes `REMOVED` and asks
 again, because an administrator checked the old name.
+
+### Dealers and officers
+
+A dealer or officer has **no role** until an administrator approves the account, so the normal role
+checks lock every tool. After signing in they see "My application" with the state, the reason of a
+refusal, and a form to correct the details and add up to 3 photos of documents
+(`/api/accounts/application`).
+
+- Each change makes a new request, so an administrator never approves details they did not see.
+- When an administrator takes the role away, the state becomes `REMOVED` and the user can ask again.
+
+For the administrator screens (ATC-090, ATC-091), use `AccountsApi` from the admin module:
+
+```java
+accountsApi.findOpenVerifications(List.of("DEALER", "OFFICER"), 20, 0);
+accountsApi.approveVerification(requestId, adminId);
+accountsApi.rejectVerification(requestId, adminId, reason); // the user sees the reason
+```
+
+- An administrator opens a document with `GET /api/shared/files/{id}`.
+- Each decision publishes `VerificationDecided` in the same transaction.
+- **Until ATC-090 is on `main`, nobody can approve an account on the website.**
 
 ## Roles
 

@@ -70,6 +70,19 @@ describe('Who may see what (ATC-009)', () => {
     expect(linkNames(phoneMenu()).length).toBeLessThanOrEqual(5)
   })
 
+  it.each(['/', '/market', '/guidance'])(
+    'someone who waits for approval sees the application instead of %s (ATC-008)',
+    async (path) => {
+      signInAs()
+      const router = renderAt(path)
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'My application' }),
+      ).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/application')
+    },
+  )
+
   it.each([
     ['/farm', ['FARMER']],
     ['/farm/crops', ['FARMER']],
@@ -86,6 +99,7 @@ describe('Who may see what (ATC-009)', () => {
     ['/admin/guidance', ['ADMIN']],
     ['/admin/guidance/new', ['ADMIN']],
     ['/profile', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
+    ['/application', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
   ])('%s opens only for its roles', (path, allowed) => {
     for (const role of ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']) {
       signInAs(role)

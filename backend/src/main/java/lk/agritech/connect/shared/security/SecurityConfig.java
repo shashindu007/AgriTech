@@ -27,7 +27,8 @@ class SecurityConfig {
 	 * may already be expired; they work with the refresh cookie instead (ATC-002).
 	 */
 	static final String[] PUBLIC_POST = { "/api/accounts/register", "/api/accounts/register/buyer",
-			"/api/accounts/sign-in", "/api/accounts/auth/refresh", "/api/accounts/auth/sign-out" };
+			"/api/accounts/register/dealer", "/api/accounts/register/officer", "/api/accounts/sign-in",
+			"/api/accounts/auth/refresh", "/api/accounts/auth/sign-out" };
 
 	/**
 	 * Read-only and open without a token: the district list of the sign-up form

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Alert, Button, Card, PageHeader } from '../../../components/ui'
-import { hasAnyRole, useSessionStore } from '../../../stores/session'
+import { hasAnyRole, hasNoRole, useSessionStore } from '../../../stores/session'
 import { useSignOut } from '../api/session'
 import { BuyerProfileCard } from '../components/BuyerProfileCard'
 import styles from './AccountPages.module.css'
@@ -26,6 +27,11 @@ export function ProfilePage() {
           {signOut.isPending ? t('profile.signingOut') : t('profile.signOut')}
         </Button>
       </Card>
+      {(hasNoRole(user) || hasAnyRole(user, ['DEALER', 'OFFICER'])) && (
+        <p className={styles.switch}>
+          <Link to="/application">{t('application.title')}</Link>
+        </p>
+      )}
       {hasAnyRole(user, ['BUYER']) && <BuyerProfileCard accountName={user?.fullName ?? ''} />}
     </div>
   )

@@ -26,6 +26,11 @@ export function SignInPage() {
           {t('signIn.registeredText')}
         </Alert>
       )}
+      {params.get('registered') === 'waiting' && (
+        <Alert tone="success" title={t('signIn.registeredTitle')}>
+          {t('signIn.waitingText')}
+        </Alert>
+      )}
       <SignInForm />
       <p className={styles.switch}>
         {t('signIn.noAccount')} <Link to="/register">{t('signIn.register')}</Link>

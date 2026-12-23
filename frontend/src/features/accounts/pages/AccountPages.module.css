@@ -35,3 +35,9 @@
 .text {
   margin: 0;
 }
+
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

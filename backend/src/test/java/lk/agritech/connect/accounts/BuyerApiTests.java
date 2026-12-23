@@ -134,6 +134,19 @@ class BuyerApiTests {
 		assertThat(ask(buyer)).hasStatus(HttpStatus.CREATED);
 	}
 
+	@Test
+	void aNewNameWhileWaitingMakesANewRequest() {
+		long buyer = AccountsTestClient.idOf(register(GOOD));
+		ask(buyer);
+		Long before = this.jdbc.queryForObject("select id from verification_requests", Long.class);
+
+		assertThat(save(buyer, "Test Buyer", "Famous Traders", 1)).bodyJson()
+			.extractingPath("$.verification.status")
+			.isEqualTo("PENDING");
+
+		assertThat(this.jdbc.queryForObject("select id from verification_requests", Long.class)).isGreaterThan(before);
+	}
+
 	/** An administrator can give the role to an account that has no profile. */
 	@Test
 	void aBuyerWithoutAProfileCanSaveOne() {

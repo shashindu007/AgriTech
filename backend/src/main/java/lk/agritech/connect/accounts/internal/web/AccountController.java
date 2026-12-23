@@ -5,6 +5,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lk.agritech.connect.accounts.internal.service.RegistrationService;
 import lk.agritech.connect.accounts.internal.web.dto.RegisterBuyerRequest;
+import lk.agritech.connect.accounts.internal.web.dto.RegisterDealerRequest;
+import lk.agritech.connect.accounts.internal.web.dto.RegisterOfficerRequest;
 import lk.agritech.connect.accounts.internal.web.dto.RegisterFarmerRequest;
 import lk.agritech.connect.accounts.internal.web.dto.RegisterFormOptionsResponse;
 import lk.agritech.connect.accounts.internal.web.dto.RegisteredUserResponse;
@@ -49,6 +51,22 @@ class AccountController {
 			description = "The same as for a farmer, with the buyer's own details (ATC-007).")
 	RegisteredUserResponse registerBuyer(@Valid @RequestBody RegisterBuyerRequest request) {
 		return this.registration.registerBuyer(request);
+	}
+
+	@PostMapping("/register/dealer")
+	@ResponseStatus(HttpStatus.CREATED)
+	@Operation(summary = "Register as an agro-dealer",
+			description = "The account has no role until an administrator approves it (ATC-008).")
+	RegisteredUserResponse registerDealer(@Valid @RequestBody RegisterDealerRequest request) {
+		return this.registration.registerDealer(request);
+	}
+
+	@PostMapping("/register/officer")
+	@ResponseStatus(HttpStatus.CREATED)
+	@Operation(summary = "Register as an agricultural officer",
+			description = "The account has no role until an administrator approves it (ATC-008).")
+	RegisteredUserResponse registerOfficer(@Valid @RequestBody RegisterOfficerRequest request) {
+		return this.registration.registerOfficer(request);
 	}
 
 	@GetMapping("/register/form-options")

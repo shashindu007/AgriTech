@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { AccountKind } from '../schemas/registerSchema'
 import styles from './KindChoice.module.css'
 
-const KINDS: readonly AccountKind[] = ['FARMER', 'BUYER']
+const KINDS: readonly AccountKind[] = ['FARMER', 'BUYER', 'DEALER', 'OFFICER']
 
 type KindChoiceProps = {
   value: AccountKind

@@ -147,6 +147,46 @@ describe('Sign-up page', () => {
     ])
   })
 
+  it.each([
+    [
+      'Agro-dealer',
+      'dealer',
+      { 'Business name': 'Test Agro', 'Business registration number': 'TEST-REG-1' },
+      'District of the business',
+      { businessName: 'Test Agro', registrationNumber: 'TEST-REG-1', districtId: 4 },
+    ],
+    [
+      'Agricultural officer',
+      'officer',
+      { 'Officer ID': 'TEST-OFF-1', 'Smaller service area (optional)': 'Test Division' },
+      'District you work in',
+      { officerNumber: 'TEST-OFF-1', districtId: 4, serviceArea: 'Test Division' },
+    ],
+  ])('tells an %s that the account needs approval (ATC-008)', async (...args) => {
+    const [kind, path, texts, district, profile] = args
+    const router = renderPage()
+    await ready()
+    await fillIn()
+
+    await userEvent.click(screen.getByRole('radio', { name: kind }))
+    expect(screen.getByText(/An administrator checks these accounts first/)).toBeInTheDocument()
+    expect(screen.getByLabelText(district)).toHaveValue('4')
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(
+      await screen.findByText(/^Enter (the name of your business|your officer ID)/),
+    ).toBeInTheDocument()
+
+    for (const [label, text] of Object.entries(texts)) {
+      await userEvent.type(screen.getByLabelText(label), text)
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'))
+    expect(sentTo).toEqual([`/api/accounts/register/${path}`])
+    expect(sent[0]).toMatchObject({ profile })
+    expect(await screen.findByText(/to see when your account is approved/)).toBeInTheDocument()
+  })
+
   it('marks the field that the server names inside a group', async () => {
     registerAnswer = () =>
       json(400, { code: 'VALIDATION_FAILED', errors: [{ field: 'account.password' }] })

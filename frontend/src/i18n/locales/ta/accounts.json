@@ -18,8 +18,11 @@
     "kind": "I am a",
     "kinds": {
       "FARMER": "Farmer",
-      "BUYER": "Buyer or trader"
-    }
+      "BUYER": "Buyer or trader",
+      "DEALER": "Agro-dealer",
+      "OFFICER": "Agricultural officer"
+    },
+    "approvalNeeded": "An administrator checks these accounts first. Your tools open after the approval."
   },
   "signIn": {
     "title": "Sign in",
@@ -31,7 +34,8 @@
     "submit": "Sign in",
     "sending": "Signing in…",
     "noAccount": "No account yet?",
-    "register": "Create an account"
+    "register": "Create an account",
+    "waitingText": "Sign in to add photos of your documents and to see when your account is approved."
   },
   "profile": {
     "title": "Profile",
@@ -40,6 +44,15 @@
     "email": "Email address",
     "signOut": "Sign out",
     "signingOut": "Signing out…"
+  },
+  "profileFields": {
+    "dealerBusinessName": "Business name",
+    "registrationNumber": "Business registration number",
+    "dealerDistrict": "District of the business",
+    "officerNumber": "Officer ID",
+    "officerDistrict": "District you work in",
+    "serviceArea": "Smaller service area (optional)",
+    "serviceAreaHint": "For example a division. Leave it empty for the whole district."
   },
   "buyer": {
     "title": "Buyer details",
@@ -71,6 +84,45 @@
       "REMOVED": "You are not verified any more. You can ask again."
     }
   },
+  "application": {
+    "title": "My application",
+    "loading": "Loading your application…",
+    "none": "There is no application for this account",
+    "noneText": "Ask an administrator if you need other tools.",
+    "role": "You applied as",
+    "details": "Your details",
+    "documents": "Photos of documents",
+    "noDocuments": "No photos added",
+    "documentsHint": "For example your registration certificate or officer ID card. Only you and administrators see them.",
+    "document": "Document {{number}}",
+    "edit": "Change details or add photos",
+    "correct": "Correct and ask again",
+    "send": "Save and ask for approval",
+    "sending": "Sending…",
+    "resendHint": "Your request goes to the end of the waiting list again.",
+    "states": {
+      "PENDING": {
+        "badge": "Pending",
+        "title": "Waiting for approval",
+        "text": "An administrator has not decided yet. Your tools are locked until then."
+      },
+      "REJECTED": {
+        "badge": "Rejected",
+        "title": "Your account was not approved",
+        "text": "Reason: {{reason}}"
+      },
+      "REMOVED": {
+        "badge": "Not approved",
+        "title": "Your account is not approved any more",
+        "text": "Your tools are locked. You can ask for approval again."
+      },
+      "APPROVED": {
+        "badge": "Approved",
+        "title": "Your account is approved",
+        "text": "Your tools are open."
+      }
+    }
+  },
   "errors": {
     "nameRequired": "Enter your name with at least 2 letters.",
     "nameTooLong": "Use at most 100 characters for your name.",
@@ -94,6 +146,15 @@
     "phoneFormat": "Enter a phone number like 077 123 4567.",
     "profileNotSaved": "Your details could not be saved. Check your internet connection and try again.",
     "profileNotLoaded": "Your details could not be loaded. Check your internet connection and try again.",
-    "requestFailed": "Your request could not be sent. Check your internet connection and try again."
+    "requestFailed": "Your request could not be sent. Check your internet connection and try again.",
+    "businessDistrictRequired": "Choose the district of the business.",
+    "workDistrictRequired": "Choose the district you work in.",
+    "businessNameRequired": "Enter the name of your business.",
+    "registrationNumberRequired": "Enter the business registration number.",
+    "officerNumberRequired": "Enter your officer ID.",
+    "numberTooLong": "Use at most 50 characters.",
+    "serviceAreaTooLong": "Use at most 100 characters for the service area.",
+    "photosInvalid": "A photo is no longer there. Remove it and add it again.",
+    "alreadyApproved": "Your account was approved in the meantime, so the details were not changed."
   }
 }

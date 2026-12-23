@@ -5,12 +5,14 @@ import { Alert, Button, Input } from '../../../components/ui'
 import { useSaveBuyerProfile, type BuyerProfile } from '../api/buyerProfile'
 import { useRegisterFormOptions } from '../api/registration'
 import {
-  buyerProfileSchema,
-  type BuyerProfileFormValues,
+  EMPTY_PROFILE,
+  profileSchemas,
   type ErrorKey,
+  type ProfileFormValues,
 } from '../schemas/registerSchema'
 import styles from './AccountForm.module.css'
-import { DistrictField } from './DistrictField'
+import { ProfileFields } from './ProfileFields'
+import { buyerDetails } from './profileValues'
 import { invalidFields } from './serverFields'
 
 const FIELDS = ['fullName', 'businessName', 'districtId', 'phone'] as const
@@ -40,10 +42,11 @@ export function BuyerProfileForm({
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<BuyerProfileFormValues>({
-    resolver: zodResolver(buyerProfileSchema),
+  } = useForm<ProfileFormValues>({
+    resolver: zodResolver(profileSchemas.BUYER),
     // The drop-down has no options before the list is there, so the district is set again then
     values: {
+      ...EMPTY_PROFILE,
       fullName: profile?.fullName ?? accountName,
       businessName: details?.businessName ?? '',
       districtId: lists.data && details?.districtId ? String(details.districtId) : '',
@@ -56,11 +59,7 @@ export function BuyerProfileForm({
     save.mutate(
       {
         fullName: values.fullName.trim(),
-        profile: {
-          businessName: values.businessName.trim() || undefined,
-          districtId: Number(values.districtId),
-          phone: values.phone.trim() || undefined,
-        },
+        profile: buyerDetails(values),
       },
       {
         onSuccess: onDone,
@@ -90,25 +89,10 @@ export function BuyerProfileForm({
         error={errorText(errors.fullName?.message)}
         {...field('fullName')}
       />
-      <Input
-        label={t('buyer.businessName')}
-        autoComplete="organization"
-        maxLength={100}
-        error={errorText(errors.businessName?.message)}
-        {...field('businessName')}
-      />
-      <DistrictField
-        label={t('buyer.district')}
-        error={errorText(errors.districtId?.message)}
-        {...field('districtId')}
-      />
-      <Input
-        type="tel"
-        label={t('buyer.phone')}
-        hint={t('buyer.phoneHint')}
-        autoComplete="tel"
-        error={errorText(errors.phone?.message)}
-        {...field('phone')}
+      <ProfileFields
+        kind="BUYER"
+        field={field}
+        error={(name) => errorText(errors[name]?.message)}
       />
       {save.isError && invalidFields(save.error).length === 0 && (
         <Alert tone="error">{t('errors.profileNotSaved')}</Alert>

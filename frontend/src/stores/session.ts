@@ -15,6 +15,11 @@ export function hasAnyRole(user: SessionUser | null, roles: readonly Role[]): bo
   return roles.some((role) => user?.roles?.includes(role))
 }
 
+/** Someone who waits for approval as a dealer or officer (ATC-008): no menu fits them yet. */
+export function hasNoRole(user: SessionUser | null): boolean {
+  return user !== null && !user.roles?.length
+}
+
 /**
  * checking = the page just opened and the server is asked whether a session is still open;
  * unreachable = the server could not be asked (no internet), so we do not know yet.

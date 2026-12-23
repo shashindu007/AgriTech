@@ -1,4 +1,4 @@
-// Sign-up (ATC-001, ATC-007): the district list for the form, and creating the account. Both are
+// Sign-up (ATC-001, ATC-007, ATC-008): the district list for the form, and creating the account. Both are
 // open without a token. Types come from the backend's OpenAPI description, never written by hand.
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '../../../api/client'
@@ -8,14 +8,22 @@ export type RegisterFormOptions = components['schemas']['RegisterFormOptionsResp
 export type NewAccount = components['schemas']['NewAccount']
 export type NewFarmer = components['schemas']['RegisterFarmerRequest']
 export type NewBuyer = components['schemas']['RegisterBuyerRequest']
+export type NewDealer = components['schemas']['RegisterDealerRequest']
+export type NewOfficer = components['schemas']['RegisterOfficerRequest']
 export type RegisteredUser = components['schemas']['RegisteredUserResponse']
 
 /** Who signs up, with what the server needs for that kind of account */
-export type NewUser = { kind: 'FARMER'; details: NewFarmer } | { kind: 'BUYER'; details: NewBuyer }
+export type NewUser =
+  | { kind: 'FARMER'; details: NewFarmer }
+  | { kind: 'BUYER'; details: NewBuyer }
+  | { kind: 'DEALER'; details: NewDealer }
+  | { kind: 'OFFICER'; details: NewOfficer }
 
 const REGISTER_URL = {
   FARMER: '/api/accounts/register',
   BUYER: '/api/accounts/register/buyer',
+  DEALER: '/api/accounts/register/dealer',
+  OFFICER: '/api/accounts/register/officer',
 } as const
 
 /**
