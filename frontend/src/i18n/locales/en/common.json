@@ -19,7 +19,8 @@
     "market": "Market",
     "prices": "Prices",
     "guidance": "Guidance",
-    "profile": "Profile"
+    "profile": "Profile",
+    "signIn": "Sign in"
   },
   "error": {
     "title": "Something went wrong",

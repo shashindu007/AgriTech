@@ -7,8 +7,9 @@
 // 3. on 401, asks for a new access token ONCE and repeats the request ONCE;
 // 4. turns any failure into an ApiError, so screens handle errors the same way.
 import { useSessionStore } from '../stores/session'
+import type { components } from './generated/schema'
 
-// Placeholder until sign-in (ATC-002) exists. Confirm the path and response with the accounts owner.
+// Swaps the refresh cookie for a new access token (ATC-002).
 export const REFRESH_URL = '/api/accounts/auth/refresh'
 
 // A 401 from these means "wrong details" or "no valid refresh cookie", not "access token expired",
@@ -48,20 +49,35 @@ type RequestOptions = {
 // While one refresh is running, other requests that get 401 wait for it instead of starting their own.
 let refreshInFlight: Promise<boolean> | null = null
 
-function refreshAccessToken(): Promise<boolean> {
+/**
+ * Asks for a new access token with the refresh cookie. Also used when the website opens, to find
+ * out whether a session is still open. Only a clear "no" from the server signs the user out: with
+ * a lost connection the session is still there, so the next try can work.
+ */
+export function refreshAccessToken(): Promise<boolean> {
   refreshInFlight ??= (async () => {
     const session = useSessionStore.getState()
     try {
       const response = await fetch(REFRESH_URL, { method: 'POST', credentials: 'include' })
-      const data = response.ok ? ((await response.json()) as { accessToken?: string }) : null
+      if (response.status >= 500) {
+        reportUnreachable()
+        return false
+      }
+      const data = response.ok
+        ? ((await response.json()) as components['schemas']['SignedInResponse'])
+        : null
       if (!data?.accessToken) {
         session.clear()
         return false
       }
-      session.setAccessToken(data.accessToken)
+      if (data.user) {
+        session.signIn(data.accessToken, data.user)
+      } else {
+        session.setAccessToken(data.accessToken)
+      }
       return true
     } catch {
-      session.clear()
+      reportUnreachable()
       return false
     } finally {
       refreshInFlight = null
@@ -70,10 +86,20 @@ function refreshAccessToken(): Promise<boolean> {
   return refreshInFlight
 }
 
+/** Someone who is signed in stays signed in; otherwise the website cannot know yet. */
+function reportUnreachable() {
+  const session = useSessionStore.getState()
+  if (session.status !== 'signedIn') {
+    session.setUnreachable()
+  }
+}
+
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const headers = new Headers({ Accept: 'application/json' })
   const token = useSessionStore.getState().accessToken
-  if (token) {
+  // Not on sign-in, refresh and sign-out: the server would refuse an expired token there before
+  // it looks at the password or the cookie
+  if (token && !isAuthPath(path)) {
     headers.set('Authorization', `Bearer ${token}`)
   }
   let body: string | FormData | undefined

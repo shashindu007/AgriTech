@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import { AccountLink } from '../components/layout/AccountLink'
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher'
 import { AppLayout } from '../components/ui'
 import { layoutLabels, mainNav, phoneNav } from './navigation'
@@ -10,7 +11,12 @@ export function RootLayout() {
       labels={layoutLabels}
       mainNav={mainNav}
       phoneNav={phoneNav}
-      headerEnd={<LanguageSwitcher />}
+      headerEnd={
+        <>
+          <LanguageSwitcher />
+          <AccountLink />
+        </>
+      }
     >
       <Outlet />
     </AppLayout>

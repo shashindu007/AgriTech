@@ -48,7 +48,6 @@ export const routes: RouteObject[] = [
           { path: 'guidance', children: guidanceRoutes },
           { path: 'admin/guidance', children: adminGuidanceRoutes },
           ...accountsRoutes,
-          { path: 'profile', element: <PlaceholderPage title={pageTitles.profile} /> },
           { path: 'admin', children: adminRoutes },
           { path: '*', element: <NotFoundPage /> },
         ],

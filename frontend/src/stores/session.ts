@@ -3,15 +3,33 @@
 // Never copy it to localStorage or sessionStorage: an injected script could read it there.
 // The long-lived refresh token is an HttpOnly cookie that scripts cannot read at all.
 import { create } from 'zustand'
+import type { components } from '../api/generated/schema'
+
+export type SessionUser = components['schemas']['UserResponse']
+
+/**
+ * checking = the page just opened and the server is asked whether a session is still open;
+ * unreachable = the server could not be asked (no internet), so we do not know yet.
+ */
+export type SessionStatus = 'checking' | 'signedIn' | 'signedOut' | 'unreachable'
 
 type SessionState = {
+  status: SessionStatus
   accessToken: string | null
+  /** Name and roles, to show the right menus. The server checks every request itself. */
+  user: SessionUser | null
+  signIn: (token: string, user: SessionUser) => void
   setAccessToken: (token: string) => void
+  setUnreachable: () => void
   clear: () => void
 }
 
 export const useSessionStore = create<SessionState>()((set) => ({
+  status: 'checking',
   accessToken: null,
-  setAccessToken: (token) => set({ accessToken: token }),
-  clear: () => set({ accessToken: null }),
+  user: null,
+  signIn: (token, user) => set({ status: 'signedIn', accessToken: token, user }),
+  setAccessToken: (token) => set({ status: 'signedIn', accessToken: token }),
+  setUnreachable: () => set({ status: 'unreachable' }),
+  clear: () => set({ status: 'signedOut', accessToken: null, user: null }),
 }))

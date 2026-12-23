@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../stores/session'
-import { ApiError, REFRESH_URL, api } from './client'
+import { ApiError, REFRESH_URL, api, refreshAccessToken } from './client'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -88,6 +88,55 @@ describe('api client', () => {
     expect(calledUrls()).toEqual(['/api/farms/plots', REFRESH_URL, '/api/farms/plots'])
     expect(sentHeaders(2).get('Authorization')).toBe('Bearer new-token')
     expect(useSessionStore.getState().accessToken).toBe('new-token')
+  })
+
+  it('keeps who is signed in when a renewal brings the user', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(200, { accessToken: 'token-1', user: { id: 7, fullName: 'Test Farmer', roles: [] } }),
+    )
+
+    await expect(refreshAccessToken()).resolves.toBe(true)
+
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedIn',
+      accessToken: 'token-1',
+      user: { id: 7, fullName: 'Test Farmer' },
+    })
+  })
+
+  it.each([
+    ['the connection is lost', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['the server has a problem', () => Promise.resolve(json(503, {}))],
+  ])('stays signed in when the token cannot be renewed because %s', async (_reason, answer) => {
+    useSessionStore.getState().setAccessToken('old-token')
+    fetchMock.mockResolvedValueOnce(json(401, {})).mockImplementationOnce(answer)
+
+    await expect(api.get('/api/farms/plots')).rejects.toMatchObject({ status: 401 })
+
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedIn',
+      accessToken: 'old-token',
+    })
+  })
+
+  it('does not know who is signed in when the website opens without internet', async () => {
+    useSessionStore.setState({ status: 'checking' })
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    await expect(refreshAccessToken()).resolves.toBe(false)
+
+    expect(useSessionStore.getState().status).toBe('unreachable')
+  })
+
+  it('does not send an old access token when signing in or out', async () => {
+    useSessionStore.getState().setAccessToken('old-token')
+    fetchMock.mockImplementation(async () => json(200, {}))
+
+    await api.post('/api/accounts/sign-in', {})
+    await api.post('/api/accounts/auth/sign-out')
+
+    expect(sentHeaders(0).has('Authorization')).toBe(false)
+    expect(sentHeaders(1).has('Authorization')).toBe(false)
   })
 
   it('signs out and throws when the token cannot be renewed', async () => {
