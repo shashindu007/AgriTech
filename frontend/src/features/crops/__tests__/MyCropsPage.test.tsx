@@ -138,7 +138,7 @@ describe('My crops page (ATC-016)', () => {
     expect(screen.queryByRole('button', { name: 'Plan a crop' })).not.toBeInTheDocument()
   })
 
-  it('shows a crop with its plot, stage, dates and planned quantity', async () => {
+  it('shows a crop with its plot, stage, dates and expected harvest', async () => {
     cycles = [beans]
     renderPage()
 
@@ -148,8 +148,7 @@ describe('My crops page (ATC-016)', () => {
     expect(card.getByText('Growing')).toBeInTheDocument()
     expect(card.getByText('Tue 1 Dec 2020')).toBeInTheDocument()
     expect(card.getByText('Mon 1 Mar 2021')).toBeInTheDocument()
-    // Labelled as a plan, not a harvest
-    expect(card.getByText('Planned quantity')).toBeInTheDocument()
+    expect(card.getByText('Expected harvest (not actual)')).toBeInTheDocument()
     expect(card.getByText('1,250.5 Kilogram')).toBeInTheDocument()
   })
 
@@ -180,6 +179,32 @@ describe('My crops page (ATC-016)', () => {
     ])
   })
 
+  it('shows no expected harvest when none was entered (ATC-021)', async () => {
+    cycles = [{ ...beans, plannedQuantity: null, plannedUnitId: null, plannedUnit: undefined }]
+    renderPage()
+
+    expect(await screen.findByText('Expected harvest date')).toBeInTheDocument()
+    expect(screen.queryByText('Expected harvest (not actual)')).not.toBeInTheDocument()
+  })
+
+  it('changes the expected harvest of a saved crop (ATC-021)', async () => {
+    cycles = [beans]
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Change plan' }))
+    const quantity = await screen.findByLabelText('Expected harvest (optional)')
+    expect(quantity).toHaveValue('1250.5')
+    expect(
+      screen.getByText('How much you expect to harvest. This is not the actual harvest.'),
+    ).toBeInTheDocument()
+
+    await userEvent.clear(quantity)
+    await userEvent.type(quantity, '900')
+    await saveCrop()
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0]?.body).toMatchObject({ plannedQuantity: 900, plannedUnitId: 5 })
+  })
+
   it('changes the plan with the saved values filled in, without plot and crop', async () => {
     cycles = [beans]
     renderPage()
@@ -190,7 +215,7 @@ describe('My crops page (ATC-016)', () => {
     expect(screen.getByLabelText('Season (optional)')).toHaveValue('MAHA')
     expect(screen.queryByLabelText('Plot')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Crop')).not.toBeInTheDocument()
-    await userEvent.clear(screen.getByLabelText('Planned quantity (optional)'))
+    await userEvent.clear(screen.getByLabelText('Expected harvest (optional)'))
     await saveCrop()
 
     await waitFor(() => expect(requests).toHaveLength(1))
