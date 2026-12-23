@@ -23,7 +23,9 @@ public class OfferQueries {
 	 * other.
 	 */
 	private static final String FIND_LISTING = """
-			select l.farmer_id, l.quantity_available, l.min_order_qty, u.kind,
+			select l.farmer_id, l.quantity_available, u.kind,
+			       case when l.min_order_qty > l.quantity_available then l.quantity_available
+			            else l.min_order_qty end as min_order_qty,
 			       u.name_en, u.name_si, u.name_ta
 			from produce_listings l
 			    join units u on u.id = l.unit_id

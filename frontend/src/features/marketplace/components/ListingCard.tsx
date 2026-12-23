@@ -4,6 +4,8 @@ import { formatReportDate } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { Listing } from '../api/queries'
+import { useOptionFacts } from '../hooks/useOptionFacts'
+import { AskingPrice } from './AskingPrice'
 import { soldQuantity } from './soldQuantity'
 import { ListingActions } from './ListingActions'
 import styles from './ListingCard.module.css'
@@ -14,6 +16,7 @@ import styles from './ListingCard.module.css'
  */
 export function ListingCard({ listing }: Readonly<{ listing: Listing }>) {
   const { t, i18n } = useTranslation('marketplace')
+  const optionFacts = useOptionFacts(listing)
   const language = i18n.language
   const planned = listing.listingKind === 'PLANNED'
   const details = [
@@ -50,6 +53,7 @@ export function ListingCard({ listing }: Readonly<{ listing: Listing }>) {
       value: formatReportDate(listing.readyDate ?? ''),
     },
     { label: t('listing.district'), value: nameIn(listing.district, language) },
+    ...optionFacts,
   ]
 
   return (
@@ -78,6 +82,7 @@ export function ListingCard({ listing }: Readonly<{ listing: Listing }>) {
           ))}
         </dl>
       </Tile>
+      <AskingPrice listing={listing} />
       <ListingActions listing={listing} />
     </Card>
   )

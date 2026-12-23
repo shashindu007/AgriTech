@@ -1,6 +1,8 @@
-// Form rules for a new listing (ATC-054) and a changed one (ATC-056). The server checks the same rules. Values are text, as
-// the form fields give them. Each message is a key in marketplace.json (errors.*).
+// Form rules for a new listing (ATC-054) and a changed one (ATC-056), with what a farmer may add
+// (ATC-055). The server checks the same rules. Values are text, as the form fields give them. Each
+// message is a key in marketplace.json (errors.*).
 import { z } from 'zod'
+import { isMoney } from '../../../lib/money'
 import { isQuantity } from '../../../lib/quantity'
 
 export type ListingErrorKey =
@@ -14,6 +16,8 @@ export type ListingErrorKey =
   | 'unitRequired'
   | 'dateRequired'
   | 'dateInPast'
+  | 'priceInvalid'
+  | 'minimumTooBig'
 
 const message = (key: ListingErrorKey) => ({ message: key })
 
@@ -27,6 +31,41 @@ const quantity = z
 const wholeIfCounted = (value: string, counted: boolean) =>
   !counted || !isQuantity(value) || Number.isInteger(Number(value))
 
+export const DELIVERY_OPTIONS = ['PICKUP', 'DELIVERY', 'BOTH'] as const
+
+/** What a farmer may add to a listing (ATC-055). "" means left empty. */
+const options = {
+  askingPricePerUnit: z.string().trim().refine(isMoney, message('priceInvalid')),
+  minOrderQuantity: z.string().trim().refine(isQuantity, message('quantityInvalid')),
+  deliveryOption: z.enum(['', ...DELIVERY_OPTIONS]),
+}
+
+export type ListingOptionValues = z.infer<z.ZodObject<typeof options>>
+
+/** The form fields of an empty form */
+export const NO_OPTIONS: ListingOptionValues = {
+  askingPricePerUnit: '',
+  minOrderQuantity: '',
+  deliveryOption: '',
+}
+
+/** What the server gets: null for everything that was left empty. */
+export const optionsToSend = (values: ListingOptionValues) => ({
+  askingPricePerUnit: values.askingPricePerUnit ? Number(values.askingPricePerUnit) : null,
+  minOrderQuantity: values.minOrderQuantity ? Number(values.minOrderQuantity) : null,
+  deliveryOption: values.deliveryOption || null,
+})
+
+/** A wrong number has its own message, so it passes here. */
+const minimumFits = (listing: { quantity: string; minOrderQuantity: string }) =>
+  !isQuantity(listing.minOrderQuantity) ||
+  !isQuantity(listing.quantity) ||
+  listing.quantity === '' ||
+  Number(listing.minOrderQuantity) <= Number(listing.quantity)
+
+const minimumTooBig = { ...message('minimumTooBig'), path: ['minOrderQuantity'] }
+const minimumNotWhole = { ...message('wholeNumber'), path: ['minOrderQuantity'] }
+
 /**
  * A listing from a recorded harvest. It has the unit of the harvest.
  * @param available what is left to list of each harvest, by its id
@@ -37,7 +76,7 @@ export function harvestListingSchema(
   counted: readonly string[],
 ) {
   return z
-    .object({ harvestId: z.string().min(1, message('harvestRequired')), quantity })
+    .object({ harvestId: z.string().min(1, message('harvestRequired')), quantity, ...options })
     .refine(
       (listing) => Number(listing.quantity) <= (available.get(listing.harvestId) ?? Infinity),
       {
@@ -49,6 +88,11 @@ export function harvestListingSchema(
       ...message('wholeNumber'),
       path: ['quantity'],
     })
+    .refine(minimumFits, minimumTooBig)
+    .refine(
+      (listing) => wholeIfCounted(listing.minOrderQuantity, counted.includes(listing.harvestId)),
+      minimumNotWhole,
+    )
 }
 
 export type HarvestListingValues = z.infer<ReturnType<typeof harvestListingSchema>>
@@ -71,11 +115,17 @@ export function plannedListingSchema(today: string, countUnits: readonly string[
       quantity,
       unitId: z.string().min(1, message('unitRequired')),
       readyDate: dateFrom(today),
+      ...options,
     })
     .refine((listing) => wholeIfCounted(listing.quantity, countUnits.includes(listing.unitId)), {
       ...message('wholeNumber'),
       path: ['quantity'],
     })
+    .refine(minimumFits, minimumTooBig)
+    .refine(
+      (listing) => wholeIfCounted(listing.minOrderQuantity, countUnits.includes(listing.unitId)),
+      minimumNotWhole,
+    )
 }
 
 export type PlannedListingValues = z.infer<ReturnType<typeof plannedListingSchema>>
@@ -88,15 +138,19 @@ export type PlannedListingValues = z.infer<ReturnType<typeof plannedListingSchem
  * @param sold what is already sold: the new quantity must be more (ATC-061)
  */
 export function editListingSchema(today: string | null, counted: boolean, sold: number) {
-  return z.object({
-    quantity: quantity
-      .refine((value) => wholeIfCounted(value, counted), message('wholeNumber'))
-      .refine(
-        (value) => sold === 0 || !isQuantity(value) || Number(value) > sold,
-        message('alreadySold'),
-      ),
-    readyDate: today === null ? z.string() : dateFrom(today),
-  })
+  return z
+    .object({
+      quantity: quantity
+        .refine((value) => wholeIfCounted(value, counted), message('wholeNumber'))
+        .refine(
+          (value) => sold === 0 || !isQuantity(value) || Number(value) > sold,
+          message('alreadySold'),
+        ),
+      readyDate: today === null ? z.string() : dateFrom(today),
+      ...options,
+    })
+    .refine(minimumFits, minimumTooBig)
+    .refine((listing) => wholeIfCounted(listing.minOrderQuantity, counted), minimumNotWhole)
 }
 
 export type EditListingValues = z.infer<ReturnType<typeof editListingSchema>>

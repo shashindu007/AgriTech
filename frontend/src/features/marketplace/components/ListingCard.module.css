@@ -20,6 +20,21 @@
   gap: var(--space-3);
 }
 
+/* What the farmer asks (ATC-055). The label says which kind of price it is. */
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.amount {
+  font-size: var(--text-card-title);
+  font-weight: var(--weight-heading);
+  overflow-wrap: anywhere;
+}
+
 .facts {
   width: 100%;
   margin: 0;

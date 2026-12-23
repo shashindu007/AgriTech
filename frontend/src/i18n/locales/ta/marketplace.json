@@ -144,6 +144,22 @@
     "saving": "Saving…",
     "cancel": "Cancel"
   },
+  "options": {
+    "askingPrice": "Asking price (Rs, optional)",
+    "askingPriceFor": "Asking price for 1 {{unit}} (Rs, optional)",
+    "askingPriceHint": "Buyers can still offer another price.",
+    "minimum": "Smallest quantity you sell (optional)",
+    "minimumIn": "Smallest quantity you sell ({{unit}}, optional)",
+    "minimumHint": "Buyers cannot offer for less than this.",
+    "delivery": "Pickup or delivery (optional)",
+    "notChosen": "Not chosen",
+    "PICKUP": "Buyer collects",
+    "DELIVERY": "Farmer delivers",
+    "BOTH": "Buyer collects or farmer delivers",
+    "smallest": "Smallest quantity",
+    "deliveryFact": "Pickup or delivery",
+    "forOne": "for 1 {{unit}}"
+  },
   "change": {
     "publish": "Publish",
     "publishAgain": "Publish again",
@@ -174,7 +190,9 @@
     "unitRequired": "Choose the unit.",
     "dateRequired": "Enter the date.",
     "dateInPast": "The date cannot be in the past. Choose today or later.",
-    "wholeNumber": "Pieces must be a whole number, for example 12."
+    "wholeNumber": "Pieces must be a whole number, for example 12.",
+    "priceInvalid": "Enter a price above 0, with up to 2 decimals.",
+    "minimumTooBig": "This is more than the quantity you list. Enter that quantity or less."
   },
   "problem": {
     "checkFields": "The server did not accept the form. Check the fields and try again.",

@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
+import lk.agritech.connect.marketplace.internal.domain.DeliveryOption;
 import lk.agritech.connect.marketplace.internal.domain.ListingFilter;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
 import lk.agritech.connect.marketplace.internal.domain.ListingSort;
@@ -60,7 +61,9 @@ public class ListingSearchQueries {
 
 	private static final String PAGE = """
 			select l.id, l.listing_kind, l.quantity_available, l.ready_date, g.code,
-			       l.min_order_qty, u.kind as unit_kind,
+			       case when l.min_order_qty > l.quantity_available then l.quantity_available
+			            else l.min_order_qty end as min_order_qty,
+			       l.asking_price_per_unit, l.delivery_option, u.kind as unit_kind,
 			       c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta,
 			       v.name as variety_en, v.name_si as variety_si, v.name_ta as variety_ta,
 			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
@@ -154,10 +157,13 @@ public class ListingSearchQueries {
 	}
 
 	private static FoundListing row(ResultSet row, int number) throws SQLException {
+		String delivery = row.getString("delivery_option");
 		return new FoundListing(row.getLong("id"), ListingKind.valueOf(row.getString("listing_kind")),
 				names(row, "crop"), names(row, "variety"), row.getString("code"),
 				row.getBigDecimal("quantity_available"), row.getBigDecimal("min_order_qty"), names(row, "unit"),
-				row.getString("unit_kind"), row.getObject("ready_date", LocalDate.class), names(row, "district"));
+				row.getString("unit_kind"), row.getObject("ready_date", LocalDate.class), names(row, "district"),
+				row.getBigDecimal("asking_price_per_unit"),
+				(delivery != null) ? DeliveryOption.valueOf(delivery) : null);
 	}
 
 	/** The names of a joined list item, or null when the listing has none. */
@@ -172,10 +178,15 @@ public class ListingSearchQueries {
 
 	}
 
-	/** A listing as buyers see it. Variety, grade and minimum quantity may be null. */
+	/**
+	 * A listing as buyers see it. Variety, grade and everything a farmer may add
+	 * (ATC-055) may be null. When less than the minimum is left, a buyer may take all of
+	 * it.
+	 */
 	public record FoundListing(long id, ListingKind kind, TranslatedNames crop, TranslatedNames variety,
 			String gradeCode, BigDecimal quantityAvailable, BigDecimal minOrderQuantity, TranslatedNames unit,
-			String unitKind, LocalDate readyDate, TranslatedNames district) {
+			String unitKind, LocalDate readyDate, TranslatedNames district, BigDecimal askingPricePerUnit,
+			DeliveryOption deliveryOption) {
 
 	}
 
