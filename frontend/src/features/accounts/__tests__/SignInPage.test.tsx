@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../../../stores/session'
-import { accountsRoutes } from '../routes'
+import { accountsRoutes, ownAccountRoutes } from '../routes'
 
 // Made-up people only (docs/rules/README.md)
 const user = {
@@ -37,9 +37,12 @@ afterEach(() => {
 function renderAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['farms', 'plots'], ['data of the last person'])
-  const router = createMemoryRouter([{ path: '/', element: <h1>Home</h1> }, ...accountsRoutes], {
-    initialEntries: [path],
-  })
+  const router = createMemoryRouter(
+    [{ path: '/', element: <h1>Home</h1> }, ...accountsRoutes, ...ownAccountRoutes],
+    {
+      initialEntries: [path],
+    },
+  )
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />

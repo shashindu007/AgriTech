@@ -25,6 +25,11 @@
  * PlotResponse create(...)
  * </pre>
  *
+ * Every endpoint needs a {@code @PreAuthorize}, on the method or on its class; use
+ * {@code isAuthenticated()} when every signed-in user may call it.
+ * {@code EndpointPermissionTests} fails for an endpoint without one, and holds the table
+ * of which role may call what: add new endpoints there.
+ * <p>
  * A role check is not enough: the service must also check that the record belongs to the
  * caller (and answer 404 if not).
  *

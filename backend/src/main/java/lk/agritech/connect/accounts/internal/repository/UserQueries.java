@@ -71,6 +71,30 @@ public class UserQueries {
 			select r.code from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = :userId order by r.id
 			""";
 
+	/**
+	 * One row that every change of an administrator role must lock first, so two
+	 * administrators cannot remove each other at the same moment.
+	 */
+	private static final String LOCK_ADMIN_ROLE = """
+			select id from roles where code = 'ADMIN' for no key update
+			""";
+
+	private static final String OTHER_ADMIN_EXISTS = """
+			select exists (select 1 from user_roles ur
+			                        join roles r on r.id = ur.role_id
+			                        join users u on u.id = ur.user_id
+			               where r.code = 'ADMIN' and u.status = 'ACTIVE' and u.id <> :userId)
+			""";
+
+	private static final String GRANT_ROLE = """
+			insert into user_roles (user_id, role_id, granted_by) values (:userId, :roleId, :grantedBy)
+			on conflict do nothing
+			""";
+
+	private static final String REMOVE_ROLE = """
+			delete from user_roles where user_id = :userId and role_id = :roleId
+			""";
+
 	private static final String SET_LAST_LOGIN = """
 			update users set last_login_at = :now where id = :id
 			""";
@@ -145,6 +169,32 @@ public class UserQueries {
 	/** Role names such as {@code FARMER}, in the order of the roles table. */
 	public List<String> roles(long userId) {
 		return this.jdbc.sql(ROLES).param("userId", userId).query(String.class).list();
+	}
+
+	/** Waits until no other transaction is changing who is an administrator. */
+	public void lockAdminRole() {
+		this.jdbc.sql(LOCK_ADMIN_ROLE).query(Long.class).single();
+	}
+
+	/** Whether someone else than this user can still sign in as an administrator. */
+	public boolean otherAdminExists(long userId) {
+		return Boolean.TRUE
+			.equals(this.jdbc.sql(OTHER_ADMIN_EXISTS).param("userId", userId).query(Boolean.class).single());
+	}
+
+	/**
+	 * @param grantedBy the administrator who gives the role
+	 */
+	public void grantRole(long userId, Role role, long grantedBy) {
+		this.jdbc.sql(GRANT_ROLE)
+			.param("userId", userId)
+			.param("roleId", role.id())
+			.param("grantedBy", grantedBy)
+			.update();
+	}
+
+	public void removeRole(long userId, Role role) {
+		this.jdbc.sql(REMOVE_ROLE).param("userId", userId).param("roleId", role.id()).update();
 	}
 
 	public void setLastLogin(long id, Instant now) {

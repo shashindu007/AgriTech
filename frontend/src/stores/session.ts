@@ -7,6 +7,14 @@ import type { components } from '../api/generated/schema'
 
 export type SessionUser = components['schemas']['UserResponse']
 
+/** The role names of the server (accounts module, Role) */
+export type Role = 'FARMER' | 'BUYER' | 'DEALER' | 'OFFICER' | 'ADMIN'
+
+/** Whether the user has at least one of these roles; never when nobody is signed in. */
+export function hasAnyRole(user: SessionUser | null, roles: readonly Role[]): boolean {
+  return roles.some((role) => user?.roles?.includes(role))
+}
+
 /**
  * checking = the page just opened and the server is asked whether a session is still open;
  * unreachable = the server could not be asked (no internet), so we do not know yet.
