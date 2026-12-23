@@ -28,6 +28,34 @@
       "status": "Page {{page}} of {{total}}"
     }
   },
+  "filters": {
+    "button": "Filters",
+    "buttonCount": "Filters ({{count}})",
+    "label": "Filter the produce",
+    "crop": "Crop",
+    "allCrops": "All crops",
+    "district": "District",
+    "allDistricts": "All districts",
+    "grade": "Quality grade",
+    "allGrades": "All grades",
+    "kind": "Harvested or expected",
+    "allKinds": "Both",
+    "minKg": "Minimum quantity (kg)",
+    "minKgHint": "Produce sold by the piece or litre is left out.",
+    "readyBy": "Ready by",
+    "readyByHint": "Ready on this date or earlier.",
+    "notForSale": "Not for sale now",
+    "listError": "This list could not be loaded.",
+    "clear": "Clear filters",
+    "noMatchTitle": "No produce matches these filters",
+    "noMatchTextTitle": "No produce for “{{text}}” matches these filters",
+    "noMatchText": "Change a filter, or clear them to see more produce."
+  },
+  "sort": {
+    "label": "Sort by",
+    "NEWEST": "Newest listings",
+    "SOONEST": "Available soonest"
+  },
   "page": {
     "title": "My listings",
     "intro": "The produce you want to sell. Buyers can see only active listings.",

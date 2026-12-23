@@ -1,4 +1,4 @@
-/* Market page (ATC-057). One column on phone and PC, like My listings. */
+/* Market page (ATC-057, ATC-058). One column on phone and PC, like My listings. */
 .page,
 .results {
   display: flex;
@@ -39,4 +39,10 @@
 
 .error > button {
   align-self: flex-start;
+}
+
+@media (min-width: 600px) {
+  .sort {
+    max-width: 320px;
+  }
 }

@@ -1,11 +1,14 @@
-// Reads the signed-in farmer's listings (ATC-054) and the produce search (ATC-057). Types come from
-// the backend's OpenAPI description (npm run generate:api), never written by hand.
+// Reads the signed-in farmer's listings (ATC-054) and the produce search (ATC-057, ATC-058). Types
+// come from the backend's OpenAPI description (npm run generate:api), never written by hand.
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
+import type { ListingFilters, ListingSort } from '../hooks/useMarketAddress'
 
 export type FoundListing = components['schemas']['FoundListingResponse']
 export type ListingSearch = components['schemas']['ListingSearchResponse']
+export type ListingFilterOptions = components['schemas']['ListingFilterOptionsResponse']
+export type FilterChoice = components['schemas']['FilterChoice']
 export type Listing = components['schemas']['ListingResponse']
 export type ListingSources = components['schemas']['ListingSourcesResponse']
 export type HarvestStock = components['schemas']['HarvestStock']
@@ -15,8 +18,9 @@ export const listingKeys = {
   all: ['marketplace', 'listings'] as const,
   mine: ['marketplace', 'listings', 'mine'] as const,
   sources: ['marketplace', 'listings', 'sources'] as const,
-  search: (text: string, page: number) =>
-    ['marketplace', 'listings', 'search', text, page] as const,
+  filterOptions: ['marketplace', 'listings', 'filter-options'] as const,
+  search: (question: string, page: number) =>
+    ['marketplace', 'listings', 'search', question, page] as const,
 }
 
 /** My listings in every status, the newest first. */
@@ -40,20 +44,38 @@ export function useListingSources() {
 }
 
 /**
- * One page of the active listings that match the text; without text, all of them. While the next
- * page loads, the current one stays on screen. A new text starts empty, so old results never look
- * like the answer to it. Without internet it must fail with a message, not wait.
+ * One page of the active listings that match the text and the filters. While the next page loads,
+ * the current one stays on screen. A new text, filter or order starts empty, so old results never
+ * look like the answer to it. Without internet it must fail with a message, not wait.
  *
  * @param page the page number, from 0
  */
-export function useListingSearch(text: string, page: number) {
-  const params = new URLSearchParams({ q: text, page: String(page) })
+export function useListingSearch(
+  text: string,
+  filters: ListingFilters,
+  sort: ListingSort,
+  page: number,
+) {
+  const params = new URLSearchParams({ q: text, sort })
+  Object.entries(filters).forEach(([name, value]) => params.set(name, String(value)))
+  const question = params.toString()
   return useQuery({
-    queryKey: listingKeys.search(text, page),
+    queryKey: listingKeys.search(question, page),
     queryFn: ({ signal }) =>
-      api.get<ListingSearch>(`/api/marketplace/listings?${params.toString()}`, signal),
+      api.get<ListingSearch>(`/api/marketplace/listings?${question}&page=${String(page)}`, signal),
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[3] === text ? previous : undefined,
+      previousQuery?.queryKey[3] === question ? previous : undefined,
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  })
+}
+
+/** The crops, districts and grades that are for sale now, for the filters. */
+export function useListingFilterOptions() {
+  return useQuery({
+    queryKey: listingKeys.filterOptions,
+    queryFn: ({ signal }) =>
+      api.get<ListingFilterOptions>('/api/marketplace/listings/filter-options', signal),
     networkMode: 'always',
     refetchOnReconnect: true,
   })

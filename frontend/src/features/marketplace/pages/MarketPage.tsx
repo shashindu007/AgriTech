@@ -1,29 +1,27 @@
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { ApiError } from '../../../api/client'
-import { Alert, Button, Card, EmptyState, PageHeader, Pager } from '../../../components/ui'
+import { Alert, Button, Card, EmptyState, PageHeader, Pager, Select } from '../../../components/ui'
 import { useListingSearch } from '../api/queries'
 import { FoundListingCard } from '../components/FoundListingCard'
-import { MAX_SEARCH, SearchForm } from '../components/SearchForm'
+import { ListingFilterPanel } from '../components/ListingFilterPanel'
+import { SearchForm } from '../components/SearchForm'
+import { LISTING_SORTS, useMarketAddress, type ListingSort } from '../hooks/useMarketAddress'
 import styles from './MarketPage.module.css'
 
 /**
- * Market (ATC-057): buyers search the active listings by crop and variety. The text and the page
- * are kept in the page address (/market?q=beans&page=2), so a reload, a shared link and the back
- * button show the same results. The server checks the role on every request.
+ * Market: buyers search the active listings by crop and variety (ATC-057), and filter and sort them
+ * (ATC-058). All of it is kept in the page address, so a reload, a shared link and the back button
+ * show the same results. The server checks the role on every request.
  */
 export function MarketPage() {
   const { t } = useTranslation('marketplace')
-  const [params, setParams] = useSearchParams()
-  const text = (params.get('q') ?? '').trim().slice(0, MAX_SEARCH)
-  const page = pageOf(params.get('page'))
-  const search = useListingSearch(text, page)
+  const address = useMarketAddress()
+  const { text, filters, sort, page } = address
+  const search = useListingSearch(text, filters, sort, page)
 
-  const show = (nextText: string, nextPage = 0) => {
-    const next = new URLSearchParams()
-    if (nextText) next.set('q', nextText)
-    if (nextPage > 0) next.set('page', String(nextPage + 1))
-    setParams(next)
+  const showPage = (next: number) => {
+    address.setPage(next)
     window.scrollTo({ top: 0 })
   }
 
@@ -34,8 +32,25 @@ export function MarketPage() {
         {t('search.myListings')}
       </Link>
       <Card>
-        <SearchForm text={text} onSearch={show} />
+        <SearchForm text={text} onSearch={address.setText} />
+        <ListingFilterPanel
+          filters={filters}
+          onChange={address.setFilter}
+          onClear={address.clearFilters}
+        />
       </Card>
+      <Select
+        label={t('sort.label')}
+        className={styles.sort}
+        value={sort}
+        onChange={(event) => address.setSort(event.target.value as ListingSort)}
+      >
+        {LISTING_SORTS.map((order) => (
+          <option key={order} value={order}>
+            {t(`sort.${order}`)}
+          </option>
+        ))}
+      </Select>
       {/* When only a reload fails, the list stays, but the buyer knows it may be old */}
       {search.data && search.error && !isNoAccess(search.error) && (
         <SearchError error={search.error} hasOldList onRetry={() => void search.refetch()} />
@@ -54,13 +69,26 @@ export function MarketPage() {
     const items = data.items ?? []
     const total = data.totalItems ?? 0
     const totalPages = data.totalPages ?? 0
+    if (total === 0 && Object.keys(filters).length > 0) {
+      return (
+        <EmptyState
+          title={text ? t('filters.noMatchTextTitle', { text }) : t('filters.noMatchTitle')}
+          text={t('filters.noMatchText')}
+          action={
+            <Button variant="secondary" onClick={address.clearFilters}>
+              {t('filters.clear')}
+            </Button>
+          }
+        />
+      )
+    }
     if (total === 0) {
       return text ? (
         <EmptyState
           title={t('search.noMatchTitle', { text })}
           text={t('search.noMatchText')}
           action={
-            <Button variant="secondary" onClick={() => show('')}>
+            <Button variant="secondary" onClick={() => address.setText('')}>
               {t('search.showAll')}
             </Button>
           }
@@ -75,7 +103,7 @@ export function MarketPage() {
         <EmptyState
           title={t('search.noPageTitle')}
           action={
-            <Button variant="secondary" onClick={() => show(text)}>
+            <Button variant="secondary" onClick={() => showPage(0)}>
               {t('search.firstPage')}
             </Button>
           }
@@ -97,7 +125,7 @@ export function MarketPage() {
         <Pager
           page={page}
           totalPages={totalPages}
-          onChange={(next) => show(text, next)}
+          onChange={showPage}
           labels={{
             nav: t('search.pager.label'),
             previous: t('search.pager.previous'),
@@ -108,11 +136,6 @@ export function MarketPage() {
       </div>
     )
   }
-}
-
-/** The page of the address counts from 1, the server from 0. Anything else is the first page. */
-function pageOf(value: string | null) {
-  return value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) - 1 : 0
 }
 
 function isNoAccess(error: Error) {
