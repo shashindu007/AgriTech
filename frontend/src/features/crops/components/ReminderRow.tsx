@@ -10,16 +10,22 @@ import { placeText } from './reminderText'
 type ReminderRowProps = {
   reminder: Reminder
   late?: boolean
+  /** The user came here for this one, from a notification */
+  pointedAt?: boolean
   /** A change is being saved, so no button works */
   pending: boolean
   onAction: (action: ReminderAction['action']) => void
   onEdit: () => void
 }
 
+/** Runs once, when the row appears */
+const bringIntoView = (row: HTMLLIElement | null) => row?.scrollIntoView?.({ block: 'center' })
+
 /** One reminder (ATC-036), like the "This week" card on Home: time, work, crop and plot. */
 export function ReminderRow({
   reminder,
   late = false,
+  pointedAt = false,
   pending,
   onAction,
   onEdit,
@@ -46,8 +52,8 @@ export function ReminderRow({
   const details = [reminder.title && reminder.reminderType !== 'OTHER' && type, place, repeatText()]
 
   return (
-    <li>
-      <Tile className={styles.row}>
+    <li ref={pointedAt ? bringIntoView : undefined}>
+      <Tile className={pointedAt ? `${styles.row} ${styles.pointedAt}` : styles.row}>
         <p className={styles.time}>
           {formatUpdatedAt(reminder.dueAt ?? '')}
           {late && <Badge tone="alert">{t('group.late')}</Badge>}
