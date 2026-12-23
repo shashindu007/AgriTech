@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -128,9 +128,12 @@ afterEach(() => {
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createMemoryRouter([{ path: '/farm/crops', element: <MyCropsPage /> }], {
-    initialEntries: ['/farm/crops'],
-  })
+  const router = createMemoryRouter(
+    [{ path: '/farm/crops', element: <MyCropsPage weatherAlerts={<p>Test alerts</p>} /> }],
+    {
+      initialEntries: ['/farm/crops'],
+    },
+  )
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
@@ -159,6 +162,17 @@ describe('My crops page (ATC-016)', () => {
     expect(await screen.findByText('Add a plot first')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open my farm' })).toHaveAttribute('href', '/farm')
     expect(screen.queryByRole('button', { name: 'Plan a crop' })).not.toBeInTheDocument()
+  })
+
+  it('shows the weather alerts only to a farmer with crops (ATC-034)', async () => {
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Plan a crop' })).toBeInTheDocument()
+    expect(screen.queryByText('Test alerts')).not.toBeInTheDocument()
+    cleanup()
+
+    cycles = [beans]
+    renderPage()
+    expect(await screen.findByText('Test alerts')).toBeInTheDocument()
   })
 
   it('shows a crop with its plot, stage, dates and expected harvest', async () => {

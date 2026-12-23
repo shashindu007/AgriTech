@@ -6,6 +6,7 @@ import { useActiveDistricts } from '../../../components/form/masterDataQueries'
 import { Alert, Button, Card, EmptyState, PageHeader } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
 import { useForecast } from '../api/queries'
+import { CropAlerts } from '../components/CropAlerts'
 import { ForecastResult } from '../components/ForecastResult'
 import { WarningBanner } from '../components/WarningBanner'
 import styles from './WeatherPage.module.css'
@@ -33,6 +34,7 @@ export function WeatherPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('page.title')} subtitle={t('page.intro')} />
+      <CropAlerts />
       <Card>
         <DistrictSelect
           label={t('page.district')}
