@@ -4,7 +4,8 @@
 // What a request does:
 // 1. adds "Authorization: Bearer <access token>" when someone is signed in;
 // 2. sends cookies (credentials: 'include') so the HttpOnly refresh cookie goes with it;
-// 3. on 401, asks for a new access token ONCE and repeats the request ONCE;
+// 3. on 401, asks for a new access token ONCE and repeats the request ONCE, but never for another
+//    user (see refreshAccessToken);
 // 4. turns any failure into an ApiError, so screens handle errors the same way.
 import { useSessionStore } from '../stores/session'
 import type { components } from './generated/schema'
@@ -46,39 +47,67 @@ type RequestOptions = {
   signal?: AbortSignal
 }
 
+/**
+ * renewed = a new access token for the same user;
+ * changed = the cookie now belongs to another user, because they signed in in another tab;
+ * failed = no new token.
+ */
+type Refresh = 'renewed' | 'changed' | 'failed'
+
 // While one refresh is running, other requests that get 401 wait for it instead of starting their own.
-let refreshInFlight: Promise<boolean> | null = null
+let refreshInFlight: Promise<Refresh> | null = null
+
+// Throws away the data that was loaded for the user before (main.tsx: the TanStack Query cache)
+let forgetLoadedData: () => void = () => {}
+
+/** Called once when the app starts, with what clears the data of the last user. */
+export function onUserChange(forget: () => void) {
+  forgetLoadedData = forget
+}
 
 /**
  * Asks for a new access token with the refresh cookie. Also used when the website opens, to find
  * out whether a session is still open. Only a clear "no" from the server signs the user out: with
  * a lost connection the session is still there, so the next try can work.
+ *
+ * All tabs share one refresh cookie. When someone else signed in in another tab, the answer is for
+ * them: then the data of the last user is thrown away at once.
  */
-export function refreshAccessToken(): Promise<boolean> {
-  refreshInFlight ??= (async () => {
+export async function refreshAccessToken(): Promise<boolean> {
+  return (await refresh()) !== 'failed'
+}
+
+function refresh(): Promise<Refresh> {
+  refreshInFlight ??= (async (): Promise<Refresh> => {
     const session = useSessionStore.getState()
     try {
       const response = await fetch(REFRESH_URL, { method: 'POST', credentials: 'include' })
       if (response.status >= 500) {
         reportUnreachable()
-        return false
+        return 'failed'
       }
       const data = response.ok
         ? ((await response.json()) as components['schemas']['SignedInResponse'])
         : null
       if (!data?.accessToken) {
         session.clear()
-        return false
+        return 'failed'
+      }
+      // The user before this answer; null when the website just opened
+      const before = useSessionStore.getState().user?.id
+      const changed = before !== undefined && data.user?.id !== before
+      if (changed) {
+        forgetLoadedData()
       }
       if (data.user) {
         session.signIn(data.accessToken, data.user)
       } else {
         session.setAccessToken(data.accessToken)
       }
-      return true
+      return changed ? 'changed' : 'renewed'
     } catch {
       reportUnreachable()
-      return false
+      return 'failed'
     } finally {
       refreshInFlight = null
     }
@@ -149,8 +178,15 @@ async function toApiError(response: Response): Promise<ApiError> {
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   let response = await send(path, options)
 
-  if (response.status === 401 && !isAuthPath(path) && (await refreshAccessToken())) {
-    response = await send(path, options)
+  if (response.status === 401 && !isAuthPath(path)) {
+    const renewal = await refresh()
+    if (renewal === 'changed') {
+      // The request was meant for the last user: never send it again as someone else
+      throw new ApiError(401, 'Someone else signed in on this browser.', 'USER_CHANGED')
+    }
+    if (renewal === 'renewed') {
+      response = await send(path, options)
+    }
   }
 
   if (!response.ok) {
