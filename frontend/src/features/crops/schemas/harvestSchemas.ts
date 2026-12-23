@@ -2,7 +2,8 @@
 // HarvestRules). Values are text, as the form fields give them. The expected harvest is part of
 // the crop form (cropCycleSchemas).
 import { z } from 'zod'
-import { LIMITS, isQuantity, message, optionalText, required } from './amounts'
+import { isQuantity } from '../../../lib/quantity'
+import { LIMITS, message, optionalText, required } from './amounts'
 
 type HarvestSchemaOptions = {
   /** The planting date of the crop cycle ("2026-09-01"): a harvest cannot be earlier */

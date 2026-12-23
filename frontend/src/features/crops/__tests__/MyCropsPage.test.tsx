@@ -53,6 +53,9 @@ let saveAnswer: (() => Response) | undefined
 /** When set, both lists fail with this status */
 let listStatus: number | undefined
 let listsFailed: number
+/** The variety list or the units fail with 500; how often they were asked is counted */
+let choicesFail: 'varieties' | 'units' | undefined
+let choicesAsked: number
 
 beforeEach(() => {
   cycles = []
@@ -70,6 +73,8 @@ beforeEach(() => {
   saveAnswer = undefined
   listStatus = undefined
   listsFailed = 0
+  choicesFail = undefined
+  choicesAsked = 0
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     const address = String(path)
@@ -79,6 +84,10 @@ beforeEach(() => {
     }
     if (address === '/api/crops/crops') {
       return json(200, [{ id: 3, nameEn: 'Test beans', active: true }])
+    }
+    if (choicesFail && address.endsWith(`/${choicesFail}`)) {
+      choicesAsked += 1
+      return json(500, { status: 500 })
     }
     if (address === '/api/crops/crops/3/varieties') return json(200, varieties)
     if (address === '/api/shared/units') {
@@ -271,6 +280,47 @@ describe('My crops page (ATC-016)', () => {
 
     expect(await screen.findByText(text)).toBeInTheDocument()
     expect(screen.getByLabelText('Planting date')).toHaveValue('2026-12-01')
+  })
+
+  it.each(['varieties', 'units'] as const)(
+    'says when the %s did not load, asks once, and can try again',
+    async (list) => {
+      cycles = [beans]
+      choicesFail = list
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Change plan' }))
+
+      expect(await screen.findByText(/lists for this form could not be loaded/)).toBeInTheDocument()
+      // Long enough for the old page to ask many times
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      expect(choicesAsked).toBe(1)
+      expect(screen.getByText(/lists for this form could not be loaded/)).toBeInTheDocument()
+
+      choicesFail = undefined
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(await screen.findByLabelText('Variety (optional)')).toHaveValue('31')
+      expect(screen.getByLabelText('Unit')).toHaveValue('5')
+    },
+  )
+
+  it('says how to fix a planting date after the first harvest', async () => {
+    cycles = [beans]
+    saveAnswer = () =>
+      json(400, {
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        errors: [{ field: 'plantingDate', message: 'Test message' }],
+      })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Change plan' }))
+    await screen.findByLabelText('Planting date')
+    await saveCrop()
+
+    expect(
+      await screen.findByText(
+        'The planting date cannot be after your first saved harvest. Choose the date of that harvest or an earlier one.',
+      ),
+    ).toBeInTheDocument()
   })
 
   it('keeps a unit that was deactivated later', async () => {

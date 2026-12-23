@@ -1,0 +1,359 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { todayInSriLanka } from '../../../lib/format'
+import { usePreferencesStore } from '../../../stores/preferences'
+import type { GrowingCrop, HarvestStock, Listing } from '../api/queries'
+import { MyListingsPage } from '../pages/MyListingsPage'
+
+// Made-up crops only (docs/rules/README.md)
+const beans = { nameEn: 'Test beans', nameSi: 'පරීක්ෂණ බෝංචි' }
+const kilogram = { nameEn: 'Kilogram', nameSi: 'කිලෝග්‍රෑම්' }
+
+const harvested: Listing = {
+  id: 1,
+  listingKind: 'HARVESTED',
+  crop: beans,
+  variety: { nameEn: 'Test green' },
+  gradeCode: 'A',
+  quantityTotal: 1250.5,
+  quantityAvailable: 1250.5,
+  unit: kilogram,
+  readyDate: '2020-12-20',
+  district: { nameEn: 'Kandy' },
+  status: 'DRAFT',
+}
+const planned: Listing = {
+  id: 2,
+  listingKind: 'PLANNED',
+  crop: beans,
+  quantityTotal: 300,
+  unit: kilogram,
+  readyDate: '2021-03-01',
+  district: { nameEn: 'Kandy' },
+  status: 'DRAFT',
+}
+const stock: HarvestStock = {
+  harvestId: 6,
+  crop: beans,
+  variety: { nameEn: 'Test green' },
+  gradeCode: 'A',
+  harvestDate: '2020-12-20',
+  available: 90.5,
+  unitId: 5,
+  unit: kilogram,
+}
+const growing: GrowingCrop = {
+  cropCycleId: 21,
+  plotName: 'North Field',
+  crop: beans,
+  expectedHarvestDate: '2099-03-01',
+  plannedQuantity: 500,
+  plannedUnitId: 5,
+}
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
+
+let listings: Listing[]
+let listStatus: number
+let sources: { harvests: HarvestStock[]; crops: GrowingCrop[] }
+let sourcesStatus: number
+let saved: unknown[]
+let saveStatus: number
+let failedLoads: number
+let unitsStatus: number
+let unitsAsked: number
+
+beforeEach(() => {
+  listings = []
+  listStatus = 200
+  sources = { harvests: [stock], crops: [growing] }
+  sourcesStatus = 200
+  saved = []
+  saveStatus = 201
+  failedLoads = 0
+  unitsStatus = 200
+  unitsAsked = 0
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const address = String(path)
+    if (init?.method === 'POST' && address === '/api/marketplace/listings') {
+      saved.push(JSON.parse(String(init.body)))
+      if (saveStatus === 201) listings = [harvested]
+      return json(saveStatus, saveStatus === 201 ? harvested : { status: saveStatus })
+    }
+    if (listStatus === 503 && address.startsWith('/api/marketplace/')) failedLoads += 1
+    if (address === '/api/marketplace/listings/mine') return json(listStatus, listings)
+    if (address === '/api/marketplace/listings/sources') return json(sourcesStatus, sources)
+    if (address === '/api/shared/units') {
+      unitsAsked += 1
+      if (unitsStatus !== 200) return json(unitsStatus, { status: unitsStatus })
+      return json(200, [
+        { id: 5, kind: 'WEIGHT', nameEn: 'Kilogram' },
+        { id: 8, kind: 'VOLUME', nameEn: 'Litre' },
+        { id: 9, kind: 'COUNT', nameEn: 'Piece' },
+      ])
+    }
+    return json(404, { status: 404 })
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter([{ path: '/market/listings', element: <MyListingsPage /> }], {
+    initialEntries: ['/market/listings'],
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+}
+
+const click = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+
+async function openForm() {
+  renderPage()
+  await userEvent.click(await screen.findByRole('button', { name: 'Create a listing' }))
+  await screen.findByRole('group', { name: 'What do you want to list?' })
+}
+
+async function chooseHarvest() {
+  await userEvent.selectOptions(screen.getByLabelText('Harvest'), '6')
+}
+
+async function choosePlanned() {
+  await click('Expected, not harvested yet')
+  await userEvent.selectOptions(screen.getByLabelText('Crop'), 'Test beans · North Field')
+}
+
+describe('My listings (ATC-054)', () => {
+  it('shows my listings and marks the planned one as not harvested yet', async () => {
+    listings = [harvested, planned]
+    renderPage()
+
+    const cards = (await screen.findAllByRole('heading', { name: 'Test beans' })).map((heading) =>
+      within(heading.closest('section') as HTMLElement),
+    )
+    expect(cards[0].getByText('Harvested')).toBeInTheDocument()
+    expect(cards[0].getByText('Test green · Grade A')).toBeInTheDocument()
+    expect(cards[0].getByText('1,250.5 Kilogram')).toBeInTheDocument()
+    expect(cards[0].getByText('Harvest date')).toBeInTheDocument()
+    expect(cards[0].getByText('Sun 20 Dec 2020')).toBeInTheDocument()
+    expect(cards[0].getByText('Kandy')).toBeInTheDocument()
+    expect(cards[0].getByText('Draft')).toBeInTheDocument()
+
+    expect(cards[1].getByText('Expected, not harvested yet')).toBeInTheDocument()
+    expect(cards[1].getByText('Expected quantity')).toBeInTheDocument()
+    expect(cards[1].getByText('Ready to collect from')).toBeInTheDocument()
+  })
+
+  it('lists a part of a harvest, then shows the draft and closes the form', async () => {
+    await openForm()
+    expect(
+      screen.getByRole('option', { name: 'Test beans · Sun 20 Dec 2020 · Test green · Grade A' }),
+    ).toBeInTheDocument()
+    await chooseHarvest()
+    expect(screen.getByText('90.5 Kilogram of this harvest is left to list.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Quantity to sell (Kilogram)'), '40.5')
+    await click('Save draft')
+
+    expect(await screen.findByText('Draft')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
+    expect(saved).toEqual([{ listingKind: 'HARVESTED', harvestId: 6, quantity: 40.5 }])
+  })
+
+  it('needs a harvest and a quantity that is still left', async () => {
+    await openForm()
+    await click('Save draft')
+    expect(await screen.findByText('Choose the harvest.')).toBeInTheDocument()
+    expect(screen.getByText('Enter the quantity.')).toBeInTheDocument()
+
+    await chooseHarvest()
+    await userEvent.type(screen.getByLabelText('Quantity to sell (Kilogram)'), '90.501')
+    expect(
+      await screen.findByText('This is more than what is left of the harvest. Lower the quantity.'),
+    ).toBeInTheDocument()
+    expect(saved).toEqual([])
+  })
+
+  it('starts a planned listing with the plan of the crop, which can be changed', async () => {
+    await openForm()
+    await choosePlanned()
+    expect(screen.getByText(/The real quantity may be different/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Unit')).toHaveValue('5')
+    expect(screen.queryByRole('option', { name: 'Litre' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Ready to collect from')).toHaveValue('2099-03-01')
+    const quantity = screen.getByLabelText('Expected quantity')
+    expect(quantity).toHaveValue('500')
+    await userEvent.clear(quantity)
+    await userEvent.type(quantity, '300')
+    await click('Save draft')
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]).toEqual({
+      listingKind: 'PLANNED',
+      cropCycleId: 21,
+      quantity: 300,
+      unitId: 5,
+      readyDate: '2099-03-01',
+    })
+  })
+
+  it('refuses a planned listing with a date in the past', async () => {
+    sources.crops = [{ ...growing, expectedHarvestDate: '2020-01-01' }]
+    await openForm()
+    await choosePlanned()
+    await click('Save draft')
+
+    expect(
+      await screen.findByText('The date cannot be in the past. Choose today or later.'),
+    ).toBeInTheDocument()
+    const date = screen.getByLabelText('Ready to collect from')
+    await userEvent.clear(date)
+    await userEvent.type(date, todayInSriLanka())
+    await click('Save draft')
+    await waitFor(() => expect(saved).toHaveLength(1))
+  })
+
+  it('opens the planned form when there is no harvest left, and says why for each', async () => {
+    sources = { harvests: [], crops: [growing] }
+    await openForm()
+    expect(screen.getByLabelText('Expected quantity')).toBeInTheDocument()
+    await click('Harvested')
+    expect(screen.getByText(/You have no harvest left to list/)).toBeInTheDocument()
+    await click('Cancel')
+    expect(await screen.findByText('No listings yet')).toBeInTheDocument()
+  })
+
+  it('says when there are no growing crops', async () => {
+    sources = { harvests: [stock], crops: [] }
+    await openForm()
+    await click('Expected, not harvested yet')
+    expect(screen.getByText(/You have no growing crops/)).toBeInTheDocument()
+  })
+
+  it.each([
+    [400, 'The server did not accept the form. Check the fields and try again.'],
+    [404, 'This harvest or crop was not found. It may be finished or removed.'],
+    [409, 'Not enough of this harvest is left. Check the quantity and try again.'],
+    [500, 'The listing could not be saved. Check your internet connection and try again.'],
+  ])('says why it was not saved (%i)', async (status, text) => {
+    saveStatus = status
+    await openForm()
+    await chooseHarvest()
+    await userEvent.type(screen.getByLabelText('Quantity to sell (Kilogram)'), '10')
+    await click('Save draft')
+
+    expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
+  it('can try again when the harvests did not load', async () => {
+    sourcesStatus = 500
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Create a listing' }))
+    expect(await screen.findByText(/harvests and crops could not be loaded/)).toBeInTheDocument()
+
+    sourcesStatus = 200
+    await click('Try again')
+    expect(await screen.findByLabelText('Harvest')).toBeInTheDocument()
+  })
+
+  it('says when the units did not load, asks once, and can try again', async () => {
+    unitsStatus = 500
+    await openForm()
+    // A harvest is listed in its own unit, so this form does not need the units
+    expect(screen.getByLabelText('Harvest')).toBeInTheDocument()
+    await click('Expected, not harvested yet')
+    expect(await screen.findByText(/The units could not be loaded/)).toBeInTheDocument()
+    // Long enough for the old page to ask many times
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(unitsAsked).toBe(1)
+    expect(screen.getByText(/The units could not be loaded/)).toBeInTheDocument()
+
+    unitsStatus = 200
+    await click('Try again')
+    await userEvent.selectOptions(await screen.findByLabelText('Crop'), 'Test beans · North Field')
+    expect(screen.getByLabelText('Unit')).toHaveValue('5')
+  })
+
+  it('keeps the open form when a save fails and nothing can load again', async () => {
+    listings = [planned]
+    await openForm()
+    await chooseHarvest()
+    await userEvent.type(screen.getByLabelText('Quantity to sell (Kilogram)'), '10')
+    // The connection is lost: the save and every reload fail
+    saveStatus = 503
+    listStatus = 503
+    sourcesStatus = 503
+    failedLoads = 0
+    await click('Save draft')
+
+    expect(await screen.findByText(/The listing could not be saved/)).toBeInTheDocument()
+    await waitFor(() => expect(failedLoads).toBe(2))
+    expect(screen.getByLabelText('Quantity to sell (Kilogram)')).toHaveValue('10')
+    expect(screen.queryByText('Your listings could not be loaded')).not.toBeInTheDocument()
+
+    saveStatus = 201
+    listStatus = 200
+    sourcesStatus = 200
+    await click('Save draft')
+    expect(await screen.findByText('Harvested')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('takes only whole numbers of pieces', async () => {
+    sources.harvests = [{ ...stock, unitId: 9, unit: { nameEn: 'Piece' } }]
+    await openForm()
+    await chooseHarvest()
+    await userEvent.type(screen.getByLabelText('Quantity to sell (Piece)'), '10.5')
+    await click('Save draft')
+    expect(
+      await screen.findByText('Pieces must be a whole number, for example 12.'),
+    ).toBeInTheDocument()
+
+    await choosePlanned()
+    await userEvent.selectOptions(screen.getByLabelText('Unit'), '9')
+    const quantity = screen.getByLabelText('Expected quantity')
+    await userEvent.clear(quantity)
+    await userEvent.type(quantity, '10.5')
+    await click('Save draft')
+    expect(
+      await screen.findByText('Pieces must be a whole number, for example 12.'),
+    ).toBeInTheDocument()
+    expect(saved).toEqual([])
+  })
+
+  it('asks to sign in as a farmer', async () => {
+    listStatus = 403
+    renderPage()
+    expect(await screen.findByText('Sign in as a farmer')).toBeInTheDocument()
+  })
+
+  it('can try again when the listings did not load', async () => {
+    listStatus = 500
+    renderPage()
+    expect(await screen.findByText('Your listings could not be loaded')).toBeInTheDocument()
+
+    listStatus = 200
+    listings = [harvested]
+    await click('Try again')
+    expect(await screen.findByText('Draft')).toBeInTheDocument()
+  })
+
+  it('is shown in Sinhala', async () => {
+    usePreferencesStore.getState().setLanguage('si')
+    listings = [planned]
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'පරීක්ෂණ බෝංචි' })).toBeInTheDocument()
+    expect(screen.getByText('අපේක්ෂිතයි, තවම නෙළා නැත')).toBeInTheDocument()
+  })
+})

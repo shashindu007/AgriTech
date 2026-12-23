@@ -3,7 +3,7 @@ import { nameIn } from '../../../lib/names'
 import { useRecordHarvest } from '../api/mutations'
 import { useHarvests, type CropCycle, type Harvest } from '../api/queries'
 import { HarvestForm } from './HarvestForm'
-import { formatQuantity } from './quantity'
+import { formatQuantity } from '../../../lib/quantity'
 import { RecordPanel } from './RecordPanel'
 
 type HarvestPanelProps = { cycle: CropCycle; onClose: () => void }

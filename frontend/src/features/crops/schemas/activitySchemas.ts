@@ -2,7 +2,8 @@
 // observations and other work, with a date and optional notes. Watering may have an amount.
 import { z } from 'zod'
 import { todayInSriLanka } from '../../../lib/format'
-import { LIMITS, isQuantity, message, optionalText, required } from './amounts'
+import { isQuantity } from '../../../lib/quantity'
+import { LIMITS, message, optionalText, required } from './amounts'
 
 export const ACTIVITY_TYPES = [
   'WATERING',

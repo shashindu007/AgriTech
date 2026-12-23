@@ -1,0 +1,22 @@
+package lk.agritech.connect.marketplace.internal.web.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lk.agritech.connect.marketplace.internal.domain.ListingKind;
+import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
+import lk.agritech.connect.shared.masterdata.TranslatedNames;
+
+/** One of the farmer's own listings (ATC-054). The place is only the district. */
+@Schema(description = "One of my produce listings.")
+public record ListingResponse(long id,
+		@Schema(description = "PLANNED produce is expected, not harvested yet.") ListingKind listingKind, int cropId,
+		TranslatedNames crop, @Schema(nullable = true) TranslatedNames variety,
+		@Schema(nullable = true, description = "Code of the quality grade, for example A.") String gradeCode,
+		BigDecimal quantityTotal, @Schema(description = "What is not sold yet.") BigDecimal quantityAvailable,
+		TranslatedNames unit,
+		@Schema(description = "The harvest date, or for planned produce when it should be ready.") LocalDate readyDate,
+		TranslatedNames district, ListingStatus status) {
+
+}

@@ -1,5 +1,6 @@
 package lk.agritech.connect.crops.internal.service;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import lk.agritech.connect.crops.internal.repository.CropCycleQueries;
 import lk.agritech.connect.crops.internal.repository.CropCycleQueries.CropCycleRow;
 import lk.agritech.connect.crops.internal.repository.CropCycleQueries.Plan;
 import lk.agritech.connect.crops.internal.repository.CropQueries;
+import lk.agritech.connect.crops.internal.repository.HarvestQueries;
 import lk.agritech.connect.crops.internal.web.dto.CreateCropCycleRequest;
 import lk.agritech.connect.crops.internal.web.dto.CropCycleResponse;
 import lk.agritech.connect.crops.internal.web.dto.StageChangeResponse;
@@ -46,13 +48,17 @@ public class CropCycleService {
 
 	private final CropQueries crops;
 
+	private final HarvestQueries harvests;
+
 	private final MasterDataService masterData;
 
 	private final FarmsApi farms;
 
-	CropCycleService(CropCycleQueries cycles, CropQueries crops, MasterDataService masterData, FarmsApi farms) {
+	CropCycleService(CropCycleQueries cycles, CropQueries crops, HarvestQueries harvests, MasterDataService masterData,
+			FarmsApi farms) {
 		this.cycles = cycles;
 		this.crops = crops;
+		this.harvests = harvests;
 		this.masterData = masterData;
 		this.farms = farms;
 	}
@@ -102,7 +108,8 @@ public class CropCycleService {
 	}
 
 	/**
-	 * Changes the plan of an active cycle.
+	 * Changes the plan of an active cycle. The planting date cannot move past a harvest
+	 * that is already saved (ATC-022).
 	 * @throws NotFoundException when the cycle is not this owner's (404)
 	 * @throws ConflictException when the cycle is completed or abandoned (409)
 	 * @throws InvalidInputException when the variety, unit, dates or quantity do not fit
@@ -114,7 +121,9 @@ public class CropCycleService {
 		if (now.status() != CycleStatus.ACTIVE) {
 			throw new ConflictException(FINISHED);
 		}
-		Plan plan = checkedPlan(request, now.cropId(), now, new ArrayList<>());
+		List<InvalidField> errors = new ArrayList<>();
+		checkPlantedBeforeHarvests(cycleId, request.plantingDate(), errors);
+		Plan plan = checkedPlan(request, now.cropId(), now, errors);
 		if (!this.cycles.updateActive(cycleId, plan)) {
 			throw new ConflictException(FINISHED);
 		}
@@ -149,6 +158,14 @@ public class CropCycleService {
 		}
 		this.cycles.insertStageChange(cycleId, stage, ownerId);
 		return get(cycleId, ownerId);
+	}
+
+	private void checkPlantedBeforeHarvests(long cycleId, LocalDate plantingDate, List<InvalidField> errors) {
+		this.harvests.firstDate(cycleId)
+			.filter((firstHarvest) -> plantingDate.isAfter(firstHarvest))
+			.ifPresent((firstHarvest) -> errors
+				.add(new InvalidField("plantingDate", "The planting date cannot be after the first harvest ("
+						+ firstHarvest + "). Choose that date or an earlier one.")));
 	}
 
 	/**
