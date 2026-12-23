@@ -8,6 +8,7 @@ import java.util.stream.Stream;
 import lk.agritech.connect.IntegrationTest;
 import lk.agritech.connect.farms.FarmsTestData;
 import lk.agritech.connect.shared.error.ConflictException;
+import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -161,6 +162,38 @@ class ListingStockServiceTests {
 	void theQuantityIsAboveZero(String quantity) {
 		assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> sell(quantity));
 		assertThat(available()).isEqualByComparingTo("60");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "59.9996", "0.0004", "10.1234" })
+	void moreThanThreeDecimalsAreNotSold(String quantity) {
+		// The database would round these, so the listing and the order would not match
+		assertThatExceptionOfType(InvalidInputException.class).isThrownBy(() -> sell(quantity))
+			.satisfies((ex) -> assertThat(ex.errors()).singleElement()
+				.satisfies((error) -> assertThat(error.message()).isEqualTo("Enter a number with up to 3 decimals.")));
+		assertThat(available()).isEqualByComparingTo("60");
+		assertThat(status()).isEqualTo("ACTIVE");
+	}
+
+	@Test
+	void threeDecimalsAreSoldAndZerosAtTheEndDoNotCount() {
+		sell("0.001");
+		sell("9.99900");
+
+		assertThat(available()).isEqualByComparingTo("50");
+	}
+
+	@Test
+	void piecesAreSoldWhole() {
+		this.jdbc.update("update produce_listings set unit_id = 9");
+
+		assertThatExceptionOfType(InvalidInputException.class).isThrownBy(() -> sell("1.5"))
+			.satisfies((ex) -> assertThat(ex.errors()).singleElement()
+				.satisfies((error) -> assertThat(error.message()).isEqualTo("Enter a whole number of pieces.")));
+		assertThat(available()).isEqualByComparingTo("60");
+
+		sell("2.0");
+		assertThat(available()).isEqualByComparingTo("58");
 	}
 
 	@Test
