@@ -7,15 +7,16 @@ import type { CropCycle } from '../api/queries'
 import { ActivityPanel } from './ActivityPanel'
 import styles from './CropCycleCard.module.css'
 import { formatQuantity } from './quantity'
+import { ExpensePanel } from './ExpensePanel'
 import { StagePanel } from './StagePanel'
 
 type CropCycleCardProps = { cycle: CropCycle; onEdit: () => void }
 
-/** One crop on one plot, with its stage, dates and planned quantity (ATC-016 to ATC-018). */
+/** One crop on one plot, with its stage, dates and planned quantity (ATC-016 to ATC-020). */
 export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
   const { t, i18n } = useTranslation('crops')
   const language = i18n.language
-  const [panel, setPanel] = useState<'stage' | 'activities'>()
+  const [panel, setPanel] = useState<'stage' | 'activities' | 'expenses'>()
   const closePanel = () => setPanel(undefined)
   const active = cycle.status === 'ACTIVE'
   const details = [
@@ -67,6 +68,7 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
       {cycle.notes && <p className={styles.notes}>{cycle.notes}</p>}
       {panel === 'stage' && <StagePanel cycle={cycle} onClose={closePanel} />}
       {panel === 'activities' && <ActivityPanel cycle={cycle} onClose={closePanel} />}
+      {panel === 'expenses' && <ExpensePanel cycle={cycle} onClose={closePanel} />}
       {!panel && (
         <div className={styles.buttons}>
           <Button variant="secondary" onClick={() => setPanel('stage')}>
@@ -74,6 +76,9 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
           </Button>
           <Button variant="secondary" onClick={() => setPanel('activities')}>
             {t('activity.title')}
+          </Button>
+          <Button variant="secondary" onClick={() => setPanel('expenses')}>
+            {t('expense.title')}
           </Button>
           {active && (
             <Button variant="secondary" onClick={onEdit}>

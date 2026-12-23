@@ -1,7 +1,5 @@
 package lk.agritech.connect.crops.internal.service;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -11,6 +9,7 @@ import lk.agritech.connect.crops.internal.domain.Amounts;
 import lk.agritech.connect.crops.internal.domain.ExpenseCategory;
 import lk.agritech.connect.crops.internal.domain.InputType;
 import lk.agritech.connect.crops.internal.repository.ExpenseQueries;
+import lk.agritech.connect.crops.internal.repository.ExpenseQueries.Expense;
 import lk.agritech.connect.crops.internal.repository.FarmActivityQueries;
 import lk.agritech.connect.crops.internal.repository.FarmActivityQueries.ActivityRow;
 import lk.agritech.connect.crops.internal.repository.FarmActivityQueries.Fertilizer;
@@ -36,8 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class FarmActivityService {
-
-	private static final ZoneId SRI_LANKA = ZoneId.of("Asia/Colombo");
 
 	private static final String VOLUME_KIND = "VOLUME";
 
@@ -104,8 +101,12 @@ public class FarmActivityService {
 		this.cycles.get(cycleId, ownerId);
 		check(use);
 		long activityId = insert(cycleId, new Work(ActivityType.FERTILIZING, use.applicationDate(), null, null, null));
-		Long expenseId = (use.costLkr() != null) ? this.expenses.insert(cycleId, activityId, ExpenseCategory.FERTILIZER,
-				use.costLkr(), use.applicationDate()) : null;
+		Long expenseId = null;
+		if (use.costLkr() != null) {
+			Expense cost = new Expense(ExpenseCategory.FERTILIZER, use.costLkr(), use.applicationDate(), null);
+			// Always present: saving the activity above has locked the active cycle
+			expenseId = this.expenses.insert(cycleId, activityId, cost).orElseThrow();
+		}
 		this.usages.insert(activityId, InputType.FERTILIZER, use.productName(), use.quantity(), use.unitId(),
 				expenseId);
 		return toResponse(this.activities.get(activityId));
@@ -122,7 +123,7 @@ public class FarmActivityService {
 		if (activity.activityType() == ActivityType.FERTILIZING) {
 			errors.add(new InvalidField("activityType", "Save fertilizer with its type and amount."));
 		}
-		checkDate("activityDate", activity.activityDate(), errors);
+		RecordChecks.checkDate("activityDate", activity.activityDate(), errors);
 		if (activity.waterAmount() == null) {
 			if (activity.waterUnitId() != null) {
 				errors.add(new InvalidField("waterAmount", "Enter the water amount, or leave out its unit."));
@@ -134,7 +135,7 @@ public class FarmActivityService {
 		else {
 			checkWater(activity, errors);
 		}
-		throwIfAny(errors);
+		RecordChecks.throwIfAny(errors);
 	}
 
 	private void check(RecordFertilizerRequest use) {
@@ -145,23 +146,11 @@ public class FarmActivityService {
 		if (!isActiveUnit(use.unitId(), FERTILIZER_KINDS)) {
 			errors.add(new InvalidField("unitId", "Choose a weight or volume unit from the list."));
 		}
-		checkDate("applicationDate", use.applicationDate(), errors);
+		RecordChecks.checkDate("applicationDate", use.applicationDate(), errors);
 		if (!Amounts.isValidMoney(use.costLkr())) {
-			errors.add(new InvalidField("costLkr", "Enter an amount in Rs above 0, with up to 2 decimals."));
+			errors.add(new InvalidField("costLkr", RecordChecks.BAD_MONEY));
 		}
-		throwIfAny(errors);
-	}
-
-	private static void checkDate(String field, LocalDate date, List<InvalidField> errors) {
-		if (date.isAfter(LocalDate.now(SRI_LANKA))) {
-			errors.add(new InvalidField(field, "The date cannot be in the future. Choose today or earlier."));
-		}
-	}
-
-	private static void throwIfAny(List<InvalidField> errors) {
-		if (!errors.isEmpty()) {
-			throw new InvalidInputException(errors);
-		}
+		RecordChecks.throwIfAny(errors);
 	}
 
 	private boolean isActiveUnit(short unitId, Set<String> kinds) {

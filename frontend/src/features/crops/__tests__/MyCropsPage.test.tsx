@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayInSriLanka } from '../../../lib/format'
 import { usePreferencesStore } from '../../../stores/preferences'
-import type { CropCycle, FarmActivity, Plot } from '../api/queries'
+import type { CropCycle, Expense, FarmActivity, Plot } from '../api/queries'
 import { MyCropsPage } from '../pages/MyCropsPage'
 
 // Made-up crops and plots only (docs/rules/README.md)
@@ -43,6 +43,8 @@ let requests: Request[]
 let stageStatus: number
 let activities: FarmActivity[]
 let activityStatus: number
+let expenses: Expense[]
+let expenseStatus: number
 /** The answer to the next save; a success when not set */
 let saveAnswer: (() => Response) | undefined
 /** When set, both lists fail with this status */
@@ -57,6 +59,8 @@ beforeEach(() => {
   stageStatus = 200
   activities = []
   activityStatus = 200
+  expenses = []
+  expenseStatus = 200
   saveAnswer = undefined
   listStatus = undefined
   listsFailed = 0
@@ -84,6 +88,7 @@ beforeEach(() => {
       ])
     }
     if (address === '/api/crops/crop-cycles/21/activities') return json(activityStatus, activities)
+    if (address === '/api/crops/crop-cycles/21/expenses') return json(expenseStatus, expenses)
     if (listStatus) {
       listsFailed += 1
       return json(listStatus, { status: listStatus })
@@ -623,5 +628,124 @@ describe('Fertilizer records (ATC-019)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Farm work' }))
     expect(screen.queryByText(text)).not.toBeInTheDocument()
     expect(screen.getByLabelText('Work done')).toBeInTheDocument()
+  })
+})
+
+describe('Costs (ATC-020)', () => {
+  const labour: Expense = {
+    id: 4,
+    category: 'LABOUR',
+    expenseDate: '2020-12-10',
+    amountLkr: 2500.5,
+    description: 'Test details',
+  }
+  const openCosts = async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Costs' }))
+    await screen.findByLabelText('Cost type')
+  }
+  const chooseType = (name: string) =>
+    userEvent.selectOptions(screen.getByLabelText('Cost type'), name)
+  const saveCost = () => userEvent.click(screen.getByRole('button', { name: 'Save cost' }))
+
+  beforeEach(() => {
+    cycles = [beans]
+  })
+
+  it('shows each cost with its date, amount and details', async () => {
+    expenses = [
+      labour,
+      {
+        ...labour,
+        id: 3,
+        category: 'FERTILIZER',
+        productName: 'Test fertilizer',
+        description: null,
+      },
+    ]
+    await openCosts()
+
+    const items = await screen.findAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('LabourThu 10 Dec 2020Rs 2,500.50Test details')
+    expect(items[1]).toHaveTextContent('FertilizerThu 10 Dec 2020Rs 2,500.50Test fertilizer')
+  })
+
+  it('says when there are no costs yet, and when they did not load', async () => {
+    await openCosts()
+    expect(await screen.findByText(/No costs saved yet/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expenseStatus = 500
+    await userEvent.click(screen.getByRole('button', { name: 'Costs' }))
+    expect(await screen.findByText(/The costs could not be loaded/)).toBeInTheDocument()
+  })
+
+  it('saves a cost and empties the form', async () => {
+    saveAnswer = () => json(201, labour)
+    await openCosts()
+    await chooseType('Labour')
+    await userEvent.type(screen.getByLabelText('Amount in Rs'), '2500.50')
+    await userEvent.type(screen.getByLabelText('Details (optional)'), 'Test details')
+    await saveCost()
+
+    expect(await screen.findByText('The cost is saved.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Amount in Rs')).toHaveValue('')
+    expect(requests).toEqual([
+      {
+        method: 'POST',
+        path: '/api/crops/crop-cycles/21/expenses',
+        body: {
+          category: 'LABOUR',
+          expenseDate: todayInSriLanka(),
+          amountLkr: 2500.5,
+          description: 'Test details',
+        },
+      },
+    ])
+  })
+
+  it('needs the type and a valid amount', async () => {
+    await openCosts()
+    await saveCost()
+    expect(await screen.findByText('Choose the cost type.')).toBeInTheDocument()
+    expect(screen.getByText('Enter the amount in Rs.')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('Amount in Rs'), '0')
+    expect(
+      await screen.findByText('Enter an amount in Rs above 0, with up to 2 decimals.'),
+    ).toBeInTheDocument()
+    expect(requests).toEqual([])
+  })
+
+  it('warns that a fertilizer cost may already be saved', async () => {
+    const text = 'If you saved this cost with the fertilizer, do not add it again.'
+    await openCosts()
+    expect(screen.queryByText(text)).not.toBeInTheDocument()
+    await chooseType('Fertilizer')
+
+    expect(screen.getByText(text)).toBeInTheDocument()
+  })
+
+  it.each([
+    [409, 'This crop is finished, so no cost can be added.'],
+    [500, 'The cost could not be saved. Check your internet connection and try again.'],
+  ])('says why the cost was not saved (%i)', async (status, text) => {
+    saveAnswer = () => json(status, { status })
+    await openCosts()
+    await chooseType('Seeds')
+    await userEvent.type(screen.getByLabelText('Amount in Rs'), '100')
+    await saveCost()
+
+    expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
+  it('shows the costs of a finished crop without the form', async () => {
+    cycles = [{ ...beans, status: 'COMPLETED', currentStage: 'COMPLETED' }]
+    expenses = [labour]
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Costs' }))
+
+    expect(await screen.findByRole('listitem')).toHaveTextContent('Labour')
+    expect(screen.queryByLabelText('Cost type')).not.toBeInTheDocument()
   })
 })
