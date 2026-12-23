@@ -7,12 +7,14 @@ import { Alert, Button, Card, EmptyState, PageHeader } from '../../../components
 import { nameIn } from '../../../lib/names'
 import { useForecast } from '../api/queries'
 import { ForecastResult } from '../components/ForecastResult'
+import { WarningBanner } from '../components/WarningBanner'
 import styles from './WeatherPage.module.css'
 
 /**
  * Weather forecast (ATC-032) for the main town of a district. A saved plot or a point on the
  * map comes with ATC-031. The district is kept in the page address (/weather?districtId=4), so
- * a reload or a saved link shows the same place.
+ * a reload or a saved link shows the same place. Official warnings (ATC-035) load on their own, so
+ * they still show when the forecast does not.
  */
 export function WeatherPage() {
   const { t, i18n } = useTranslation('weather')
@@ -38,6 +40,7 @@ export function WeatherPage() {
           onChange={(event) => chooseDistrict(event.target.value)}
         />
       </Card>
+      {district?.id !== undefined && <WarningBanner key={district.id} districtId={district.id} />}
       {content()}
     </div>
   )
