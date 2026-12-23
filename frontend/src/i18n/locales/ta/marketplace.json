@@ -1,4 +1,32 @@
 {
+  "search": {
+    "title": "Market",
+    "intro": "Find produce that farmers have for sale.",
+    "myListings": "See my listings",
+    "label": "Search by crop or variety",
+    "hint": "For example: beans, or red onion",
+    "button": "Search",
+    "results": "Produce for sale",
+    "found_one": "{{count}} listing found",
+    "found_other": "{{count}} listings found",
+    "available": "Available",
+    "noMatchTitle": "No produce found for “{{text}}”",
+    "noMatchText": "Check the spelling, use fewer words, or try the name in another language.",
+    "showAll": "Show all produce",
+    "emptyTitle": "No produce for sale now",
+    "emptyText": "Farmers have not published any listings. Come back later.",
+    "noPageTitle": "There is nothing on this page",
+    "firstPage": "Go to the first page",
+    "noAccessTitle": "Sign in to see the market",
+    "noAccessText": "Buyers and farmers can search the produce. Sign in with your account.",
+    "errorTitle": "The produce could not be loaded",
+    "pager": {
+      "label": "Pages of produce",
+      "previous": "Previous",
+      "next": "Next",
+      "status": "Page {{page}} of {{total}}"
+    }
+  },
   "page": {
     "title": "My listings",
     "intro": "The produce you want to sell. Buyers can see only active listings.",

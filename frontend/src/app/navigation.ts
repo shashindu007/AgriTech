@@ -43,11 +43,9 @@ export const phoneNav: NavItem[] = [
 export const pageTitles = {
   home: 'Home',
   farm: 'My farm',
-  market: 'Market',
   prices: 'Reference prices',
   guidance: 'Guidance',
   profile: 'Profile',
-  openListings: 'See my listings',
   openWeather: 'See the weather forecast',
   comingSoon: 'This page is coming soon.',
   notFound: 'Page not found',
