@@ -39,6 +39,12 @@
   gap: var(--space-3);
 }
 
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
 @media (min-width: 600px) {
   .facts {
     grid-template-columns: repeat(3, minmax(0, 1fr));

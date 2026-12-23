@@ -1,0 +1,81 @@
+{
+  "page": {
+    "title": "My farm calendar",
+    "intro": "Your crop dates, work, harvests and reminders in date order. Only you can see it.",
+    "back": "Back to my crops",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "noAccessTitle": "Sign in as a farmer",
+    "noAccessText": "Only farmers have a farm calendar. Sign in with your farmer account.",
+    "noCropTitle": "This crop was not found",
+    "showAll": "Show all crops",
+    "loadErrorTitle": "Your calendar could not be loaded",
+    "loadErrorText": "Check your internet connection and try again.",
+    "reloadError": "The latest entries could not be loaded. This calendar may be old."
+  },
+  "view": {
+    "label": "Show as",
+    "list": "List",
+    "month": "Calendar"
+  },
+  "filter": {
+    "crop": "Crop",
+    "allCrops": "All my crops",
+    "costs": "Show costs",
+    "loadError": "Your crops could not be loaded, so you cannot choose one now."
+  },
+  "pager": {
+    "previous": "Previous month",
+    "next": "Next month",
+    "today": "Today"
+  },
+  "grid": {
+    "entries": "entries: {{total}}",
+    "late": "late: {{total}}"
+  },
+  "list": {
+    "late": "Late",
+    "today": "Today",
+    "coming": "Coming up, until {{date}}",
+    "earlier": "Earlier this month",
+    "month": "In this month",
+    "emptyDay": "Nothing on this day.",
+    "emptyComing": "Nothing is planned yet.",
+    "emptyMonth": "Nothing in this month.",
+    "lateElsewhere": "Late reminders: {{total}}",
+    "showLate": "Show them"
+  },
+  "add": {
+    "any": "Add a reminder",
+    "onDay": "Add a reminder on {{date}}",
+    "saved": "The reminder is saved."
+  },
+  "kind": {
+    "PLANTING_DATE": "Crop plan",
+    "EXPECTED_HARVEST": "Crop plan",
+    "STAGE_CHANGE": "New stage",
+    "ACTIVITY": "Farm work",
+    "HARVEST": "Harvest",
+    "EXPENSE": "Cost",
+    "REMINDER": "Reminder"
+  },
+  "status": {
+    "open": "To do",
+    "done": "Done",
+    "late": "Late",
+    "wholePlot": "Whole plot"
+  },
+  "details": {
+    "water": "Water",
+    "cost": "Cost",
+    "notes": "Notes",
+    "grade": "Quality grade",
+    "lost": "Quantity lost",
+    "lossReason": "Reason for the loss",
+    "changed": "Changed",
+    "wholePlot": "This is for every crop on the plot.",
+    "nothing": "Nothing more was written down.",
+    "openReminder": "Open in my reminders",
+    "openCrops": "Open my crops"
+  }
+}

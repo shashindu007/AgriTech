@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Badge, Button, Card, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
@@ -85,6 +86,9 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
           <Button variant="secondary" onClick={() => setPanel('harvests')}>
             {t('harvest.title')}
           </Button>
+          <Link to={`/farm/calendar?crop=${String(cycle.id)}`} className={styles.link}>
+            {t('card.timeline')}
+          </Link>
           {active && (
             <Button variant="secondary" onClick={onEdit}>
               {t('card.edit')}

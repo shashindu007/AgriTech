@@ -1,11 +1,15 @@
 package lk.agritech.connect.marketplace.internal.service;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries.ListingRow;
 import lk.agritech.connect.shared.error.ConflictException;
+import lk.agritech.connect.shared.error.InvalidField;
+import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
+import lk.agritech.connect.shared.masterdata.UnitRules;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -17,6 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class ListingStockService {
+
+	/** Quantities are {@code numeric(12,3)}: the database rounds anything smaller. */
+	private static final int MAX_DECIMALS = 3;
 
 	private final ListingQueries listings;
 
@@ -31,8 +38,10 @@ public class ListingStockService {
 	 * <p>
 	 * It only works inside the transaction that accepts the offer and saves the order
 	 * (MANDATORY): when that fails, the quantity is back.
-	 * @param quantity above 0, in the unit of the listing
+	 * @param quantity above 0, in the unit of the listing, with up to 3 decimals; pieces
+	 * are whole
 	 * @throws NotFoundException when the listing is not this farmer's (404)
+	 * @throws InvalidInputException when the quantity does not fit the unit (400)
 	 * @throws ConflictException when the listing is not for sale or less than this
 	 * quantity is left (409)
 	 */
@@ -47,11 +56,22 @@ public class ListingStockService {
 		if (!listing.status().canSell()) {
 			throw new ConflictException("This listing is not for sale any more.");
 		}
+		checkFitsUnit(quantity, listing.unitKind());
 		if (quantity.compareTo(listing.quantityAvailable()) > 0) {
 			throw new ConflictException("Only " + listing.quantityAvailable().stripTrailingZeros().toPlainString() + " "
 					+ listing.unit().nameEn() + " of this listing is left.");
 		}
 		this.listings.sell(listingId, quantity);
+	}
+
+	private static void checkFitsUnit(BigDecimal quantity, String unitKind) {
+		if (!UnitRules.quantityFits(quantity, unitKind)) {
+			throw new InvalidInputException(List.of(new InvalidField("quantity", ListingService.WHOLE_PIECES)));
+		}
+		if (quantity.stripTrailingZeros().scale() > MAX_DECIMALS) {
+			throw new InvalidInputException(
+					List.of(new InvalidField("quantity", "Enter a number with up to 3 decimals.")));
+		}
 	}
 
 }

@@ -9,6 +9,7 @@ import type enGuidance from './locales/en/guidance.json'
 import type enMarketplace from './locales/en/marketplace.json'
 import type enPrices from './locales/en/prices.json'
 import type enReminders from './locales/en/reminders.json'
+import type enTimeline from './locales/en/timeline.json'
 import type enWeather from './locales/en/weather.json'
 import type enWeatherAlerts from './locales/en/weatherAlerts.json'
 
@@ -24,6 +25,7 @@ declare module 'i18next' {
       marketplace: typeof enMarketplace
       prices: typeof enPrices
       reminders: typeof enReminders
+      timeline: typeof enTimeline
       admin: typeof enAdmin
       weather: typeof enWeather
       weatherAlerts: typeof enWeatherAlerts
