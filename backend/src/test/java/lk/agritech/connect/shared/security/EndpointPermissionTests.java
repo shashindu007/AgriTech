@@ -46,6 +46,7 @@ class EndpointPermissionTests {
 		RULES.put("/api/accounts/me", ALL_ROLES);
 		RULES.put("/api/shared/districts", ALL_ROLES);
 		RULES.put("/api/shared/units", ALL_ROLES);
+		RULES.put("/api/shared/files/**", ALL_ROLES);
 		RULES.put("/api/farms/**", Set.of("FARMER"));
 		RULES.put("/api/crops/crops/**", ALL_ROLES);
 		RULES.put("/api/crops/**", Set.of("FARMER"));

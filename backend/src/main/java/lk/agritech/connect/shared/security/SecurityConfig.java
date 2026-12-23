@@ -32,8 +32,10 @@ class SecurityConfig {
 	/**
 	 * Read-only and open without a token: the district list of the sign-up form
 	 * (ATC-001), needed before the person has an account. It holds no personal data.
+	 * Uploaded files on a laptop are open too, but only with the signature of a link that
+	 * our own server made a few minutes before (ATC-101).
 	 */
-	static final String[] PUBLIC_GET = { "/api/accounts/register/form-options" };
+	static final String[] PUBLIC_GET = { "/api/accounts/register/form-options", "/api/shared/files/content/{key}" };
 
 	static final String[] PUBLIC_ANY = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/health", "/error" };
 

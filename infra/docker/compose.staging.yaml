@@ -65,6 +65,11 @@ services:
       # Weather forecast (docs/weather.md). Set both in .env only for a paid Open-Meteo plan.
       OPEN_METEO_URL: ${OPEN_METEO_URL:-https://api.open-meteo.com}
       OPEN_METEO_API_KEY: ${OPEN_METEO_API_KEY:-}
+      # Uploaded photos in a private R2 bucket (docs/uploads.md)
+      FILES_R2_BUCKET: ${FILES_R2_BUCKET:-}
+      FILES_R2_ENDPOINT: ${FILES_R2_ENDPOINT:-}
+      FILES_R2_ACCESS_KEY_ID: ${FILES_R2_ACCESS_KEY_ID:-}
+      FILES_R2_SECRET_ACCESS_KEY: ${FILES_R2_SECRET_ACCESS_KEY:-}
       # JSON log lines for Loki (docs/monitoring/logs.md)
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       # Error tracking (docs/monitoring/sentry.md). Empty DSN = Sentry off.
