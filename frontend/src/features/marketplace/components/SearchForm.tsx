@@ -16,6 +16,14 @@ type SearchFormProps = {
 export function SearchForm({ text, onSearch }: Readonly<SearchFormProps>) {
   const { t } = useTranslation('marketplace')
   const [typed, setTyped] = useState(text)
+  const [shownText, setShownText] = useState(text)
+
+  // Another text in the address, for example after the back button: put it in the box. The form
+  // itself stays, so the focus is not lost.
+  if (text !== shownText) {
+    setShownText(text)
+    setTyped(text)
+  }
 
   return (
     <form

@@ -34,16 +34,19 @@ export function MarketPage() {
         {t('search.myListings')}
       </Link>
       <Card>
-        {/* The key puts the text of the address in the box, also after the back button */}
-        <SearchForm key={text} text={text} onSearch={show} />
+        <SearchForm text={text} onSearch={show} />
       </Card>
+      {/* When only a reload fails, the list stays, but the buyer knows it may be old */}
+      {search.data && search.error && !isNoAccess(search.error) && (
+        <SearchError error={search.error} hasOldList onRetry={() => void search.refetch()} />
+      )}
       {results()}
     </div>
   )
 
   function results() {
     const { data, error } = search
-    if (error && !data) {
+    if (error && (!data || isNoAccess(error))) {
       return <SearchError error={error} onRetry={() => void search.refetch()} />
     }
     if (!data) return <p role="status">{t('page.loading')}</p>
@@ -112,9 +115,20 @@ function pageOf(value: string | null) {
   return value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) - 1 : 0
 }
 
-function SearchError({ error, onRetry }: Readonly<{ error: Error; onRetry: () => void }>) {
+function isNoAccess(error: Error) {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403)
+}
+
+type SearchErrorProps = {
+  error: Error
+  /** An earlier list is still on screen */
+  hasOldList?: boolean
+  onRetry: () => void
+}
+
+function SearchError({ error, hasOldList = false, onRetry }: Readonly<SearchErrorProps>) {
   const { t } = useTranslation('marketplace')
-  if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+  if (isNoAccess(error)) {
     return (
       <Alert tone="error" title={t('search.noAccessTitle')}>
         {t('search.noAccessText')}
@@ -123,9 +137,13 @@ function SearchError({ error, onRetry }: Readonly<{ error: Error; onRetry: () =>
   }
   return (
     <div className={styles.error}>
-      <Alert tone="error" title={t('search.errorTitle')}>
-        {t('page.loadErrorText')}
-      </Alert>
+      {hasOldList ? (
+        <Alert tone="error">{t('search.reloadError')}</Alert>
+      ) : (
+        <Alert tone="error" title={t('search.errorTitle')}>
+          {t('page.loadErrorText')}
+        </Alert>
+      )}
       <Button variant="secondary" onClick={onRetry}>
         {t('page.retry')}
       </Button>

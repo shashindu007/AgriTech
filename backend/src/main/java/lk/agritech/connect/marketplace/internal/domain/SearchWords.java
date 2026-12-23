@@ -18,7 +18,8 @@ public record SearchWords(List<String> patterns, List<String> similar) {
 	/** Joins Sinhala letters. The same word is often typed without it. */
 	private static final String ZERO_WIDTH_JOINER = "\u200D";
 
-	private static final Pattern BETWEEN_WORDS = Pattern.compile("[\\s\\p{Cntrl}]+");
+	/** Commas too: a buyer may type "beans, green". */
+	private static final Pattern BETWEEN_WORDS = Pattern.compile("[\\s\\p{Cntrl},]+");
 
 	/** With fewer letters, too many other words look similar. */
 	private static final Pattern CAN_HAVE_MISTAKES = Pattern.compile("[A-Za-z]{4,}");

@@ -20,6 +20,7 @@
     "noAccessTitle": "Sign in to see the market",
     "noAccessText": "Buyers and farmers can search the produce. Sign in with your account.",
     "errorTitle": "The produce could not be loaded",
+    "reloadError": "The latest listings could not be loaded. This list may be old.",
     "pager": {
       "label": "Pages of produce",
       "previous": "Previous",
