@@ -14,8 +14,10 @@ export type CropErrorKey =
   | 'plantingDateRequired'
   | 'harvestDateRequired'
   | 'harvestBeforePlanting'
+  | 'harvestDateFuture'
   | 'quantityRequired'
   | 'quantityInvalid'
+  | 'wholeNumber'
   | 'unitRequired'
   | 'amountRequired'
   | 'amountInvalid'
@@ -23,31 +25,22 @@ export type CropErrorKey =
   | 'productTooLong'
   | 'descriptionTooLong'
   | 'notesTooLong'
+  | 'lossTooBig'
+  | 'lossReasonTooLong'
 
 export const message = (key: CropErrorKey) => ({ message: key })
 
 /** Text limits. The server takes the same ones when its API is added. */
-export const LIMITS = { notes: 2000, product: 100, description: 200 }
+export const LIMITS = { notes: 2000, product: 100, description: 200, lossReason: 200 }
 
-/** Largest values that fit the database: 9 digits before the point for quantities, 10 for money. */
-const MAX_QUANTITY = 999_999_999.999
+/** The largest amount that fits the database: 10 digits before the point */
 const MAX_MONEY = 9_999_999_999.99
 
-const QUANTITY = /^\d+(\.\d{1,3})?$/
 const MONEY = /^\d+(\.\d{1,2})?$/
-
-function fits(value: string, pattern: RegExp, max: number) {
-  return pattern.test(value) && Number(value) > 0 && Number(value) <= max
-}
-
-/** "" (left empty) or a quantity above 0 with at most 3 decimals. */
-export function isQuantity(value: string) {
-  return value === '' || fits(value, QUANTITY, MAX_QUANTITY)
-}
 
 /** "" (left empty) or rupees above 0 with at most 2 decimals (cents). */
 export function isMoney(value: string) {
-  return value === '' || fits(value, MONEY, MAX_MONEY)
+  return value === '' || (MONEY.test(value) && Number(value) > 0 && Number(value) <= MAX_MONEY)
 }
 
 /** A text field that may be left empty, up to a limit. */

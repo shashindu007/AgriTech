@@ -1,16 +1,20 @@
-// Changes to the signed-in farmer's crop cycles and the records of a crop (ATC-016 to ATC-019).
+// Changes to the signed-in farmer's crop cycles and the records of a crop (ATC-016 to ATC-022).
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 import type { ActivityValues } from '../schemas/activitySchemas'
 import type { CropCycleValues } from '../schemas/cropCycleSchemas'
+import type { ExpenseValues } from '../schemas/expenseSchemas'
 import type { FertilizerValues } from '../schemas/fertilizerSchemas'
-import { cropKeys, type CropCycle, type FarmActivity } from './queries'
+import type { HarvestValues } from '../schemas/harvestSchemas'
+import { cropKeys, type CropCycle, type Expense, type FarmActivity, type Harvest } from './queries'
 
 type NewCropCycle = components['schemas']['CreateCropCycleRequest']
 type ChangeStage = components['schemas']['ChangeStageRequest']
 type NewActivity = components['schemas']['RecordActivityRequest']
 type NewFertilizerUse = components['schemas']['RecordFertilizerRequest']
+type NewExpense = components['schemas']['RecordExpenseRequest']
+type NewHarvest = components['schemas']['RecordHarvestRequest']
 type CropCyclePlan = components['schemas']['UpdateCropCycleRequest']
 
 /** The form's texts as the server wants them: numbers, and null for what was left empty. */
@@ -88,6 +92,39 @@ export function useRecordFertilizer(cycleId: number) {
         applicationDate: values.applicationDate,
         costLkr: values.costLkr === '' ? null : Number(values.costLkr),
       } satisfies NewFertilizerUse),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
+  })
+}
+
+/** Saves money spent on a crop. */
+export function useRecordExpense(cycleId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (values: ExpenseValues) =>
+      api.post<Expense>(`/api/crops/crop-cycles/${String(cycleId)}/expenses`, {
+        category: values.category,
+        expenseDate: values.expenseDate,
+        amountLkr: Number(values.amountLkr),
+        description: values.description || null,
+      } satisfies NewExpense),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
+  })
+}
+
+/** Saves what was really harvested from a crop. */
+export function useRecordHarvest(cycleId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (values: HarvestValues) =>
+      api.post<Harvest>(`/api/crops/crop-cycles/${String(cycleId)}/harvests`, {
+        harvestDate: values.harvestDate,
+        quantity: Number(values.quantity),
+        unitId: Number(values.unitId),
+        gradeId: values.gradeId ? Number(values.gradeId) : null,
+        lossQuantity: values.lossQuantity ? Number(values.lossQuantity) : null,
+        lossReason: values.lossReason || null,
+        notes: values.notes || null,
+      } satisfies NewHarvest),
     onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
   })
 }

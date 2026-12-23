@@ -8,6 +8,9 @@ export type Variety = components['schemas']['VarietyResponse']
 export type CropCycle = components['schemas']['CropCycleResponse']
 export type StageChange = components['schemas']['StageChangeResponse']
 export type FarmActivity = components['schemas']['FarmActivityResponse']
+export type Expense = components['schemas']['ExpenseResponse']
+export type Harvest = components['schemas']['HarvestResponse']
+export type QualityGrade = components['schemas']['QualityGradeResponse']
 export type Plot = components['schemas']['PlotResponse']
 
 /** Kept for 30 minutes, like the other master lists: an administrator changes them rarely. */
@@ -17,9 +20,12 @@ export const cropKeys = {
   cycles: ['crops', 'crop-cycles'] as const,
   stageChanges: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'stage-changes'] as const,
   activities: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'activities'] as const,
+  expenses: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'expenses'] as const,
+  harvests: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'harvests'] as const,
   // The same key as the farms feature uses for this address, so a plot added on the My farm page
   // is offered here straight away. A feature may not import from another feature.
   plots: ['farms', 'plots'] as const,
+  grades: (cropId: number) => ['crops', 'quality-grades', cropId] as const,
   varieties: (cropId: number) => ['crops', 'varieties', cropId] as const,
 }
 
@@ -40,6 +46,9 @@ export function useCropCycles() {
   return useQuery({
     queryKey: cropKeys.cycles,
     queryFn: ({ signal }) => api.get<CropCycle[]>('/api/crops/crop-cycles', signal),
+    // Without internet it must fail with a message, not wait
+    networkMode: 'always',
+    refetchOnReconnect: true,
   })
 }
 
@@ -48,6 +57,9 @@ export function useMyPlots() {
   return useQuery({
     queryKey: cropKeys.plots,
     queryFn: ({ signal }) => api.get<Plot[]>('/api/farms/plots', signal),
+    // Without internet it must fail with a message, not wait
+    networkMode: 'always',
+    refetchOnReconnect: true,
   })
 }
 
@@ -66,5 +78,33 @@ export function useActivities(cycleId: number) {
     queryKey: cropKeys.activities(cycleId),
     queryFn: ({ signal }) =>
       api.get<FarmActivity[]>(`/api/crops/crop-cycles/${String(cycleId)}/activities`, signal),
+  })
+}
+
+/** The costs of one of my crops, the latest first, also the ones of fertilizer records (ATC-020). */
+export function useExpenses(cycleId: number) {
+  return useQuery({
+    queryKey: cropKeys.expenses(cycleId),
+    queryFn: ({ signal }) =>
+      api.get<Expense[]>(`/api/crops/crop-cycles/${String(cycleId)}/expenses`, signal),
+  })
+}
+
+/** The actual harvests of one of my crops, the latest first (ATC-022). */
+export function useHarvests(cycleId: number) {
+  return useQuery({
+    queryKey: cropKeys.harvests(cycleId),
+    queryFn: ({ signal }) =>
+      api.get<Harvest[]>(`/api/crops/crop-cycles/${String(cycleId)}/harvests`, signal),
+  })
+}
+
+/** The quality grades a harvest of this crop can have (ATC-022). */
+export function useQualityGrades(cropId: number) {
+  return useQuery({
+    queryKey: cropKeys.grades(cropId),
+    queryFn: ({ signal }) =>
+      api.get<QualityGrade[]>(`/api/crops/crops/${String(cropId)}/quality-grades`, signal),
+    staleTime: STALE_TIME,
   })
 }

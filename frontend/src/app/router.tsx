@@ -6,7 +6,7 @@ import { farmsRoutes } from '../features/farms'
 import { adminGuidanceRoutes, guidanceRoutes } from '../features/guidance'
 import { marketplaceRoutes } from '../features/marketplace'
 import { adminPricesRoutes, pricesRoutes } from '../features/prices'
-import { weatherRoutes } from '../features/weather'
+import { adminWeatherRoutes, CropAlerts, weatherRoutes } from '../features/weather'
 import { pageTitles } from './navigation'
 import { ErrorPage } from './pages/ErrorPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -39,17 +39,27 @@ export const routes: RouteObject[] = [
               />
             ),
           },
-          { path: 'farm', children: [...farmsRoutes, ...cropsRoutes] },
+          { path: 'farm', children: [...farmsRoutes, ...cropsRoutes(<CropAlerts />)] },
           {
             path: 'market',
             children: [
-              { index: true, element: <PlaceholderPage title={pageTitles.market} /> },
+              {
+                index: true,
+                element: (
+                  <PlaceholderPage
+                    title={pageTitles.market}
+                    // Until the real Market page with its search exists (ATC-057)
+                    action={<Link to="/market/listings">{pageTitles.openListings}</Link>}
+                  />
+                ),
+              },
               ...marketplaceRoutes,
             ],
           },
           { path: 'prices', children: pricesRoutes },
           { path: 'admin/prices', children: adminPricesRoutes },
           { path: 'weather', children: weatherRoutes },
+          { path: 'admin/weather', children: adminWeatherRoutes },
           { path: 'guidance', children: guidanceRoutes },
           { path: 'admin/guidance', children: adminGuidanceRoutes },
           ...accountsRoutes,

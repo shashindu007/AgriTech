@@ -1,5 +1,6 @@
 {
   "page": {
+    "openReminders": "Open my reminders",
     "title": "My crops",
     "intro": "What you plan and grow on your plots. Only you can see it.",
     "back": "Back to my farm",
@@ -17,7 +18,7 @@
     "retry": "Try again"
   },
   "card": {
-    "planned": "Planned quantity",
+    "planned": "Expected harvest (not actual)",
     "edit": "Change plan",
     "abandoned": "Stopped"
   },
@@ -31,13 +32,14 @@
     "noSeason": "No season",
     "plantingDate": "Planting date",
     "expectedHarvestDate": "Expected harvest date",
-    "plannedQuantity": "Planned quantity (optional)",
-    "plannedQuantityHint": "How much you plan to harvest. This is a plan, not an actual harvest.",
+    "plannedQuantity": "Expected harvest (optional)",
+    "plannedQuantityHint": "How much you expect to harvest. This is not the actual harvest.",
     "plannedUnit": "Unit",
     "notes": "Notes (optional)",
     "save": "Save crop",
     "editTitle": "Change the plan: {{crop}}",
     "saving": "Saving…",
+    "listsError": "The lists for this form could not be loaded. Check your internet connection and try again.",
     "cancel": "Cancel"
   },
   "season": {
@@ -54,7 +56,7 @@
     "close": "Close",
     "loading": "Loading the stages…",
     "loadError": "The stage dates could not be loaded. Close this and try again.",
-    "completeWarning": "This finishes the crop. You cannot change its plan or stage after that.",
+    "completeWarning": "Save all your harvests first. This finishes the crop: you cannot change its plan or stage, or add harvests after that.",
     "conflict": "The stage of this crop was already changed. Check it and try again.",
     "LAND_PREP": "Land preparation",
     "PLANTING": "Planting",
@@ -99,6 +101,16 @@
     "save": "Save fertilizer"
   },
   "expense": {
+    "title": "Costs",
+    "loading": "Loading the costs…",
+    "loadError": "The costs could not be loaded. Close this and try again.",
+    "empty": "No costs saved yet. Add what you paid for this crop.",
+    "descriptionHint": "For example how many workers, or the amount and unit.",
+    "fertilizerHint": "If you saved this cost with the fertilizer, do not add it again.",
+    "save": "Save cost",
+    "saved": "The cost is saved.",
+    "finished": "This crop is finished, so no cost can be added.",
+    "saveFailed": "The cost could not be saved. Check your internet connection and try again.",
     "category": "Cost type",
     "date": "Date",
     "amount": "Amount in Rs",
@@ -125,18 +137,45 @@
     "harvestBeforePlanting": "The harvest date cannot be before the planting date. Choose a later date.",
     "quantityRequired": "Enter the amount.",
     "quantityInvalid": "Enter a number above 0, with up to 3 decimals.",
+    "wholeNumber": "Pieces must be a whole number, for example 12.",
     "unitRequired": "Choose the unit.",
     "amountRequired": "Enter the amount in Rs.",
     "amountInvalid": "Enter an amount in Rs above 0, with up to 2 decimals.",
     "productRequired": "Enter the fertilizer type.",
     "productTooLong": "Keep it to 100 characters or fewer.",
     "descriptionTooLong": "Keep the details to 200 characters or fewer.",
-    "notesTooLong": "Keep the notes to 2000 characters or fewer."
+    "notesTooLong": "Keep the notes to 2000 characters or fewer.",
+    "harvestDateFuture": "The harvest date cannot be after today. Choose today or an earlier date.",
+    "lossTooBig": "The loss cannot be more than the quantity harvested. Check both numbers.",
+    "lossReasonTooLong": "Keep the reason to 200 characters or fewer."
   },
   "problem": {
     "checkFields": "The server did not accept the form. Check the fields and try again.",
+    "plantedAfterHarvest": "The planting date cannot be after your first saved harvest. Choose the date of that harvest or an earlier one.",
     "finished": "This crop is finished, so its plan cannot be changed.",
     "notFound": "This crop or plot was not found. It may have been removed.",
     "saveFailed": "The crop could not be saved. Check your internet connection and try again."
+  },
+  "harvest": {
+    "title": "Harvest",
+    "actualLabel": "Actual harvest",
+    "date": "Harvest date",
+    "quantity": "Quantity harvested",
+    "unit": "Unit",
+    "grade": "Quality grade (optional)",
+    "noGrade": "No grade",
+    "lossQuantity": "Quantity lost (optional)",
+    "lossHint": "Part of this harvest that was damaged or could not be used, in the same unit.",
+    "lossReason": "Reason for the loss (optional)",
+    "notes": "Notes (optional)",
+    "save": "Save harvest",
+    "loading": "Loading the harvests…",
+    "loadError": "The harvests could not be loaded. Close this and try again.",
+    "empty": "No harvest saved yet. Add what you really harvested, one record for each picking.",
+    "gradeCode": "Grade {{code}}",
+    "lost": "Lost: {{loss}}",
+    "saved": "The harvest is saved.",
+    "finished": "This crop is finished, so no harvest can be added.",
+    "saveFailed": "The harvest could not be saved. Check your internet connection and try again."
   }
 }

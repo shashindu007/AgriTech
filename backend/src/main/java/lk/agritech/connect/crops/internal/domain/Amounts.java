@@ -3,7 +3,7 @@ package lk.agritech.connect.crops.internal.domain;
 import java.math.BigDecimal;
 
 /**
- * Checks for amounts in crop records (ATC-016, ATC-018 to ATC-020). They match the
+ * Checks for amounts in crop records (ATC-016, ATC-018 to ATC-022). They match the
  * database types: quantities are {@code numeric(12,3)} and money is {@code numeric(12,2)}
  * in rupees.
  */

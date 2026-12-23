@@ -1,0 +1,166 @@
+package lk.agritech.connect.crops.internal.repository;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+
+import lk.agritech.connect.crops.internal.domain.CycleStatus;
+import lk.agritech.connect.crops.internal.domain.ReminderStatus;
+import lk.agritech.connect.crops.internal.domain.ReminderType;
+import lk.agritech.connect.crops.internal.domain.RepeatRule;
+import lk.agritech.connect.shared.masterdata.TranslatedNames;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Database work for task reminders (ATC-036), with plain SQL. Every query is limited to
+ * one farmer, so a reminder of someone else is simply not found.
+ */
+@Repository
+public class ReminderQueries {
+
+	private static final String SELECT_REMINDERS = """
+			select r.id, r.reminder_type, r.title, r.crop_cycle_id, r.plot_id, r.due_at, r.repeat_rule, r.status,
+			       c.status as cycle_status, crop.name_en, crop.name_si, crop.name_ta
+			from farm_reminders r
+			    left join crop_cycles c on c.id = r.crop_cycle_id
+			    left join crops crop on crop.id = c.crop_id
+			where r.farmer_id = :farmerId
+			""";
+
+	private static final String LIST_OPEN = SELECT_REMINDERS + "and r.status = 'OPEN' order by r.due_at, r.id";
+
+	private static final String LIST_DONE = SELECT_REMINDERS
+			+ "and r.status = 'DONE' order by r.updated_at desc, r.id desc limit :limit";
+
+	private static final String FIND = SELECT_REMINDERS + "and r.id = :id";
+
+	/**
+	 * A second tap waits here until the first one is saved, so it sees the new status.
+	 */
+	private static final String LOCK = "select id from farm_reminders where id = :id and farmer_id = :farmerId for update";
+
+	private static final String INSERT = """
+			insert into farm_reminders (farmer_id, crop_cycle_id, plot_id, reminder_type, title, due_at, repeat_rule)
+			values (:farmerId, :cycleId, :plotId, :type, :title, :dueAt, :repeatRule)
+			returning id
+			""";
+
+	private static final String UPDATE = """
+			update farm_reminders
+			set crop_cycle_id = :cycleId, plot_id = :plotId, reminder_type = :type, title = :title, due_at = :dueAt,
+			    repeat_rule = :repeatRule, updated_at = now()
+			where id = :id
+			""";
+
+	private static final String SET_STATUS = """
+			update farm_reminders set status = :status, updated_at = now() where id = :id
+			""";
+
+	private final JdbcClient jdbc;
+
+	ReminderQueries(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	/** The open reminders, the earliest first. */
+	public List<ReminderRow> listOpen(long farmerId) {
+		return this.jdbc.sql(LIST_OPEN).param("farmerId", farmerId).query(ReminderQueries::row).list();
+	}
+
+	/** The reminders marked as done, the last one first. */
+	public List<ReminderRow> listDone(long farmerId, int limit) {
+		return this.jdbc.sql(LIST_DONE)
+			.param("farmerId", farmerId)
+			.param("limit", limit)
+			.query(ReminderQueries::row)
+			.list();
+	}
+
+	public Optional<ReminderRow> find(long reminderId, long farmerId) {
+		return this.jdbc.sql(FIND)
+			.param("id", reminderId)
+			.param("farmerId", farmerId)
+			.query(ReminderQueries::row)
+			.optional();
+	}
+
+	/**
+	 * Reads the reminder and keeps others from changing it until the transaction ends.
+	 */
+	public Optional<ReminderRow> findForChange(long reminderId, long farmerId) {
+		boolean locked = this.jdbc.sql(LOCK)
+			.param("id", reminderId)
+			.param("farmerId", farmerId)
+			.query(Long.class)
+			.optional()
+			.isPresent();
+		return locked ? find(reminderId, farmerId) : Optional.empty();
+	}
+
+	/**
+	 * @return the ID of the new open reminder
+	 */
+	public long insert(long farmerId, Reminder reminder) {
+		return withReminder(this.jdbc.sql(INSERT), reminder).param("farmerId", farmerId).query(Long.class).single();
+	}
+
+	public void update(long reminderId, Reminder reminder) {
+		withReminder(this.jdbc.sql(UPDATE), reminder).param("id", reminderId).update();
+	}
+
+	public void setStatus(long reminderId, ReminderStatus status) {
+		this.jdbc.sql(SET_STATUS).param("id", reminderId).param("status", status.name()).update();
+	}
+
+	private static JdbcClient.StatementSpec withReminder(JdbcClient.StatementSpec statement, Reminder reminder) {
+		return statement.param("cycleId", reminder.cropCycleId(), Types.BIGINT)
+			.param("plotId", reminder.plotId(), Types.BIGINT)
+			.param("type", reminder.type().name())
+			.param("title", reminder.title(), Types.VARCHAR)
+			.param("dueAt", reminder.dueAt().atOffset(ZoneOffset.UTC))
+			.param("repeatRule", (reminder.repeat() != null) ? reminder.repeat().toText() : null, Types.VARCHAR);
+	}
+
+	private static ReminderRow row(ResultSet row, int number) throws SQLException {
+		String repeat = row.getString("repeat_rule");
+		// getObject keeps an empty ID as null (getLong would turn it into 0)
+		Reminder reminder = new Reminder(ReminderType.valueOf(row.getString("reminder_type")), row.getString("title"),
+				row.getObject("crop_cycle_id", Long.class), row.getObject("plot_id", Long.class),
+				row.getObject("due_at", OffsetDateTime.class).toInstant(),
+				(repeat != null) ? RepeatRule.parse(repeat) : null);
+		String cycleStatus = row.getString("cycle_status");
+		boolean hasCrop = cycleStatus != null;
+		return new ReminderRow(row.getLong("id"), reminder, ReminderStatus.valueOf(row.getString("status")),
+				hasCrop ? CycleStatus.valueOf(cycleStatus) : null,
+				hasCrop ? new TranslatedNames(row.getString("name_en"), row.getString("name_si"),
+						row.getString("name_ta")) : null);
+	}
+
+	/**
+	 * What the farmer wants to be reminded of. With a crop, the plot is the one of that
+	 * crop. The title, crop, plot and repeat may be null.
+	 */
+	public record Reminder(ReminderType type, String title, Long cropCycleId, Long plotId, Instant dueAt,
+			RepeatRule repeat) {
+
+		/** The same work at another time. */
+		public Reminder at(Instant time) {
+			return new Reminder(this.type, this.title, this.cropCycleId, this.plotId, time, this.repeat);
+		}
+
+	}
+
+	/** A saved reminder, with the status and names of its crop (null without one). */
+	public record ReminderRow(long id, Reminder reminder, ReminderStatus status, CycleStatus cycleStatus,
+			TranslatedNames crop) {
+
+	}
+
+}

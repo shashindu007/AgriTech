@@ -1,10 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
+import i18n from '../../../i18n'
 import { usePreferencesStore } from '../../../stores/preferences'
-import type { Forecast } from '../api/queries'
+import type { Forecast, WeatherWarning } from '../api/queries'
 import { WeatherPage } from '../pages/WeatherPage'
 
 const districts = [
@@ -40,24 +41,47 @@ const forecast = {
   ],
 } as unknown as Forecast
 
+// A made-up warning
+const warning = {
+  id: 1,
+  source: 'DEPT_OF_METEOROLOGY',
+  severity: 'WARNING',
+  titleEn: 'Heavy rain',
+  titleSi: 'තද වැසි',
+  messageEn: 'Test message.',
+  messageSi: 'පරීක්ෂණ පණිවිඩය.',
+  sourceUrl: 'https://example.com/warning',
+  issuedAt: '2026-12-20T03:30:00Z',
+  validUntil: '2026-12-21T03:30:00Z',
+} satisfies WeatherWarning
+
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status })
 }
 
 /** Answers the forecast requests. The district list is always there. */
 let forecastMock: Mock
+/** Answers the official warning requests: none, unless a test says otherwise. */
+let warningsMock: Mock
 
 beforeEach(() => {
   forecastMock = vi.fn(async () => json(200, forecast))
-  vi.stubGlobal('fetch', async (path: string) =>
-    path.includes('/districts') ? json(200, districts) : (forecastMock(path) as Promise<Response>),
-  )
+  warningsMock = vi.fn(async () => json(200, []))
+  vi.stubGlobal('fetch', async (path: string) => {
+    if (path.includes('/districts')) return json(200, districts)
+    // Tested in CropAlerts.test.tsx
+    if (path === '/api/weather/alerts') return json(200, [])
+    return (
+      path.includes('/warnings') ? warningsMock(path) : forecastMock(path)
+    ) as Promise<Response>
+  })
   // 20 Dec, 10:00 in Sri Lanka. Only Date is faked, so timers still run.
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-20T04:30:00Z'))
 })
 
 afterEach(() => {
+  onlineManager.setOnline(true)
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -193,5 +217,107 @@ describe('Weather page', () => {
     expect(
       await screen.findByRole('heading', { name: 'මහනුවර නගරය සඳහා අනාවැකිය' }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('Official warnings (ATC-035)', () => {
+  const banner = () => within(screen.getByRole('region', { name: 'Official warnings' }))
+
+  it('shows a warning with its severity, source, issue time and end', async () => {
+    warningsMock.mockResolvedValue(json(200, [warning]))
+    renderPage()
+
+    expect(await screen.findByText('Warning: Heavy rain')).toBeInTheDocument()
+    expect(warningsMock).toHaveBeenCalledWith('/api/weather/warnings?districtId=4')
+    expect(banner().getByText('Test message.')).toBeInTheDocument()
+    expect(banner().getByText('Source: Department of Meteorology')).toBeInTheDocument()
+    expect(banner().getByText('Sun 20 Dec, 9:00 am')).toBeInTheDocument()
+    expect(banner().getByText('Mon 21 Dec, 9:00 am')).toBeInTheDocument()
+    expect(banner().getByRole('link', { name: 'Official page' })).toHaveAttribute(
+      'href',
+      'https://example.com/warning',
+    )
+  })
+
+  it('says that none is entered, and never that it is safe', async () => {
+    renderPage()
+
+    expect(await screen.findByText(/No official warnings are entered/)).toBeInTheDocument()
+    expect(banner().queryByText(/safe/i)).not.toBeInTheDocument()
+  })
+
+  it('says clearly when warnings cannot be loaded, and can try again', async () => {
+    warningsMock.mockResolvedValueOnce(json(500, {}))
+    warningsMock.mockResolvedValueOnce(json(200, [warning]))
+    renderPage()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Official warnings could not be loaded',
+    )
+    expect(screen.queryByText(/No official warnings are entered/)).not.toBeInTheDocument()
+    // The forecast does not depend on the warnings
+    expect(await screen.findByRole('heading', { name: 'Sun 20 Dec' })).toBeInTheDocument()
+
+    await userEvent.click(banner().getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Warning: Heavy rain')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('says so when the phone is offline, instead of loading for ever', async () => {
+    renderPage('/weather')
+    const select = screen.getByLabelText('District')
+    await waitFor(() => expect(select).toBeEnabled())
+    act(() => onlineManager.setOnline(false))
+    warningsMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await userEvent.selectOptions(select, 'Kandy')
+
+    expect(await screen.findByText('Official warnings could not be loaded')).toBeInTheDocument()
+    expect(screen.queryByText('Loading official warnings…')).not.toBeInTheDocument()
+  })
+
+  it('takes back "no warnings" when an open page goes offline, and asks again when online', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    renderPage()
+    expect(await screen.findByText(/No official warnings are entered/)).toBeInTheDocument()
+
+    act(() => onlineManager.setOnline(false))
+    warningsMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    await act(() => vi.advanceTimersByTimeAsync(5 * 60 * 1000))
+
+    expect(await screen.findByText('Official warnings could not be loaded')).toBeInTheDocument()
+    expect(screen.queryByText(/No official warnings are entered/)).not.toBeInTheDocument()
+
+    warningsMock.mockResolvedValue(json(200, [warning]))
+    act(() => onlineManager.setOnline(true))
+    expect(await screen.findByText('Warning: Heavy rain')).toBeInTheDocument()
+  })
+
+  it('still shows warnings when the forecast is down', async () => {
+    forecastMock.mockResolvedValue(json(503, { code: 'SERVICE_UNAVAILABLE' }))
+    warningsMock.mockResolvedValue(json(200, [warning]))
+    renderPage()
+
+    expect(await screen.findByText('Warning: Heavy rain')).toBeInTheDocument()
+    expect(await screen.findByText('The weather service is not available now')).toBeInTheDocument()
+  })
+
+  it('shows the Sinhala text in Sinhala', async () => {
+    usePreferencesStore.getState().setLanguage('si')
+    warningsMock.mockResolvedValue(json(200, [warning]))
+    renderPage()
+
+    expect(await screen.findByText('අනතුරු ඇඟවීම: තද වැසි')).toBeInTheDocument()
+    expect(screen.getByText('පරීක්ෂණ පණිවිඩය.')).toBeInTheDocument()
+  })
+
+  it('shows the English text in Tamil, and says it is not translated', async () => {
+    await i18n.changeLanguage('ta')
+    warningsMock.mockResolvedValue(json(200, [warning]))
+    renderPage()
+
+    expect(await screen.findByText('Not yet available in Tamil')).toBeInTheDocument()
+    expect(screen.getByText('Test message.')).toHaveAttribute('lang', 'en')
+    await i18n.changeLanguage('en')
   })
 })

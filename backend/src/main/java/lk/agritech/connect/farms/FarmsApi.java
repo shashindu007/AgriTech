@@ -1,6 +1,8 @@
 package lk.agritech.connect.farms;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -12,8 +14,8 @@ import java.util.Optional;
  *     .orElseThrow(() -&gt; new NotFoundException("Plot"));
  * </pre>
  *
- * Every method answers only for the given owner, so a plot of another farmer is "not
- * found" (404), never "forbidden". Archived plots are never returned.
+ * Every method with an owner answers only for this owner, so a plot of another farmer is
+ * "not found" (404), never "forbidden". Archived plots are never returned.
  */
 public interface FarmsApi {
 
@@ -26,5 +28,12 @@ public interface FarmsApi {
 
 	/** All plots in use of this user, on all their farms, by farm then plot name. */
 	List<PlotSummary> findOwnedPlots(long ownerId);
+
+	/**
+	 * The district of each of these plots (ATC-034). An archived plot is left out. Only
+	 * for background jobs: this does not check who owns the plots.
+	 * @return district ID by plot ID
+	 */
+	Map<Long, Short> findPlotDistricts(Collection<Long> plotIds);
 
 }
