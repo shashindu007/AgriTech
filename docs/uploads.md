@@ -53,8 +53,9 @@ Optional<FileLink> link = this.files.link(photoId);
 | Laptop and tests | A folder (`backend/target/files`). Nothing to set up. |
 | Staging and production | A private Cloudflare R2 bucket, one for each. |
 
-A server uses R2 when `FILES_R2_BUCKET` is set in its `.env`. Without it, uploads are not kept safely, and the log
-says so at the start.
+A server uses R2 when `FILES_R2_BUCKET` is set in its `.env`. On staging and production all four keys below are
+**required**: `compose.staging.yaml` and `compose.prod.yaml` refuse to start without them, because photos saved inside
+the container would be lost at the next deploy. On a laptop they stay empty, and the log says where photos go.
 
 | Key | Value |
 |---|---|
