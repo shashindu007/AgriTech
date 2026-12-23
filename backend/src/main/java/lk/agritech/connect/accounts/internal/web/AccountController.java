@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lk.agritech.connect.accounts.internal.service.RegistrationService;
+import lk.agritech.connect.accounts.internal.web.dto.RegisterBuyerRequest;
 import lk.agritech.connect.accounts.internal.web.dto.RegisterFarmerRequest;
 import lk.agritech.connect.accounts.internal.web.dto.RegisterFormOptionsResponse;
 import lk.agritech.connect.accounts.internal.web.dto.RegisteredUserResponse;
@@ -18,8 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Creating an account. Open without a token: {@code SecurityConfig} lists
- * {@code POST /api/accounts/register} and {@code GET /api/accounts/register/form-options}
- * as public.
+ * {@code POST /api/accounts/register}, the ones for other roles below it, and
+ * {@code GET /api/accounts/register/form-options} as public.
  */
 @RestController
 @RequestMapping("/api/accounts")
@@ -40,6 +41,14 @@ class AccountController {
 					+ "an email address that already has an account is a 409 CONFLICT.")
 	RegisteredUserResponse register(@Valid @RequestBody RegisterFarmerRequest request) {
 		return this.registration.registerFarmer(request);
+	}
+
+	@PostMapping("/register/buyer")
+	@ResponseStatus(HttpStatus.CREATED)
+	@Operation(summary = "Register as a buyer or trader",
+			description = "The same as for a farmer, with the buyer's own details (ATC-007).")
+	RegisteredUserResponse registerBuyer(@Valid @RequestBody RegisterBuyerRequest request) {
+		return this.registration.registerBuyer(request);
 	}
 
 	@GetMapping("/register/form-options")

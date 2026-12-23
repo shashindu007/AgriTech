@@ -1,6 +1,6 @@
 # Accounts, sessions and roles
 
-Owner: Winuka. Stories ATC-001, ATC-002 and ATC-009.
+Owner: Winuka. Stories ATC-001, ATC-002, ATC-007 and ATC-009.
 
 ## Sign-in
 
@@ -15,6 +15,24 @@ Owner: Winuka. Stories ATC-001, ATC-002 and ATC-009.
 - Sign-in attempts are limited per account and place (5, then one more every 3 minutes) and per
   account (30, then one more every 2 minutes). The counts are in Valkey.
 - The times are in `application.properties` (`agritech.accounts.session.*`).
+
+## Sign-up
+
+| Who | Endpoint | Role | Own details |
+|-----|----------|------|-------------|
+| Farmer | `POST /api/accounts/register` | FARMER at once | `farmer_profiles` |
+| Buyer or trader | `POST /api/accounts/register/buyer` | BUYER at once | `buyer_profiles` |
+
+A buyer sees and changes the details with `/api/accounts/buyer-profile`. Phone numbers are saved as
+`+94` and 9 digits, however they were typed.
+
+## Verification
+
+A buyer can use the market without being verified. `POST
+/api/accounts/buyer-profile/verification-request` asks for it. The table `verification_requests`
+keeps every request; the newest one of a user and role is the state now, and only `APPROVED` counts
+as verified. A verified buyer who changes the name or the business name becomes `REMOVED` and asks
+again, because an administrator checked the old name.
 
 ## Roles
 

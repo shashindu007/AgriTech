@@ -16,11 +16,14 @@ export const REFRESH_URL = '/api/accounts/auth/refresh'
 // so the client must not try to refresh. Sign-in and register are the real paths from
 // SecurityConfig; anything under /api/accounts/auth/ covers refresh and sign-out (ATC-002).
 const NO_REFRESH_PATHS = new Set(['/api/accounts/sign-in', '/api/accounts/register', REFRESH_URL])
-const NO_REFRESH_PREFIX = '/api/accounts/auth/'
+const NO_REFRESH_PREFIXES = ['/api/accounts/auth/', '/api/accounts/register/']
 
 function isAuthPath(path: string): boolean {
   const pathOnly = path.split('?')[0]
-  return NO_REFRESH_PATHS.has(pathOnly) || pathOnly.startsWith(NO_REFRESH_PREFIX)
+  return (
+    NO_REFRESH_PATHS.has(pathOnly) ||
+    NO_REFRESH_PREFIXES.some((prefix) => pathOnly.startsWith(prefix))
+  )
 }
 
 export class ApiError extends Error {

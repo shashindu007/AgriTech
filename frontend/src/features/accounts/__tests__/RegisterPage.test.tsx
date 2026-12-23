@@ -23,11 +23,13 @@ function json(status: number, body: unknown): Response {
 }
 
 let sent: unknown[]
+let sentTo: string[]
 let registerAnswer: () => Response
 let offline: boolean
 
 beforeEach(() => {
   sent = []
+  sentTo = []
   offline = false
   registerAnswer = () =>
     json(201, { id: 1, fullName: 'Test Farmer', email: 'test@example.com', roles: ['FARMER'] })
@@ -36,6 +38,7 @@ beforeEach(() => {
     if (String(path) === '/api/accounts/register/form-options') {
       return json(200, formOptions)
     }
+    sentTo.push(String(path))
     sent.push(JSON.parse(String(init?.body)))
     return registerAnswer()
   })
@@ -75,7 +78,7 @@ async function fillIn(email = 'Test@Example.com', password = 'paddy2026field') {
   await userEvent.selectOptions(screen.getByLabelText('District of your farm'), 'Kandy')
 }
 
-describe('Farmer sign-up page', () => {
+describe('Sign-up page', () => {
   it('creates the account and opens the sign-in page', async () => {
     const router = renderPage()
     await ready()
@@ -109,6 +112,52 @@ describe('Farmer sign-up page', () => {
 
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ preferredLanguage: 'SI', districtId: 4 })
+  })
+
+  it('asks a buyer for the business and phone number (ATC-007)', async () => {
+    const router = renderPage()
+    await ready()
+    await fillIn()
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Buyer or trader' }))
+    // What was typed stays
+    expect(screen.getByLabelText('Your name')).toHaveValue('Test Farmer')
+    expect(screen.getByLabelText('Your district')).toHaveValue('4')
+    await userEvent.type(screen.getByLabelText('Phone number (optional)'), '123')
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByText('Enter a phone number like 077 123 4567.')).toBeInTheDocument()
+
+    await userEvent.clear(screen.getByLabelText('Phone number (optional)'))
+    await userEvent.type(screen.getByLabelText('Phone number (optional)'), '077 123 4567')
+    await userEvent.type(screen.getByLabelText('Business name (optional)'), 'Test Traders')
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'))
+    expect(sentTo).toEqual(['/api/accounts/register/buyer'])
+    expect(sent).toEqual([
+      {
+        account: {
+          fullName: 'Test Farmer',
+          email: 'Test@Example.com',
+          password: 'paddy2026field',
+          preferredLanguage: 'EN',
+        },
+        profile: { businessName: 'Test Traders', districtId: 4, phone: '077 123 4567' },
+      },
+    ])
+  })
+
+  it('marks the field that the server names inside a group', async () => {
+    registerAnswer = () =>
+      json(400, { code: 'VALIDATION_FAILED', errors: [{ field: 'account.password' }] })
+    renderPage()
+    await ready()
+    await fillIn()
+    await userEvent.click(screen.getByRole('radio', { name: 'Buyer or trader' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(await screen.findByText('Check this field.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('says how to fix each field before sending anything', async () => {

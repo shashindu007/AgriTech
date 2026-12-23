@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Card, PageHeader } from '../../../components/ui'
-import { useSessionStore } from '../../../stores/session'
+import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { useSignOut } from '../api/session'
+import { BuyerProfileCard } from '../components/BuyerProfileCard'
 import styles from './AccountPages.module.css'
 
-/** The user's own account and the way to sign out (ATC-002). */
+/** The user's own account, the way to sign out (ATC-002) and the buyer's profile (ATC-007). */
 export function ProfilePage() {
   const { t } = useTranslation('accounts')
   const user = useSessionStore((state) => state.user)
@@ -25,6 +26,7 @@ export function ProfilePage() {
           {signOut.isPending ? t('profile.signingOut') : t('profile.signOut')}
         </Button>
       </Card>
+      {hasAnyRole(user, ['BUYER']) && <BuyerProfileCard accountName={user?.fullName ?? ''} />}
     </div>
   )
 }

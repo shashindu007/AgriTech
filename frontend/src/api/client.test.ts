@@ -177,15 +177,17 @@ describe('api client', () => {
     expect(calledUrls().filter((url) => url === REFRESH_URL)).toHaveLength(1)
   })
 
-  it.each(['/api/accounts/sign-in', '/api/accounts/register', '/api/accounts/auth/sign-out'])(
-    'does not renew the token when %s returns 401',
-    async (path) => {
-      fetchMock.mockResolvedValueOnce(json(401, { title: 'Unauthorized' }))
+  it.each([
+    '/api/accounts/sign-in',
+    '/api/accounts/register',
+    '/api/accounts/register/buyer',
+    '/api/accounts/auth/sign-out',
+  ])('does not renew the token when %s returns 401', async (path) => {
+    fetchMock.mockResolvedValueOnce(json(401, { title: 'Unauthorized' }))
 
-      await expect(api.post(path, {})).rejects.toMatchObject({ status: 401 })
-      expect(calledUrls()).toEqual([path])
-    },
-  )
+    await expect(api.post(path, {})).rejects.toMatchObject({ status: 401 })
+    expect(calledUrls()).toEqual([path])
+  })
 
   it('turns a problem-details body into an ApiError', async () => {
     fetchMock.mockResolvedValueOnce(
