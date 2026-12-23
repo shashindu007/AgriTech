@@ -49,9 +49,12 @@ let forecastMock: Mock
 
 beforeEach(() => {
   forecastMock = vi.fn(async () => json(200, forecast))
-  vi.stubGlobal('fetch', async (path: string) =>
-    path.includes('/districts') ? json(200, districts) : (forecastMock(path) as Promise<Response>),
-  )
+  vi.stubGlobal('fetch', async (path: string) => {
+    if (path.includes('/districts')) return json(200, districts)
+    // Tested in CropAlerts.test.tsx
+    if (path === '/api/weather/alerts') return json(200, [])
+    return forecastMock(path) as Promise<Response>
+  })
   // 20 Dec, 10:00 in Sri Lanka. Only Date is faked, so timers still run.
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-20T04:30:00Z'))

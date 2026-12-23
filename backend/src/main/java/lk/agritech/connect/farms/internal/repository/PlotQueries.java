@@ -3,6 +3,8 @@ package lk.agritech.connect.farms.internal.repository;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -12,8 +14,8 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Database work for plots, with plain SQL. Every query joins the farm and is limited to
- * one owner, so a plot of another farmer is simply not found. Archived plots are left out
- * everywhere.
+ * one owner, so a plot of another farmer is simply not found. The one exception is
+ * {@link #findDistricts}, for background jobs. Archived plots are left out everywhere.
  */
 @Repository
 public class PlotQueries {
@@ -31,6 +33,13 @@ public class PlotQueries {
 	private static final String LIST_FOR_FARM = SELECT_PLOTS + " and p.farm_id = :farmId order by lower(p.name)";
 
 	private static final String FIND = SELECT_PLOTS + " and p.id = :id";
+
+	private static final String FIND_DISTRICTS = """
+			select p.id, f.district_id
+			from plots p
+			    join farms f on f.id = p.farm_id
+			where p.id in (:plotIds) and p.archived_at is null
+			""";
 
 	private static final String FIND_UNIT = """
 			select id, code, kind, to_base_factor, is_active from units where code = upper(:code)
@@ -78,6 +87,17 @@ public class PlotQueries {
 
 	public Optional<PlotRow> find(long plotId, long ownerId) {
 		return this.jdbc.sql(FIND).param("ownerId", ownerId).param("id", plotId).query(PlotQueries::row).optional();
+	}
+
+	/** The district of each plot, without an owner check (ATC-034). */
+	public Map<Long, Short> findDistricts(Collection<Long> plotIds) {
+		Map<Long, Short> districts = new HashMap<>();
+		if (!plotIds.isEmpty()) {
+			this.jdbc.sql(FIND_DISTRICTS).param("plotIds", plotIds).query((row) -> {
+				districts.put(row.getLong("id"), row.getShort("district_id"));
+			});
+		}
+		return districts;
 	}
 
 	/** The unit with this code ({@code ACRE}, any case), or empty when there is none. */
