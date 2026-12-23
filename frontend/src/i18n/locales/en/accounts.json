@@ -1,0 +1,39 @@
+{
+  "register": {
+    "title": "Create a farmer account",
+    "intro": "Keep your farm records, see guidance and sell your harvest. It is free.",
+    "fullName": "Your name",
+    "email": "Email address",
+    "emailHint": "You sign in with this address.",
+    "password": "Password",
+    "passwordHint": "At least 8 characters, with a letter and a number.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "district": "District of your farm",
+    "choose": "Choose…",
+    "submit": "Create account",
+    "sending": "Creating your account…",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "registeredTitle": "Your account is ready",
+    "registeredText": "Sign in with your email address and password.",
+    "comingSoon": "Sign-in is being added. Please come back soon."
+  },
+  "errors": {
+    "nameRequired": "Enter your name with at least 2 letters.",
+    "nameTooLong": "Use at most 100 characters for your name.",
+    "emailRequired": "Enter your email address.",
+    "emailFormat": "Enter an email address like name@example.com.",
+    "emailTooLong": "This email address is too long.",
+    "passwordLength": "Use 8 to 72 characters for the password.",
+    "passwordMix": "Use at least one letter and one number in the password.",
+    "districtRequired": "Choose the district of your farm.",
+    "emailTaken": "An account with this email address already exists. Sign in instead.",
+    "serverInvalid": "Check this field.",
+    "listsError": "The district list could not be loaded. Check your internet connection and try again.",
+    "saveFailed": "Your account could not be created. Check your internet connection and try again."
+  }
+}

@@ -1,5 +1,6 @@
 package lk.agritech.connect.accounts.internal.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import lk.agritech.connect.accounts.internal.domain.Role;
@@ -16,6 +17,10 @@ public class UserQueries {
 
 	private static final String EMAIL_TAKEN = """
 			select exists (select 1 from users where lower(email) = lower(:email))
+			""";
+
+	private static final String DISTRICTS = """
+			select id, name_en, name_si, name_ta from districts where is_active order by id
 			""";
 
 	private static final String DISTRICT_EXISTS = """
@@ -52,6 +57,14 @@ public class UserQueries {
 		return Boolean.TRUE.equals(this.jdbc.sql(EMAIL_TAKEN).param("email", email).query(Boolean.class).single());
 	}
 
+	/** The districts still offered, in the official order, for the sign-up form. */
+	public List<District> districts() {
+		return this.jdbc.sql(DISTRICTS)
+			.query((row, number) -> new District(row.getShort("id"), row.getString("name_en"), row.getString("name_si"),
+					row.getString("name_ta")))
+			.list();
+	}
+
 	/**
 	 * Whether this district exists and is still offered (an administrator can deactivate
 	 * one).
@@ -81,6 +94,11 @@ public class UserQueries {
 
 	public void insertFarmerProfile(long userId, int districtId) {
 		this.jdbc.sql(INSERT_FARMER_PROFILE).param("userId", userId).param("districtId", districtId).update();
+	}
+
+	/** A district; {@code nameTa} is null until the Tamil name is checked. */
+	public record District(short id, String nameEn, String nameSi, String nameTa) {
+
 	}
 
 }

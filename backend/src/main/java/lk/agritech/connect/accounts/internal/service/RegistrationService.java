@@ -8,6 +8,7 @@ import lk.agritech.connect.accounts.internal.domain.EmailAddress;
 import lk.agritech.connect.accounts.internal.domain.Role;
 import lk.agritech.connect.accounts.internal.repository.UserQueries;
 import lk.agritech.connect.accounts.internal.web.dto.RegisterFarmerRequest;
+import lk.agritech.connect.accounts.internal.web.dto.RegisterFormOptionsResponse;
 import lk.agritech.connect.accounts.internal.web.dto.RegisteredUserResponse;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.InvalidField;
@@ -80,6 +81,15 @@ public class RegistrationService {
 		this.users.addRole(userId, Role.FARMER);
 		this.users.insertFarmerProfile(userId, request.districtId());
 		return new RegisteredUserResponse(userId, fullName, email, language, List.of(Role.FARMER.name()));
+	}
+
+	/** The districts for the sign-up form. */
+	@Transactional(readOnly = true)
+	public RegisterFormOptionsResponse formOptions() {
+		return new RegisterFormOptionsResponse(this.users.districts()
+			.stream()
+			.map((d) -> new RegisterFormOptionsResponse.District(d.id(), d.nameEn(), d.nameSi(), d.nameTa()))
+			.toList());
 	}
 
 }

@@ -167,6 +167,30 @@ class RegisterApiTests {
 	}
 
 	@Test
+	void theSignUpFormGetsEveryDistrictWithoutAToken() {
+		MvcTestResult result = this.mvc.get().uri("/api/accounts/register/form-options").exchange();
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		assertThat(result).bodyJson().extractingPath("$.districts.length()").isEqualTo(25);
+		assertThat(result).bodyJson().extractingPath("$.districts[3].nameEn").isEqualTo("Kandy");
+		assertThat(result).bodyJson().extractingPath("$.districts[3].nameSi").isEqualTo("මහනුවර");
+	}
+
+	@Test
+	void theSignUpListLeavesOutADeactivatedDistrict() {
+		this.jdbc.update("update districts set is_active = false where id = 4");
+		try {
+			MvcTestResult result = this.mvc.get().uri("/api/accounts/register/form-options").exchange();
+
+			assertThat(result).bodyJson().extractingPath("$.districts.length()").isEqualTo(24);
+			assertThat(result).bodyJson().extractingPath("$.districts[*].nameEn").asArray().doesNotContain("Kandy");
+		}
+		finally {
+			this.jdbc.update("update districts set is_active = true where id = 4");
+		}
+	}
+
+	@Test
 	void aNullByteInTheNameIs400NotAnInternalError() {
 		MvcTestResult result = register(GOOD.replace("Test Farmer One", "Test\\u0000Farmer"));
 
