@@ -95,6 +95,7 @@
   },
   "admin": {
     "page": {
+      "status": "See if prices and weather are up to date",
       "title": "Add reference prices",
       "intro": "Add prices from a verified market report. Farmers and buyers see them as reference prices, not offers."
     },
