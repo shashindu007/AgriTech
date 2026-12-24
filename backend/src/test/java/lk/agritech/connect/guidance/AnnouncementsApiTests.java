@@ -90,10 +90,12 @@ class AnnouncementsApiTests {
 
 		assertThat(send(HttpMethod.GET, ADMIN, null, this.farmer, role)).hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(send(HttpMethod.POST, ADMIN, everyone("Test"), this.farmer, role)).hasStatus(HttpStatus.FORBIDDEN);
-		assertThat(send(HttpMethod.PUT, ADMIN + "/" + id, everyone("Test"), this.farmer, role))
+		// A complete correction: a wrong one is a 400 before the role is checked
+		assertThat(send(HttpMethod.PUT, ADMIN + "/" + id, correction("Test", 0), this.farmer, role))
 			.hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(send(HttpMethod.POST, ADMIN + "/" + id + "/end", "{\"reason\": \"Test\"}", this.farmer, role))
 			.hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(titlesFor(this.farmer)).containsExactly("News");
 	}
 
 	@Test
@@ -177,10 +179,13 @@ class AnnouncementsApiTests {
 		return send(HttpMethod.POST, ADMIN, json, this.admin, "ADMIN");
 	}
 
-	/** Makes it an announcement for everyone, with this title. */
 	private MvcTestResult correct(long id, String title, int version) {
-		String json = everyone(title).replaceFirst("\\{", "{\"version\": " + version + ", \"reason\": \"Test\", ");
-		return send(HttpMethod.PUT, ADMIN + "/" + id, json, this.admin, "ADMIN");
+		return send(HttpMethod.PUT, ADMIN + "/" + id, correction(title, version), this.admin, "ADMIN");
+	}
+
+	/** Makes it an announcement for everyone, with this title. */
+	private static String correction(String title, int version) {
+		return everyone(title).replaceFirst("\\{", "{\"version\": " + version + ", \"reason\": \"Test\", ");
 	}
 
 	private MvcTestResult end(long id) {
