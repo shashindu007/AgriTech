@@ -63,6 +63,22 @@ official text at `/admin/weather`. Never write or translate the meaning of a war
 - An empty list means that no warning was entered. It does not mean the weather is safe, so never say so.
 - Title and message are in Sinhala and English. The ER diagram has one column for each: it needs an update.
 
+## Is the weather refreshed? (ATC-094)
+
+`GET /api/admin/weather/status` (administrators) shows the last successful update of every district, on the page
+`/admin/data-status`. It reads only what is saved and never asks Open-Meteo.
+
+| State | Meaning |
+|-------|---------|
+| `OK` | Refreshed as planned |
+| `LATE` | Crops grow there, and the forecast is older than 6 hours. About 4 hours is normal: 3 hours of reuse and an hourly job |
+| `NO_DATA` | Crops grow there, but no forecast is saved |
+| `NOT_IN_USE` | No crop grows there, so nothing refreshes it. No problem |
+
+- The page does not know why a forecast is late. The reason is in the server log.
+- The job `weather-alerts` refreshes the forecasts. With `JOBS_ENABLED=false`, or when every alert rule is off,
+  districts become `LATE`.
+
 ## Terms of Open-Meteo
 
 Read on 20 Dec 2026: [terms](https://open-meteo.com/en/terms), [licence](https://open-meteo.com/en/licence).
@@ -125,22 +141,6 @@ in an alert; the card links to the guidance.
 `JOBS_ENABLED=true`. It is on in Docker (local, staging, production). For `./mvnw spring-boot:run` set it in
 `infra/docker/.env`. JobRunr's tables come from our migration, because the application user may not create tables.
 **When you update JobRunr**, check if its new version has new SQL files, and add them in a new migration.
-
-## Is the weather refreshed? (ATC-094)
-
-`GET /api/admin/weather/status` (administrators) shows the last successful update of every district, on the page
-`/admin/data-status`. It reads only what is saved and never asks Open-Meteo.
-
-| State | Meaning |
-|-------|---------|
-| `OK` | Refreshed as planned |
-| `LATE` | Crops grow there, and the forecast is older than 6 hours. About 4 hours is normal: 3 hours of reuse and an hourly job |
-| `NO_DATA` | Crops grow there, but no forecast is saved |
-| `NOT_IN_USE` | No crop grows there, so nothing refreshes it. No problem |
-
-- The page does not know why a forecast is late. The reason is in the server log.
-- The job `weather-alerts` refreshes the forecasts. With `JOBS_ENABLED=false`, or when every alert rule is off,
-  districts become `LATE`.
 
 ## Tests
 
