@@ -1,5 +1,6 @@
 // Shared form fields. Feature forms import from here.
 export { CropSelect } from './CropSelect'
+export { DistrictChecks } from './DistrictChecks'
 export { DistrictSelect } from './DistrictSelect'
 export { UnitSelect } from './UnitSelect'
 export type { MasterDataSelectProps } from './MasterDataSelect'
