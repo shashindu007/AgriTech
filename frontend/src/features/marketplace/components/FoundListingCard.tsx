@@ -1,60 +1,38 @@
 import { useTranslation } from 'react-i18next'
-import { Badge, Card, Tile } from '../../../components/ui'
-import { formatReportDate } from '../../../lib/format'
+import { Link, useLocation } from 'react-router'
+import { Card } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
-import { formatQuantity } from '../../../lib/quantity'
 import type { FoundListing } from '../api/queries'
-import { useOptionFacts } from '../hooks/useOptionFacts'
-import { AskingPrice } from './AskingPrice'
 import styles from './ListingCard.module.css'
+import { ListingFacts } from './ListingFacts'
 import { MakeOffer } from './MakeOffer'
 
 /**
- * A listing in the produce search, as buyers see it (ATC-057), where they can make an offer
- * (ATC-063). The place is only the district.
+ * A listing in the produce search, as buyers see it (ATC-057), where they can open its details
+ * (ATC-059) or make an offer (ATC-063).
  */
 export function FoundListingCard({ listing }: Readonly<{ listing: FoundListing }>) {
   const { t, i18n } = useTranslation('marketplace')
-  const optionFacts = useOptionFacts(listing)
-  const language = i18n.language
-  const planned = listing.listingKind === 'PLANNED'
-  const details = [
-    nameIn(listing.variety, language),
-    listing.gradeCode && t('listing.gradeCode', { code: listing.gradeCode }),
-  ].filter(Boolean)
-
-  const facts = [
-    {
-      label: planned ? t('listing.expectedQuantity') : t('search.available'),
-      value: `${formatQuantity(listing.quantityAvailable ?? 0)} ${nameIn(listing.unit, language)}`,
-    },
-    {
-      label: planned ? t('listing.readyDate') : t('listing.harvestDate'),
-      value: formatReportDate(listing.readyDate ?? ''),
-    },
-    { label: t('listing.district'), value: nameIn(listing.district, language) },
-    ...optionFacts,
-  ]
+  const { search } = useLocation()
+  const crop = nameIn(listing.crop, i18n.language)
 
   return (
-    <Card title={nameIn(listing.crop, language)} className={styles.card}>
-      <p className={styles.details}>
-        <Badge tone={planned ? 'alert' : 'green'}>
-          {t(`listing.${planned ? 'PLANNED' : 'HARVESTED'}`)}
-        </Badge>
-        {details.length > 0 && <span>{details.join(' · ')}</span>}
-      </p>
-      <Tile>
-        <dl className={styles.facts}>
-          {facts.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </Tile>
-      <AskingPrice listing={listing} />
+    <Card
+      title={crop}
+      className={styles.card}
+      action={
+        <Link
+          to={`/market/listings/${String(listing.id)}`}
+          // The details page leads back to the same search
+          state={{ marketSearch: search }}
+          className={styles.open}
+          aria-label={t('details.openFor', { crop })}
+        >
+          {t('details.open')}
+        </Link>
+      }
+    >
+      <ListingFacts listing={listing} />
       <MakeOffer listing={listing} />
     </Card>
   )

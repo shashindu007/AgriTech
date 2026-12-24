@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router'
+import { ListingDetailPage } from './pages/ListingDetailPage'
 import { MarketplaceTermsPage } from './pages/MarketplaceTermsPage'
 import { MarketPage } from './pages/MarketPage'
 import { MyListingsPage } from './pages/MyListingsPage'
@@ -8,5 +9,6 @@ export const marketplaceRoutes: RouteObject[] = [
   { index: true, element: <MarketPage /> },
   // The server lets only farmers in; the role guard on the route comes with ATC-009
   { path: 'listings', element: <MyListingsPage /> },
+  { path: 'listings/:id', element: <ListingDetailPage /> },
   { path: 'terms', element: <MarketplaceTermsPage /> },
 ]

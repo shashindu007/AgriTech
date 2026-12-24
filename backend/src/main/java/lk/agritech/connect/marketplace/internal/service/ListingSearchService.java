@@ -12,11 +12,15 @@ import lk.agritech.connect.marketplace.internal.repository.ListingSearchQueries.
 import lk.agritech.connect.marketplace.internal.web.dto.FoundListingResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingFilterOptionsResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingSearchResponse;
+import lk.agritech.connect.shared.error.NotFoundException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The produce search for buyers (ATC-057), with filters and sorting (ATC-058). */
+/**
+ * The produce search for buyers (ATC-057), with filters and sorting (ATC-058), and the
+ * details of one listing (ATC-059).
+ */
 @Service
 public class ListingSearchService {
 
@@ -41,6 +45,14 @@ public class ListingSearchService {
 			.map(ListingSearchService::toResponse)
 			.toList();
 		return new ListingSearchResponse(items, page, size, totalItems, (int) ((totalItems + size - 1) / size));
+	}
+
+	/** One listing that is for sale now. For any other listing the answer is 404. */
+	@Transactional(readOnly = true)
+	public FoundListingResponse details(long id) {
+		return this.listings.findForSale(id)
+			.map(ListingSearchService::toResponse)
+			.orElseThrow(() -> new NotFoundException("Listing"));
 	}
 
 	/** What the filters can offer: only what is for sale now. */

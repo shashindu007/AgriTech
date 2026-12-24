@@ -16,19 +16,21 @@ import lk.agritech.connect.marketplace.internal.domain.ListingFilter;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
 import lk.agritech.connect.marketplace.internal.domain.ListingSort;
 import lk.agritech.connect.marketplace.internal.service.ListingSearchService;
+import lk.agritech.connect.marketplace.internal.web.dto.FoundListingResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingFilterOptionsResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingSearchResponse;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The produce search (ATC-057, ATC-058). Buyers use it, and farmers and administrators
- * can see what buyers see.
+ * The produce search (ATC-057, ATC-058) and the details of one listing (ATC-059). Buyers
+ * use it, and farmers and administrators can see what buyers see.
  */
 @RestController
 @RequestMapping("/api/marketplace/listings")
@@ -77,6 +79,14 @@ class ListingSearchController {
 			description = "Only the ones that have at least one active listing.")
 	ListingFilterOptionsResponse filterOptions() {
 		return this.service.filterOptions();
+	}
+
+	@GetMapping("/{id}")
+	@Operation(summary = "One listing that is for sale now",
+			description = "The place is only the district, and it does not say who the farmer is. 404 when the "
+					+ "listing is not active or nothing is left, also for its own farmer.")
+	FoundListingResponse details(@PathVariable long id) {
+		return this.service.details(id);
 	}
 
 	/** {@code ?grade=} means no grade was chosen, as for the other filters. */
