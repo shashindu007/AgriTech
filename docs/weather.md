@@ -126,6 +126,22 @@ in an alert; the card links to the guidance.
 `infra/docker/.env`. JobRunr's tables come from our migration, because the application user may not create tables.
 **When you update JobRunr**, check if its new version has new SQL files, and add them in a new migration.
 
+## Is the weather refreshed? (ATC-094)
+
+`GET /api/admin/weather/status` (administrators) shows the last successful update of every district, on the page
+`/admin/data-status`. It reads only what is saved and never asks Open-Meteo.
+
+| State | Meaning |
+|-------|---------|
+| `OK` | Refreshed as planned |
+| `LATE` | Crops grow there, and the forecast is older than 6 hours. About 4 hours is normal: 3 hours of reuse and an hourly job |
+| `NO_DATA` | Crops grow there, but no forecast is saved |
+| `NOT_IN_USE` | No crop grows there, so nothing refreshes it. No problem |
+
+- The page does not know why a forecast is late. The reason is in the server log.
+- The job `weather-alerts` refreshes the forecasts. With `JOBS_ENABLED=false`, or when every alert rule is off,
+  districts become `LATE`.
+
 ## Tests
 
 Tests never call the real service: the test settings point to an address where nothing listens.

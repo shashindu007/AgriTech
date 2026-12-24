@@ -6,7 +6,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import lk.agritech.connect.weather.internal.domain.Forecast;
@@ -14,6 +16,7 @@ import lk.agritech.connect.weather.internal.domain.ForecastDay;
 import lk.agritech.connect.weather.internal.domain.ForecastRules;
 import lk.agritech.connect.weather.internal.domain.WeatherPoint;
 
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,6 +58,13 @@ public class ForecastQueries {
 			order by forecast_date
 			""";
 
+	private static final String SELECT_LAST_FETCHES = """
+			select grid_key, max(fetched_at) as fetched_at
+			from weather_forecasts
+			where source = :source
+			group by grid_key
+			""";
+
 	private final JdbcClient jdbc;
 
 	ForecastQueries(JdbcClient jdbc) {
@@ -72,6 +82,16 @@ public class ForecastQueries {
 			return Optional.empty();
 		}
 		return Optional.of(new Forecast(rows.get(0).fetchedAt(), rows.stream().map(Row::day).toList()));
+	}
+
+	/** When the newest forecast of each grid square was fetched (ATC-094). */
+	public Map<String, Instant> findLastFetches() {
+		Map<String, Instant> lastFetches = new HashMap<>();
+		this.jdbc.sql(SELECT_LAST_FETCHES)
+			.param("source", ForecastRules.SOURCE)
+			.query((RowCallbackHandler) (row) -> lastFetches.put(row.getString("grid_key"),
+					row.getObject("fetched_at", OffsetDateTime.class).toInstant()));
+		return lastFetches;
 	}
 
 	/** Saves every day, or none of them. A day that is already saved is updated. */
