@@ -134,9 +134,9 @@ public class TimelineService {
 	 */
 	private List<TimelineItemResponse> addReminders(long farmerId, LocalDate from, LocalDate to,
 			CropCycleResponse chosen, Map<Long, CropCycleResponse> crops, List<TimelineItemResponse> items) {
-		Map<Long, String> plots = this.farms.findOwnedPlots(farmerId)
+		Map<Long, PlotSummary> plots = this.farms.findOwnedPlots(farmerId)
 			.stream()
-			.collect(Collectors.toMap(PlotSummary::id, PlotSummary::name));
+			.collect(Collectors.toMap(PlotSummary::id, Function.identity()));
 		Instant now = Instant.now();
 		List<TimelineItemResponse> late = new ArrayList<>();
 		this.reminders

@@ -113,6 +113,8 @@ class RemindersApiTests {
 		assertThat(result).bodyJson().extractingPath("$.title").isNull();
 		assertThat(result).bodyJson().extractingPath("$.crop.nameEn").isEqualTo("Test Beans");
 		assertThat(result).bodyJson().extractingPath("$.plotName").isEqualTo("North Field");
+		// Kandy, for the weather forecast beside the task (ATC-037)
+		assertThat(result).bodyJson().extractingPath("$.districtId").isEqualTo(4);
 		assertThat(result).bodyJson().extractingPath("$.placeInUse").isEqualTo(true);
 		assertThat(result).bodyJson().extractingPath("$.dueAt").isEqualTo(TOMORROW.toString());
 		assertThat(result).bodyJson().extractingPath("$.repeatEveryDays").isEqualTo(3);
@@ -126,10 +128,9 @@ class RemindersApiTests {
 			.bodyJson()
 			.extractingPath("$.plotName")
 			.isEqualTo("North Field");
-		assertThat(create(json("OTHER", TOMORROW, ", \"title\": \"  Buy seeds  \""))).hasStatus(HttpStatus.CREATED)
-			.bodyJson()
-			.extractingPath("$.title")
-			.isEqualTo("Buy seeds");
+		MvcTestResult noPlace = create(json("OTHER", TOMORROW, ", \"title\": \"  Buy seeds  \""));
+		assertThat(noPlace).hasStatus(HttpStatus.CREATED).bodyJson().extractingPath("$.title").isEqualTo("Buy seeds");
+		assertThat(noPlace).bodyJson().extractingPath("$.districtId").isNull();
 	}
 
 	@Test
@@ -351,6 +352,7 @@ class RemindersApiTests {
 
 		MvcTestResult list = send(HttpMethod.GET, "", null, this.me, "FARMER");
 		assertThat(list).bodyJson().extractingPath("$[0].placeInUse").isEqualTo(false);
+		assertThat(list).bodyJson().extractingPath("$[0].districtId").isEqualTo(finished ? 4 : null);
 		assertThat(list).bodyJson().extractingPath("$[0].crop.nameEn").isEqualTo("Test Beans");
 		// It may still be changed without choosing another crop
 		assertThat(change(id, forCrop(EVERY_3_DAYS + ", \"title\": \"Test\""))).hasStatusOk();
