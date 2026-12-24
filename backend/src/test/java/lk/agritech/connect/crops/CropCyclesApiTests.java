@@ -28,15 +28,17 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The crop cycles on a farmer's plots (ATC-016) and their stages (ATC-017): real tokens,
- * the whole security filter chain and a real database. Crops, farms and people are made
- * up.
+ * The crop cycles on a farmer's plots (ATC-016), their stages (ATC-017) and the previous
+ * crops (ATC-025): real tokens, the whole security filter chain and a real database.
+ * Crops, farms and people are made up.
  */
 @IntegrationTest
 @AutoConfigureMockMvc
 class CropCyclesApiTests {
 
 	private static final String CYCLES = "/api/crops/crop-cycles";
+
+	private static final String HISTORY = CYCLES + "/history";
 
 	private static final int KG = 5;
 
@@ -95,6 +97,7 @@ class CropCyclesApiTests {
 	@Test
 	void noTokenIs401() {
 		assertThat(this.mvc.get().uri(CYCLES).exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
+		assertThat(this.mvc.get().uri(HISTORY).exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
 	}
 
 	@ParameterizedTest
@@ -103,6 +106,8 @@ class CropCyclesApiTests {
 		String token = this.issuer.issue(this.me, Set.of(role)).value();
 
 		assertThat(this.mvc.get().uri(CYCLES).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange())
+			.hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(this.mvc.get().uri(HISTORY).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange())
 			.hasStatus(HttpStatus.FORBIDDEN);
 	}
 
@@ -379,6 +384,107 @@ class CropCyclesApiTests {
 			.exchange()).hasStatus(HttpStatus.FORBIDDEN);
 	}
 
+	@Test
+	void theHistoryHasOnlyFinishedCropsTheLatestPlantingFirst() {
+		long active = idOf(create(this.me, plan(this.myPlot, this.beans, "")));
+		long older = plantedOn("2025-06-01");
+		long stopped = plantedOn("2026-01-10");
+		long newer = plantedOn("2026-06-01");
+		// Finished in another order than planted
+		changeStage(this.me, newer, "COMPLETED");
+		changeStage(this.me, older, "COMPLETED");
+		this.jdbc.update("update crop_cycles set status = 'ABANDONED' where id = ?", stopped);
+
+		MvcTestResult history = history(this.me);
+
+		assertThat(history).hasStatusOk();
+		assertThat(numbers(history, "$[*].id")).containsExactly(newer, stopped, older).doesNotContain(active);
+		assertThat(history).bodyJson()
+			.extractingPath("$[*].status")
+			.isEqualTo(List.of("COMPLETED", "ABANDONED", "COMPLETED"));
+		assertThat(history).bodyJson().extractingPath("$[*].plotRemoved").isEqualTo(List.of(false, false, false));
+	}
+
+	@Test
+	void aPreviousCropHasItsDetailsAndTheDayItWasFinished() {
+		long id = idOf(create(this.me, plan(this.myPlot, this.beans,
+				variety(this.greenBeans) + quantity("20", KG) + ", \"season\": \"MAHA\", \"notes\": \"Test note\"")));
+		changeStage(this.me, id, "COMPLETED");
+		this.jdbc.update("""
+				update crop_stage_changes set changed_at = '2026-12-20T05:00:00Z'
+				where crop_cycle_id = ? and stage = 'COMPLETED'
+				""", id);
+
+		MvcTestResult history = history(this.me);
+
+		assertThat(history).bodyJson().extractingPath("$[0].finishedAt").isEqualTo("2026-12-20T05:00:00Z");
+		assertThat(history).bodyJson().extractingPath("$[0].plotName").isEqualTo("North Field");
+		assertThat(history).bodyJson().extractingPath("$[0].crop.nameEn").isEqualTo("Test Beans");
+		assertThat(history).bodyJson().extractingPath("$[0].variety.nameEn").isEqualTo("Test Green");
+		assertThat(history).bodyJson().extractingPath("$[0].season").isEqualTo("MAHA");
+		assertThat(history).bodyJson().extractingPath("$[0].plannedQuantity").isEqualTo(20.0);
+		assertThat(history).bodyJson().extractingPath("$[0].plannedUnit.nameEn").isEqualTo("Kilogram");
+		assertThat(history).bodyJson().extractingPath("$[0].notes").isEqualTo("Test note");
+	}
+
+	@Test
+	void cropsOfARemovedPlotMoveToTheHistory() {
+		long growing = idOf(create(this.me, plan(this.myPlot, this.beans, "")));
+		long finished = plantedOn("2026-06-01");
+		changeStage(this.me, finished, "COMPLETED");
+
+		removePlot(this.myPlot);
+
+		assertThat(list(this.me)).bodyJson().extractingPath("$").isEqualTo(List.of());
+		MvcTestResult history = history(this.me);
+		assertThat(numbers(history, "$[*].id")).containsExactly(growing, finished);
+		assertThat(history).bodyJson().extractingPath("$[*].status").isEqualTo(List.of("ABANDONED", "COMPLETED"));
+		assertThat(history).bodyJson().extractingPath("$[*].plotRemoved").isEqualTo(List.of(true, true));
+		assertThat(history).bodyJson().extractingPath("$[0].finishedAt").isNull();
+		assertThat(history).bodyJson().extractingPath("$[0].plotName").isEqualTo("North Field");
+		assertThat(this.jdbc.queryForObject("select status from crop_cycles where id = ?", String.class, growing))
+			.isEqualTo("ACTIVE");
+	}
+
+	@Test
+	void aCropOnARemovedPlotCanBeReadButNotChanged() {
+		long id = idOf(create(this.me, plan(this.myPlot, this.beans, "")));
+		removePlot(this.myPlot);
+
+		assertThat(get(this.me, id)).hasStatusOk().bodyJson().extractingPath("$.status").isEqualTo("ABANDONED");
+		assertThat(stageChanges(this.me, id)).bodyJson().extractingPath("$[*].stage").isEqualTo(List.of("LAND_PREP"));
+		assertThat(changeStage(this.me, id, "GROWING")).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(update(this.me, id, change(""))).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(create(this.me, plan(this.myPlot, this.beans, ""))).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void theHistoryOfAnotherFarmerIsPrivate() {
+		long theirs = idOf(create(this.someoneElse, plan(this.theirPlot, this.beans, "")));
+		changeStage(this.someoneElse, theirs, "COMPLETED");
+		assertThat(history(this.me)).hasStatusOk().bodyJson().extractingPath("$").isEqualTo(List.of());
+
+		removePlot(this.theirPlot);
+
+		assertThat(history(this.me)).bodyJson().extractingPath("$").isEqualTo(List.of());
+		assertThat(get(this.me, theirs)).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(stageChanges(this.me, theirs)).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(numbers(history(this.someoneElse), "$[*].id")).containsExactly(theirs);
+	}
+
+	@Test
+	void aFarmerWithoutPlotsHasAnEmptyHistory() {
+		assertThat(history(this.farms.farmer())).hasStatusOk().bodyJson().extractingPath("$").isEqualTo(List.of());
+	}
+
+	private long plantedOn(String date) {
+		return idOf(create(this.me, plan(this.myPlot, this.beans, "").replace("2026-12-01", date)));
+	}
+
+	private void removePlot(long plotId) {
+		this.jdbc.update("update plots set archived_at = now() where id = ?", plotId);
+	}
+
 	private static String plan(long plotId, int cropId, String more) {
 		return """
 				{"plotId": %d, "cropId": %d, "plantingDate": "2026-12-01", "expectedHarvestDate": "2027-03-01"%s}
@@ -409,6 +515,10 @@ class CropCyclesApiTests {
 
 	private MvcTestResult list(long userId) {
 		return send(HttpMethod.GET, CYCLES, null, userId);
+	}
+
+	private MvcTestResult history(long userId) {
+		return send(HttpMethod.GET, HISTORY, null, userId);
 	}
 
 	private MvcTestResult get(long userId, long id) {
@@ -443,6 +553,17 @@ class CropCyclesApiTests {
 	private long idOf(MvcTestResult created) {
 		assertThat(created).hasStatus(HttpStatus.CREATED);
 		return this.jdbc.queryForObject("select max(id) from crop_cycles", Long.class);
+	}
+
+	/** IDs in the answer; JSON has no long, so small ones are read as Integer. */
+	private static List<Long> numbers(MvcTestResult result, String path) {
+		try {
+			List<Number> found = JsonPath.read(result.getResponse().getContentAsString(), path);
+			return found.stream().map(Number::longValue).toList();
+		}
+		catch (UnsupportedEncodingException ex) {
+			throw new IllegalStateException(ex);
+		}
 	}
 
 	private static List<String> fieldsOf(MvcTestResult result) {
