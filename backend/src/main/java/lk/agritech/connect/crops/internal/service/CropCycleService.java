@@ -1,7 +1,9 @@
 package lk.agritech.connect.crops.internal.service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -18,9 +20,11 @@ import lk.agritech.connect.crops.internal.repository.CropQueries;
 import lk.agritech.connect.crops.internal.repository.HarvestQueries;
 import lk.agritech.connect.crops.internal.web.dto.CreateCropCycleRequest;
 import lk.agritech.connect.crops.internal.web.dto.CropCycleResponse;
+import lk.agritech.connect.crops.internal.web.dto.PreviousCropResponse;
 import lk.agritech.connect.crops.internal.web.dto.StageChangeResponse;
 import lk.agritech.connect.crops.internal.web.dto.UpdateCropCycleRequest;
 import lk.agritech.connect.farms.FarmsApi;
+import lk.agritech.connect.farms.OwnedPlot;
 import lk.agritech.connect.farms.PlotSummary;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.InvalidField;
@@ -43,6 +47,11 @@ public class CropCycleService {
 	private static final String WEIGHT_KIND = "WEIGHT";
 
 	private static final String FINISHED = "This crop cycle is finished, so it cannot be changed.";
+
+	private static final Comparator<CropCycleResponse> LATEST_PLANTING_FIRST = Comparator
+		.comparing(CropCycleResponse::plantingDate)
+		.thenComparing(CropCycleResponse::id)
+		.reversed();
 
 	private final CropCycleQueries cycles;
 
@@ -71,18 +80,60 @@ public class CropCycleService {
 			.collect(Collectors.toMap(PlotSummary::id, Function.identity()));
 		return this.cycles.listForPlots(plots.keySet())
 			.stream()
-			.map((cycle) -> toResponse(cycle, plots.get(cycle.plotId())))
+			.map((cycle) -> toResponse(cycle, plots.get(cycle.plotId()).name(), false))
 			.toList();
 	}
 
 	/**
-	 * @throws NotFoundException when there is no such cycle or it is not this owner's
+	 * My previous crops (ATC-025), the latest planting first: the finished ones, and
+	 * every crop on a plot I removed.
+	 */
+	@Transactional(readOnly = true)
+	public List<PreviousCropResponse> history(long ownerId) {
+		Map<Long, OwnedPlot> plots = this.farms.findOwnedPlotsWithRemoved(ownerId)
+			.stream()
+			.collect(Collectors.toMap(OwnedPlot::id, Function.identity()));
+		List<CropCycleResponse> previous = this.cycles.listForPlots(plots.keySet())
+			.stream()
+			.map((cycle) -> toResponse(cycle, plots.get(cycle.plotId())))
+			.filter((cycle) -> cycle.status() != CycleStatus.ACTIVE)
+			.sorted(LATEST_PLANTING_FIRST)
+			.toList();
+		Map<Long, Instant> finished = this.cycles
+			.findFinishTimes(previous.stream().map(CropCycleResponse::id).toList());
+		return previous.stream()
+			.map((cycle) -> PreviousCropResponse.of(cycle, finished.get(cycle.id()),
+					plots.get(cycle.plotId()).removed()))
+			.toList();
+	}
+
+	/**
+	 * A cycle on a plot in use. Everything that saves something for a cycle asks this
+	 * first, so nothing is saved for a removed plot.
+	 * @throws NotFoundException when there is no such cycle, it is not this owner's or
+	 * its plot was removed
 	 */
 	@Transactional(readOnly = true)
 	public CropCycleResponse get(long cycleId, long ownerId) {
 		CropCycleRow cycle = this.cycles.find(cycleId).orElseThrow(CropCycleService::notFound);
 		PlotSummary plot = this.farms.findOwnedPlot(cycle.plotId(), ownerId).orElseThrow(CropCycleService::notFound);
-		return toResponse(cycle, plot);
+		return toResponse(cycle, plot.name(), false);
+	}
+
+	/**
+	 * A cycle to look at only: also one on a plot that was removed, so its records stay
+	 * available (ATC-025).
+	 * @throws NotFoundException when there is no such cycle or it is not this owner's
+	 */
+	@Transactional(readOnly = true)
+	public CropCycleResponse getForReading(long cycleId, long ownerId) {
+		CropCycleRow cycle = this.cycles.find(cycleId).orElseThrow(CropCycleService::notFound);
+		return this.farms.findOwnedPlotsWithRemoved(ownerId)
+			.stream()
+			.filter((plot) -> plot.id() == cycle.plotId())
+			.findFirst()
+			.map((plot) -> toResponse(cycle, plot))
+			.orElseThrow(CropCycleService::notFound);
 	}
 
 	/**
@@ -136,7 +187,7 @@ public class CropCycleService {
 	 */
 	@Transactional(readOnly = true)
 	public List<StageChangeResponse> stageChanges(long cycleId, long ownerId) {
-		get(cycleId, ownerId);
+		getForReading(cycleId, ownerId);
 		return this.cycles.listStageChanges(cycleId)
 			.stream()
 			.map((change) -> new StageChangeResponse(change.stage(), change.changedAt()))
@@ -216,11 +267,16 @@ public class CropCycleService {
 			.anyMatch((unit) -> unit.active() || Short.valueOf(unitId).equals(currentId));
 	}
 
-	private static CropCycleResponse toResponse(CropCycleRow cycle, PlotSummary plot) {
+	private static CropCycleResponse toResponse(CropCycleRow cycle, OwnedPlot plot) {
+		return toResponse(cycle, plot.name(), plot.removed());
+	}
+
+	private static CropCycleResponse toResponse(CropCycleRow cycle, String plotName, boolean plotRemoved) {
 		Plan plan = cycle.plan();
-		return new CropCycleResponse(cycle.id(), plot.id(), plot.name(), cycle.cropId(), cycle.crop(), plan.varietyId(),
-				cycle.variety(), plan.season(), plan.plantingDate(), plan.expectedHarvestDate(), plan.plannedQuantity(),
-				plan.plannedUnitId(), cycle.plannedUnit(), cycle.stage(), cycle.status(), plan.notes());
+		return new CropCycleResponse(cycle.id(), cycle.plotId(), plotName, cycle.cropId(), cycle.crop(),
+				plan.varietyId(), cycle.variety(), plan.season(), plan.plantingDate(), plan.expectedHarvestDate(),
+				plan.plannedQuantity(), plan.plannedUnitId(), cycle.plannedUnit(), cycle.stage(),
+				CropCycleRules.shownStatus(cycle.status(), plotRemoved), plan.notes());
 	}
 
 	private static NotFoundException notFound() {

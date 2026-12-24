@@ -40,7 +40,7 @@ public class ExpenseService {
 	 */
 	@Transactional(readOnly = true)
 	public List<ExpenseResponse> list(long cycleId, long ownerId) {
-		this.cycles.get(cycleId, ownerId);
+		this.cycles.getForReading(cycleId, ownerId);
 		return this.expenses.list(cycleId).stream().map(ExpenseService::toResponse).toList();
 	}
 

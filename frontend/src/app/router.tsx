@@ -6,7 +6,7 @@ import { farmsRoutes } from '../features/farms'
 import { adminGuidanceRoutes, guidanceRoutes } from '../features/guidance'
 import { marketplaceRoutes } from '../features/marketplace'
 import { adminPricesRoutes, pricesRoutes } from '../features/prices'
-import { adminWeatherRoutes, CropAlerts, weatherRoutes } from '../features/weather'
+import { adminWeatherRoutes, CropAlerts, TaskWeather, weatherRoutes } from '../features/weather'
 import { pageTitles } from './navigation'
 import { ErrorPage } from './pages/ErrorPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -39,7 +39,7 @@ export const routes: RouteObject[] = [
               />
             ),
           },
-          { path: 'farm', children: [...farmsRoutes, ...cropsRoutes(<CropAlerts />)] },
+          { path: 'farm', children: [...farmsRoutes, ...cropsRoutes(<CropAlerts />, TaskWeather)] },
           { path: 'market', children: marketplaceRoutes },
           { path: 'prices', children: pricesRoutes },
           { path: 'admin/prices', children: adminPricesRoutes },

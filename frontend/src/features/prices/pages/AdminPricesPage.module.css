@@ -7,6 +7,13 @@
   max-width: 1040px;
 }
 
+.link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
 @media (min-width: 1024px) {
   .page {
     gap: var(--space-7);

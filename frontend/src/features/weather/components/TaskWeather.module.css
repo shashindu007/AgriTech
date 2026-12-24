@@ -1,0 +1,32 @@
+/* The forecast beside a task (ATC-037). Phone first: under the work, above the buttons. */
+.weather {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+/* At least 44px tall, so it is easy to tap (docs/rules/ui-design.md) */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-primary);
+  font-weight: 700;
+}
