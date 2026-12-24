@@ -47,6 +47,7 @@ export const pageTitles = {
   guidance: 'Guidance',
   profile: 'Profile',
   openWeather: 'See the weather forecast',
+  openAnnouncements: 'See announcements',
   comingSoon: 'This page is coming soon.',
   notFound: 'Page not found',
   notFoundText: 'This page does not exist. It may have moved.',

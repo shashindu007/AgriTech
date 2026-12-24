@@ -3,7 +3,12 @@ import { accountsRoutes } from '../features/accounts'
 import { adminRoutes } from '../features/admin'
 import { cropsRoutes } from '../features/crops'
 import { farmsRoutes } from '../features/farms'
-import { adminGuidanceRoutes, guidanceRoutes } from '../features/guidance'
+import {
+  adminAnnouncementRoutes,
+  adminGuidanceRoutes,
+  announcementRoutes,
+  guidanceRoutes,
+} from '../features/guidance'
 import { marketplaceRoutes } from '../features/marketplace'
 import { adminPricesRoutes, pricesRoutes } from '../features/prices'
 import { adminWeatherRoutes, CropAlerts, weatherRoutes } from '../features/weather'
@@ -35,7 +40,16 @@ export const routes: RouteObject[] = [
                 title={pageTitles.home}
                 // The phone menu has no place for Weather, so phones open it from here until
                 // the real Home page with its weather card exists
-                action={<Link to="/weather">{pageTitles.openWeather}</Link>}
+                action={
+                  <>
+                    <p>
+                      <Link to="/weather">{pageTitles.openWeather}</Link>
+                    </p>
+                    <p>
+                      <Link to="/announcements">{pageTitles.openAnnouncements}</Link>
+                    </p>
+                  </>
+                }
               />
             ),
           },
@@ -47,6 +61,8 @@ export const routes: RouteObject[] = [
           { path: 'admin/weather', children: adminWeatherRoutes },
           { path: 'guidance', children: guidanceRoutes },
           { path: 'admin/guidance', children: adminGuidanceRoutes },
+          { path: 'announcements', children: announcementRoutes },
+          { path: 'admin/announcements', children: adminAnnouncementRoutes },
           ...accountsRoutes,
           { path: 'profile', element: <PlaceholderPage title={pageTitles.profile} /> },
           { path: 'admin', children: adminRoutes },

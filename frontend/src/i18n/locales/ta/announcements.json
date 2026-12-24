@@ -1,0 +1,87 @@
+{
+  "days": "{{from}} to {{to}}",
+  "list": {
+    "title": "Announcements",
+    "intro": "Official news from AgriTech Connect for you.",
+    "loading": "Loading announcements…",
+    "emptyTitle": "No announcements now",
+    "emptyText": "New official news for you is shown here.",
+    "errorTitle": "The announcements could not be loaded",
+    "errorText": "Check your internet connection and try again.",
+    "errorOldText": "The announcements below may be old. Check your internet connection and try again.",
+    "retry": "Try again",
+    "signInTitle": "Sign in to see announcements",
+    "signInText": "Announcements are for signed-in users.",
+    "for": "For: {{audience}}. Shown until {{date}}.",
+    "noTamil": "Not yet available in Tamil"
+  },
+  "audience": {
+    "ALL": "Everyone",
+    "FARMER": "Farmers",
+    "BUYER": "Buyers",
+    "DEALER": "Dealers",
+    "OFFICER": "Officers",
+    "in": "{{who}} in {{districts}}",
+    "district": "District {{id}} (deactivated)"
+  },
+  "state": {
+    "PLANNED": "Planned",
+    "SHOWN": "Shown now",
+    "OVER": "Over"
+  },
+  "field": {
+    "titleEn": "Title in English",
+    "titleSi": "Title in Sinhala",
+    "textEn": "Text in English",
+    "textSi": "Text in Sinhala",
+    "startsOn": "First day",
+    "endsOn": "Last day",
+    "endsOnHint": "Shown until the end of this day, Sri Lanka time.",
+    "role": "Who is it for?",
+    "districts": "Districts",
+    "districtsHint": "Choose none for every district.",
+    "everyDistrict": "Every district",
+    "preview": "Who will see it: {{audience}}",
+    "reason": "Why is it corrected?"
+  },
+  "admin": {
+    "title": "Announcements",
+    "intro": "Publish official news for everyone, a role or districts. Both languages are needed.",
+    "noAccessTitle": "Only administrators can manage announcements",
+    "noAccessText": "Sign in with an administrator account.",
+    "newTitle": "New announcement",
+    "publish": "Publish",
+    "published": "The announcement is saved. Its audience sees it from the first day.",
+    "listTitle": "All announcements",
+    "emptyTitle": "No announcements yet",
+    "emptyText": "Announcements you publish are listed here.",
+    "showText": "Show the text",
+    "endedEarly": "Ended early",
+    "correct": "Correct",
+    "end": "End now",
+    "cancel": "Cancel",
+    "save": "Save correction",
+    "endLabel": "Why is it ended?",
+    "endHint": "Nobody sees it any more. The reason is kept in the audit history."
+  },
+  "pager": {
+    "label": "Pages of announcements",
+    "previous": "Previous",
+    "next": "Next",
+    "status": "Page {{page}} of {{total}}"
+  },
+  "errors": {
+    "titleRequired": "Enter the title.",
+    "titleTooLong": "Keep the title to 200 characters or fewer.",
+    "textRequired": "Enter the text.",
+    "textTooLong": "Keep the text to 4000 characters or fewer.",
+    "dayRequired": "Enter the day.",
+    "startPast": "Choose today or a later day.",
+    "endBeforeStart": "The last day cannot be before the first day.",
+    "endPast": "The last day must be today or later.",
+    "tooLong": "The last day can be at most one year after the first day.",
+    "reasonRequired": "Enter a reason.",
+    "reasonTooLong": "Keep the reason to 500 characters or fewer.",
+    "serverInvalid": "This value was not accepted. Check it and try again."
+  }
+}
