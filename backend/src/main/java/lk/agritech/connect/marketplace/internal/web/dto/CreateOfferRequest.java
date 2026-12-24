@@ -11,8 +11,8 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 /**
- * A buyer's offer on a listing (ATC-063). The total is never sent: the server calculates
- * it.
+ * A buyer's offer on a listing: a new one (ATC-063), or all the values of a changed one
+ * (ATC-064). The total is never sent: the server calculates it.
  *
  * @param pricePerUnit rupees for one unit of the listing
  * @param quantity how much the buyer wants, in the unit of the listing

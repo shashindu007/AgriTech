@@ -105,10 +105,37 @@
       "noAccess": "Only buyers can send offers. Sign in with your buyer account.",
       "notForSale": "This produce is not for sale any more. Look for other listings.",
       "notEnough": "Your offer was not sent, because less produce is left now. Check the available quantity and try again.",
-      "exists": "You already have an open offer on this listing. Wait for the farmer's answer.",
+      "exists": "You already have an open offer on this listing. See the details of the listing to change or withdraw it.",
       "ownListing": "This is your own listing, so you cannot make an offer.",
       "checkFields": "The server did not accept the offer. Check the fields and try again.",
       "sendFailed": "Your offer could not be sent. Check your internet connection and try again."
+    }
+  },
+  "mine": {
+    "price": "Your price for 1 {{unit}}",
+    "quantity": "Quantity",
+    "openUntil": "Open until",
+    "notes": "Notes",
+    "notSale": "This is not a sale yet: the farmer can accept or reject it.",
+    "change": "Change offer",
+    "changeTitle": "Change your offer",
+    "withdraw": "Withdraw offer",
+    "withdrawText": "The farmer cannot accept a withdrawn offer. You can send a new offer later.",
+    "withdrawConfirm": "Yes, withdraw",
+    "withdrawing": "Withdrawing…",
+    "keep": "Keep my offer",
+    "loadError": "Your offer on this listing could not be loaded. Check your internet connection and try again.",
+    "news": {
+      "sent": "Your offer was sent.",
+      "changed": "Your offer was changed.",
+      "withdrawn": "Your offer was withdrawn. You can send a new one.",
+      "closed": "This offer is not open any more. The farmer may have answered it, or its time is over."
+    },
+    "problem": {
+      "notForSale": "This produce is not for sale now, so your offer cannot be changed. You can still withdraw it.",
+      "notEnough": "Your offer was not changed, because less produce is left now. Check the available quantity and try again.",
+      "changeFailed": "Your offer could not be changed. Check your internet connection and try again.",
+      "withdrawFailed": "Your offer could not be withdrawn. Check your internet connection and try again."
     }
   },
   "page": {

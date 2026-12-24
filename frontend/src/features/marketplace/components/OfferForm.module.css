@@ -22,6 +22,32 @@
   overflow-wrap: anywhere;
 }
 
+/* When these take the focus, the page scrolls so that the floating header does not cover them, or
+   the label above a field */
+.news {
+  scroll-margin-top: 112px;
+}
+
+.form input {
+  scroll-margin-top: 144px;
+}
+
+/* The buyer's open offer on the page of a listing (ATC-064) */
+.mine {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.notes {
+  grid-column: 1 / -1;
+}
+
+.notes dd {
+  font-weight: 400;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* At least 44px tall to tap */
 .check {
   display: flex;

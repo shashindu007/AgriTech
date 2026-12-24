@@ -5,15 +5,17 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
 
+import lk.agritech.connect.marketplace.internal.domain.OfferStatus;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Database work for the offers of buyers (ATC-063), with plain SQL. */
+/** Database work for the offers of buyers (ATC-063, ATC-064), with plain SQL. */
 @Repository
 public class OfferQueries {
 
@@ -52,6 +54,35 @@ public class OfferQueries {
 	private static final String INSERT_REVISION = """
 			insert into offer_revisions (offer_id, revision_no, price_per_unit, quantity, expires_at, notes, changed_by)
 			select id, revision_no, price_per_unit, quantity, expires_at, notes, :changedBy from offers where id = :id
+			""";
+
+	private static final String FIND = """
+			select o.id, o.listing_id, l.farmer_id, o.price_per_unit, o.quantity, o.total_value, o.expires_at, o.notes,
+			       u.name_en, u.name_si, u.name_ta, o.status, o.status = 'PENDING' and o.expires_at >= now() as open
+			from offers o
+			    join produce_listings l on l.id = o.listing_id
+			    join units u on u.id = l.unit_id
+			where o.buyer_id = :buyerId
+			""";
+
+	private static final String FIND_ONE = FIND + "  and o.id = :id";
+
+	private static final String FIND_OPEN = FIND
+			+ "  and o.listing_id = :listingId and o.status = 'PENDING' and o.expires_at >= now()";
+
+	/**
+	 * Changes nothing when the offer was closed in the meantime: an answer of the farmer
+	 * or a withdrawal at the same moment is finished first, and then this looks again.
+	 */
+	private static final String CHANGE = """
+			update offers set price_per_unit = :price, quantity = :quantity, total_value = :total,
+			                  expires_at = :expiresAt, notes = :notes, revision_no = revision_no + 1, updated_at = now()
+			where id = :id and status = 'PENDING' and expires_at >= now()
+			""";
+
+	private static final String WITHDRAW = """
+			update offers set status = 'WITHDRAWN', updated_at = now()
+			where id = :id and status = 'PENDING' and expires_at >= now()
 			""";
 
 	private final JdbcClient jdbc;
@@ -95,19 +126,85 @@ public class OfferQueries {
 		return id;
 	}
 
+	/** An offer of this buyer, open or closed. */
+	public Optional<OfferRow> find(long offerId, long buyerId) {
+		return this.jdbc.sql(FIND_ONE)
+			.param("id", offerId)
+			.param("buyerId", buyerId)
+			.query(OfferQueries::offer)
+			.optional();
+	}
+
+	/** The open offer of this buyer on a listing. There is one at most. */
+	public Optional<OfferRow> findOpen(long listingId, long buyerId) {
+		return this.jdbc.sql(FIND_OPEN)
+			.param("listingId", listingId)
+			.param("buyerId", buyerId)
+			.query(OfferQueries::offer)
+			.optional();
+	}
+
+	/**
+	 * Saves new values and keeps them as the next version.
+	 * @return false when the offer is not open any more; then nothing is saved
+	 */
+	public boolean change(long offerId, NewOffer offer) {
+		boolean changed = this.jdbc.sql(CHANGE)
+			.param("id", offerId)
+			.param("price", offer.pricePerUnit())
+			.param("quantity", offer.quantity())
+			.param("total", offer.totalValue())
+			.param("expiresAt", offer.expiresAt().atOffset(ZoneOffset.UTC))
+			.param("notes", offer.notes(), Types.VARCHAR)
+			.update() == 1;
+		if (changed) {
+			saveVersion(offerId, offer.buyerId());
+		}
+		return changed;
+	}
+
+	/**
+	 * Takes the offer back.
+	 * @return false when the offer is not open any more
+	 */
+	public boolean withdraw(long offerId) {
+		return this.jdbc.sql(WITHDRAW).param("id", offerId).update() == 1;
+	}
+
 	private void saveVersion(long offerId, long changedBy) {
 		this.jdbc.sql(INSERT_REVISION).param("id", offerId).param("changedBy", changedBy).update();
 	}
 
 	private static ListingForOffer listing(ResultSet row, int number) throws SQLException {
 		return new ListingForOffer(row.getLong("farmer_id"), row.getBigDecimal("quantity_available"),
-				row.getBigDecimal("min_order_qty"), row.getString("kind"),
-				new TranslatedNames(row.getString("name_en"), row.getString("name_si"), row.getString("name_ta")));
+				row.getBigDecimal("min_order_qty"), row.getString("kind"), unit(row));
+	}
+
+	private static OfferRow offer(ResultSet row, int number) throws SQLException {
+		return new OfferRow(row.getLong("id"), row.getLong("listing_id"), row.getLong("farmer_id"),
+				row.getBigDecimal("price_per_unit"), row.getBigDecimal("quantity"), unit(row),
+				row.getBigDecimal("total_value"), row.getObject("expires_at", OffsetDateTime.class).toInstant(),
+				row.getString("notes"), OfferStatus.valueOf(row.getString("status")), row.getBoolean("open"));
+	}
+
+	private static TranslatedNames unit(ResultSet row) throws SQLException {
+		return new TranslatedNames(row.getString("name_en"), row.getString("name_si"), row.getString("name_ta"));
 	}
 
 	/** What the checks of an offer need. The minimum quantity may be null. */
 	public record ListingForOffer(long farmerId, BigDecimal quantityAvailable, BigDecimal minOrderQuantity,
 			String unitKind, TranslatedNames unit) {
+
+	}
+
+	/**
+	 * A saved offer. The notes may be null.
+	 *
+	 * @param open whether it waits for the farmer and its time is not over
+	 */
+	public record OfferRow(long id, long listingId, long farmerId, BigDecimal pricePerUnit, BigDecimal quantity,
+			TranslatedNames unit, BigDecimal totalValue, Instant expiresAt, String notes, OfferStatus status,
+			boolean open) {
 
 	}
 

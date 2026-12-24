@@ -1,5 +1,6 @@
-// Reads the signed-in farmer's listings (ATC-054), the produce search (ATC-057, ATC-058) and one
-// listing for buyers (ATC-059). Types come from the backend's OpenAPI description (npm run generate:api), never written by hand.
+// Reads the signed-in farmer's listings (ATC-054), the produce search (ATC-057, ATC-058), one listing
+// for buyers (ATC-059) and a buyer's open offer on it (ATC-064). Types come from the backend's OpenAPI
+// description (npm run generate:api), never written by hand.
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
@@ -11,6 +12,7 @@ export type ListingFilterOptions = components['schemas']['ListingFilterOptionsRe
 export type FilterChoice = components['schemas']['FilterChoice']
 export type Listing = components['schemas']['ListingResponse']
 export type ListingSources = components['schemas']['ListingSourcesResponse']
+export type Offer = components['schemas']['OfferResponse']
 export type HarvestStock = components['schemas']['HarvestStock']
 export type GrowingCrop = components['schemas']['GrowingCrop']
 
@@ -22,6 +24,11 @@ export const listingKeys = {
   details: (id: number | undefined) => ['marketplace', 'listings', 'details', id] as const,
   search: (question: string, page: number) =>
     ['marketplace', 'listings', 'search', question, page] as const,
+}
+
+export const offerKeys = {
+  all: ['marketplace', 'offers'] as const,
+  mine: (listingId: number) => ['marketplace', 'offers', 'mine', listingId] as const,
 }
 
 /** My listings in every status, the newest first. */
@@ -82,6 +89,17 @@ export function useListingDetails(id: number | undefined) {
     queryFn: ({ signal }) =>
       api.get<FoundListing>(`/api/marketplace/listings/${String(id)}`, signal),
     enabled: id !== undefined,
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  })
+}
+
+/** My open offers on a listing: one or none. Without internet it must fail, not wait. */
+export function useMyOpenOffers(listingId: number) {
+  return useQuery({
+    queryKey: offerKeys.mine(listingId),
+    queryFn: ({ signal }) =>
+      api.get<Offer[]>(`/api/marketplace/listings/${String(listingId)}/offers/mine`, signal),
     networkMode: 'always',
     refetchOnReconnect: true,
   })
