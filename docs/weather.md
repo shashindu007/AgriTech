@@ -126,6 +126,19 @@ in an alert; the card links to the guidance.
 `infra/docker/.env`. JobRunr's tables come from our migration, because the application user may not create tables.
 **When you update JobRunr**, check if its new version has new SQL files, and add them in a new migration.
 
+## Weather beside a task (ATC-037)
+
+Every open reminder with a plot shows the forecast of its day (`TaskWeather`), for the main town of the plot's
+district. The reminder sends `districtId`; the page then asks `GET /api/weather/forecast`, once per district.
+
+- The day is the calendar day in Sri Lanka. For a late task it is today, because the work would be done now.
+- The forecast is for the whole day, not for the hour of the task, and the text says so.
+- More than 2 days ahead it also says that the forecast can still change. More than 6 days ahead there is none
+  yet, and nothing is asked.
+- Never say that a day is safe or good for the work. Show the values: the farmer decides.
+- Without a forecast the task still works. No plot, or a removed plot: no weather.
+- `crops` may not use `weather` (a cycle), so `app/router.tsx` puts the two together.
+
 ## Tests
 
 Tests never call the real service: the test settings point to an address where nothing listens.
