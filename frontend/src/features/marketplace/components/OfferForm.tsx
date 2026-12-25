@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
@@ -9,7 +9,7 @@ import { daysAfter, formatRupees, todayInSriLanka } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import { useSubmitOffer, type Offer } from '../api/mutations'
-import type { FoundListing } from '../api/queries'
+import { useReloadListings, type FoundListing } from '../api/queries'
 import {
   OFFER_MAX_DAYS,
   OFFER_NOTES_MAX,
@@ -42,11 +42,14 @@ export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps
   const withUnit = (amount: number) => `${formatQuantity(amount)} ${unit}`
 
   const submit = useSubmitOffer(listing.id ?? 0)
+  const reloadListings = useReloadListings()
   const {
     control,
     register,
     handleSubmit,
-    formState: { errors },
+    setError,
+    trigger,
+    formState: { errors, isSubmitted },
   } = useForm<OfferValues>({
     resolver: zodResolver(
       offerSchema({ today, available, minimum, counted: listing.unitKind === 'COUNT' }),
@@ -55,6 +58,11 @@ export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps
   })
   const [price, quantity] = useWatch({ control, name: ['pricePerUnit', 'quantity'] })
   const total = offerTotal(price, quantity)
+
+  // The farmer may change the listing while the form is open. After a try, check the quantity again.
+  useEffect(() => {
+    if (isSubmitted) void trigger('quantity')
+  }, [isSubmitted, available, minimum, trigger])
 
   const errorOf = (name: keyof OfferValues) => {
     const key = errors[name]?.message as OfferErrorKey | undefined
@@ -80,6 +88,18 @@ export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps
     return status === 409 ? 'notEnough' : 'sendFailed'
   }
 
+  /** Marks the fields the server refused. When our own rule finds the mistake, its message says more. */
+  const markRefused = async (error: Error) => {
+    for (const name of refusedFields(error)) {
+      if (await trigger(name)) setError(name, { message: 'notAccepted' satisfies OfferErrorKey })
+    }
+  }
+
+  const close = () => {
+    if (submit.error instanceof ApiError && submit.error.status === 404) void reloadListings()
+    onCancel()
+  }
+
   const onSubmit = handleSubmit((values) =>
     submit.mutate(
       {
@@ -88,7 +108,7 @@ export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps
         lastDay: values.lastDay,
         notes: values.notes || null,
       },
-      { onSuccess: onSent },
+      { onSuccess: onSent, onError: (error) => void markRefused(error) },
     ),
   )
 
@@ -157,10 +177,19 @@ export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps
         <Button type="submit" withIcon disabled={submit.isPending}>
           {submit.isPending ? t('offer.sending') : t('offer.send')}
         </Button>
-        <Button variant="secondary" onClick={onCancel} disabled={submit.isPending}>
+        <Button variant="secondary" onClick={close} disabled={submit.isPending}>
           {t('offer.cancel')}
         </Button>
       </div>
     </form>
   )
+}
+
+const SENT_FIELDS = ['pricePerUnit', 'quantity', 'lastDay', 'notes'] as const
+
+/** The fields of the form that a 400 answer of the server names */
+function refusedFields(error: Error) {
+  if (!(error instanceof ApiError) || error.status !== 400) return []
+  const { errors = [] } = (error.body ?? {}) as { errors?: { field?: string }[] }
+  return SENT_FIELDS.filter((name) => errors.some(({ field }) => field === name))
 }

@@ -125,8 +125,12 @@ describe('make an offer (ATC-063)', () => {
 
   it('shows the terms, and sends nothing until the buyer agrees', async () => {
     await openForm()
-    expect(screen.getByRole('link', { name: 'Read the full marketplace terms' })).toBeVisible()
+    // It opens in a new tab, so the form keeps what the buyer typed
+    const terms = screen.getByRole('link', { name: /^Read the full marketplace terms/ })
+    expect(terms).toHaveAttribute('target', '_blank')
     await fill()
+    await userEvent.click(terms)
+    expect(field(/^Your price/)).toHaveValue('150.50')
     await userEvent.click(screen.getByRole('checkbox'))
     await click('Send offer')
 
@@ -209,6 +213,63 @@ describe('make an offer (ATC-063)', () => {
       await screen.findByText('Only 15 Kilogram is available. Lower the quantity.'),
     ).toBeInTheDocument()
     expect(sent).toHaveLength(1)
+  })
+
+  it('says what is wrong when the farmer raised the smallest quantity', async () => {
+    answer = () =>
+      json(400, {
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        errors: [{ field: 'quantity', message: 'The smallest quantity for this listing is 30.' }],
+      })
+    await openForm()
+    await fill()
+    listing = { ...beans, minOrderQuantity: 30 }
+    await click('Send offer')
+
+    expect(await screen.findByText(/The smallest quantity is 30 Kilogram\.$/)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(field(/^Quantity/)).toHaveAccessibleDescription(
+        /The smallest quantity is 30 Kilogram\. Enter more\./,
+      ),
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent(/^The server did not accept the offer/)
+    expect(field(/^Your price/)).toHaveValue('150.50')
+    expect(field(/^Your price/)).not.toHaveAccessibleDescription(/did not accept/)
+
+    answer = () => json(201, { id: 1, unit: beans.unit, expiresAt: '2020-12-31T18:29:59Z' })
+    await userEvent.clear(field(/^Quantity/))
+    await userEvent.type(field(/^Quantity/), '30')
+    await click('Send offer')
+    expect(await screen.findByText('Your offer was sent')).toBeInTheDocument()
+    expect(sent[1][1]).toMatchObject({ quantity: 30 })
+  })
+
+  it('marks a field that only the server refuses', async () => {
+    answer = () =>
+      json(400, { status: 400, code: 'VALIDATION_FAILED', errors: [{ field: 'lastDay' }] })
+    await openForm()
+    await fill()
+    await click('Send offer')
+
+    await waitFor(() =>
+      expect(field(/^Last day/)).toHaveAccessibleDescription(
+        /The server did not accept this\. Check it and try again\./,
+      ),
+    )
+    expect(field(/^Quantity/)).not.toHaveAccessibleDescription(/did not accept/)
+  })
+
+  it('loads the list again after "not for sale", when the buyer has read the message', async () => {
+    answer = () => json(404, { status: 404, code: 'NOT_FOUND' })
+    await openForm()
+    await fill()
+    await click('Send offer')
+    expect(await screen.findByText(/^This produce is not for sale any more/)).toBeInTheDocument()
+    expect(searches).toBe(1)
+
+    await click('Cancel')
+    await waitFor(() => expect(searches).toBe(2))
   })
 
   it('fails with a message without internet, and does not send the offer later', async () => {
