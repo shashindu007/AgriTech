@@ -90,8 +90,15 @@ export function MyOfferCard({ offer, onStart, onDone }: Readonly<MyOfferCardProp
       {step === 'withdraw' ? (
         <WithdrawOffer
           offerId={offer.id ?? 0}
-          onWithdrawn={() => onDone('withdrawn')}
-          onClosed={() => onDone('closed')}
+          // The step closes at once, so "Yes, withdraw" cannot be tapped a second time
+          onWithdrawn={() => {
+            setStep(undefined)
+            onDone('withdrawn')
+          }}
+          onClosed={() => {
+            setStep(undefined)
+            onDone('closed')
+          }}
           onCancel={() => setStep('cancelled')}
         />
       ) : (

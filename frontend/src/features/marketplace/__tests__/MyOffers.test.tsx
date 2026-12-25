@@ -33,7 +33,7 @@ let offers: MyOffer[]
 let asked: string[]
 let sent: string[]
 let withdrawAnswer: () => Response
-let listAnswer: ((params: URLSearchParams) => Response) | undefined
+let listAnswer: ((params: URLSearchParams) => Response | Promise<Response>) | undefined
 
 function list(params: URLSearchParams, size = 20) {
   const page = Number(params.get('page'))
@@ -261,6 +261,35 @@ describe('withdraw from my offers (ATC-073)', () => {
     await click('Withdrawn · 1')
     expect(await card()).toBeInTheDocument()
     expect(screen.queryByText(/^Your offer was withdrawn/)).not.toBeInTheDocument()
+  })
+
+  it('takes the offer out at once, also when the list loads slowly', async () => {
+    openPage()
+    await card()
+    let reload: (answer: Response) => void = () => undefined
+    listAnswer = () => new Promise<Response>((resolve) => (reload = resolve))
+    await click('Withdraw offer: Test beans')
+    await click('Yes, withdraw')
+
+    expect(await screen.findByText(/^Your offer was withdrawn/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Yes, withdraw' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Test beans' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Withdrawn · 1' })).toBeInTheDocument()
+    expect(sent).toEqual(['/api/marketplace/offers/3/withdraw'])
+    act(() => reload(list(new URLSearchParams('status=PENDING&page=0'))))
+  })
+
+  it('takes the offer out also when the list cannot load again', async () => {
+    openPage()
+    await card()
+    listAnswer = () => json(500, { status: 500 })
+    await click('Withdraw offer: Test beans')
+    await click('Yes, withdraw')
+
+    expect(await screen.findByText(/^Your offer was withdrawn/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Yes, withdraw' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Test beans' })).not.toBeInTheDocument()
+    expect(sent).toEqual(['/api/marketplace/offers/3/withdraw'])
   })
 
   it('keeps the offer when the buyer changes their mind', async () => {

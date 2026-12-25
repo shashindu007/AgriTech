@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Alert, Button, Chip, EmptyState, PageHeader, Pager } from '../../../components/ui'
-import { useMyOffers, type MyOffers } from '../api/queries'
+import { useQueryClient } from '@tanstack/react-query'
+import { offerKeys, useMyOffers, type MyOffers } from '../api/queries'
 import { MyOfferCard } from '../components/MyOfferCard'
 import { isNoAccess } from '../components/noAccess'
 import offerStyles from '../components/OfferForm.module.css'
@@ -20,6 +21,18 @@ export function MyOffersPage() {
   const { status, page, setStatus, setPage } = useOffersAddress()
   const { data, error, isPlaceholderData, refetch } = useMyOffers(status, page)
   const [news, setNews] = useState<News>()
+  const queryClient = useQueryClient()
+
+  /**
+   * The offer is not pending any more: it leaves this list at once, so nobody can withdraw it a second
+   * time while the list loads again, or when that fails. The reload then brings its new status.
+   */
+  const done = (happened: News, offerId: number) => {
+    queryClient.setQueryData<MyOffers>(offerKeys.list(status, page), (old) =>
+      old ? withoutOffer(old, offerId, happened) : old,
+    )
+    setNews(happened)
+  }
 
   const showStatus = (next: OfferStatus) => {
     setNews(undefined)
@@ -122,7 +135,11 @@ export function MyOffersPage() {
         <ul className={styles.list} aria-label={t('offers.title')}>
           {items.map((offer) => (
             <li key={offer.id}>
-              <MyOfferCard offer={offer} onStart={() => setNews(undefined)} onDone={setNews} />
+              <MyOfferCard
+                offer={offer}
+                onStart={() => setNews(undefined)}
+                onDone={(happened) => done(happened, offer.id ?? 0)}
+              />
             </li>
           ))}
         </ul>
@@ -152,4 +169,23 @@ function NewsMessage({ news }: Readonly<{ news: News }>) {
       <Alert tone={news === 'closed' ? 'warning' : 'success'}>{t(`offers.news.${news}`)}</Alert>
     </div>
   )
+}
+
+/** The list without one offer. A withdrawn one is counted as withdrawn until the server says more. */
+function withoutOffer(list: MyOffers, offerId: number, happened: News): MyOffers {
+  const offer = list.items?.find((each) => each.id === offerId)
+  if (!offer) return list
+  const from = offer.status
+  return {
+    ...list,
+    items: list.items?.filter((each) => each.id !== offerId),
+    totalItems: Math.max((list.totalItems ?? 1) - 1, 0),
+    counts: list.counts?.map((each) => {
+      if (each.status === from) return { ...each, count: Math.max((each.count ?? 1) - 1, 0) }
+      if (happened === 'withdrawn' && each.status === 'WITHDRAWN') {
+        return { ...each, count: (each.count ?? 0) + 1 }
+      }
+      return each
+    }),
+  }
 }
