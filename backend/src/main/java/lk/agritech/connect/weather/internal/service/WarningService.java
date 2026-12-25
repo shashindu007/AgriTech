@@ -90,7 +90,7 @@ public class WarningService {
 		Instant now = now();
 		check(content, Set.of(), now);
 		long id = this.queries.insert(content, now);
-		this.audit.added(id, content, adminId, now);
+		this.audit.added(id, content, adminId);
 		return AdminWeatherWarningResponse.of(find(id), now);
 	}
 
@@ -113,7 +113,7 @@ public class WarningService {
 		}
 		check(content, Set.copyOf(before.districtIds()), now);
 		this.queries.update(id, content, now);
-		this.audit.corrected(id, before, content, adminId, now, reason);
+		this.audit.corrected(id, before, content, adminId, reason);
 		return AdminWeatherWarningResponse.of(find(id), now);
 	}
 
