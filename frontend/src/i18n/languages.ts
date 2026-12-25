@@ -15,3 +15,20 @@ export const DEFAULT_LANGUAGE: Language = 'si'
 export function isSupportedLanguage(value: unknown): value is Language {
   return SUPPORTED_LANGUAGES.includes(value as Language)
 }
+
+/** A language code of the server (users.preferred_language): SI, EN or TA */
+export type ServerLanguage = 'SI' | 'EN' | 'TA'
+
+/**
+ * The website language for the one saved on the account (ATC-005). Tamil text is not ready, so a
+ * Tamil user sees English, with a label (TamilFallbackNote). Unknown codes change nothing.
+ */
+export function fromServerLanguage(code: string | null | undefined): Language | undefined {
+  if (code === 'SI') return 'si'
+  if (code === 'EN' || code === 'TA') return 'en'
+  return undefined
+}
+
+export function toServerLanguage(language: Language): ServerLanguage {
+  return language === 'si' ? 'SI' : 'EN'
+}

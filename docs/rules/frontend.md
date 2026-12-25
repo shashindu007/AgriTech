@@ -57,6 +57,10 @@ features/marketplace/
 - All visible text lives in the i18n files. No hard-coded text in components.
 - Sinhala (`si`) and English (`en`) in Release 1. Every key also exists in `ta`; until Tamil text is
   ready, English is shown with a "Not yet available in Tamil" label.
+- The language is saved on the account (`PUT /api/accounts/me/language`, ATC-005). After signing in,
+  the website switches to it; a choice in the language switch is saved again. Signed out, the choice
+  stays on the phone only (`stores/preferences`). A Tamil user sees English with
+  `TamilFallbackNote`.
 - Untranslated text is never shown as translated.
 - Dates, numbers and units look the same in every language. Money is shown as Rs.
 

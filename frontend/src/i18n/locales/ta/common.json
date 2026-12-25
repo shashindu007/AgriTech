@@ -5,7 +5,8 @@
   "language": {
     "label": "Language",
     "si": "සිංහල",
-    "en": "English"
+    "en": "English",
+    "tamilFallback": "Tamil is not ready on the website yet, so you see English. Your choice of Tamil is kept."
   },
   "layout": {
     "skipToContent": "Skip to the page",

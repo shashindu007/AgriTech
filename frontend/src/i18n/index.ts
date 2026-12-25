@@ -4,7 +4,8 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { usePreferencesStore } from '../stores/preferences'
-import { ALL_LANGUAGES, type Language } from './languages'
+import { useSessionStore } from '../stores/session'
+import { ALL_LANGUAGES, fromServerLanguage, type Language } from './languages'
 import { resources } from './resources'
 
 export { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, type Language } from './languages'
@@ -34,6 +35,15 @@ document.documentElement.lang = startLanguage
 usePreferencesStore.subscribe((state, previous) => {
   if (state.language !== previous.language) {
     applyLanguage(state.language)
+  }
+})
+
+// The language is saved on the account (ATC-005): when someone signs in, or the website opens and
+// finds their session, it switches to theirs. On a shared phone the next person gets their own.
+useSessionStore.subscribe((state, previous) => {
+  if (state.user && state.user.id !== previous.user?.id) {
+    const language = fromServerLanguage(state.user.preferredLanguage)
+    if (language) usePreferencesStore.getState().setLanguage(language)
   }
 })
 
