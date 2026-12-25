@@ -42,7 +42,7 @@ export function AppLayout({ labels, mainNav, phoneNav, headerEnd, children }: Ap
           <span className={styles.logo}>
             <SproutIcon />
           </span>
-          <span>{labels.appName}</span>
+          <span className={styles.appName}>{labels.appName}</span>
         </Link>
 
         <nav aria-label={labels.mainMenu} className={styles.nav}>

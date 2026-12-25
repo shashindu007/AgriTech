@@ -20,3 +20,9 @@
     background: var(--color-ground);
   }
 }
+
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .link {
+    padding: 0 var(--space-2);
+  }
+}

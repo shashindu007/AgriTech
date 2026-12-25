@@ -1,9 +1,11 @@
 package lk.agritech.connect.farms;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Set;
 
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.audit.AuditTestRows;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -271,6 +273,26 @@ class PlotsApiTests {
 		assertThat(get(PLOTS + "/" + plotId)).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(send(HttpMethod.DELETE, PLOTS + "/" + plotId, null)).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(create(this.myFarm, "North", "1", "ACRE")).hasStatus(HttpStatus.CREATED);
+	}
+
+	@Test
+	void changesOfAPlotAreInTheAuditHistory() {
+		long plotId = idOf(create(this.myFarm, "North", "1", "ACRE"));
+		String path = PLOTS + "/" + plotId;
+		String changed = "{\"name\": \"North\", \"areaValue\": 160, \"areaUnitCode\": \"PERCH\"}";
+
+		assertThat(send(HttpMethod.PUT, path, changed)).hasStatusOk();
+		// Saved again without a change
+		assertThat(send(HttpMethod.PUT, path, changed)).hasStatusOk();
+		send(HttpMethod.DELETE, path, null);
+
+		List<AuditTestRows.Row> rows = new AuditTestRows(this.jdbc).of("plots", plotId);
+		assertThat(rows).extracting(AuditTestRows.Row::action).containsExactly("PLOT_CHANGED", "PLOT_ARCHIVED");
+		assertThat(rows.getFirst().actorId()).isEqualTo(this.me);
+		assertThat(rows.getFirst().before()).contains("\"areaUnitCode\": \"ACRE\"");
+		// Before and after have the same fields, so they are easy to compare
+		assertThat(rows.getFirst().after()).doesNotContain("\"plot\"");
+		assertThat(rows.getFirst().after()).contains("\"areaUnitCode\": \"PERCH\"", "\"locationChanged\": false");
 	}
 
 	@Test

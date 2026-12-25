@@ -7,6 +7,7 @@ import type enCrops from './locales/en/crops.json'
 import type enFarms from './locales/en/farms.json'
 import type enGuidance from './locales/en/guidance.json'
 import type enMarketplace from './locales/en/marketplace.json'
+import type enNotifications from './locales/en/notifications.json'
 import type enPrices from './locales/en/prices.json'
 import type enReminders from './locales/en/reminders.json'
 import type enTimeline from './locales/en/timeline.json'
@@ -23,6 +24,7 @@ declare module 'i18next' {
       farms: typeof enFarms
       guidance: typeof enGuidance
       marketplace: typeof enMarketplace
+      notifications: typeof enNotifications
       prices: typeof enPrices
       reminders: typeof enReminders
       timeline: typeof enTimeline
