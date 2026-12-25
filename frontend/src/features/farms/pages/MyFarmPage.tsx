@@ -118,6 +118,11 @@ export function MyFarmPage() {
         </Link>
       )}
       {!noAccess && (
+        <Link to="/farm/calendar" className={styles.crops}>
+          {t('page.openCalendar')}
+        </Link>
+      )}
+      {!noAccess && (
         <Link to="/farm/reminders" className={styles.crops}>
           {t('page.openReminders')}
         </Link>

@@ -4,18 +4,27 @@ import { nameIn } from '../../../lib/names'
 import { useCropCycles, useMyPlots, type CropCycle } from '../api/queries'
 import { useSaveReminder } from '../api/reminderMutations'
 import type { Reminder } from '../api/reminderQueries'
-import { placeOf } from '../schemas/reminderSchemas'
+import { placeOf, type ReminderStart } from '../schemas/reminderSchemas'
 import { ReminderForm } from './ReminderForm'
 import { placeText, problemKey } from './reminderText'
 
 type ReminderEditorProps = {
   /** The saved reminder to change; leave out for a new one */
   reminder?: Reminder
+  /** What a new one starts with */
+  start?: ReminderStart
   onDone: () => void
+  /** After a save, when that is something else than closing the form */
+  onSaved?: () => void
 }
 
 /** The reminder form in its card, connected to the server (ATC-036). */
-export function ReminderEditor({ reminder, onDone }: Readonly<ReminderEditorProps>) {
+export function ReminderEditor({
+  reminder,
+  start,
+  onDone,
+  onSaved = onDone,
+}: Readonly<ReminderEditorProps>) {
   const { t, i18n } = useTranslation('reminders')
   const language = i18n.language
   const cycles = useCropCycles()
@@ -47,7 +56,8 @@ export function ReminderEditor({ reminder, onDone }: Readonly<ReminderEditorProp
           crops={crops}
           plots={fields}
           reminder={reminder}
-          onSave={(values) => save.mutate(values, { onSuccess: onDone })}
+          start={start}
+          onSave={(values) => save.mutate(values, { onSuccess: onSaved })}
           onCancel={onDone}
           pending={save.isPending}
           problem={save.isError ? t(`problem.${problemKey(save.error)}`) : undefined}

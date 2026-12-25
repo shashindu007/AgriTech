@@ -28,6 +28,11 @@ public final class ReminderRules {
 		return LocalDate.ofInstant(moment, SRI_LANKA);
 	}
 
+	/** The moment a day starts in Sri Lanka. */
+	public static Instant startOf(LocalDate day) {
+		return day.atStartOfDay(SRI_LANKA).toInstant();
+	}
+
 	/** What is wrong with the task and its place. Empty when fine. */
 	public static List<InvalidField> checkTask(ReminderType type, String title, Long cropCycleId, Long plotId) {
 		List<InvalidField> invalid = new ArrayList<>();

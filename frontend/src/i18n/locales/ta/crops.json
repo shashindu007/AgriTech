@@ -1,5 +1,6 @@
 {
   "page": {
+    "openCalendar": "Open my farm calendar",
     "openReminders": "Open my reminders",
     "title": "My crops",
     "intro": "What you plan and grow on your plots. Only you can see it.",
@@ -18,6 +19,7 @@
     "retry": "Try again"
   },
   "card": {
+    "timeline": "Timeline",
     "planned": "Expected harvest (not actual)",
     "edit": "Change plan",
     "abandoned": "Stopped"

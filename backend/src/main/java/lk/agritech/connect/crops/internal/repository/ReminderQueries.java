@@ -39,6 +39,13 @@ public class ReminderQueries {
 	private static final String LIST_DONE = SELECT_REMINDERS
 			+ "and r.status = 'DONE' order by r.updated_at desc, r.id desc limit :limit";
 
+	/** Open or done in this time, and all open ones that are late now. */
+	private static final String LIST_FOR_TIMELINE = SELECT_REMINDERS + """
+			and ((r.status in ('OPEN', 'DONE') and r.due_at >= :from and r.due_at < :until)
+			     or (r.status = 'OPEN' and r.due_at < :now))
+			order by r.due_at, r.id
+			""";
+
 	private static final String FIND = SELECT_REMINDERS + "and r.id = :id";
 
 	/**
@@ -79,6 +86,21 @@ public class ReminderQueries {
 		return this.jdbc.sql(LIST_DONE)
 			.param("farmerId", farmerId)
 			.param("limit", limit)
+			.query(ReminderQueries::row)
+			.list();
+	}
+
+	/**
+	 * The open and done reminders of this time and all late ones, the earliest first
+	 * (ATC-024).
+	 * @param until this moment itself is not included
+	 */
+	public List<ReminderRow> listForTimeline(long farmerId, Instant from, Instant until, Instant now) {
+		return this.jdbc.sql(LIST_FOR_TIMELINE)
+			.param("farmerId", farmerId)
+			.param("from", from.atOffset(ZoneOffset.UTC))
+			.param("until", until.atOffset(ZoneOffset.UTC))
+			.param("now", now.atOffset(ZoneOffset.UTC))
 			.query(ReminderQueries::row)
 			.list();
 	}
