@@ -4,6 +4,8 @@
  * <h2>Public paths (no token needed)</h2>
  * <ul>
  * <li>{@code POST /api/accounts/register}, {@code POST /api/accounts/sign-in}</li>
+ * <li>{@code POST /api/accounts/auth/refresh}, {@code POST /api/accounts/auth/sign-out}:
+ * they use the refresh cookie instead of an access token</li>
  * <li>{@code GET /api/accounts/register/form-options} (districts for the sign-up
  * form)</li>
  * <li>{@code /v3/api-docs/**}, {@code /swagger-ui/**}, {@code /health}</li>
@@ -23,6 +25,11 @@
  * PlotResponse create(...)
  * </pre>
  *
+ * Every endpoint needs a {@code @PreAuthorize}, on the method or on its class; use
+ * {@code isAuthenticated()} when every signed-in user may call it.
+ * {@code EndpointPermissionTests} fails for an endpoint without one, and holds the table
+ * of which role may call what: add new endpoints there.
+ * <p>
  * A role check is not enough: the service must also check that the record belongs to the
  * caller (and answer 404 if not).
  *

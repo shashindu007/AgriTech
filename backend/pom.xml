@@ -21,6 +21,12 @@
 		<!-- A new version can need a new Flyway file: see V202612231345__shared_create_jobrunr_tables.sql -->
 		<jobrunr.version>9.1.1</jobrunr.version>
 
+		<!-- Limits sign-in attempts (ATC-002, docs/rules/backend.md). Apache-2.0 -->
+		<bucket4j.version>8.23.0</bucket4j.version>
+
+		<!-- Uploaded files in Cloudflare R2, which speaks the S3 protocol (ATC-101, docs/uploads.md). Apache-2.0 -->
+		<aws-sdk.version>2.61.6</aws-sdk.version>
+
 		<!-- Code quality tooling -->
 		<jacoco.version>0.8.16</jacoco.version>
 		<!-- Coverage gate: lowest share of covered lines, for the whole backend and per module -->
@@ -38,6 +44,36 @@
 		<sonar.coverage.exclusions>**/AgritechConnectApplication.java,**/package-info.java</sonar.coverage.exclusions>
 	</properties>
 	<dependencies>
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j_jdk17-lettuce</artifactId>
+			<version>${bucket4j.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<version>${aws-sdk.version}</version>
+			<exclusions>
+				<!-- Java's own HTTP client is enough for one small file at a time -->
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache5-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>url-connection-client</artifactId>
+			<version>${aws-sdk.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>

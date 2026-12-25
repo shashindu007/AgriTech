@@ -1,22 +1,31 @@
-import { Link, type RouteObject } from 'react-router'
-import { accountsRoutes } from '../features/accounts'
+import type { RouteObject } from 'react-router'
+import { accountsRoutes, ownAccountRoutes } from '../features/accounts'
 import { adminRoutes } from '../features/admin'
 import { cropsRoutes } from '../features/crops'
 import { farmsRoutes } from '../features/farms'
 import { adminGuidanceRoutes, guidanceRoutes } from '../features/guidance'
-import { marketplaceRoutes } from '../features/marketplace'
+import { marketplaceRoutes, marketplaceTermsRoutes, sellerRoutes } from '../features/marketplace'
 import { adminPricesRoutes, pricesRoutes } from '../features/prices'
 import { adminWeatherRoutes, CropAlerts, TaskWeather, weatherRoutes } from '../features/weather'
-import { pageTitles } from './navigation'
+import {
+  ADMIN_ROLES,
+  FARM_ROLES,
+  GUIDANCE_ROLES,
+  MARKET_ROLES,
+  PRICE_ROLES,
+  SELL_ROLES,
+  WEATHER_ROLES,
+} from './navigation'
 import { ErrorPage } from './pages/ErrorPage'
+import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
+import { RequireRole } from './RequireRole'
 import { RootLayout } from './RootLayout'
 
 /**
  * All pages of the website. Each feature replaces its placeholder with its own routes
  * (features/<name>/routes.tsx, docs/rules/frontend.md).
- * Role guards (who may open which page) are added with the sign-in work (ATC-009).
+ * RequireRole says who may open which page (ATC-009). A new page goes inside the right one.
  */
 export const routes: RouteObject[] = [
   {
@@ -28,28 +37,48 @@ export const routes: RouteObject[] = [
         // A page crashed: show the error page inside the layout, so the menu still works
         errorElement: <ErrorPage />,
         children: [
+          { index: true, element: <HomePage /> },
           {
-            index: true,
-            element: (
-              <PlaceholderPage
-                title={pageTitles.home}
-                // The phone menu has no place for Weather, so phones open it from here until
-                // the real Home page with its weather card exists
-                action={<Link to="/weather">{pageTitles.openWeather}</Link>}
-              />
-            ),
+            element: <RequireRole roles={FARM_ROLES} />,
+            children: [
+              {
+                path: 'farm',
+                children: [...farmsRoutes, ...cropsRoutes(<CropAlerts />, TaskWeather)],
+              },
+            ],
           },
-          { path: 'farm', children: [...farmsRoutes, ...cropsRoutes(<CropAlerts />, TaskWeather)] },
-          { path: 'market', children: marketplaceRoutes },
-          { path: 'prices', children: pricesRoutes },
-          { path: 'admin/prices', children: adminPricesRoutes },
-          { path: 'weather', children: weatherRoutes },
-          { path: 'admin/weather', children: adminWeatherRoutes },
-          { path: 'guidance', children: guidanceRoutes },
-          { path: 'admin/guidance', children: adminGuidanceRoutes },
+          {
+            path: 'market',
+            children: [
+              { element: <RequireRole roles={MARKET_ROLES} />, children: marketplaceRoutes },
+              { element: <RequireRole roles={SELL_ROLES} />, children: sellerRoutes },
+              ...marketplaceTermsRoutes,
+            ],
+          },
+          {
+            element: <RequireRole roles={PRICE_ROLES} />,
+            children: [{ path: 'prices', children: pricesRoutes }],
+          },
+          {
+            element: <RequireRole roles={WEATHER_ROLES} />,
+            children: [{ path: 'weather', children: weatherRoutes }],
+          },
+          {
+            element: <RequireRole roles={GUIDANCE_ROLES} />,
+            children: [{ path: 'guidance', children: guidanceRoutes }],
+          },
+          {
+            path: 'admin',
+            element: <RequireRole roles={ADMIN_ROLES} />,
+            children: [
+              ...adminRoutes,
+              { path: 'prices', children: adminPricesRoutes },
+              { path: 'weather', children: adminWeatherRoutes },
+              { path: 'guidance', children: adminGuidanceRoutes },
+            ],
+          },
           ...accountsRoutes,
-          { path: 'profile', element: <PlaceholderPage title={pageTitles.profile} /> },
-          { path: 'admin', children: adminRoutes },
+          { element: <RequireRole />, children: ownAccountRoutes },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
