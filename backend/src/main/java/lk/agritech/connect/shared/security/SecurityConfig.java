@@ -26,14 +26,17 @@ class SecurityConfig {
 	 * Open without an access token. Refresh and sign-out are called when the access token
 	 * may already be expired; they work with the refresh cookie instead (ATC-002).
 	 */
-	static final String[] PUBLIC_POST = { "/api/accounts/register", "/api/accounts/sign-in",
+	static final String[] PUBLIC_POST = { "/api/accounts/register", "/api/accounts/register/buyer",
+			"/api/accounts/register/dealer", "/api/accounts/register/officer", "/api/accounts/sign-in",
 			"/api/accounts/auth/refresh", "/api/accounts/auth/sign-out" };
 
 	/**
 	 * Read-only and open without a token: the district list of the sign-up form
 	 * (ATC-001), needed before the person has an account. It holds no personal data.
+	 * Uploaded files on a laptop are open too, but only with the signature of a link that
+	 * our own server made a few minutes before (ATC-101).
 	 */
-	static final String[] PUBLIC_GET = { "/api/accounts/register/form-options" };
+	static final String[] PUBLIC_GET = { "/api/accounts/register/form-options", "/api/shared/files/content/{key}" };
 
 	static final String[] PUBLIC_ANY = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/health", "/error" };
 

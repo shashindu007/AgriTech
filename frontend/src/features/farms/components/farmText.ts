@@ -32,11 +32,6 @@ export function errorText(t: TFunction<'farms'>, message: string | undefined): s
   return message ? t(`errors.${message as ErrorKey}`) : undefined
 }
 
-/** A number as the screen shows it: 4,046.86 (the same in every language). */
-export function formatNumber(value: number | undefined): string {
-  return (value ?? 0).toLocaleString('en-LK', { maximumFractionDigits: 3 })
-}
-
 /**
  * What a failed save means for the form.
  * - fields: the server did not accept these fields (400); they are marked on the form
