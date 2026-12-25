@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
 import { PriceKindLabel } from '../../../components/price/PriceKindLabel'
 import { Alert, Button, Tile } from '../../../components/ui'
-import { formatRupees, formatUpdatedAt } from '../../../lib/format'
+import { formatRupees } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import { useWithdrawOffer, type Offer } from '../api/mutations'
@@ -12,10 +12,13 @@ import styles from './ListingCard.module.css'
 import type { OfferNews } from './ListingOffer'
 import { OfferForm } from './OfferForm'
 import offerStyles from './OfferForm.module.css'
+import { isOver } from './offerTime'
+import { OpenUntil } from './OpenUntil'
 
 type MyOfferProps = {
   listing: FoundListing
   offer: Offer
+  now: Date
   /** The buyer starts to change or withdraw the offer */
   onStart: () => void
   /** The buyer goes back without changing or withdrawing it */
@@ -26,14 +29,22 @@ type MyOfferProps = {
 
 /**
  * The buyer's open offer on a listing, with buttons to change or withdraw it (ATC-064). Withdrawing
- * cannot be undone, so it asks first.
+ * cannot be undone, so it asks first. When its time is over, there is nothing to change (ATC-067).
  */
-export function MyOffer({ listing, offer, onStart, onCancel, onDone }: Readonly<MyOfferProps>) {
+export function MyOffer({
+  listing,
+  offer,
+  now,
+  onStart,
+  onCancel,
+  onDone,
+}: Readonly<MyOfferProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const [open, setOpen] = useState<'change' | 'withdraw'>()
   /** The step that was cancelled: a keyboard user goes on from its button */
   const [cancelled, setCancelled] = useState<typeof open>()
   const unit = nameIn(offer.unit, i18n.language)
+  const over = isOver(offer, now)
 
   const start = (step: typeof open) => {
     onStart()
@@ -65,7 +76,7 @@ export function MyOffer({ listing, offer, onStart, onCancel, onDone }: Readonly<
     { label: t('mine.price', { unit }), value: formatRupees(offer.pricePerUnit ?? 0) },
     { label: t('mine.quantity'), value: `${formatQuantity(offer.quantity ?? 0)} ${unit}` },
     { label: t('offer.total'), value: formatRupees(offer.totalValue ?? 0) },
-    { label: t('mine.openUntil'), value: formatUpdatedAt(offer.expiresAt ?? '') },
+    { label: t('mine.openUntil'), value: <OpenUntil offer={offer} now={now} /> },
   ]
   return (
     <>
@@ -88,16 +99,17 @@ export function MyOffer({ listing, offer, onStart, onCancel, onDone }: Readonly<
             </div>
           )}
         </dl>
-        <p className={styles.details}>{t('mine.notSale')}</p>
+        <p className={styles.details}>{t(over ? 'mine.over' : 'mine.notSale')}</p>
       </Tile>
-      {open === 'withdraw' ? (
+      {open === 'withdraw' && (
         <WithdrawOffer
           offer={offer}
           onWithdrawn={() => onDone('withdrawn')}
           onClosed={() => onDone('closed')}
           onCancel={cancel}
         />
-      ) : (
+      )}
+      {!open && !over && (
         <div className={styles.actions}>
           <Button
             variant="secondary"

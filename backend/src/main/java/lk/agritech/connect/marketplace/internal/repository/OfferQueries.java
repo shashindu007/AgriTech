@@ -16,7 +16,7 @@ import lk.agritech.connect.shared.masterdata.TranslatedNames;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Database work for the offers of buyers (ATC-063 to ATC-066), with plain SQL. */
+/** Database work for the offers of buyers (ATC-063 to ATC-067), with plain SQL. */
 @Repository
 public class OfferQueries {
 
@@ -39,6 +39,15 @@ public class OfferQueries {
 	private static final String EXPIRE_OLD = """
 			update offers set status = 'EXPIRED', updated_at = now()
 			where listing_id = :listingId and buyer_id = :buyerId and status = 'PENDING' and expires_at < now()
+			""";
+
+	/**
+	 * An answer, change or withdrawal at the same moment is finished first, and then this
+	 * looks again if the offer is still open.
+	 */
+	private static final String EXPIRE_OVER = """
+			update offers set status = 'EXPIRED', updated_at = now()
+			where status = 'PENDING' and expires_at < now()
 			""";
 
 	/**
@@ -74,6 +83,9 @@ public class OfferQueries {
 
 	private static final String FIND_OPEN = FIND
 			+ " and o.listing_id = :listingId and o.status = 'PENDING' and o.expires_at >= now()";
+
+	private static final String FIND_ENDING = SELECT_OFFER
+			+ "where o.status = 'PENDING' and o.expires_at >= now() and o.expires_at <= :until order by o.id";
 
 	private static final String FIND_ON_LISTING_OF = SELECT_OFFER + "where l.farmer_id = :farmerId and o.id = :id";
 
@@ -119,10 +131,23 @@ public class OfferQueries {
 
 	/**
 	 * Closes the buyer's own offer on this listing when its time is over, so the buyer
-	 * can send a new one before the job for expired offers has run (ATC-067).
+	 * can send a new one before {@link #expireOver} has run.
 	 */
 	public void expireOld(long listingId, long buyerId) {
 		this.jdbc.sql(EXPIRE_OLD).param("listingId", listingId).param("buyerId", buyerId).update();
+	}
+
+	/** Closes every open offer whose time is over (ATC-067). */
+	public void expireOver() {
+		this.jdbc.sql(EXPIRE_OVER).update();
+	}
+
+	/** The open offers that end at this time or before it. */
+	public List<OfferRow> findEndingUntil(Instant until) {
+		return this.jdbc.sql(FIND_ENDING)
+			.param("until", until.atOffset(ZoneOffset.UTC))
+			.query(OfferQueries::offer)
+			.list();
 	}
 
 	/**

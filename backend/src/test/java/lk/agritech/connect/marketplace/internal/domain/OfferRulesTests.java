@@ -46,4 +46,13 @@ class OfferRulesTests {
 		assertThat(OfferRules.endOf(LocalDate.parse("2026-12-31"))).isEqualTo(Instant.parse("2026-12-31T18:29:59Z"));
 	}
 
+	@Test
+	void theEndOfTodayIsTheEndOfTheDayInSriLanka() {
+		// 23:59 on the 23rd in Sri Lanka, and one minute later it is the 24th
+		assertThat(OfferRules.endOfToday(Instant.parse("2026-12-23T18:29:00Z")))
+			.isEqualTo(Instant.parse("2026-12-23T18:29:59Z"));
+		assertThat(OfferRules.endOfToday(Instant.parse("2026-12-23T18:30:00Z")))
+			.isEqualTo(Instant.parse("2026-12-24T18:29:59Z"));
+	}
+
 }
