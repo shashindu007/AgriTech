@@ -42,6 +42,7 @@ class EndpointPermissionTests {
 	private static final Map<String, Set<String>> RULES = new LinkedHashMap<>();
 
 	static {
+		RULES.put("POST /api/admin/reports", ALL_ROLES);
 		RULES.put("/api/admin/**", Set.of("ADMIN"));
 		RULES.put("/api/accounts/me", ALL_ROLES);
 		RULES.put("/api/accounts/application/**", ALL_ROLES);
