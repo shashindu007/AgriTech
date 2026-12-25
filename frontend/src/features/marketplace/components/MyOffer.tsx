@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../../../api/client'
 import { PriceKindLabel } from '../../../components/price/PriceKindLabel'
-import { Alert, Button, Tile } from '../../../components/ui'
+import { Button, Tile } from '../../../components/ui'
 import { formatRupees, formatUpdatedAt } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
-import { useWithdrawOffer, type Offer } from '../api/mutations'
+import type { Offer } from '../api/mutations'
 import type { FoundListing } from '../api/queries'
 import styles from './ListingCard.module.css'
 import type { OfferNews } from './ListingOffer'
 import { OfferForm } from './OfferForm'
 import offerStyles from './OfferForm.module.css'
+import { WithdrawOffer } from './WithdrawOffer'
 
 type MyOfferProps = {
   listing: FoundListing
@@ -89,7 +89,7 @@ export function MyOffer({ listing, offer, onStart, onDone }: Readonly<MyOfferPro
       </Tile>
       {open === 'withdraw' ? (
         <WithdrawOffer
-          offer={offer}
+          offerId={offer.id ?? 0}
           onWithdrawn={() => onDone('withdrawn')}
           onClosed={() => onDone('closed')}
           onCancel={cancel}
@@ -112,40 +112,6 @@ export function MyOffer({ listing, offer, onStart, onDone }: Readonly<MyOfferPro
           </Button>
         </div>
       )}
-    </>
-  )
-}
-
-type WithdrawOfferProps = {
-  offer: Offer
-  onWithdrawn: () => void
-  onClosed: () => void
-  onCancel: () => void
-}
-
-function WithdrawOffer({ offer, onWithdrawn, onClosed, onCancel }: Readonly<WithdrawOfferProps>) {
-  const { t } = useTranslation('marketplace')
-  const withdraw = useWithdrawOffer(offer.id ?? 0)
-  const confirm = () =>
-    withdraw.mutate(undefined, {
-      onSuccess: onWithdrawn,
-      onError: (error) => {
-        if (error instanceof ApiError && error.code === 'OFFER_CLOSED') onClosed()
-      },
-    })
-
-  return (
-    <>
-      <Alert tone="warning">{t('mine.withdrawText')}</Alert>
-      {withdraw.isError && <Alert tone="error">{t('mine.problem.withdrawFailed')}</Alert>}
-      <div className={styles.actions}>
-        <Button onClick={confirm} disabled={withdraw.isPending}>
-          {withdraw.isPending ? t('mine.withdrawing') : t('mine.withdrawConfirm')}
-        </Button>
-        <Button autoFocus variant="secondary" onClick={onCancel} disabled={withdraw.isPending}>
-          {t('mine.keep')}
-        </Button>
-      </div>
     </>
   )
 }

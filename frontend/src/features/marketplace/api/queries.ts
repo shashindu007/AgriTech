@@ -1,10 +1,11 @@
 // Reads the signed-in farmer's listings (ATC-054), the produce search (ATC-057, ATC-058), one listing
-// for buyers (ATC-059) and a buyer's open offer on it (ATC-064). Types come from the backend's OpenAPI
+// for buyers (ATC-059), a buyer's open offer on it (ATC-064) and all offers of a buyer (ATC-073). Types come from the backend's OpenAPI
 // description (npm run generate:api), never written by hand.
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 import type { ListingFilters, ListingSort } from '../hooks/useMarketAddress'
+import type { OfferStatus } from '../hooks/useOffersAddress'
 
 export type FoundListing = components['schemas']['FoundListingResponse']
 export type ListingSearch = components['schemas']['ListingSearchResponse']
@@ -13,6 +14,8 @@ export type FilterChoice = components['schemas']['FilterChoice']
 export type Listing = components['schemas']['ListingResponse']
 export type ListingSources = components['schemas']['ListingSourcesResponse']
 export type Offer = components['schemas']['OfferResponse']
+export type MyOffer = components['schemas']['MyOfferResponse']
+export type MyOffers = components['schemas']['MyOffersResponse']
 export type HarvestStock = components['schemas']['HarvestStock']
 export type GrowingCrop = components['schemas']['GrowingCrop']
 
@@ -29,6 +32,8 @@ export const listingKeys = {
 export const offerKeys = {
   all: ['marketplace', 'offers'] as const,
   mine: (listingId: number) => ['marketplace', 'offers', 'mine', listingId] as const,
+  list: (status: OfferStatus, page: number) =>
+    ['marketplace', 'offers', 'list', status, page] as const,
 }
 
 /** My listings in every status, the newest first. */
@@ -100,6 +105,28 @@ export function useMyOpenOffers(listingId: number) {
     queryKey: offerKeys.mine(listingId),
     queryFn: ({ signal }) =>
       api.get<Offer[]>(`/api/marketplace/listings/${String(listingId)}/offers/mine`, signal),
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  })
+}
+
+/**
+ * One page of my offers in a status, and how many I have in every status. While another page or
+ * status loads, the earlier answer stays, so the buttons with the counts do not jump. The farmer can
+ * answer at any time, so it is always asked again. Without internet it must fail, not wait.
+ *
+ * @param page the page number, from 0
+ */
+export function useMyOffers(status: OfferStatus, page: number) {
+  return useQuery({
+    queryKey: offerKeys.list(status, page),
+    queryFn: ({ signal }) =>
+      api.get<MyOffers>(
+        `/api/marketplace/offers/mine?status=${status}&page=${String(page)}`,
+        signal,
+      ),
+    placeholderData: (previous) => previous,
+    staleTime: 0,
     networkMode: 'always',
     refetchOnReconnect: true,
   })
