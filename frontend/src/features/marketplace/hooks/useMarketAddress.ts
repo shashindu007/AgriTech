@@ -42,7 +42,7 @@ export function readListingFilters(params: URLSearchParams): ListingFilters {
 }
 
 /** The page of the address counts from 1, the server from 0. Anything else is the first page. */
-function readPage(value: string | null) {
+export function readPage(value: string | null) {
   return value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) - 1 : 0
 }
 

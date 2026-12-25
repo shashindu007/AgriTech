@@ -1,14 +1,16 @@
 // Changes to the signed-in farmer's listings (ATC-054, ATC-056), a buyer's offers (ATC-063, ATC-064),
-// and the farmer's answers to them (ATC-066).
+// the farmer's answers to them (ATC-066), and the collection date of an order (ATC-070).
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 import {
   listingKeys,
   offerKeys,
+  orderKeys,
   useReloadListings,
   type Listing,
   type Offer,
+  type OrderDetails,
   type ReceivedOffer,
   type ReceivedOffers,
 } from './queries'
@@ -21,6 +23,7 @@ export type OfferInput = components['schemas']['CreateOfferRequest']
 type OfferChange = components['schemas']['ChangeOfferRequest']
 type AnswerInput = components['schemas']['AnswerOfferRequest']
 type AnsweredOffer = components['schemas']['AnsweredOfferResponse']
+type CollectionDateInput = components['schemas']['CollectionDateRequest']
 export type OfferAnswer = 'accept' | 'reject'
 export type StatusChange = components['schemas']['ChangeListingStatusRequest']
 
@@ -124,6 +127,30 @@ export function useAnswerOffer(listingId: number, offer: ReceivedOffer) {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: offerKeys.all })
       void queryClient.invalidateQueries({ queryKey: listingKeys.all })
+      void queryClient.invalidateQueries({ queryKey: orderKeys.all })
     },
+  })
+}
+
+type DateStep = CollectionDateInput & { step: 'suggest' | 'confirm' }
+
+/**
+ * The farmer suggests a collection date, or the buyer confirms the one on the screen (ATC-070). The
+ * server refuses the confirmation when the farmer changed the date since. It must not go out later.
+ */
+export function useAgreeOnDate(orderId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ step, collectionDate }: DateStep) => {
+      const address = `/api/marketplace/orders/${String(orderId)}`
+      const input: CollectionDateInput = { collectionDate }
+      return step === 'suggest'
+        ? api.put<OrderDetails>(`${address}/collection-date`, input)
+        : api.post<OrderDetails>(`${address}/confirm-date`, input)
+    },
+    networkMode: 'always',
+    onSuccess: (details) => queryClient.setQueryData(orderKeys.details(orderId), details),
+    // Also after an error: the other side may have changed the order
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: orderKeys.all }),
   })
 }

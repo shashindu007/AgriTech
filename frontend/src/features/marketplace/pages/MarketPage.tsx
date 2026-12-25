@@ -29,9 +29,14 @@ export function MarketPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('search.title')} subtitle={t('search.intro')} />
-      <Link to="/market/listings" className={styles.link}>
-        {t('search.myListings')}
-      </Link>
+      <div className={styles.links}>
+        <Link to="/market/orders" className={styles.link}>
+          {t('search.myOrders')}
+        </Link>
+        <Link to="/market/listings" className={styles.link}>
+          {t('search.myListings')}
+        </Link>
+      </div>
       <Card>
         <SearchForm text={text} onSearch={address.setText} />
         <ListingFilterPanel
