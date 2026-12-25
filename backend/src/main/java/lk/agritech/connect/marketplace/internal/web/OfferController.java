@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lk.agritech.connect.marketplace.internal.service.OfferService;
+import lk.agritech.connect.marketplace.internal.web.dto.ChangeOfferRequest;
 import lk.agritech.connect.marketplace.internal.web.dto.CreateOfferRequest;
 import lk.agritech.connect.marketplace.internal.web.dto.OfferResponse;
 
@@ -56,9 +57,9 @@ class OfferController {
 	@PutMapping("/offers/{id}")
 	@Operation(summary = "Change my open offer",
 			description = "The earlier version is kept for the record. 404 when it is not mine or the listing is not for "
-					+ "sale; 409 CONFLICT when less than this quantity is left, OFFER_CLOSED when it is accepted, "
-					+ "rejected, withdrawn or over.")
-	OfferResponse change(@PathVariable long id, @Valid @RequestBody CreateOfferRequest request,
+					+ "sale; 409 CONFLICT when less than this quantity is left, OFFER_CHANGED when it was changed "
+					+ "after I opened it, OFFER_CLOSED when it is accepted, rejected, withdrawn or over.")
+	OfferResponse change(@PathVariable long id, @Valid @RequestBody ChangeOfferRequest request,
 			@AuthenticationPrincipal Jwt user) {
 		return this.service.change(id, userId(user), request);
 	}

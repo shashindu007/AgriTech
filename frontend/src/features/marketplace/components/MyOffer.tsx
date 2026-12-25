@@ -18,6 +18,8 @@ type MyOfferProps = {
   offer: Offer
   /** The buyer starts to change or withdraw the offer */
   onStart: () => void
+  /** The buyer goes back without changing or withdrawing it */
+  onCancel: () => void
   /** What happened, and the offer when it is still open */
   onDone: (news: OfferNews, offer?: Offer) => void
 }
@@ -26,7 +28,7 @@ type MyOfferProps = {
  * The buyer's open offer on a listing, with buttons to change or withdraw it (ATC-064). Withdrawing
  * cannot be undone, so it asks first.
  */
-export function MyOffer({ listing, offer, onStart, onDone }: Readonly<MyOfferProps>) {
+export function MyOffer({ listing, offer, onStart, onCancel, onDone }: Readonly<MyOfferProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const [open, setOpen] = useState<'change' | 'withdraw'>()
   /** The step that was cancelled: a keyboard user goes on from its button */
@@ -40,6 +42,7 @@ export function MyOffer({ listing, offer, onStart, onDone }: Readonly<MyOfferPro
   const cancel = () => {
     setCancelled(open)
     setOpen(undefined)
+    onCancel()
   }
 
   if (open === 'change') {

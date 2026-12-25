@@ -23,11 +23,14 @@ export function ListingOffer({ listing }: Readonly<{ listing: FoundListing }>) {
   const listingId = listing.id ?? 0
   const { data: offers, error, refetch } = useMyOpenOffers(listingId)
   const [news, setNews] = useState<OfferNews>()
+  /** The offer that the buyer is changing or withdrawing now */
+  const [started, setStarted] = useState<Offer>()
 
   /** Shows the server's answer at once, before the list is loaded again */
   const show = (happened: OfferNews, open?: Offer) => {
     queryClient.setQueryData<Offer[]>(offerKeys.mine(listingId), open ? [open] : [])
     setNews(happened)
+    setStarted(undefined)
   }
 
   // Farmers and administrators have no offers. They see what a buyer sees; the server refuses them
@@ -45,7 +48,17 @@ export function ListingOffer({ listing }: Readonly<{ listing: FoundListing }>) {
   }
   if (!error && !offers) return <p role="status">{t('page.loading')}</p>
 
-  const offer = offers?.[0]
+  const openOffer = offers?.[0]
+  // When the offer ends while the form is open, the form stays, so nothing typed is lost
+  const offer = started && started.id !== openOffer?.id ? started : openOffer
+  const start = () => {
+    setNews(undefined)
+    setStarted(offer)
+  }
+  const cancel = () => {
+    if (offer !== openOffer) setNews('closed')
+    setStarted(undefined)
+  }
   return (
     <>
       {news && <News news={news} />}
@@ -54,7 +67,8 @@ export function ListingOffer({ listing }: Readonly<{ listing: FoundListing }>) {
           key={offer.id}
           listing={listing}
           offer={offer}
-          onStart={() => setNews(undefined)}
+          onStart={start}
+          onCancel={cancel}
           onDone={show}
         />
       ) : (

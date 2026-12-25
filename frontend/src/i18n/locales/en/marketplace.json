@@ -135,6 +135,7 @@
     "problem": {
       "notForSale": "This produce is not for sale now, so your offer cannot be changed. You can still withdraw it.",
       "notEnough": "Your offer was not changed, because less produce is left now. Check the available quantity and try again.",
+      "changedElsewhere": "Nothing was saved, because this offer was changed on another screen. Cancel to see it as it is now, then change it again.",
       "changeFailed": "Your offer could not be changed. Check your internet connection and try again.",
       "withdrawFailed": "Your offer could not be withdrawn. Check your internet connection and try again."
     }

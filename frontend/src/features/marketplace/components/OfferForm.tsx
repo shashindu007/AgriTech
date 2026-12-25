@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
@@ -39,7 +39,7 @@ type OfferFormProps = {
  */
 export function OfferForm({
   listing,
-  offer,
+  offer: currentOffer,
   onSaved,
   onClosed,
   onCancel,
@@ -52,7 +52,10 @@ export function OfferForm({
   const minimum = listing.minOrderQuantity
   const withUnit = (amount: number) => `${formatQuantity(amount)} ${unit}`
 
-  const save = useSaveOffer(listing.id ?? 0, offer?.id)
+  // The offer as it was when the form opened. A newer version may be loaded while the buyer types, but
+  // the fields still have the old values, so the server must hear about the old version.
+  const [offer] = useState(currentOffer)
+  const save = useSaveOffer(listing.id ?? 0, offer)
   const reloadListings = useReloadListings()
   const {
     control,
@@ -97,6 +100,7 @@ export function OfferForm({
     if (status === 401 || status === 403) return 'offer.problem.noAccess'
     if (offer) {
       if (status === 404) return 'mine.problem.notForSale'
+      if (code === 'OFFER_CHANGED') return 'mine.problem.changedElsewhere'
       return status === 409 ? 'mine.problem.notEnough' : 'mine.problem.changeFailed'
     }
     if (status === 404) return 'offer.problem.notForSale'

@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { daysAfter, todayInSriLanka } from '../../../lib/format'
 import type { Offer } from '../api/mutations'
-import type { FoundListing } from '../api/queries'
+import { offerKeys, type FoundListing } from '../api/queries'
 import { marketplaceRoutes } from '../routes'
 
 // Made-up listing and offer
@@ -32,12 +32,14 @@ const offer: Offer = {
   expiresAt: `${lastDay}T18:29:59Z`,
   notes: 'I can collect on Monday.',
   status: 'PENDING',
+  revisionNo: 4,
 }
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 
 /** What the server has: my open offers on the listing */
 let open: Offer[]
 let mineAnswer: () => Response
+let listingAnswer: () => Response
 /** What was sent: [method, path, body] */
 let sent: [string, string, unknown][]
 let saveAnswer: () => Response
@@ -45,6 +47,7 @@ let saveAnswer: () => Response
 beforeEach(() => {
   open = [offer]
   mineAnswer = () => json(200, open)
+  listingAnswer = () => json(200, beans)
   sent = []
   saveAnswer = () => json(500, { status: 500 })
   vi.stubGlobal(
@@ -58,7 +61,7 @@ beforeEach(() => {
       sent.push([options.method, pathname, body])
       return saveAnswer()
     }
-    if (pathname === '/api/marketplace/listings/7') return json(200, beans)
+    if (pathname === '/api/marketplace/listings/7') return listingAnswer()
     if (pathname === '/api/marketplace/listings/7/offers/mine') return mineAnswer()
     return json(404, { status: 404 })
   })
@@ -69,8 +72,10 @@ afterEach(() => {
   onlineManager.setOnline(true)
 })
 
+let client: QueryClient
+
 async function openPage() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter([{ path: 'market', children: marketplaceRoutes }], {
     initialEntries: ['/market/listings/7'],
   })
@@ -82,6 +87,8 @@ async function openPage() {
   await screen.findByRole('heading', { level: 1, name: 'Test beans' })
 }
 
+/** As when the buyer comes back to the tab: the page asks the server for my offers again */
+const loadAgain = () => act(() => client.refetchQueries({ queryKey: offerKeys.all }))
 const field = (name: RegExp) => screen.getByLabelText(name)
 const button = (name: string) => screen.getByRole('button', { name })
 const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
@@ -170,7 +177,7 @@ describe('my open offer (ATC-064)', () => {
       [
         'PUT',
         '/api/marketplace/offers/3',
-        { pricePerUnit: 160, quantity: 20, lastDay, notes: null },
+        { pricePerUnit: 160, quantity: 20, lastDay, notes: null, revisionNo: 4 },
       ],
     ])
     expect(fact('Total')).toHaveTextContent('Rs 3,200')
@@ -192,6 +199,7 @@ describe('my open offer (ATC-064)', () => {
   it.each([
     [404, 'NOT_FOUND', /cannot be changed.*You can still withdraw it/],
     [409, 'CONFLICT', /^Your offer was not changed, because less/],
+    [409, 'OFFER_CHANGED', /^Nothing was saved, because this offer was changed on another screen/],
     [500, 'INTERNAL_ERROR', /^Your offer could not be changed/],
   ])('explains the answer %i %s to a change and keeps the form', async (status, code, message) => {
     await openPage()
@@ -202,6 +210,72 @@ describe('my open offer (ATC-064)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(field(/^Your price/)).toHaveValue('160')
+  })
+
+  it('sends the version the form was opened with, also when a newer one was loaded', async () => {
+    await openPage()
+    await click('Change offer')
+    await retype(/^Notes/, 'Only new notes')
+    // In another tab the quantity was changed
+    const newer = { ...offer, quantity: 10, totalValue: 1505, revisionNo: 5 }
+    open = [newer]
+    await loadAgain()
+    expect(field(/^Quantity/)).toHaveValue('20')
+
+    saveAnswer = () => json(409, { status: 409, code: 'OFFER_CHANGED' })
+    await click('Save changes')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Nothing was saved/)
+    expect(sent[0][2]).toMatchObject({ quantity: 20, revisionNo: 4 })
+
+    // Cancel shows the newer offer, and a new form starts from it
+    await click('Cancel')
+    expect(fact('Quantity')).toHaveTextContent('10 Kilogram')
+    await click('Change offer')
+    expect(field(/^Quantity/)).toHaveValue('10')
+    saveAnswer = () => json(200, newer)
+    await click('Save changes')
+    await screen.findByText('Your offer was changed.')
+    expect(sent[1][2]).toMatchObject({ quantity: 10, revisionNo: 5 })
+  })
+
+  it('keeps the form when the offer ends, and says so after saving', async () => {
+    await openPage()
+    await click('Change offer')
+    await retype(/^Your price/, '160')
+    open = []
+    await loadAgain()
+    expect(field(/^Your price/)).toHaveValue('160')
+
+    saveAnswer = () => json(409, { status: 409, code: 'OFFER_CLOSED' })
+    await click('Save changes')
+    expect(await screen.findByText(/^This offer is not open any more/)).toBeInTheDocument()
+    expect(button('Make an offer: Test beans')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Change offer', 'Cancel'],
+    ['Withdraw offer', 'Keep my offer'],
+  ])('%s, then cancel: says when the offer ended in the meantime', async (start, cancel) => {
+    await openPage()
+    await click(start)
+    open = []
+    await loadAgain()
+    await click(cancel)
+
+    expect(await screen.findByText(/^This offer is not open any more/)).toBeInTheDocument()
+    expect(button('Make an offer: Test beans')).toBeInTheDocument()
+  })
+
+  it('stays on the page after "not for sale", so the offer can be withdrawn', async () => {
+    await openPage()
+    await click('Change offer')
+    saveAnswer = () => json(404, { status: 404, code: 'NOT_FOUND' })
+    await click('Save changes')
+    await screen.findByText(/You can still withdraw it/)
+    listingAnswer = () => json(404, { status: 404 })
+    await click('Cancel')
+
+    expect(button('Withdraw offer')).toBeInTheDocument()
   })
 
   it('withdraws the offer only after asking', async () => {
