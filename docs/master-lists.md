@@ -59,8 +59,7 @@ Crops (`POST /crops`) and varieties (`POST /crops/{cropId}/varieties`) can also 
 
 **Admin screen:** `/admin/master-lists` (`frontend/src/features/admin`). Chips switch between
 Crops, Districts and Units (`?list=units` opens a list directly). A crop row opens its varieties.
-The menu has no link yet, and the page has no role guard yet (sign-in work, ATC-009). The server
-already refuses everyone who is not an administrator.
+Administrators find it under Admin in the menu (ATC-009). The server refuses everyone else too.
 
 **Drop-downs for your forms:** `CropSelect`, `DistrictSelect` and `UnitSelect` from
 `components/form`. They show only active rows, in the screen's language, sorted by that name.
