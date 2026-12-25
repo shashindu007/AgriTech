@@ -11,10 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.audit.AuditTestRows;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.slf4j.LoggerFactory;
 import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,8 +50,6 @@ class WarningApiTests {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
-	private final ListAppender<ILoggingEvent> audit = new ListAppender<>();
-
 	@Autowired
 	private MockMvcTester mvc;
 
@@ -67,13 +62,10 @@ class WarningApiTests {
 	@BeforeEach
 	void startEmpty() {
 		this.jdbc.update("delete from weather_warnings");
-		this.audit.start();
-		auditLogger().addAppender(this.audit);
 	}
 
 	@AfterEach
 	void cleanUp() {
-		auditLogger().detachAppender(this.audit);
 		this.jdbc.update("update districts set is_active = true");
 		this.jdbc.update("delete from weather_warnings");
 	}
@@ -207,7 +199,6 @@ class WarningApiTests {
 	@Test
 	void aCorrectionShowsAtOnceAndIsAudited() {
 		long id = add(warning());
-		this.audit.list.clear();
 
 		MvcTestResult result = correct(id,
 				with("titleEn", "Very heavy rain", "districtIds", List.of(1), "reason", " Wrong district "));
@@ -215,9 +206,14 @@ class WarningApiTests {
 		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.districtIds[0]").isEqualTo(1);
 		assertThat(titles(KANDY)).isEmpty();
 		assertThat(titles(PATH + "?districtId=1")).containsExactly("Very heavy rain");
-		assertThat(this.audit.list).singleElement()
-			.satisfies((event) -> assertThat(event.getKeyValuePairs().toString()).contains("WEATHER_WARNING_CORRECTED",
-					"reason=\"Wrong district\"", "titleEn=Heavy rain", "titleEn=Very heavy rain", "actorId=\"7\""));
+		assertThat(audit(id)).extracting(AuditTestRows.Row::action)
+			.containsExactly("WEATHER_WARNING_ADDED", "WEATHER_WARNING_CORRECTED");
+		assertThat(audit(id)).last().satisfies((row) -> {
+			assertThat(row.actorId()).isEqualTo(7);
+			assertThat(row.reason()).isEqualTo("Wrong district");
+			assertThat(row.before()).contains("\"titleEn\": \"Heavy rain\"");
+			assertThat(row.after()).contains("\"titleEn\": \"Very heavy rain\"");
+		});
 	}
 
 	@Test
@@ -235,13 +231,12 @@ class WarningApiTests {
 			.bodyJson()
 			.extractingPath("$.version")
 			.isEqualTo(1);
-		this.audit.list.clear();
 
 		MvcTestResult old = correct(id, with("titleEn", "Heavy rains", "reason", "Typing mistake"));
 
 		assertThat(old).hasStatus(HttpStatus.CONFLICT);
 		assertThat(titles(PATH + "?districtId=1")).containsExactly("Heavy rain");
-		assertThat(this.audit.list).isEmpty();
+		assertThat(audit(id)).hasSize(2);
 		assertThat(correct(id, with("titleEn", "Heavy rains", "districtIds", List.of(4, 6, 1), "version", 1, "reason",
 				"Typing mistake")))
 			.hasStatusOk();
@@ -260,7 +255,6 @@ class WarningApiTests {
 	@Test
 	void endingHidesItAtOnceAndIsAudited() {
 		long id = add(warning());
-		this.audit.list.clear();
 
 		assertInvalid(end(id, " "), "reason");
 		assertThat(end(id, "Cancelled by the department")).hasStatusOk()
@@ -270,13 +264,15 @@ class WarningApiTests {
 
 		assertThat(titles(KANDY)).isEmpty();
 		assertThat(end(id, "Again")).hasStatus(HttpStatus.CONFLICT);
-		assertThat(this.audit.list).singleElement()
-			.satisfies((event) -> assertThat(event.getKeyValuePairs().toString()).contains("WEATHER_WARNING_ENDED",
-					"Cancelled by the department"));
+		assertThat(audit(id)).hasSize(2).last().satisfies((row) -> {
+			assertThat(row.action()).isEqualTo("WEATHER_WARNING_ENDED");
+			assertThat(row.reason()).isEqualTo("Cancelled by the department");
+			assertThat(row.before()).contains("validUntil");
+		});
 	}
 
-	private static Logger auditLogger() {
-		return (Logger) LoggerFactory.getLogger("audit.weather");
+	private List<AuditTestRows.Row> audit(long id) {
+		return new AuditTestRows(this.jdbc).of("weather_warnings", id);
 	}
 
 	/** A made-up warning for Kandy and Nuwara Eliya. */

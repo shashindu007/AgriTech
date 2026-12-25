@@ -12,8 +12,6 @@ import lk.agritech.connect.accounts.internal.repository.VerificationQueries;
 import lk.agritech.connect.accounts.internal.web.dto.UserRolesResponse;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.NotFoundException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,18 +26,20 @@ public class UserRoleService {
 
 	static final String LAST_ADMIN = "This is the only administrator. Make someone else an administrator first.";
 
-	private static final Logger log = LoggerFactory.getLogger(UserRoleService.class);
-
 	private final UserQueries users;
 
 	private final SessionQueries sessions;
 
 	private final VerificationQueries verifications;
 
-	UserRoleService(UserQueries users, SessionQueries sessions, VerificationQueries verifications) {
+	private final AccountsAuditTrail audit;
+
+	UserRoleService(UserQueries users, SessionQueries sessions, VerificationQueries verifications,
+			AccountsAuditTrail audit) {
 		this.users = users;
 		this.sessions = sessions;
 		this.verifications = verifications;
+		this.audit = audit;
 	}
 
 	/**
@@ -74,11 +74,12 @@ public class UserRoleService {
 				this.users.removeRole(userId, role);
 				// Otherwise a dealer would look approved but have no tools, and could not
 				// ask again
-				this.verifications.removeApproval(userId, role, adminId);
+				this.verifications.removeApproval(userId, role, adminId)
+					.ifPresent((requestId) -> this.audit.verificationRemoved(requestId, userId, role, adminId));
 			}
 		}
 		this.sessions.endAll(userId, Instant.now());
-		log.info("Roles of user {} changed from {} to {} by user {}", userId, oldRoles, newRoles, adminId);
+		this.audit.rolesChanged(userId, oldRoles, newRoles, adminId);
 		return response(userId);
 	}
 
