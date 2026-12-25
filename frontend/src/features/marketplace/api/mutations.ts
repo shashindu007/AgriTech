@@ -25,6 +25,7 @@ type OfferChange = components['schemas']['ChangeOfferRequest']
 type AnswerInput = components['schemas']['AnswerOfferRequest']
 type AnsweredOffer = components['schemas']['AnsweredOfferResponse']
 type CollectionDateInput = components['schemas']['CollectionDateRequest']
+type CancelOrderInput = components['schemas']['CancelOrderRequest']
 type FinalQuantityInput = components['schemas']['FinalQuantityRequest']
 export type OfferAnswer = 'accept' | 'reject'
 export type StatusChange = components['schemas']['ChangeListingStatusRequest']
@@ -192,5 +193,24 @@ export function useAgreeOnQuantity(orderId: number) {
     },
     networkMode: 'always',
     ...result,
+  })
+}
+
+/**
+ * The farmer or the buyer cancels their order (ATC-074). The quantity goes back to the listing, so the
+ * listings are loaded again too. It must not go out later.
+ */
+export function useCancelOrder(orderId: number) {
+  const queryClient = useQueryClient()
+  const result = useOrderResult(orderId)
+  return useMutation({
+    mutationFn: (input: CancelOrderInput) =>
+      api.post<OrderDetails>(`/api/marketplace/orders/${String(orderId)}/cancel`, input),
+    networkMode: 'always',
+    ...result,
+    onSuccess: async (details) => {
+      void queryClient.invalidateQueries({ queryKey: listingKeys.all })
+      await result.onSuccess(details)
+    },
   })
 }

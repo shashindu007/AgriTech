@@ -1,5 +1,5 @@
-// Form rules for the collection date (ATC-070) and the final quantity (ATC-071) of an order. The
-// server checks the same. Each message is a key in marketplace.json.
+// Form rules for the collection date (ATC-070) and the final quantity (ATC-071) of an order, and for
+// cancelling it (ATC-074). The server checks the same. Each message is a key in marketplace.json.
 import { z } from 'zod'
 import { daysAfter } from '../../../lib/format'
 import { isQuantity } from '../../../lib/quantity'
@@ -60,3 +60,21 @@ export function finalQuantitySchema({ agreed, counted }: FinalQuantityLimits) {
 }
 
 export type FinalQuantityValues = z.infer<ReturnType<typeof finalQuantitySchema>>
+
+/** As on the server */
+export const CANCEL_REASON_MAX = 500
+
+/** orders.cancel.error.* */
+export type CancelOrderErrorKey = 'required' | 'tooLong' | 'notAccepted'
+
+const reasonMessage = (key: CancelOrderErrorKey) => ({ message: key })
+
+export const cancelOrderSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, reasonMessage('required'))
+    .max(CANCEL_REASON_MAX, reasonMessage('tooLong')),
+})
+
+export type CancelOrderValues = z.infer<typeof cancelOrderSchema>

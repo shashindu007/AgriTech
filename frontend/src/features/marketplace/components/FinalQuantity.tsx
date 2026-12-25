@@ -26,6 +26,8 @@ export function FinalQuantity({ order }: Readonly<{ order: Order }>) {
   const [form, setForm] = useState<'open' | 'cancelled'>()
   const { finalQuantity, canComplete = false } = order
   const entered = finalQuantity != null
+  // Not true any more after the order is cancelled (ATC-074)
+  const saved = news === 'suggested' || news === 'completed'
 
   const show = (happened: News) => {
     setNews(happened)
@@ -37,10 +39,10 @@ export function FinalQuantity({ order }: Readonly<{ order: Order }>) {
     save.mutate(
       { step, finalQuantity: quantity },
       {
-        onSuccess: ({ order: saved }) => {
+        onSuccess: ({ order: now }) => {
           if (step === 'confirm') show('completed')
           // The other side entered the same quantity before, so it is my turn to confirm
-          else show(saved?.canComplete ? 'sameAsTheirs' : 'suggested')
+          else show(now?.canComplete ? 'sameAsTheirs' : 'suggested')
         },
         onError: (error) => {
           if (isChanged(error)) show('changed')
@@ -52,10 +54,10 @@ export function FinalQuantity({ order }: Readonly<{ order: Order }>) {
 
   return (
     <>
-      {news && (
+      {news && !(saved && order.status === 'CANCELLED') && (
         <OrderNews
           text={t(news === 'changed' ? 'orders.news.changed' : `orders.final.news.${news}`)}
-          saved={news === 'suggested' || news === 'completed'}
+          saved={saved}
         />
       )}
       {save.isError && !isChanged(save.error) && !isRefusedQuantity(save.error) && (

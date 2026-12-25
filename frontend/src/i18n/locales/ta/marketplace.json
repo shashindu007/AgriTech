@@ -325,6 +325,21 @@
         "sameAsTheirs": "The other side already entered this quantity. Confirm it to complete the order."
       },
       "saveFailed": "The final quantity could not be saved. Check your internet connection and try again."
+    },
+    "cancel": {
+      "open": "Cancel this order",
+      "warning": "This cannot be undone. The sale will not go ahead, and the quantity goes back to the farmer.",
+      "reason": "Why do you cancel?",
+      "reasonHint": "The other side can read it. Do not write phone numbers or addresses.",
+      "send": "Cancel the order now",
+      "keep": "Keep the order",
+      "done": "You cancelled this order.",
+      "error": {
+        "required": "Enter a reason.",
+        "tooLong": "Keep the reason to {{max}} characters or fewer.",
+        "notAccepted": "The server did not accept this. Check it and try again."
+      },
+      "saveFailed": "The order could not be cancelled. Check your internet connection and try again."
     }
   },
   "page": {
