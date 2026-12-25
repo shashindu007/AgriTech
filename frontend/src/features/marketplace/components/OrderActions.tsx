@@ -24,6 +24,8 @@ export function OrderActions({ order }: Readonly<{ order: Order }>) {
   const [form, setForm] = useState<'open' | 'cancelled'>()
   const { collectionDate } = order
   const dateIsOver = useDateIsOver(collectionDate)
+  // Not true any more after the order is cancelled (ATC-074)
+  const saved = news === 'suggested' || news === 'confirmed'
 
   const send = (step: 'suggest' | 'confirm', date: string, markRefused?: () => void) => {
     setNews(undefined)
@@ -47,11 +49,8 @@ export function OrderActions({ order }: Readonly<{ order: Order }>) {
 
   return (
     <>
-      {news && (
-        <OrderNews
-          text={t(`orders.news.${news}`)}
-          saved={news === 'suggested' || news === 'confirmed'}
-        />
+      {news && !(saved && order.status === 'CANCELLED') && (
+        <OrderNews text={t(`orders.news.${news}`)} saved={saved} />
       )}
       {save.isError && !refusal(save.error) && !isRefusedDate(save.error) && (
         <Alert tone="error">{t('orders.saveFailed')}</Alert>
