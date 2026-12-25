@@ -16,6 +16,7 @@ public record ReceivedOfferResponse(long id,
 		@Schema(description = "In the unit of the listing.") BigDecimal quantity,
 		@Schema(description = "Price × quantity in rupees, calculated by the server.") BigDecimal totalValue,
 		@Schema(description = "The end of the last day in Sri Lanka.") Instant expiresAt,
-		@Schema(nullable = true) String notes) {
+		@Schema(nullable = true) String notes,
+		@Schema(description = "Send it back with the answer to the offer.") int revisionNo) {
 
 }

@@ -121,7 +121,8 @@ class ReceivedOffersApiTests {
 		assertThat(offers(this.farmer, "FARMER")).bodyJson()
 			.extractingPath("$.offers[0]")
 			.asMap()
-			.containsOnlyKeys("id", "number", "pricePerUnit", "quantity", "totalValue", "expiresAt", "notes");
+			.containsOnlyKeys("id", "number", "pricePerUnit", "quantity", "totalValue", "expiresAt", "notes",
+					"revisionNo");
 	}
 
 	@Test

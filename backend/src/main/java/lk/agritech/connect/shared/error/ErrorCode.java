@@ -45,7 +45,7 @@ public enum ErrorCode {
 	/** The buyer already has an open offer on this listing. */
 	OFFER_EXISTS(HttpStatus.CONFLICT, "Offer exists"),
 
-	/** The offer was changed after the buyer opened the form, so nothing is saved. */
+	/** The offer was changed after the user opened it, so nothing is saved. */
 	OFFER_CHANGED(HttpStatus.CONFLICT, "Offer changed"),
 
 	/** The offer is accepted, rejected, withdrawn or over, so it stays as it is. */
