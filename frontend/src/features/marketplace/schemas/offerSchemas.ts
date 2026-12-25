@@ -22,6 +22,7 @@ export type OfferErrorKey =
   | 'dateInvalid'
   | 'notesTooLong'
   | 'agreeRequired'
+  | 'notAccepted'
 
 const message = (key: OfferErrorKey) => ({ message: key })
 
