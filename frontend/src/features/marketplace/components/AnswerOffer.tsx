@@ -21,7 +21,8 @@ type AnswerOfferProps = {
   /** The offer as the farmer saw it in the table. The server refuses the answer if it changed. */
   offer: ReceivedOffer
   answer: OfferAnswer
-  onDone: (news: AnswerNews) => void
+  /** @param orderId the new order, after an offer was accepted */
+  onDone: (news: AnswerNews, orderId?: number | null) => void
   onCancel: () => void
 }
 
@@ -61,7 +62,7 @@ export function AnswerOffer({
 
   const confirm = () =>
     save.mutate(answer, {
-      onSuccess: () => onDone(accepting ? 'accepted' : 'rejected'),
+      onSuccess: ({ orderId }) => onDone(accepting ? 'accepted' : 'rejected', orderId),
       onError: (error) => {
         const refused = refusal(error)
         if (refused) onDone(refused)

@@ -16,6 +16,7 @@ import { hasAnyRole, type Role, type SessionStatus, type SessionUser } from '../
 export const FARM_ROLES: readonly Role[] = ['FARMER']
 export const MARKET_ROLES: readonly Role[] = ['FARMER', 'BUYER', 'ADMIN']
 export const SELL_ROLES: readonly Role[] = ['FARMER']
+export const ORDER_ROLES: readonly Role[] = ['FARMER', 'BUYER']
 export const PRICE_ROLES: readonly Role[] = ['FARMER', 'BUYER', 'ADMIN']
 export const WEATHER_ROLES: readonly Role[] = ['FARMER', 'ADMIN']
 export const GUIDANCE_ROLES: readonly Role[] = ['FARMER', 'OFFICER', 'ADMIN']

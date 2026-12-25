@@ -87,7 +87,11 @@ function Comparison({ received }: Readonly<{ received: ReceivedOffers }>) {
   const [step, setStep] = useState<{ offer: ReceivedOffer; answer: OfferAnswer }>()
   /** The step the farmer went back from */
   const [cancelled, setCancelled] = useState<typeof step>()
-  const [news, setNews] = useState<{ happened: AnswerNews; offer: ReceivedOffer }>()
+  const [news, setNews] = useState<{
+    happened: AnswerNews
+    offer: ReceivedOffer
+    orderId?: number | null
+  }>()
   const now = useNow()
   const { listing = {}, offers = [] } = received
   const unit = nameIn(listing.unit, i18n.language)
@@ -99,8 +103,8 @@ function Comparison({ received }: Readonly<{ received: ReceivedOffers }>) {
         listing={listing}
         offer={step.offer}
         answer={step.answer}
-        onDone={(happened) => {
-          setNews({ happened, offer: step.offer })
+        onDone={(happened, orderId) => {
+          setNews({ happened, offer: step.offer, orderId })
           setCancelled(undefined)
           setStep(undefined)
         }}
@@ -118,6 +122,7 @@ function Comparison({ received }: Readonly<{ received: ReceivedOffers }>) {
         <News
           happened={news.happened}
           number={news.offer.number}
+          orderId={news.orderId}
           quantity={`${formatQuantity(news.offer.quantity ?? 0)} ${unit}`}
         />
       )}
@@ -178,9 +183,11 @@ type NewsProps = {
   happened: AnswerNews
   number: number | undefined
   quantity: string
+  /** The order that was created, when the offer was accepted */
+  orderId?: number | null
 }
 
-function News({ happened, number, quantity }: Readonly<NewsProps>) {
+function News({ happened, number, quantity, orderId }: Readonly<NewsProps>) {
   const { t } = useTranslation('marketplace')
   const box = useRef<HTMLDivElement>(null)
   // The button with the focus is gone, so the message takes it, and a screen reader reads it
@@ -189,7 +196,12 @@ function News({ happened, number, quantity }: Readonly<NewsProps>) {
   return (
     <div ref={box} className={styles.news} tabIndex={-1}>
       <Alert tone={saved ? 'success' : 'warning'}>
-        {t(`answer.news.${happened}`, { number, quantity })}
+        <p>{t(`answer.news.${happened}`, { number, quantity })}</p>
+        {orderId && (
+          <Link to={`/market/orders/${String(orderId)}`} className={styles.back}>
+            {t('orders.open')}
+          </Link>
+        )}
       </Alert>
     </div>
   )
