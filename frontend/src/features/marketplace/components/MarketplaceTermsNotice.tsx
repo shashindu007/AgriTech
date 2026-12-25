@@ -7,7 +7,8 @@ import styles from './MarketplaceTermsNotice.module.css'
 /**
  * The marketplace terms in short, with links to the full terms and to the report section
  * (ATC-068). Show it before a buyer sends their first offer (ATC-063) and before a farmer
- * accepts an offer (ATC-066). The screen that shows it asks the user to confirm.
+ * accepts an offer (ATC-066). The screen that shows it asks the user to confirm. The links open in a
+ * new tab, so a form that is half filled in stays as it is.
  */
 export function MarketplaceTermsNotice() {
   const { t } = useTranslation('marketplace')
@@ -23,8 +24,12 @@ export function MarketplaceTermsNotice() {
         </li>
       </ul>
       <div className={styles.links}>
-        <Link to={TERMS_PATH}>{t('notice.readFull')}</Link>
-        <Link to={`${TERMS_PATH}#${REPORT_SECTION_ID}`}>{t('notice.report')}</Link>
+        <Link to={TERMS_PATH} target="_blank" rel="noreferrer">
+          {t('notice.readFull')}
+        </Link>
+        <Link to={`${TERMS_PATH}#${REPORT_SECTION_ID}`} target="_blank" rel="noreferrer">
+          {t('notice.report')}
+        </Link>
       </div>
     </Card>
   )

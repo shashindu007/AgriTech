@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
-import { listingKeys, offerKeys, type Listing, type Offer } from './queries'
+import { listingKeys, offerKeys, useReloadListings, type Listing, type Offer } from './queries'
 
 export type { Offer }
 
@@ -51,6 +51,7 @@ export function useChangeListingStatus(id: number) {
  */
 export function useSaveOffer(listingId: number, offerId?: number) {
   const queryClient = useQueryClient()
+  const reloadListings = useReloadListings()
   return useMutation({
     mutationFn: (offer: OfferInput) =>
       offerId === undefined
@@ -58,9 +59,10 @@ export function useSaveOffer(listingId: number, offerId?: number) {
         : api.put<Offer>(`/api/marketplace/offers/${String(offerId)}`, offer),
     networkMode: 'always',
     onError: (error) => {
-      // Less may be left than the card shows
-      if (error instanceof ApiError && error.code === 'CONFLICT') {
-        void queryClient.invalidateQueries({ queryKey: listingKeys.all })
+      // Less may be left than the card shows, or the farmer changed the smallest quantity. After a 404
+      // the form does it when it closes: the listing leaves the list, and the message with it.
+      if (error instanceof ApiError && (error.status === 400 || error.code === 'CONFLICT')) {
+        void reloadListings()
       }
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: offerKeys.all }),
