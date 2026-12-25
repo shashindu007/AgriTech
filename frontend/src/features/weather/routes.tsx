@@ -7,6 +7,6 @@ export const weatherRoutes: RouteObject[] = [{ index: true, element: <WeatherPag
 
 /**
  * Admin page for official warnings (ATC-035), placed under /admin/weather by app/router.tsx.
- * The server lets only administrators in; the role guard on the route comes with ATC-009.
+ * Only administrators may open them (ATC-009).
  */
 export const adminWeatherRoutes: RouteObject[] = [{ index: true, element: <AdminWarningsPage /> }]
