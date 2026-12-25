@@ -23,17 +23,33 @@ describe('preferences store', () => {
     usePreferencesStore.getState().setLanguage('si')
 
     expect(JSON.parse(localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? '{}')).toEqual({
-      state: { language: 'si' },
+      state: { language: 'si', areaUnit: '' },
       version: 0,
     })
     expect(createPreferencesStore().getState().language).toBe('si')
   })
 
-  it('saves only the language', () => {
+  it('remembers the unit for land areas', () => {
+    usePreferencesStore.getState().setAreaUnit('PERCH')
+
+    expect(createPreferencesStore().getState().areaUnit).toBe('PERCH')
+    usePreferencesStore.getState().setAreaUnit('')
+  })
+
+  it('ignores a saved unit that is not text', () => {
+    localStorage.setItem(
+      PREFERENCES_STORAGE_KEY,
+      JSON.stringify({ state: { language: 'en', areaUnit: 5 }, version: 0 }),
+    )
+
+    expect(createPreferencesStore().getState()).toMatchObject({ language: 'en', areaUnit: '' })
+  })
+
+  it('saves only the language and the unit', () => {
     usePreferencesStore.getState().setLanguage('si')
 
     const saved = JSON.parse(localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? '{}')
-    expect(Object.keys(saved.state)).toEqual(['language'])
+    expect(Object.keys(saved.state)).toEqual(['language', 'areaUnit'])
   })
 
   it.each([

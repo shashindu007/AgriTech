@@ -34,6 +34,10 @@ export async function onRequest({ request, env }: PagesContext): Promise<Respons
   const target = new URL(incoming.pathname + incoming.search, env.API_ORIGIN)
 
   // Copy the method, headers (including cookies) and body of the original request.
+  const forwarded = new Request(target, request)
+  // The visitor's address, for the limit on sign-in attempts (ATC-002). Always overwritten, so a
+  // visitor cannot choose it.
+  forwarded.headers.set('X-Client-Ip', request.headers.get('CF-Connecting-IP') ?? '')
   // redirect: 'manual' passes any redirect back to the browser instead of following it here.
-  return fetch(new Request(target, request), { redirect: 'manual' })
+  return fetch(forwarded, { redirect: 'manual' })
 }

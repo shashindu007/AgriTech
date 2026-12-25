@@ -57,7 +57,8 @@ class PlotController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Add a plot to one of my farms",
-			description = "The area is saved as entered and in square metres. 404 when the farm is not mine; 400 "
+			description = "The area is saved as entered and in square metres, or calculated from a length and "
+					+ "width. 404 when the farm is not mine; 400 "
 					+ "VALIDATION_FAILED when a field breaks a rule or the unit is not a land area unit; 409 when the "
 					+ "farm already has a plot with this name.")
 	PlotResponse create(@Valid @RequestBody CreatePlotRequest request, @AuthenticationPrincipal Jwt user) {
@@ -66,7 +67,7 @@ class PlotController {
 
 	@PutMapping("/{id}")
 	@Operation(summary = "Change one of my plots",
-			description = "Name and area. 404 when the plot is not mine; 409 when another plot on the farm has the "
+			description = "Name, area and place. A place that is left out is removed. 404 when the plot is not mine; 409 when another plot on the farm has the "
 					+ "new name.")
 	PlotResponse update(@PathVariable long id, @Valid @RequestBody UpdatePlotRequest request,
 			@AuthenticationPrincipal Jwt user) {

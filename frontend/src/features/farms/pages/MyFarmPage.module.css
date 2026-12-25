@@ -12,6 +12,10 @@
   gap: var(--space-5);
 }
 
+.areaUnit {
+  max-width: 320px;
+}
+
 .crops {
   align-self: flex-start;
   display: inline-flex;

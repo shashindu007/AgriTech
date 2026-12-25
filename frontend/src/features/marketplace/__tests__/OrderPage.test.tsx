@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { daysAfter, todayInSriLanka } from '../../../lib/format'
 import type { Order, OrderDetails } from '../api/queries'
-import { marketplaceRoutes } from '../routes'
+import { marketplaceRoutes, orderRoutes } from '../routes'
 
 // Made-up crops and prices only (docs/rules/README.md)
 const order: Order = {
@@ -94,9 +94,10 @@ afterEach(() => {
 
 function showPage(id = '5') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createMemoryRouter([{ path: 'market', children: marketplaceRoutes }], {
-    initialEntries: [`/market/orders/${id}`],
-  })
+  const router = createMemoryRouter(
+    [{ path: 'market', children: [...marketplaceRoutes, ...orderRoutes] }],
+    { initialEntries: [`/market/orders/${id}`] },
+  )
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
