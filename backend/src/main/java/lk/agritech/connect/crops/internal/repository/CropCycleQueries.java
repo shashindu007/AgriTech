@@ -8,7 +8,9 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import lk.agritech.connect.crops.internal.domain.CropStage;
@@ -63,6 +65,12 @@ public class CropCycleQueries {
 
 	private static final String LIST_STAGE_CHANGES = """
 			select stage, changed_at from crop_stage_changes where crop_cycle_id = :cycleId order by changed_at, id
+			""";
+
+	private static final String FIND_FINISH_TIMES = """
+			select crop_cycle_id, max(changed_at) as finished_at from crop_stage_changes
+			where crop_cycle_id in (:cycleIds) and stage = 'COMPLETED'
+			group by crop_cycle_id
 			""";
 
 	private static final String LIST_STAGE_CHANGES_BETWEEN = """
@@ -132,6 +140,20 @@ public class CropCycleQueries {
 	/** The stages the cycle went through, the oldest first. */
 	public List<StageChange> listStageChanges(long cycleId) {
 		return this.jdbc.sql(LIST_STAGE_CHANGES).param("cycleId", cycleId).query(CropCycleQueries::stageChange).list();
+	}
+
+	/**
+	 * When these cycles were completed (ATC-025).
+	 * @return the time by cycle ID; a cycle that was not completed is left out
+	 */
+	public Map<Long, Instant> findFinishTimes(Collection<Long> cycleIds) {
+		Map<Long, Instant> times = new HashMap<>();
+		if (!cycleIds.isEmpty()) {
+			this.jdbc.sql(FIND_FINISH_TIMES).param("cycleIds", cycleIds).query((row) -> {
+				times.put(row.getLong("crop_cycle_id"), row.getObject("finished_at", OffsetDateTime.class).toInstant());
+			});
+		}
+		return times;
 	}
 
 	/**

@@ -291,6 +291,17 @@ class PlotsApiTests {
 		assertThat(this.farmsApi.findOwnedPlots(this.me)).extracting(PlotSummary::id).containsExactly(north);
 	}
 
+	@Test
+	void theHistoryOfOtherModulesAlsoSeesTheOwnersRemovedPlots() {
+		long north = this.data.plot(this.myFarm, "North");
+		long removed = this.data.plot(this.myFarm, "Old");
+		this.jdbc.update("update plots set archived_at = now() where id = ?", removed);
+		this.data.plot(this.theirFarm, "Theirs");
+
+		assertThat(this.farmsApi.findOwnedPlotsWithRemoved(this.me))
+			.containsExactly(new OwnedPlot(north, "North", false), new OwnedPlot(removed, "Old", true));
+	}
+
 	private MvcTestResult create(long farmId, String name, String area, String unit) {
 		return send(HttpMethod.POST, PLOTS, """
 				{"farmId": %d, "name": "%s", "areaValue": %s, "areaUnitCode": "%s"}

@@ -58,6 +58,13 @@ class CropCycleRulesTests {
 	}
 
 	@Test
+	void anActiveCropOnARemovedPlotIsShownAsAbandoned() {
+		assertThat(CropCycleRules.shownStatus(CycleStatus.ACTIVE, true)).isEqualTo(CycleStatus.ABANDONED);
+		assertThat(CropCycleRules.shownStatus(CycleStatus.COMPLETED, true)).isEqualTo(CycleStatus.COMPLETED);
+		assertThat(CropCycleRules.shownStatus(CycleStatus.ACTIVE, false)).isEqualTo(CycleStatus.ACTIVE);
+	}
+
+	@Test
 	void anActiveCycleCanChangeStage() {
 		assertThatNoException().isThrownBy(() -> CropCycleRules.checkStageCanChange(CycleStatus.ACTIVE));
 	}

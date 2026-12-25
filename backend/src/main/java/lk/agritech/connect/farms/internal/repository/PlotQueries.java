@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import lk.agritech.connect.farms.OwnedPlot;
 import lk.agritech.connect.farms.PlotLocation;
 import lk.agritech.connect.farms.internal.domain.AreaMethod;
 import lk.agritech.connect.farms.internal.domain.LengthUnit;
@@ -20,7 +21,8 @@ import org.springframework.stereotype.Repository;
 /**
  * Database work for plots, with plain SQL. Every query joins the farm and is limited to
  * one owner, so a plot of another farmer is simply not found. The one exception is
- * {@link #findDistricts}, for background jobs. Archived plots are left out everywhere.
+ * {@link #findDistricts}, for background jobs. Archived plots are left out everywhere,
+ * except in {@link #listWithArchived}.
  */
 @Repository
 public class PlotQueries {
@@ -40,6 +42,14 @@ public class PlotQueries {
 	private static final String LIST_FOR_FARM = SELECT_PLOTS + " and p.farm_id = :farmId order by lower(p.name)";
 
 	private static final String FIND = SELECT_PLOTS + " and p.id = :id";
+
+	private static final String LIST_WITH_ARCHIVED = """
+			select p.id, p.name, p.archived_at is not null as removed
+			from plots p
+			    join farms f on f.id = p.farm_id
+			where f.farmer_id = :ownerId
+			order by p.id
+			""";
 
 	private static final String FIND_DISTRICTS = """
 			select p.id, f.district_id
@@ -109,6 +119,14 @@ public class PlotQueries {
 
 	public Optional<PlotRow> find(long plotId, long ownerId) {
 		return this.jdbc.sql(FIND).param("ownerId", ownerId).param("id", plotId).query(PlotQueries::row).optional();
+	}
+
+	/** Every plot of this owner, also the archived ones (ATC-025). */
+	public List<OwnedPlot> listWithArchived(long ownerId) {
+		return this.jdbc.sql(LIST_WITH_ARCHIVED)
+			.param("ownerId", ownerId)
+			.query((row, number) -> new OwnedPlot(row.getLong("id"), row.getString("name"), row.getBoolean("removed")))
+			.list();
 	}
 
 	/** The district of each plot, without an owner check (ATC-034). */

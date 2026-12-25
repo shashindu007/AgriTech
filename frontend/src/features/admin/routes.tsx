@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 import { AdminHomePage } from './pages/AdminHomePage'
+import { DataStatusPage } from './pages/DataStatusPage'
 import { MasterListsPage } from './pages/MasterListsPage'
 
 /**
@@ -9,4 +10,6 @@ import { MasterListsPage } from './pages/MasterListsPage'
 export const adminRoutes: RouteObject[] = [
   { index: true, element: <AdminHomePage /> },
   { path: 'master-lists', element: <MasterListsPage /> },
+  // Whether prices and weather are fresh (ATC-094)
+  { path: 'data-status', element: <DataStatusPage /> },
 ]

@@ -11,6 +11,7 @@ export function AdminHomePage() {
     { to: '/admin/prices', label: t('home.prices') },
     { to: '/admin/guidance', label: t('home.guidance') },
     { to: '/admin/weather', label: t('home.weather') },
+    { to: '/admin/data-status', label: t('home.dataStatus') },
   ]
 
   return (
