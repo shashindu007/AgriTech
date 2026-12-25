@@ -5,8 +5,12 @@ import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import lk.agritech.connect.marketplace.internal.domain.OfferStatus;
 import lk.agritech.connect.marketplace.internal.service.OfferService;
 import lk.agritech.connect.marketplace.internal.web.dto.CreateOfferRequest;
+import lk.agritech.connect.marketplace.internal.web.dto.MyOffersResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.OfferResponse;
 
 import org.springframework.http.HttpStatus;
@@ -19,10 +23,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The offers of a buyer (ATC-063, ATC-064). Only buyers may call it. */
+/** The offers of a buyer (ATC-063, ATC-064, ATC-073). Only buyers may call it. */
 @RestController
 @RequestMapping("/api/marketplace")
 @Tag(name = "marketplace")
@@ -51,6 +56,16 @@ class OfferController {
 			description = "A list with one offer, or an empty one when I have no open offer on it.")
 	List<OfferResponse> findOpen(@PathVariable long id, @AuthenticationPrincipal Jwt user) {
 		return this.service.findOpen(id, userId(user));
+	}
+
+	@GetMapping("/offers/mine")
+	@Operation(summary = "My offers in a status, the newest first",
+			description = "Also offers on listings that are not for sale any more. An open offer whose time is over is "
+					+ "EXPIRED. The counts are for all my offers.")
+	MyOffersResponse findMine(@RequestParam(defaultValue = "PENDING") OfferStatus status,
+			@RequestParam(defaultValue = "0") @Min(0) int page,
+			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size, @AuthenticationPrincipal Jwt user) {
+		return this.service.findMine(userId(user), status, page, size);
 	}
 
 	@PutMapping("/offers/{id}")
