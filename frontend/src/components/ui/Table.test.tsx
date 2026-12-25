@@ -34,4 +34,13 @@ describe('Table', () => {
     expect(cell).toHaveAttribute('data-label', 'Price')
     expect(cell).toHaveAttribute('data-align', 'end')
   })
+
+  it('keeps a wide table as tiles on bigger screens too', () => {
+    const table = { caption: 'Prices', columns, rows, rowKey: (r: Price) => r.id }
+    const { rerender } = render(<Table {...table} />)
+    expect(screen.getByRole('table').className).not.toMatch(/wide/)
+
+    rerender(<Table {...table} wide />)
+    expect(screen.getByRole('table').className).toMatch(/wide/)
+  })
 })

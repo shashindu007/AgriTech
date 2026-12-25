@@ -178,6 +178,29 @@
     "loadErrorTitle": "The offers could not be loaded",
     "reloadError": "The latest offers could not be loaded. These offers may be old."
   },
+  "answer": {
+    "column": "Your answer",
+    "accept": "Accept",
+    "acceptFor": "Accept offer {{number}}",
+    "reject": "Reject",
+    "rejectFor": "Reject offer {{number}}",
+    "acceptTitle": "Accept offer {{number}}?",
+    "rejectTitle": "Reject offer {{number}}?",
+    "acceptText": "If you accept, {{quantity}} is kept for this buyer and an order is created. You cannot undo this here.",
+    "rejectText": "A rejected offer is closed, and you cannot accept it later. The buyer can send a new offer.",
+    "acceptConfirm": "I agree to the terms, accept",
+    "rejectConfirm": "Yes, reject",
+    "saving": "Saving…",
+    "back": "Go back",
+    "saveFailed": "Your answer could not be saved. Check your internet connection and try again.",
+    "news": {
+      "accepted": "You accepted offer {{number}}. {{quantity}} is kept for this buyer, and an order was created.",
+      "rejected": "You rejected offer {{number}}.",
+      "closed": "Offer {{number}} is not open any more. It may be answered already, the buyer may have withdrawn it, or its time is over.",
+      "changed": "Nothing was saved, because the buyer changed offer {{number}}. Look at the new terms, then answer again.",
+      "cannotSell": "Offer {{number}} was not accepted, because less produce is left now or the listing is not for sale any more."
+    }
+  },
   "page": {
     "title": "My listings",
     "intro": "The produce you want to sell. Buyers can see only active listings.",

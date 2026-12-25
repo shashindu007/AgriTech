@@ -1,26 +1,50 @@
 import { useTranslation } from 'react-i18next'
-import { Badge, Table, type TableColumn } from '../../../components/ui'
+import { Badge, Button, Table, type TableColumn } from '../../../components/ui'
 import { formatRupees, formatUpdatedAt } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
+import type { OfferAnswer } from '../api/mutations'
 import type { Listing, ReceivedOffer } from '../api/queries'
 import styles from './OfferTable.module.css'
 
 type OfferTableProps = {
   listing: Listing
   offers: ReceivedOffer[]
+  /** The farmer wants to accept or reject an offer. The next step asks to confirm. */
+  onAnswer: (offer: ReceivedOffer, answer: OfferAnswer) => void
+  /** The button that a keyboard user goes on from, after going back from the next step */
+  focused?: { offerId?: number; answer: OfferAnswer }
 }
 
-/** The terms of the offers in columns, all in the unit of the listing (ATC-065). */
-export function OfferTable({ listing, offers }: Readonly<OfferTableProps>) {
+/**
+ * The terms of the offers in columns, all in the unit of the listing (ATC-065), with buttons to accept
+ * or reject each one (ATC-066).
+ */
+export function OfferTable({ listing, offers, onAnswer, focused }: Readonly<OfferTableProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const unit = nameIn(listing.unit, i18n.language)
+  const tooMuch = (offer: ReceivedOffer) => (offer.quantity ?? 0) > (listing.quantityAvailable ?? 0)
+  const canSell = listing.status === 'ACTIVE' || listing.status === 'PAUSED'
+
+  const answerButton = (offer: ReceivedOffer, answer: OfferAnswer) => (
+    <Button
+      variant={answer === 'accept' ? 'primary' : 'secondary'}
+      className={styles.answer}
+      autoFocus={focused?.offerId === offer.id && focused?.answer === answer}
+      aria-label={t(`answer.${answer}For`, { number: offer.number })}
+      onClick={() => onAnswer(offer, answer)}
+    >
+      {t(`answer.${answer}`)}
+    </Button>
+  )
 
   const columns: TableColumn<ReceivedOffer>[] = [
     { header: t('compare.column.number'), cell: (offer) => offer.number },
     {
       header: t('compare.column.price', { unit }),
-      cell: (offer) => formatRupees(offer.pricePerUnit ?? 0),
+      cell: (offer) => (
+        <span className={styles.amount}>{formatRupees(offer.pricePerUnit ?? 0)}</span>
+      ),
       align: 'end',
     },
     {
@@ -28,9 +52,7 @@ export function OfferTable({ listing, offers }: Readonly<OfferTableProps>) {
       cell: (offer) => (
         <span className={styles.stack}>
           {`${formatQuantity(offer.quantity ?? 0)} ${unit}`}
-          {(offer.quantity ?? 0) > (listing.quantityAvailable ?? 0) && (
-            <Badge tone="alert">{t('compare.tooMuch')}</Badge>
-          )}
+          {tooMuch(offer) && <Badge tone="alert">{t('compare.tooMuch')}</Badge>}
         </span>
       ),
       align: 'end',
@@ -38,7 +60,7 @@ export function OfferTable({ listing, offers }: Readonly<OfferTableProps>) {
     {
       header: t('compare.column.total'),
       cell: (offer) => (
-        <strong className={styles.total}>{formatRupees(offer.totalValue ?? 0)}</strong>
+        <strong className={styles.amount}>{formatRupees(offer.totalValue ?? 0)}</strong>
       ),
       align: 'end',
     },
@@ -55,10 +77,21 @@ export function OfferTable({ listing, offers }: Readonly<OfferTableProps>) {
       header: t('compare.column.notes'),
       cell: (offer) => <span className={styles.notes}>{offer.notes ?? t('compare.noNotes')}</span>,
     },
+    {
+      header: t('answer.column'),
+      cell: (offer) => (
+        <span className={styles.answers}>
+          {/* The server refuses these too. The marks on the screen say why there is no button */}
+          {canSell && !tooMuch(offer) && answerButton(offer, 'accept')}
+          {answerButton(offer, 'reject')}
+        </span>
+      ),
+    },
   ]
 
   return (
     <Table
+      wide
       caption={t('compare.caption')}
       columns={columns}
       rows={offers}
