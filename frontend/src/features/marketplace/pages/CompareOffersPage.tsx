@@ -13,7 +13,9 @@ import { AnswerOffer, type AnswerNews } from '../components/AnswerOffer'
 import { AskingPrice } from '../components/AskingPrice'
 import { isNoAccess } from '../components/noAccess'
 import { OfferTable } from '../components/OfferTable'
+import { isOver } from '../components/offerTime'
 import { OFFER_SORTS, sortOffers, type OfferSort } from '../components/sortOffers'
+import { useNow } from '../hooks/useNow'
 import styles from './CompareOffersPage.module.css'
 
 /**
@@ -86,6 +88,7 @@ function Comparison({ received }: Readonly<{ received: ReceivedOffers }>) {
   /** The step the farmer went back from */
   const [cancelled, setCancelled] = useState<typeof step>()
   const [news, setNews] = useState<{ happened: AnswerNews; offer: ReceivedOffer }>()
+  const now = useNow()
   const { listing = {}, offers = [] } = received
   const unit = nameIn(listing.unit, i18n.language)
   const canSell = listing.status === 'ACTIVE' || listing.status === 'PAUSED'
@@ -148,11 +151,16 @@ function Comparison({ received }: Readonly<{ received: ReceivedOffers }>) {
           <Card>
             <p className={styles.count}>
               <PriceKindLabel kind="offer" />
-              <span role="status">{t('compare.found', { count: offers.length })}</span>
+              <span role="status">
+                {t('compare.found', {
+                  count: offers.filter((offer) => !isOver(offer, now)).length,
+                })}
+              </span>
             </p>
             <OfferTable
               listing={listing}
               offers={sortOffers(offers, sort)}
+              now={now}
               onAnswer={(offer, answer) => {
                 setNews(undefined)
                 setStep({ offer, answer })

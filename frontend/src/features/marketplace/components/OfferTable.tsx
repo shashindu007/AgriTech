@@ -1,15 +1,18 @@
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Table, type TableColumn } from '../../../components/ui'
-import { formatRupees, formatUpdatedAt } from '../../../lib/format'
+import { formatRupees } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { OfferAnswer } from '../api/mutations'
 import type { Listing, ReceivedOffer } from '../api/queries'
+import { isOver } from './offerTime'
 import styles from './OfferTable.module.css'
+import { OpenUntil } from './OpenUntil'
 
 type OfferTableProps = {
   listing: Listing
   offers: ReceivedOffer[]
+  now: Date
   /** The farmer wants to accept or reject an offer. The next step asks to confirm. */
   onAnswer: (offer: ReceivedOffer, answer: OfferAnswer) => void
   /** The button that a keyboard user goes on from, after going back from the next step */
@@ -18,9 +21,9 @@ type OfferTableProps = {
 
 /**
  * The terms of the offers in columns, all in the unit of the listing (ATC-065), with buttons to accept
- * or reject each one (ATC-066).
+ * or reject each one (ATC-066). An offer whose time is over has no buttons (ATC-067).
  */
-export function OfferTable({ listing, offers, onAnswer, focused }: Readonly<OfferTableProps>) {
+export function OfferTable({ listing, offers, now, onAnswer, focused }: Readonly<OfferTableProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const unit = nameIn(listing.unit, i18n.language)
   const tooMuch = (offer: ReceivedOffer) => (offer.quantity ?? 0) > (listing.quantityAvailable ?? 0)
@@ -66,7 +69,7 @@ export function OfferTable({ listing, offers, onAnswer, focused }: Readonly<Offe
     },
     {
       header: t('compare.column.openUntil'),
-      cell: (offer) => formatUpdatedAt(offer.expiresAt ?? ''),
+      cell: (offer) => <OpenUntil offer={offer} now={now} />,
     },
     {
       header: t('compare.column.buyer'),
@@ -79,13 +82,16 @@ export function OfferTable({ listing, offers, onAnswer, focused }: Readonly<Offe
     },
     {
       header: t('answer.column'),
-      cell: (offer) => (
-        <span className={styles.answers}>
-          {/* The server refuses these too. The marks on the screen say why there is no button */}
-          {canSell && !tooMuch(offer) && answerButton(offer, 'accept')}
-          {answerButton(offer, 'reject')}
-        </span>
-      ),
+      // The server refuses these too. The marks on the screen say why there is no button
+      cell: (offer) =>
+        isOver(offer, now) ? (
+          t('answer.over')
+        ) : (
+          <span className={styles.answers}>
+            {canSell && !tooMuch(offer) && answerButton(offer, 'accept')}
+            {answerButton(offer, 'reject')}
+          </span>
+        ),
     },
   ]
 

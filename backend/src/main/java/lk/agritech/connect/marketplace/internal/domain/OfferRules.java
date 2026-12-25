@@ -49,4 +49,9 @@ public final class OfferRules {
 		return lastDay.atTime(LAST_SECOND).atZone(SRI_LANKA).toInstant();
 	}
 
+	/** When the offers end that have today in Sri Lanka as their last day (ATC-067). */
+	public static Instant endOfToday(Instant now) {
+		return endOf(LocalDate.ofInstant(now, SRI_LANKA));
+	}
+
 }

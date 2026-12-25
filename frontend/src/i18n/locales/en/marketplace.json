@@ -118,6 +118,7 @@
     "openUntil": "Open until",
     "notes": "Notes",
     "notSale": "This is not a sale yet: the farmer can accept or reject it.",
+    "over": "The time of this offer is over, so the farmer cannot accept it any more. You can make a new offer.",
     "change": "Change offer",
     "changeTitle": "Change your offer",
     "withdraw": "Withdraw offer",
@@ -139,6 +140,10 @@
       "changeFailed": "Your offer could not be changed. Check your internet connection and try again.",
       "withdrawFailed": "Your offer could not be withdrawn. Check your internet connection and try again."
     }
+  },
+  "time": {
+    "today": "Ends today",
+    "over": "Expired"
   },
   "compare": {
     "open": "See offers",
@@ -184,6 +189,7 @@
     "acceptFor": "Accept offer {{number}}",
     "reject": "Reject",
     "rejectFor": "Reject offer {{number}}",
+    "over": "Not possible any more",
     "acceptTitle": "Accept offer {{number}}?",
     "rejectTitle": "Reject offer {{number}}?",
     "acceptText": "If you accept, {{quantity}} is kept for this buyer and an order is created. You cannot undo this here.",
