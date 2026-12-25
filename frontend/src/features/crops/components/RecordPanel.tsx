@@ -53,7 +53,7 @@ export function RecordPanel({
       <h4 className={styles.title}>{t(`${texts}.title`)}</h4>
       {!rows && !loadFailed && <p role="status">{t(`${texts}.loading`)}</p>}
       {loadFailed && <Alert tone="error">{t(`${texts}.loadError`)}</Alert>}
-      {rows?.length === 0 && <p>{t(`${texts}.empty`)}</p>}
+      {rows?.length === 0 && <p>{t(active ? `${texts}.empty` : `${texts}.emptyFinished`)}</p>}
       {shown.length > 0 && (
         <ul className={styles.list}>
           {shown.map((row) => (
@@ -74,7 +74,6 @@ export function RecordPanel({
           {t('activity.showAll', { total: all.length })}
         </Button>
       )}
-      {/* Outside the form: when the crop was finished elsewhere, the form goes but this stays */}
       {save.error != null && <Alert tone="error">{problem()}</Alert>}
       {save.isSuccess && <p role="status">{t(`${texts}.saved`)}</p>}
       {active ? (

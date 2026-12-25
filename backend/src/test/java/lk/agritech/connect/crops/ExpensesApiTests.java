@@ -166,6 +166,18 @@ class ExpensesApiTests {
 	}
 
 	@Test
+	void aCropOnARemovedPlotKeepsItsCostsButTakesNoMore() {
+		record(this.myCycle, cost("SEED", "100", ""));
+		this.jdbc.update("update plots set archived_at = now()");
+
+		assertThat(record(this.myCycle, cost("LABOUR", "100", ""))).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(send(HttpMethod.GET, uri(this.myCycle), null, "FARMER")).bodyJson()
+			.extractingPath("$[*].category")
+			.isEqualTo(List.of("SEED"));
+		assertThat(send(HttpMethod.GET, uri(this.theirCycle), null, "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
 	void theCostsOfAnotherFarmerAreNotFound() {
 		assertThat(send(HttpMethod.GET, uri(this.theirCycle), null, "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(record(this.theirCycle, cost("SEED", "100", ""))).hasStatus(HttpStatus.NOT_FOUND);

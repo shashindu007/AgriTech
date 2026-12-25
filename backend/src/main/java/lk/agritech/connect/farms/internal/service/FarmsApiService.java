@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import lk.agritech.connect.farms.FarmsApi;
+import lk.agritech.connect.farms.OwnedPlot;
 import lk.agritech.connect.farms.PlotSummary;
 import lk.agritech.connect.farms.internal.repository.PlotQueries;
 
@@ -32,6 +33,12 @@ class FarmsApiService implements FarmsApi {
 	@Transactional(readOnly = true)
 	public List<PlotSummary> findOwnedPlots(long ownerId) {
 		return this.plots.list(ownerId).stream().map(FarmsApiService::toSummary).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<OwnedPlot> findOwnedPlotsWithRemoved(long ownerId) {
+		return this.plots.listWithArchived(ownerId);
 	}
 
 	@Override

@@ -78,7 +78,7 @@ public class HarvestService {
 	 */
 	@Transactional(readOnly = true)
 	public List<HarvestResponse> list(long cycleId, long ownerId) {
-		this.cycles.get(cycleId, ownerId);
+		this.cycles.getForReading(cycleId, ownerId);
 		return this.harvests.list(cycleId).stream().map(HarvestService::toResponse).toList();
 	}
 
