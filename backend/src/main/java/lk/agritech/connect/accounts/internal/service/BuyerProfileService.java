@@ -36,10 +36,14 @@ public class BuyerProfileService {
 
 	private final VerificationQueries verifications;
 
-	BuyerProfileService(BuyerQueries buyers, UserQueries users, VerificationQueries verifications) {
+	private final AccountsAuditTrail audit;
+
+	BuyerProfileService(BuyerQueries buyers, UserQueries users, VerificationQueries verifications,
+			AccountsAuditTrail audit) {
 		this.buyers = buyers;
 		this.users = users;
 		this.verifications = verifications;
+		this.audit = audit;
 	}
 
 	/**
@@ -81,7 +85,8 @@ public class BuyerProfileService {
 			this.buyers.update(userId, details.businessName(), details.districtId(), phone);
 			if (!before.fullName().equals(request.fullName())
 					|| !Objects.equals(before.businessName(), details.businessName())) {
-				this.verifications.removeApproval(userId, Role.BUYER, null);
+				this.verifications.removeApproval(userId, Role.BUYER, null)
+					.ifPresent((requestId) -> this.audit.verificationRemoved(requestId, userId, Role.BUYER, userId));
 				// An administrator must see the new name before deciding
 				if (this.verifications.deleteOpen(userId, Role.BUYER)) {
 					this.verifications.insert(userId, Role.BUYER);

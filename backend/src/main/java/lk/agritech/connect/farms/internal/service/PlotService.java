@@ -35,9 +35,12 @@ public class PlotService {
 
 	private final FarmQueries farms;
 
-	PlotService(PlotQueries plots, FarmQueries farms) {
+	private final PlotAuditTrail audit;
+
+	PlotService(PlotQueries plots, FarmQueries farms, PlotAuditTrail audit) {
 		this.plots = plots;
 		this.farms = farms;
+		this.audit = audit;
 	}
 
 	/**
@@ -85,7 +88,8 @@ public class PlotService {
 	@Transactional
 	public PlotResponse update(long plotId, long ownerId, UpdatePlotRequest request) {
 		// A plot may keep a unit that was deactivated later; a new choice must be active
-		PlotQueries.Unit unit = areaUnit(request.areaUnitCode(), get(plotId, ownerId).areaUnitCode());
+		PlotResponse before = get(plotId, ownerId);
+		PlotQueries.Unit unit = areaUnit(request.areaUnitCode(), before.areaUnitCode());
 		boolean changed;
 		try {
 			changed = this.plots.update(plotId, ownerId, values(request, unit));
@@ -96,7 +100,9 @@ public class PlotService {
 		if (!changed) {
 			throw notFound();
 		}
-		return get(plotId, ownerId);
+		PlotResponse after = get(plotId, ownerId);
+		this.audit.changed(before, after, ownerId);
+		return after;
 	}
 
 	/**
@@ -104,9 +110,11 @@ public class PlotService {
 	 */
 	@Transactional
 	public void archive(long plotId, long ownerId) {
+		PlotResponse plot = get(plotId, ownerId);
 		if (!this.plots.archive(plotId, ownerId)) {
 			throw notFound();
 		}
+		this.audit.archived(plot, ownerId);
 	}
 
 	/**

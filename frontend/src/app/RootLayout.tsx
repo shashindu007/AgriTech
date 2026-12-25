@@ -3,6 +3,7 @@ import { Outlet } from 'react-router'
 import { AccountLink } from '../components/layout/AccountLink'
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher'
 import { AppLayout } from '../components/ui'
+import { NotificationBell } from '../features/notifications'
 import { useSessionStore } from '../stores/session'
 import { pcMenu, phoneMenu } from './navigation'
 
@@ -29,6 +30,7 @@ export function RootLayout() {
       headerEnd={
         <>
           <LanguageSwitcher />
+          <NotificationBell />
           <AccountLink />
         </>
       }
