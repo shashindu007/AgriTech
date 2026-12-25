@@ -51,6 +51,11 @@ public enum ErrorCode {
 	/** The offer is accepted, rejected, withdrawn or over, so it stays as it is. */
 	OFFER_CLOSED(HttpStatus.CONFLICT, "Offer closed"),
 
+	/**
+	 * The order went on after the user opened it, so this step does not fit any more.
+	 */
+	ORDER_CHANGED(HttpStatus.CONFLICT, "Order changed"),
+
 	/** A buyer who is also a farmer cannot make an offer on their own listing. */
 	OWN_LISTING(HttpStatus.CONFLICT, "Own listing"),
 
