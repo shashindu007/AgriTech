@@ -7,6 +7,6 @@ export const pricesRoutes: RouteObject[] = [{ index: true, element: <ReferencePr
 
 /**
  * Admin pages of the prices feature (ATC-051), placed under /admin/prices by app/router.tsx.
- * The server lets only administrators in; the role guard on the route comes with ATC-009.
+ * Only administrators may open them (ATC-009).
  */
 export const adminPricesRoutes: RouteObject[] = [{ index: true, element: <AdminPricesPage /> }]

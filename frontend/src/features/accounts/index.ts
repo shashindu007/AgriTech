@@ -1,2 +1,2 @@
 // Public entry of the accounts feature (ATC-001 to ATC-009). Other code imports only from here.
-export { accountsRoutes } from './routes'
+export { accountsRoutes, ownAccountRoutes } from './routes'

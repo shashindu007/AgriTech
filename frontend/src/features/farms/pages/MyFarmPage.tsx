@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
 import { useFarmFormOptions, useFarms, usePlots, type Farm } from '../api/queries'
+import { AreaUnitSelect } from '../components/AreaUnitSelect'
 import { FarmCard, type PlotEditing } from '../components/FarmCard'
 import { FarmForm } from '../components/FarmForm'
 import styles from './MyFarmPage.module.css'
@@ -126,6 +127,11 @@ export function MyFarmPage() {
         <Link to="/farm/reminders" className={styles.crops}>
           {t('page.openReminders')}
         </Link>
+      )}
+      {(plots.data?.length ?? 0) > 0 && lists.data && (
+        <div className={styles.areaUnit}>
+          <AreaUnitSelect lists={lists.data} />
+        </div>
       )}
       {content()}
     </div>

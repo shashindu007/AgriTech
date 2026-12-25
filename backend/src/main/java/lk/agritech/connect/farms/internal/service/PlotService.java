@@ -3,11 +3,15 @@ package lk.agritech.connect.farms.internal.service;
 import java.math.BigDecimal;
 import java.util.List;
 
+import lk.agritech.connect.farms.PlotLocation;
+import lk.agritech.connect.farms.internal.domain.AreaMethod;
 import lk.agritech.connect.farms.internal.domain.AreaRules;
 import lk.agritech.connect.farms.internal.repository.FarmQueries;
 import lk.agritech.connect.farms.internal.repository.PlotQueries;
 import lk.agritech.connect.farms.internal.web.dto.CreatePlotRequest;
+import lk.agritech.connect.farms.internal.web.dto.Measurements;
 import lk.agritech.connect.farms.internal.web.dto.PlotResponse;
+import lk.agritech.connect.farms.internal.web.dto.SaveLocation;
 import lk.agritech.connect.farms.internal.web.dto.UpdatePlotRequest;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.InvalidField;
@@ -21,8 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * A farmer's plots (ATC-010). Every method works only on the plots of the given owner's
  * farms: a plot or farm of someone else is "not found" (404). The area is saved as
- * entered and also in square metres. Removing a plot archives it, because crop records
- * will point to it.
+ * entered and also in square metres, or calculated from a length and a width (ATC-012).
+ * Removing a plot archives it, because crop records will point to it.
  */
 @Service
 public class PlotService {
@@ -68,8 +72,7 @@ public class PlotService {
 		}
 		UpdatePlotRequest details = request.details();
 		PlotQueries.Unit unit = areaUnit(details.areaUnitCode(), null);
-		long plotId = this.plots
-			.insert(request.farmId(), details.name(), details.areaValue(), unit.id(), squareMetres(details, unit))
+		long plotId = this.plots.insert(request.farmId(), values(details, unit))
 			.orElseThrow(() -> nameTaken(details.name()));
 		return get(plotId, ownerId);
 	}
@@ -85,8 +88,7 @@ public class PlotService {
 		PlotQueries.Unit unit = areaUnit(request.areaUnitCode(), get(plotId, ownerId).areaUnitCode());
 		boolean changed;
 		try {
-			changed = this.plots.update(plotId, ownerId, request.name(), request.areaValue(), unit.id(),
-					squareMetres(request, unit));
+			changed = this.plots.update(plotId, ownerId, values(request, unit));
 		}
 		catch (DuplicateKeyException ex) {
 			throw nameTaken(request.name());
@@ -108,6 +110,41 @@ public class PlotService {
 	}
 
 	/**
+	 * The area as the farmer gave it, or calculated from the length and width (ATC-012).
+	 * @throws InvalidInputException when there is no area, or two, or it does not fit the
+	 * unit
+	 */
+	private static PlotQueries.PlotValues values(UpdatePlotRequest request, PlotQueries.Unit unit) {
+		SaveLocation place = request.location();
+		PlotLocation location = (place != null) ? PlotLocation.of(place.latitude(), place.longitude()) : null;
+		Measurements measured = request.measurements();
+		if (measured == null) {
+			if (request.areaValue() == null) {
+				throw invalid("areaValue", UpdatePlotRequest.AREA_NEEDED);
+			}
+			return new PlotQueries.PlotValues(request.name(), request.areaValue(), unit.id(),
+					squareMetres(request, unit), null, location);
+		}
+		if (request.areaValue() != null) {
+			throw invalid("areaValue", "Give the area, or the length and width, not both.");
+		}
+		BigDecimal squareMetres = AreaRules.toSquareMetres(measured.length(), measured.width(), measured.unit());
+		BigDecimal area = AreaRules.fromSquareMetres(squareMetres, unit.toBaseFactor());
+		if (squareMetres.signum() <= 0 || area.signum() <= 0) {
+			throw invalid("areaUnitCode", "This area is too small for the unit. Choose a smaller unit.");
+		}
+		if (area.compareTo(new BigDecimal(UpdatePlotRequest.MAX_AREA)) > 0) {
+			throw invalid("areaUnitCode", "This area is too large for the unit. Choose a larger unit.");
+		}
+		return new PlotQueries.PlotValues(request.name(), area, unit.id(), squareMetres,
+				new PlotQueries.Rectangle(measured.length(), measured.width(), measured.unit()), location);
+	}
+
+	private static InvalidInputException invalid(String field, String message) {
+		return new InvalidInputException(List.of(new InvalidField(field, message)));
+	}
+
+	/**
 	 * @param currentCode the unit the plot has now, which stays allowed even if
 	 * deactivated
 	 */
@@ -115,8 +152,7 @@ public class PlotService {
 		return this.plots.findUnit(code)
 			.filter((unit) -> AreaRules.AREA_KIND.equals(unit.kind()))
 			.filter((unit) -> unit.active() || unit.code().equals(currentCode))
-			.orElseThrow(() -> new InvalidInputException(
-					List.of(new InvalidField("areaUnitCode", UpdatePlotRequest.UNIT_NEEDED))));
+			.orElseThrow(() -> invalid("areaUnitCode", UpdatePlotRequest.UNIT_NEEDED));
 	}
 
 	/**
@@ -125,14 +161,18 @@ public class PlotService {
 	private static BigDecimal squareMetres(UpdatePlotRequest request, PlotQueries.Unit unit) {
 		BigDecimal squareMetres = AreaRules.toSquareMetres(request.areaValue(), unit.toBaseFactor());
 		if (squareMetres.signum() <= 0) {
-			throw new InvalidInputException(List
-				.of(new InvalidField("areaValue", "This area is too small. Check the " + "number and the unit.")));
+			throw invalid("areaValue", "This area is too small. Check the number and the unit.");
 		}
 		return squareMetres;
 	}
 
 	static PlotResponse toResponse(PlotQueries.PlotRow row) {
-		return new PlotResponse(row.id(), row.farmId(), row.name(), row.areaValue(), row.areaUnitCode(), row.areaSqM());
+		PlotQueries.Rectangle rectangle = row.rectangle();
+		AreaMethod method = (rectangle != null) ? AreaMethod.LENGTH_WIDTH : AreaMethod.ENTERED;
+		Measurements measurements = (rectangle != null)
+				? new Measurements(rectangle.length(), rectangle.width(), rectangle.unit()) : null;
+		return new PlotResponse(row.id(), row.farmId(), row.name(), row.areaValue(), row.areaUnitCode(), row.areaSqM(),
+				method, measurements, row.location());
 	}
 
 	private static NotFoundException notFound() {
