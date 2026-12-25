@@ -10,6 +10,7 @@ import {
   orderRoutes,
   sellerRoutes,
 } from '../features/marketplace'
+import { notificationsRoutes } from '../features/notifications'
 import { adminPricesRoutes, pricesRoutes } from '../features/prices'
 import { adminWeatherRoutes, CropAlerts, TaskWeather, weatherRoutes } from '../features/weather'
 import {
@@ -85,7 +86,7 @@ export const routes: RouteObject[] = [
             ],
           },
           ...accountsRoutes,
-          { element: <RequireRole />, children: ownAccountRoutes },
+          { element: <RequireRole />, children: [...ownAccountRoutes, ...notificationsRoutes] },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

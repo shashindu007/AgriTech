@@ -53,12 +53,12 @@ official text at `/admin/weather`. Never write or translate the meaning of a war
 
 - Shown from `issued_at` until just before `valid_until`, in the chosen districts only. Not cached.
 - A warning is never deleted. A wrong one is corrected and a cancelled one is ended, both with a reason. The
-  reason is in the log `audit.weather` until the audit service (ATC-097) exists.
+  reason is in the audit history ([audit.md](audit.md)).
 - A correction sends the `version` that was opened. When another administrator changed the warning since then,
   the answer is 409 and nothing is saved, so their change is not lost.
 - The page asks every 5 minutes, also without internet. Then it says that the warnings could not be loaded,
   instead of keeping an old "no warnings".
-- Ending a warning sets `valid_until` to that moment. The end it had before is only in the audit line.
+- Ending a warning sets `valid_until` to that moment. The end it had before is only in the audit history.
 - The only source is `DEPT_OF_METEOROLOGY` (database check). A new source needs a migration.
 - An empty list means that no warning was entered. It does not mean the weather is safe, so never say so.
 - Title and message are in Sinhala and English. The ER diagram has one column for each: it needs an update.

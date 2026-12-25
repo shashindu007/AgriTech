@@ -14,8 +14,6 @@ import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.InvalidField;
 import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -32,17 +30,19 @@ class VerificationService implements AccountsApi {
 
 	private static final int MAX_REASON = 500;
 
-	private static final Logger log = LoggerFactory.getLogger(VerificationService.class);
-
 	private final VerificationQueries verifications;
 
 	private final UserQueries users;
 
+	private final AccountsAuditTrail audit;
+
 	private final ApplicationEventPublisher events;
 
-	VerificationService(VerificationQueries verifications, UserQueries users, ApplicationEventPublisher events) {
+	VerificationService(VerificationQueries verifications, UserQueries users, AccountsAuditTrail audit,
+			ApplicationEventPublisher events) {
 		this.verifications = verifications;
 		this.users = users;
+		this.audit = audit;
 		this.events = events;
 	}
 
@@ -87,8 +87,7 @@ class VerificationService implements AccountsApi {
 		if (!this.verifications.decide(requestId, status, reason, adminId)) {
 			throw new ConflictException(DECIDED);
 		}
-		log.info("Verification request {} ({}) of user {} is {} by user {}", requestId, request.role(),
-				request.userId(), status, adminId);
+		this.audit.verificationDecided(request, status, reason, adminId);
 		this.events.publishEvent(new VerificationDecided(requestId, request.userId(), request.role().name(),
 				status == VerificationStatus.APPROVED, reason));
 		return request;

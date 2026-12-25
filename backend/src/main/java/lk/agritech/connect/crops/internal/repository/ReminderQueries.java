@@ -19,8 +19,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Database work for task reminders (ATC-036), with plain SQL. Every query is limited to
- * one farmer, so a reminder of someone else is simply not found.
+ * Database work for task reminders (ATC-036), with plain SQL. Every query for a request
+ * is limited to one farmer, so a reminder of someone else is simply not found.
  */
 @Repository
 public class ReminderQueries {
@@ -68,6 +68,16 @@ public class ReminderQueries {
 
 	private static final String SET_STATUS = """
 			update farm_reminders set status = :status, updated_at = now() where id = :id
+			""";
+
+	/** Of all farmers; only the job may use it. */
+	private static final String LIST_DUE = """
+			select r.id, r.farmer_id, r.reminder_type, r.title, r.due_at, crop.name_en, crop.name_si, crop.name_ta
+			from farm_reminders r
+			    left join crop_cycles c on c.id = r.crop_cycle_id
+			    left join crops crop on crop.id = c.crop_id
+			where r.status = 'OPEN' and r.due_at > :after and r.due_at <= :until and r.id > :afterId
+			order by r.id limit :limit
 			""";
 
 	private final JdbcClient jdbc;
@@ -141,6 +151,25 @@ public class ReminderQueries {
 		this.jdbc.sql(SET_STATUS).param("id", reminderId).param("status", status.name()).update();
 	}
 
+	/**
+	 * Open reminders of all farmers that became due in this time, by ID. For the job that
+	 * tells the farmers (ATC-085).
+	 * @param afterId the last ID of the batch before, or 0
+	 */
+	public List<DueReminder> listDue(Instant after, Instant until, long afterId, int limit) {
+		return this.jdbc.sql(LIST_DUE)
+			.param("after", after.atOffset(ZoneOffset.UTC))
+			.param("until", until.atOffset(ZoneOffset.UTC))
+			.param("afterId", afterId)
+			.param("limit", limit)
+			.query((row, number) -> new DueReminder(row.getLong("id"), row.getLong("farmer_id"),
+					ReminderType.valueOf(row.getString("reminder_type")), row.getString("title"),
+					row.getObject("due_at", OffsetDateTime.class).toInstant(),
+					(row.getString("name_en") != null) ? new TranslatedNames(row.getString("name_en"),
+							row.getString("name_si"), row.getString("name_ta")) : null))
+			.list();
+	}
+
 	private static JdbcClient.StatementSpec withReminder(JdbcClient.StatementSpec statement, Reminder reminder) {
 		return statement.param("cycleId", reminder.cropCycleId(), Types.BIGINT)
 			.param("plotId", reminder.plotId(), Types.BIGINT)
@@ -176,6 +205,12 @@ public class ReminderQueries {
 		public Reminder at(Instant time) {
 			return new Reminder(this.type, this.title, this.cropCycleId, this.plotId, time, this.repeat);
 		}
+
+	}
+
+	/** A reminder whose time has come; the title and crop may be null. */
+	public record DueReminder(long id, long farmerId, ReminderType type, String title, Instant dueAt,
+			TranslatedNames crop) {
 
 	}
 

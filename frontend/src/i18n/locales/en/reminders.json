@@ -6,7 +6,7 @@
     "add": "Add a reminder",
     "loading": "Loading…",
     "retry": "Try again",
-    "noMessages": "Check this page for your tasks. We do not send messages yet.",
+    "notOpen": "This work is already done or was removed.",
     "emptyTitle": "No open reminders",
     "emptyText": "Add a reminder for planting, watering, fertilizer or harvest, so you do not forget the work.",
     "noAccessTitle": "Sign in as a farmer",
