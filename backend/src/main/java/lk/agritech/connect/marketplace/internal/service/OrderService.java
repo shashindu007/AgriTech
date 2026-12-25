@@ -218,11 +218,11 @@ public class OrderService {
 
 	private static OrderResponse toResponse(OrderRow order) {
 		return new OrderResponse(order.id(), order.listingId(), order.side(), order.crop(), order.variety(),
-				order.district(), order.quantity(), order.unit(), order.unitPrice(), order.totalAmount(),
-				order.collectionTerms(), order.collectionDate(), order.status(), order.createdAt(), order.completedAt(),
-				canTake(OrderStep.SUGGEST_DATE, order), canTake(OrderStep.CONFIRM_DATE, order), order.finalQuantity(),
-				finalTotal(order), order.finalQuantityBy(), canTake(OrderStep.SUGGEST_QUANTITY, order),
-				canComplete(order));
+				order.district(), order.quantity(), order.unit(), order.unitKind(), order.unitPrice(),
+				order.totalAmount(), order.collectionTerms(), order.collectionDate(), order.status(), order.createdAt(),
+				order.completedAt(), canTake(OrderStep.SUGGEST_DATE, order), canTake(OrderStep.CONFIRM_DATE, order),
+				order.finalQuantity(), finalTotal(order), order.finalQuantityBy(),
+				canTake(OrderStep.SUGGEST_QUANTITY, order), canComplete(order));
 	}
 
 	private static BigDecimal finalTotal(OrderRow order) {

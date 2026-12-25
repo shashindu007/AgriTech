@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Badge, Tile } from '../../../components/ui'
-import { formatReportDate, formatRupees } from '../../../lib/format'
+import { formatReportDate, formatRupees, formatUpdatedAt } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { Order, OrderStatus } from '../api/queries'
@@ -36,15 +36,41 @@ export function OrderFacts({ order, withTerms = false }: Readonly<OrderFactsProp
   const place = [nameIn(order.variety, language), nameIn(order.district, language)].filter(Boolean)
   const dateIsOver = useDateIsOver(collectionDate) && status === 'AWAITING_CONFIRMATION'
 
+  const completed = status === 'COMPLETED'
+  const withUnit = (quantity: number | null | undefined) =>
+    `${formatQuantity(quantity ?? 0)} ${unit}`
+
   const facts = [
     { label: t('orders.price', { unit }), value: formatRupees(order.unitPrice ?? 0) },
-    { label: t('mine.quantity'), value: `${formatQuantity(order.quantity ?? 0)} ${unit}` },
-    { label: t('offer.total'), value: formatRupees(order.totalAmount ?? 0) },
+    completed
+      ? { label: t('orders.final.title'), value: withUnit(order.finalQuantity) }
+      : { label: t('mine.quantity'), value: withUnit(order.quantity) },
+    {
+      label: t(completed ? 'orders.final.total' : 'offer.total'),
+      value: formatRupees(order.totalAmount ?? 0),
+    },
     {
       label: t(`orders.date.${dateKind(order)}`),
       value: collectionDate ? formatReportDate(collectionDate) : t('orders.date.notAgreed'),
     },
   ]
+  if (completed) {
+    facts.push({
+      label: t('orders.completedOn'),
+      value: formatUpdatedAt(order.completedAt ?? ''),
+    })
+    if (order.finalQuantity !== order.quantity) {
+      facts.push({ label: t('orders.final.agreed'), value: withUnit(order.quantity) })
+    }
+  }
+
+  const next = () => {
+    if (dateIsOver) return t(`orders.over.${side}`)
+    if (status === 'READY_FOR_COLLECTION' && order.finalQuantityBy) {
+      return t(`orders.final.next.${side}.${order.finalQuantityBy === side ? 'mine' : 'theirs'}`)
+    }
+    return t(`orders.next.${side}.${status}`)
+  }
 
   return (
     <>
@@ -68,9 +94,7 @@ export function OrderFacts({ order, withTerms = false }: Readonly<OrderFactsProp
           )}
         </dl>
       </Tile>
-      <p className={styles.details}>
-        {dateIsOver ? t(`orders.over.${side}`) : t(`orders.next.${side}.${status}`)}
-      </p>
+      <p className={styles.details}>{next()}</p>
     </>
   )
 }

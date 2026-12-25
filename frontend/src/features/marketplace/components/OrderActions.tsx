@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, Card } from '../../../components/ui'
@@ -8,10 +8,10 @@ import type { Order } from '../api/queries'
 import { useDateIsOver } from '../hooks/useDateIsOver'
 import { CollectionDateForm } from './CollectionDateForm'
 import styles from './ListingCard.module.css'
-import offerStyles from './OfferForm.module.css'
+import { OrderNews } from './OrderNews'
 
 /** What happened to the step: it was saved, or the server refused it */
-type News = { happened: 'suggested' | 'confirmed' | 'changed' | 'dateOver' }
+type News = 'suggested' | 'confirmed' | 'changed' | 'dateOver'
 
 /**
  * What the farmer or the buyer can do with their order now (ATC-070): suggest a collection date, or
@@ -31,13 +31,13 @@ export function OrderActions({ order }: Readonly<{ order: Order }>) {
       { step, collectionDate: date },
       {
         onSuccess: () => {
-          setNews({ happened: step === 'suggest' ? 'suggested' : 'confirmed' })
+          setNews(step === 'suggest' ? 'suggested' : 'confirmed')
           setForm(undefined)
         },
         onError: (error) => {
           const refused = refusal(error)
           if (refused) {
-            setNews({ happened: refused })
+            setNews(refused)
             setForm(undefined)
           } else if (isRefusedDate(error)) markRefused?.()
         },
@@ -47,7 +47,12 @@ export function OrderActions({ order }: Readonly<{ order: Order }>) {
 
   return (
     <>
-      {news && <NewsMessage news={news} />}
+      {news && (
+        <OrderNews
+          text={t(`orders.news.${news}`)}
+          saved={news === 'suggested' || news === 'confirmed'}
+        />
+      )}
       {save.isError && !refusal(save.error) && !isRefusedDate(save.error) && (
         <Alert tone="error">{t('orders.saveFailed')}</Alert>
       )}
@@ -108,19 +113,6 @@ export function OrderActions({ order }: Readonly<{ order: Order }>) {
       />
     )
   }
-}
-
-function NewsMessage({ news }: Readonly<{ news: News }>) {
-  const { t } = useTranslation('marketplace')
-  const box = useRef<HTMLDivElement>(null)
-  // The button with the focus is gone, so the message takes it, and a screen reader reads it
-  useEffect(() => box.current?.focus(), [news])
-  const saved = news.happened === 'suggested' || news.happened === 'confirmed'
-  return (
-    <div ref={box} className={offerStyles.news} tabIndex={-1}>
-      <Alert tone={saved ? 'success' : 'warning'}>{t(`orders.news.${news.happened}`)}</Alert>
-    </div>
-  )
 }
 
 /** Why the server refused the step, when trying the same again cannot help */
