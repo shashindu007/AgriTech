@@ -40,5 +40,7 @@ export function RequireRole({ roles }: Readonly<RequireRoleProps>) {
   if (roles && !hasAnyRole(user, roles)) {
     return <NoAccessPage />
   }
-  return <Outlet />
+  // A new key starts the page again when someone else signed in in another tab, also with the
+  // same role: nothing that the page loaded or kept for the last user stays on the screen
+  return <Outlet key={user?.id} />
 }
