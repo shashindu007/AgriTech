@@ -95,7 +95,9 @@ function renderAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(
     [{ path: 'market', children: [...marketplaceRoutes, ...sellerRoutes] }],
-    { initialEntries: [path] },
+    {
+      initialEntries: [path],
+    },
   )
   render(
     <QueryClientProvider client={client}>

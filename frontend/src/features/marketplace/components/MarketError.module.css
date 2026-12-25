@@ -1,0 +1,9 @@
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.error > button {
+  align-self: flex-start;
+}

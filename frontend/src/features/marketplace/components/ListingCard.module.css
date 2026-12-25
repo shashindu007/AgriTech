@@ -20,6 +20,14 @@
   gap: var(--space-3);
 }
 
+/* Opens the details of a listing (ATC-059), next to its title */
+.open {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
 /* What the farmer asks (ATC-055). The label says which kind of price it is. */
 .price {
   display: flex;

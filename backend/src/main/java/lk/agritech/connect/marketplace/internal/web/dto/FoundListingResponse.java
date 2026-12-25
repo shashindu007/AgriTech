@@ -9,8 +9,8 @@ import lk.agritech.connect.marketplace.internal.domain.ListingKind;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 
 /**
- * A listing as buyers see it in the search (ATC-057). The place is only the district, and
- * nothing here says who the farmer is.
+ * A listing as buyers see it in the search (ATC-057) and on its own page (ATC-059). The
+ * place is only the district, and nothing here says who the farmer is.
  */
 @Schema(description = "An active produce listing.")
 public record FoundListingResponse(long id,

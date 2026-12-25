@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router'
+import { ListingDetailPage } from './pages/ListingDetailPage'
 import { MarketplaceTermsPage } from './pages/MarketplaceTermsPage'
 import { MarketPage } from './pages/MarketPage'
 import { MyListingsPage } from './pages/MyListingsPage'
@@ -7,7 +8,10 @@ import { MyListingsPage } from './pages/MyListingsPage'
 // open them (ATC-009).
 
 /** For everyone who may see what is for sale */
-export const marketplaceRoutes: RouteObject[] = [{ index: true, element: <MarketPage /> }]
+export const marketplaceRoutes: RouteObject[] = [
+  { index: true, element: <MarketPage /> },
+  { path: 'listings/:id', element: <ListingDetailPage /> },
+]
 
 /** For farmers, who sell */
 export const sellerRoutes: RouteObject[] = [{ path: 'listings', element: <MyListingsPage /> }]

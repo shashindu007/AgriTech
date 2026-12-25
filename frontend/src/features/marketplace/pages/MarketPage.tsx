@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ApiError } from '../../../api/client'
-import { Alert, Button, Card, EmptyState, PageHeader, Pager, Select } from '../../../components/ui'
+import { Button, Card, EmptyState, PageHeader, Pager, Select } from '../../../components/ui'
 import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { useListingSearch, type FoundListing } from '../api/queries'
 import { FoundListingCard } from '../components/FoundListingCard'
 import { ListingFilterPanel } from '../components/ListingFilterPanel'
+import { MarketError } from '../components/MarketError'
+import { isNoAccess } from '../components/noAccess'
 import { reportButtonId } from '../components/reportButtonId'
 import { ReportPanel } from '../components/ReportPanel'
 import { SearchForm } from '../components/SearchForm'
@@ -70,7 +71,11 @@ export function MarketPage() {
       </Select>
       {/* When only a reload fails, the list stays, but the buyer knows it may be old */}
       {search.data && search.error && !isNoAccess(search.error) && (
-        <SearchError error={search.error} hasOldList onRetry={() => void search.refetch()} />
+        <MarketError
+          error={search.error}
+          oldDataText={t('search.reloadError')}
+          onRetry={() => void search.refetch()}
+        />
       )}
       {report && (
         <ReportPanel
@@ -91,7 +96,7 @@ export function MarketPage() {
   function results() {
     const { data, error } = search
     if (error && (!data || isNoAccess(error))) {
-      return <SearchError error={error} onRetry={() => void search.refetch()} />
+      return <MarketError error={error} onRetry={() => void search.refetch()} />
     }
     if (!data) return <p role="status">{t('page.loading')}</p>
 
@@ -171,40 +176,4 @@ export function MarketPage() {
       </div>
     )
   }
-}
-
-function isNoAccess(error: Error) {
-  return error instanceof ApiError && (error.status === 401 || error.status === 403)
-}
-
-type SearchErrorProps = {
-  error: Error
-  /** An earlier list is still on screen */
-  hasOldList?: boolean
-  onRetry: () => void
-}
-
-function SearchError({ error, hasOldList = false, onRetry }: Readonly<SearchErrorProps>) {
-  const { t } = useTranslation('marketplace')
-  if (isNoAccess(error)) {
-    return (
-      <Alert tone="error" title={t('search.noAccessTitle')}>
-        {t('search.noAccessText')}
-      </Alert>
-    )
-  }
-  return (
-    <div className={styles.error}>
-      {hasOldList ? (
-        <Alert tone="error">{t('search.reloadError')}</Alert>
-      ) : (
-        <Alert tone="error" title={t('search.errorTitle')}>
-          {t('page.loadErrorText')}
-        </Alert>
-      )}
-      <Button variant="secondary" onClick={onRetry}>
-        {t('page.retry')}
-      </Button>
-    </div>
-  )
 }

@@ -1,5 +1,6 @@
-// Reads the signed-in farmer's listings (ATC-054) and the produce search (ATC-057, ATC-058). Types
-// come from the backend's OpenAPI description (npm run generate:api), never written by hand.
+// Reads the signed-in farmer's listings (ATC-054), the produce search (ATC-057, ATC-058) and one
+// listing for buyers (ATC-059). Types come from the backend's OpenAPI description (npm run
+// generate:api), never written by hand.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
@@ -19,6 +20,7 @@ export const listingKeys = {
   mine: ['marketplace', 'listings', 'mine'] as const,
   sources: ['marketplace', 'listings', 'sources'] as const,
   filterOptions: ['marketplace', 'listings', 'filter-options'] as const,
+  details: (id: number | undefined) => ['marketplace', 'listings', 'details', id] as const,
   search: (question: string, page: number) =>
     ['marketplace', 'listings', 'search', question, page] as const,
 }
@@ -71,6 +73,22 @@ export function useListingSearch(
       api.get<ListingSearch>(`/api/marketplace/listings?${question}&page=${String(page)}`, signal),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[3] === question ? previous : undefined,
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  })
+}
+
+/**
+ * One listing that is for sale now. Without internet it must fail with a message, not wait.
+ *
+ * @param id undefined when the page address has no valid ID: then nothing is asked
+ */
+export function useListingDetails(id: number | undefined) {
+  return useQuery({
+    queryKey: listingKeys.details(id),
+    queryFn: ({ signal }) =>
+      api.get<FoundListing>(`/api/marketplace/listings/${String(id)}`, signal),
+    enabled: id !== undefined,
     networkMode: 'always',
     refetchOnReconnect: true,
   })
