@@ -8,6 +8,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,6 +30,17 @@ class OrderStepTests {
 		assertThat(OrderStep.CONFIRM_DATE.to()).isEqualTo(OrderStatus.READY_FOR_COLLECTION);
 		assertThat(OrderStep.CONFIRM_DATE.isFor(OrderSide.BUYER)).isTrue();
 		assertThat(OrderStep.CONFIRM_DATE.isFor(OrderSide.FARMER)).isFalse();
+	}
+
+	@ParameterizedTest
+	@EnumSource(OrderSide.class)
+	void eitherSideAgreesOnTheFinalQuantityWhenTheProduceIsReady(OrderSide side) {
+		assertThat(possibleIn(OrderStep.SUGGEST_QUANTITY)).containsExactly(OrderStatus.READY_FOR_COLLECTION);
+		assertThat(OrderStep.SUGGEST_QUANTITY.to()).isEqualTo(OrderStatus.READY_FOR_COLLECTION);
+		assertThat(OrderStep.SUGGEST_QUANTITY.isFor(side)).isTrue();
+		assertThat(possibleIn(OrderStep.COMPLETE)).containsExactly(OrderStatus.READY_FOR_COLLECTION);
+		assertThat(OrderStep.COMPLETE.to()).isEqualTo(OrderStatus.COMPLETED);
+		assertThat(OrderStep.COMPLETE.isFor(side)).isTrue();
 	}
 
 	@ParameterizedTest

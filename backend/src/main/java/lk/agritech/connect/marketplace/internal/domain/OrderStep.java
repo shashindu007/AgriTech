@@ -4,30 +4,39 @@ import java.util.Set;
 
 /**
  * The only steps that can change the status of an order, and who may take them (ATC-070).
- * Completing (ATC-071) and cancelling (ATC-074) come here too.
+ * Cancelling (ATC-074) comes here too. No step starts from a completed order, so it is
+ * locked (ATC-071).
  */
 public enum OrderStep {
 
 	/** Also again, until the buyer has confirmed. */
-	SUGGEST_DATE(OrderSide.FARMER, Set.of(OrderStatus.OFFER_ACCEPTED, OrderStatus.AWAITING_CONFIRMATION),
+	SUGGEST_DATE(Set.of(OrderSide.FARMER), Set.of(OrderStatus.OFFER_ACCEPTED, OrderStatus.AWAITING_CONFIRMATION),
 			OrderStatus.AWAITING_CONFIRMATION),
 
-	CONFIRM_DATE(OrderSide.BUYER, Set.of(OrderStatus.AWAITING_CONFIRMATION), OrderStatus.READY_FOR_COLLECTION);
+	CONFIRM_DATE(Set.of(OrderSide.BUYER), Set.of(OrderStatus.AWAITING_CONFIRMATION), OrderStatus.READY_FOR_COLLECTION),
 
-	private final OrderSide side;
+	/** Also again, until the other side has confirmed. The status stays the same. */
+	SUGGEST_QUANTITY(Set.of(OrderSide.FARMER, OrderSide.BUYER), Set.of(OrderStatus.READY_FOR_COLLECTION),
+			OrderStatus.READY_FOR_COLLECTION),
+
+	/** Only the side that did not enter the final quantity. */
+	COMPLETE(Set.of(OrderSide.FARMER, OrderSide.BUYER), Set.of(OrderStatus.READY_FOR_COLLECTION),
+			OrderStatus.COMPLETED);
+
+	private final Set<OrderSide> sides;
 
 	private final Set<OrderStatus> from;
 
 	private final OrderStatus to;
 
-	OrderStep(OrderSide side, Set<OrderStatus> from, OrderStatus to) {
-		this.side = side;
+	OrderStep(Set<OrderSide> sides, Set<OrderStatus> from, OrderStatus to) {
+		this.sides = sides;
 		this.from = from;
 		this.to = to;
 	}
 
 	public boolean isFor(OrderSide side) {
-		return this.side == side;
+		return this.sides.contains(side);
 	}
 
 	public boolean isPossibleIn(OrderStatus status) {
