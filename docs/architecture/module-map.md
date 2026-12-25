@@ -21,7 +21,7 @@ own service, but today it is just a Java package.
 | `prices`        | E7        | 047-053                                   | Kalshan                           | shared, accounts, notifications |
 | `marketplace`   | E8, E9    | 054-076                                   | Gayash (+073 Kalshan, 075 Winuka) | shared, accounts, farms, crops, notifications |
 | `inputshop`     | E10       | 077-084                                   | Gayash, Winuka, Kalshan           | shared, accounts, notifications |
-| `notifications` | E11       | 085-089                                   | Winuka                            | shared, accounts |
+| `notifications` | E11       | 085-089                                   | Winuka                            | shared, accounts, accounts events |
 | `admin`         | E12       | 090-096                                   | Kalshan, Winuka                   | any module (nothing may depend on admin) |
 
 Epic 13 (quality, security, reliability) is not a module: it applies to all of them.

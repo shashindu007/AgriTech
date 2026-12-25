@@ -51,6 +51,7 @@
 
 .logo {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: var(--tap-min);
@@ -90,6 +91,7 @@
 
 .headerEnd {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
@@ -110,8 +112,11 @@
     padding: var(--space-5) var(--space-9) var(--space-9);
   }
 
+  /* A second row when many long words do not fit, so every link can always be reached */
   .nav {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-2);
     margin: 0 auto;
   }
@@ -122,5 +127,31 @@
 
   .main {
     padding-top: var(--space-9);
+  }
+}
+
+/* Phones and small PCs: the menu and the buttons come first. When the name does not fit next to
+   the logo, it wraps below it, where it is cut off. Screen readers still read it. */
+@media (max-width: 1439px) {
+  .brand {
+    /* Gives way long before the menu does */
+    flex: 0 1000 auto;
+    flex-wrap: wrap;
+    min-width: var(--tap-min);
+    height: var(--tap-min);
+    overflow: hidden;
+  }
+
+  .appName {
+    width: min-content;
+    line-height: 1;
+  }
+
+  .nav {
+    gap: var(--space-1);
+  }
+
+  .navLink {
+    padding: 0 var(--space-3);
   }
 }
