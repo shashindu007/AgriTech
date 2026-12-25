@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Tile } from '../../../components/ui'
 import { formatUpdatedAt } from '../../../lib/format'
@@ -10,6 +10,8 @@ import { placeText, repeatText } from './reminderText'
 type ReminderRowProps = {
   reminder: Reminder
   late?: boolean
+  /** The forecast for this work (ATC-037) */
+  weather?: ReactNode
   /** A change is being saved, so no button works */
   pending: boolean
   onAction: (action: ReminderAction['action']) => void
@@ -20,6 +22,7 @@ type ReminderRowProps = {
 export function ReminderRow({
   reminder,
   late = false,
+  weather,
   pending,
   onAction,
   onEdit,
@@ -50,6 +53,7 @@ export function ReminderRow({
         {open && reminder.placeInUse === false && (
           <p className={styles.details}>{t('row.notInUse')}</p>
         )}
+        {weather}
         {open && !removing && (
           <div className={styles.buttons}>
             <Button disabled={pending} onClick={() => onAction('done')}>

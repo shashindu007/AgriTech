@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -356,17 +356,6 @@ describe('My crops page (ATC-016)', () => {
     expect(requests).toEqual([])
   })
 
-  it.each([
-    ['COMPLETED', 'Completed'],
-    ['ABANDONED', 'Stopped'],
-  ] as const)('does not offer to change a finished crop (%s)', async (status, label) => {
-    cycles = [{ ...beans, status, currentStage: 'COMPLETED' }]
-    renderPage()
-
-    expect(await screen.findByText(label)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Change plan' })).not.toBeInTheDocument()
-  })
-
   it('asks to sign in as a farmer', async () => {
     listStatus = 401
     renderPage()
@@ -415,6 +404,110 @@ describe('My crops page (ATC-016)', () => {
 
     expect(await screen.findByRole('heading', { name: 'පරීක්ෂණ බෝංචි' })).toBeInTheDocument()
     expect(screen.getByText('1,250.5 කිලෝග්‍රෑම්')).toBeInTheDocument()
+  })
+})
+
+describe('Finished crops are on their own page (ATC-025)', () => {
+  const carrot: CropCycle = {
+    ...beans,
+    id: 22,
+    crop: { nameEn: 'Test carrot' },
+    status: 'COMPLETED',
+    currentStage: 'COMPLETED',
+  }
+  const finishBeans = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Change stage' }))
+    await userEvent.selectOptions(screen.getByLabelText('New stage'), 'Completed')
+    await userEvent.click(screen.getByRole('button', { name: 'Save stage' }))
+  }
+  const message = /^Test beans is finished, so nothing more can be added/
+
+  it.each(['COMPLETED', 'ABANDONED'] as const)('shows only growing crops (%s)', async (status) => {
+    cycles = [beans, { ...carrot, status }]
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'Test beans' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Test carrot' })).not.toBeInTheDocument()
+    // It was finished before this visit, so there is no news
+    expect(screen.queryByText(/is finished/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open my previous crops' })).toHaveAttribute(
+      'href',
+      '/farm/crops/history',
+    )
+  })
+
+  it('offers the next crop when all crops are finished', async () => {
+    cycles = [carrot]
+    renderPage()
+
+    expect(await screen.findByText('No crops growing now')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Plan a crop' })).toHaveLength(1)
+    expect(screen.queryByText('Test alerts')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Plan a crop' }))
+    expect(screen.getByLabelText('Planting date')).toBeInTheDocument()
+  })
+
+  it('has the link also without plots, but not without access', async () => {
+    plots = []
+    renderPage()
+    expect(await screen.findByText('Add a plot first')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open my previous crops' })).toBeInTheDocument()
+    cleanup()
+
+    listStatus = 403
+    renderPage()
+    expect(await screen.findByText('Sign in as a farmer')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open my previous crops' })).not.toBeInTheDocument()
+  })
+
+  it('says where a crop went after it was finished, and goes to the message', async () => {
+    cycles = [beans]
+    renderPage()
+    await screen.findByRole('heading', { name: 'Test beans' })
+    saveAnswer = () => {
+      cycles = [{ ...beans, status: 'COMPLETED', currentStage: 'COMPLETED' }]
+      return json(200, cycles[0])
+    }
+    await finishBeans()
+
+    const news = await screen.findByText(message)
+    expect(screen.queryByRole('heading', { name: 'Test beans' })).not.toBeInTheDocument()
+    const box = document.activeElement as HTMLElement
+    expect(box).toContainElement(news)
+    expect(within(box).getByRole('link', { name: 'Open my previous crops' })).toHaveAttribute(
+      'href',
+      '/farm/crops/history',
+    )
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
+  it('says it also when another phone finished the crop a moment ago', async () => {
+    cycles = [beans]
+    renderPage()
+    await screen.findByRole('heading', { name: 'Test beans' })
+    saveAnswer = () => {
+      cycles = [{ ...beans, status: 'COMPLETED', currentStage: 'COMPLETED' }]
+      return json(409, { status: 409 })
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Farm work' }))
+    await userEvent.selectOptions(await screen.findByLabelText('Work done'), 'Weeding')
+    await userEvent.click(screen.getByRole('button', { name: 'Save work' }))
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+  })
+
+  it('does not take a farmer out of an open form', async () => {
+    cycles = [beans]
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Plan a crop' }))
+    const notes = screen.getByLabelText(/^Notes/)
+    await userEvent.type(notes, 'Test')
+    cycles = [{ ...beans, status: 'COMPLETED', currentStage: 'COMPLETED' }]
+    act(() => window.dispatchEvent(new Event('visibilitychange')))
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(notes).toHaveFocus()
+    expect(notes).toHaveValue('Test')
   })
 })
 
@@ -482,17 +575,6 @@ describe('Crop stages (ATC-017)', () => {
     await saveStage()
 
     expect(await screen.findByText(text)).toBeInTheDocument()
-  })
-
-  it('shows only the dates for a finished crop', async () => {
-    cycles = [{ ...beans, status: 'COMPLETED', currentStage: 'COMPLETED' }]
-    renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Stage dates' }))
-
-    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
-    expect(screen.queryByLabelText('New stage')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
   })
 
   it('says when the dates did not load', async () => {
@@ -621,18 +703,6 @@ describe('Farm work (ATC-018)', () => {
     await saveWork()
 
     expect(await screen.findByText(text)).toBeInTheDocument()
-  })
-
-  it('shows the work of a finished crop without the form', async () => {
-    cycles = [{ ...beans, status: 'COMPLETED', currentStage: 'COMPLETED' }]
-    activities = [watering]
-    renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Farm work' }))
-
-    expect(await screen.findByRole('listitem')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Work done')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
   })
 })
 
@@ -841,16 +911,6 @@ describe('Costs (ATC-020)', () => {
 
     expect(await screen.findByText(text)).toBeInTheDocument()
   })
-
-  it('shows the costs of a finished crop without the form', async () => {
-    cycles = [{ ...beans, status: 'COMPLETED', currentStage: 'COMPLETED' }]
-    expenses = [labour]
-    renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Costs' }))
-
-    expect(await screen.findByRole('listitem')).toHaveTextContent('Labour')
-    expect(screen.queryByLabelText('Cost type')).not.toBeInTheDocument()
-  })
 })
 
 describe('Actual harvest (ATC-022)', () => {
@@ -993,15 +1053,5 @@ describe('Actual harvest (ATC-022)', () => {
     await saveHarvest()
 
     expect(await screen.findByText(text)).toBeInTheDocument()
-  })
-
-  it('shows the harvests of a finished crop without the form', async () => {
-    cycles = [{ ...beans, status: 'COMPLETED', currentStage: 'COMPLETED' }]
-    harvests = [picking]
-    renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Harvest' }))
-
-    expect(await screen.findByRole('listitem')).toHaveTextContent('Grade A')
-    expect(screen.queryByLabelText('Quantity harvested')).not.toBeInTheDocument()
   })
 })
