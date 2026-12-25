@@ -177,6 +177,16 @@ class FarmActivitiesApiTests {
 	}
 
 	@Test
+	void aCropOnARemovedPlotKeepsItsWorkButTakesNoMore() {
+		record(this.myCycle, work("WEEDING", ""));
+		this.jdbc.update("update plots set archived_at = now()");
+
+		assertThat(record(this.myCycle, work("WATERING", ""))).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(list(this.myCycle)).bodyJson().extractingPath("$[*].activityType").isEqualTo(List.of("WEEDING"));
+		assertThat(list(this.theirCycle)).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
 	void theWorkOfAnotherFarmerIsNotFound() {
 		assertThat(list(this.theirCycle)).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(record(this.theirCycle, work("WEEDING", ""))).hasStatus(HttpStatus.NOT_FOUND);

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { Alert, PageHeader } from '../../../components/ui'
 import type { NewPrice } from '../api/mutations'
@@ -57,6 +58,9 @@ export function AdminPricesPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('admin.page.title')} subtitle={t('admin.page.intro')} />
+      <Link to="/admin/data-status" className={styles.link}>
+        {t('admin.page.status')}
+      </Link>
       {lists.isError && (
         <Alert tone="error" title={t('admin.state.sendErrorTitle')}>
           {t('admin.state.listsError')}
