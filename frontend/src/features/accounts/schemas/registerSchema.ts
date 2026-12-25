@@ -34,7 +34,11 @@ const PHONE = /^(?:\+94|0094|0)(?:[ -]?\d){9}$/
 
 const bytes = (text: string) => new TextEncoder().encode(text).length
 
-const fullName = z.string().trim().min(2, message('nameRequired')).max(100, message('nameTooLong'))
+export const fullName = z
+  .string()
+  .trim()
+  .min(2, message('nameRequired'))
+  .max(100, message('nameTooLong'))
 
 /** The rules of a new password, also for a password reset (ATC-003) */
 export const newPassword = z
@@ -58,7 +62,7 @@ const accountFields = {
   password: newPassword,
 }
 
-const phone = z
+export const phone = z
   .string()
   .trim()
   .refine((value) => value === '' || PHONE.test(value), message('phoneFormat'))

@@ -1,6 +1,6 @@
 # Accounts, sessions and roles
 
-Owner: Winuka. Stories ATC-001, ATC-002, ATC-003, ATC-007, ATC-008 and ATC-009.
+Owner: Winuka. Stories ATC-001 to ATC-004, ATC-007, ATC-008 and ATC-009.
 
 ## Sign-in
 
@@ -53,6 +53,11 @@ server. Settings come from `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASS
 | Buyer or trader | `POST /api/accounts/register/buyer` | BUYER at once | `buyer_profiles` |
 | Agro-dealer | `POST /api/accounts/register/dealer` | DEALER after approval | `dealer_profiles` |
 | Agricultural officer | `POST /api/accounts/register/officer` | OFFICER after approval | `officer_profiles` |
+
+A farmer sees and changes the details with `/api/accounts/farmer-profile` (ATC-004): district,
+village, phone, the year they started farming and a few words about the farm. Only the district is
+needed. The answer holds the profile only, never the account (email, password, status, roles); that
+is `/api/accounts/me`. The phone and the village are private.
 
 A buyer sees and changes the details with `/api/accounts/buyer-profile`. Phone numbers are saved as
 `+94` and 9 digits, however they were typed.

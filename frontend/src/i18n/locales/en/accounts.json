@@ -75,6 +75,17 @@
     "serviceArea": "Smaller service area (optional)",
     "serviceAreaHint": "For example a division. Leave it empty for the whole district."
   },
+  "farmer": {
+    "title": "Farmer details",
+    "village": "Village or town (optional)",
+    "phone": "Phone number (optional)",
+    "privateHint": "Only you see your phone number and village.",
+    "farmingSince": "Farming since (optional)",
+    "farmingSinceHint": "The year you started farming, for example 2010.",
+    "about": "About your farm (optional)",
+    "aboutHint": "For example what you grow. At most 500 characters.",
+    "loading": "Loading your farmer details…"
+  },
   "buyer": {
     "title": "Buyer details",
     "businessName": "Business name (optional)",
@@ -178,6 +189,9 @@
     "photosInvalid": "A photo is no longer there. Remove it and add it again.",
     "alreadyApproved": "Your account was approved in the meantime, so the details were not changed.",
     "passwordsDiffer": "The two passwords are not the same.",
-    "passwordNotChanged": "Your password was not changed. Check your internet connection and try again."
+    "passwordNotChanged": "Your password was not changed. Check your internet connection and try again.",
+    "villageTooLong": "Use at most 100 characters for the village.",
+    "yearInvalid": "Enter a year from 1940 until {{year}}.",
+    "aboutTooLong": "Use at most 500 characters."
   }
 }
