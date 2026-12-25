@@ -36,20 +36,26 @@ const bytes = (text: string) => new TextEncoder().encode(text).length
 
 const fullName = z.string().trim().min(2, message('nameRequired')).max(100, message('nameTooLong'))
 
+/** The rules of a new password, also for a password reset (ATC-003) */
+export const newPassword = z
+  // Not trimmed: a space can be part of a password
+  .string()
+  .min(8, message('passwordLength'))
+  .refine((value) => bytes(value) <= MAX_PASSWORD_BYTES, message('passwordLength'))
+  .refine((value) => /\p{L}/u.test(value) && /\d/.test(value), message('passwordMix'))
+
+/** The rules of an email address, also for asking for a reset link (ATC-003) */
+export const emailAddress = z
+  .string()
+  .trim()
+  .min(1, message('emailRequired'))
+  .max(254, message('emailTooLong'))
+  .pipe(z.email(message('emailFormat')))
+
 const accountFields = {
   fullName,
-  email: z
-    .string()
-    .trim()
-    .min(1, message('emailRequired'))
-    .max(254, message('emailTooLong'))
-    .pipe(z.email(message('emailFormat'))),
-  // Not trimmed: a space can be part of a password
-  password: z
-    .string()
-    .min(8, message('passwordLength'))
-    .refine((value) => bytes(value) <= MAX_PASSWORD_BYTES, message('passwordLength'))
-    .refine((value) => /\p{L}/u.test(value) && /\d/.test(value), message('passwordMix')),
+  email: emailAddress,
+  password: newPassword,
 }
 
 const phone = z

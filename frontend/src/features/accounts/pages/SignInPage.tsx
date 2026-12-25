@@ -6,7 +6,7 @@ import { SignInForm } from '../components/SignInForm'
 import styles from './AccountPages.module.css'
 
 /**
- * Sign-in (ATC-002). After signing in, the user goes to the page that asked for it (app/RequireRole),
+ * Sign-in (ATC-002), with the way to a new password (ATC-003). After signing in, the user goes to the page that asked for it (app/RequireRole),
  * or to Home.
  */
 export function SignInPage() {
@@ -31,7 +31,15 @@ export function SignInPage() {
           {t('signIn.waitingText')}
         </Alert>
       )}
+      {params.get('reset') === '1' && (
+        <Alert tone="success" title={t('passwordReset.changedTitle')}>
+          {t('passwordReset.changedText')}
+        </Alert>
+      )}
       <SignInForm />
+      <p className={styles.switch}>
+        <Link to="/forgot-password">{t('passwordReset.forgot')}</Link>
+      </p>
       <p className={styles.switch}>
         {t('signIn.noAccount')} <Link to="/register">{t('signIn.register')}</Link>
       </p>

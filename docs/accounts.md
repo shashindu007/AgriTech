@@ -1,6 +1,6 @@
 # Accounts, sessions and roles
 
-Owner: Winuka. Stories ATC-001, ATC-002, ATC-007, ATC-008 and ATC-009.
+Owner: Winuka. Stories ATC-001, ATC-002, ATC-003, ATC-007, ATC-008 and ATC-009.
 
 ## Sign-in
 
@@ -15,6 +15,35 @@ Owner: Winuka. Stories ATC-001, ATC-002, ATC-007, ATC-008 and ATC-009.
 - Sign-in attempts are limited per account and place (5, then one more every 3 minutes) and per
   account (30, then one more every 2 minutes). The counts are in Valkey.
 - The times are in `application.properties` (`agritech.accounts.session.*`).
+
+## Forgotten password
+
+1. "Forgot your password?" on the sign-in page sends `POST /api/accounts/password-reset/request`
+   with the email. The answer is always 202, so nobody can find out who has an account.
+2. An active account gets an email in its language (Tamil in English for now) with a link to
+   `/reset-password#token=...`. The code is after `#`, so the browser never sends it to a server,
+   not even in a `Referer` header. The page removes it from the address at once.
+3. The page sends the code and the new password to `POST /api/accounts/password-reset/confirm`.
+
+| Rule | Value |
+|------|-------|
+| A link works | once, for 30 minutes |
+| Links per account | 3 an hour; more requests get the same 202 but no email |
+| Stored | only the SHA-256 hash of the code (table `verification_codes`) |
+| A new password | follows the sign-up rules, ends every session and every other link |
+
+### Emails
+
+`EmailSender` in `shared.mail` sends in the background, so a request never waits for the email
+server. Settings come from `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`,
+`MAIL_STARTTLS`, `MAIL_FROM` and `WEBSITE_URL` (the start of every link).
+
+- **On a laptop**, `docker compose -f infra/docker/compose.local.yaml up -d` starts Mailpit too.
+  With the values of `.env.example`, every email shows at http://localhost:8025 and none reaches a
+  real mailbox.
+- **Without `MAIL_HOST`** no email leaves the app; the log says so. Tests always run this way.
+- **On a server**, set the email server from the password manager and `WEBSITE_URL` to the public
+  address. The email server is not part of `/health`.
 
 ## Sign-up
 
