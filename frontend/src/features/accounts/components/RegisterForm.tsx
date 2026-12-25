@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -9,7 +8,8 @@ import { nameIn, sortByName } from '../../../lib/names'
 import { usePreferencesStore } from '../../../stores/preferences'
 import { useRegister, useRegisterFormOptions } from '../api/registration'
 import { registerSchema, type ErrorKey, type RegisterFormValues } from '../schemas/registerSchema'
-import styles from './RegisterForm.module.css'
+import styles from './AccountForm.module.css'
+import { PasswordField } from './PasswordField'
 
 const FIELDS = ['fullName', 'email', 'password', 'districtId'] as const
 
@@ -31,7 +31,6 @@ export function RegisterForm() {
   const language = usePreferencesStore((state) => state.language)
   const lists = useRegisterFormOptions()
   const register = useRegister()
-  const [showPassword, setShowPassword] = useState(false)
   const {
     register: field,
     handleSubmit,
@@ -99,24 +98,13 @@ export function RegisterForm() {
           error={errorText(errors.email?.message)}
           {...field('email')}
         />
-        <div className={styles.password}>
-          <Input
-            type={showPassword ? 'text' : 'password'}
-            label={t('register.password')}
-            hint={t('register.passwordHint')}
-            autoComplete="new-password"
-            error={errorText(errors.password?.message)}
-            {...field('password')}
-          />
-          <Button
-            variant="secondary"
-            className={styles.toggle}
-            aria-pressed={showPassword}
-            onClick={() => setShowPassword((shown) => !shown)}
-          >
-            {showPassword ? t('register.hidePassword') : t('register.showPassword')}
-          </Button>
-        </div>
+        <PasswordField
+          label={t('register.password')}
+          hint={t('register.passwordHint')}
+          autoComplete="new-password"
+          error={errorText(errors.password?.message)}
+          {...field('password')}
+        />
         <Select
           label={t('register.district')}
           disabled={lists.isPending || lists.isError}

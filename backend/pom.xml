@@ -21,6 +21,9 @@
 		<!-- A new version can need a new Flyway file: see V202612231345__shared_create_jobrunr_tables.sql -->
 		<jobrunr.version>9.1.1</jobrunr.version>
 
+		<!-- Limits sign-in attempts (ATC-002, docs/rules/backend.md). Apache-2.0 -->
+		<bucket4j.version>8.23.0</bucket4j.version>
+
 		<!-- Code quality tooling -->
 		<jacoco.version>0.8.16</jacoco.version>
 		<!-- Coverage gate: lowest share of covered lines, for the whole backend and per module -->
@@ -38,6 +41,11 @@
 		<sonar.coverage.exclusions>**/AgritechConnectApplication.java,**/package-info.java</sonar.coverage.exclusions>
 	</properties>
 	<dependencies>
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j_jdk17-lettuce</artifactId>
+			<version>${bucket4j.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>

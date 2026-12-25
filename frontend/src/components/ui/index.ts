@@ -16,9 +16,11 @@ export { Select } from './Select'
 export { Table, type TableColumn } from './Table'
 export { Textarea } from './Textarea'
 export {
+  AdminIcon,
   ArrowRightIcon,
   CheckIcon,
   ErrorIcon,
+  GuidanceIcon,
   HomeIcon,
   MarketIcon,
   PlusIcon,

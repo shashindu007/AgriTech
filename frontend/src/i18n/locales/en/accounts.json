@@ -18,9 +18,23 @@
   },
   "signIn": {
     "title": "Sign in",
+    "intro": "Use the email address and password of your account.",
     "registeredTitle": "Your account is ready",
     "registeredText": "Sign in with your email address and password.",
-    "comingSoon": "Sign-in is being added. Please come back soon."
+    "email": "Email address",
+    "password": "Password",
+    "submit": "Sign in",
+    "sending": "Signing in…",
+    "noAccount": "No account yet?",
+    "register": "Create a farmer account"
+  },
+  "profile": {
+    "title": "Profile",
+    "signedInAs": "Your account",
+    "name": "Name",
+    "email": "Email address",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…"
   },
   "errors": {
     "nameRequired": "Enter your name with at least 2 letters.",
@@ -34,6 +48,11 @@
     "emailTaken": "An account with this email address already exists. Sign in instead.",
     "serverInvalid": "Check this field.",
     "listsError": "The district list could not be loaded. Check your internet connection and try again.",
-    "saveFailed": "Your account could not be created. Check your internet connection and try again."
+    "saveFailed": "Your account could not be created. Check your internet connection and try again.",
+    "passwordRequired": "Enter your password.",
+    "wrongDetails": "The email address or password is wrong. Check both and try again.",
+    "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
+    "signInFailed": "You could not be signed in. Check your internet connection and try again.",
+    "signOutFailed": "You are still signed in. Check your internet connection and try again."
   }
 }

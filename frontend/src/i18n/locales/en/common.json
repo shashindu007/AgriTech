@@ -19,7 +19,10 @@
     "market": "Market",
     "prices": "Prices",
     "guidance": "Guidance",
-    "profile": "Profile"
+    "profile": "Profile",
+    "signIn": "Sign in",
+    "weather": "Weather",
+    "admin": "Admin"
   },
   "error": {
     "title": "Something went wrong",
@@ -36,5 +39,19 @@
     "reference": "Reference price",
     "asking": "Asking price",
     "offer": "Buyer offer"
+  },
+  "page": {
+    "openWeather": "See the weather forecast",
+    "comingSoon": "This page is coming soon.",
+    "notFound": "Page not found",
+    "notFoundText": "This page does not exist. It may have moved."
+  },
+  "access": {
+    "checking": "One moment…",
+    "unreachableTitle": "The server could not be reached",
+    "unreachableText": "Check your internet connection and try again.",
+    "tryAgain": "Try again",
+    "noAccessTitle": "This page is not for your account",
+    "noAccessText": "Your account cannot use this page."
   }
 }

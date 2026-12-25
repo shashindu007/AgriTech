@@ -4,11 +4,13 @@
 // What a request does:
 // 1. adds "Authorization: Bearer <access token>" when someone is signed in;
 // 2. sends cookies (credentials: 'include') so the HttpOnly refresh cookie goes with it;
-// 3. on 401, asks for a new access token ONCE and repeats the request ONCE;
+// 3. on 401, asks for a new access token ONCE and repeats the request ONCE, but never for another
+//    user (see refreshAccessToken);
 // 4. turns any failure into an ApiError, so screens handle errors the same way.
 import { useSessionStore } from '../stores/session'
+import type { components } from './generated/schema'
 
-// Placeholder until sign-in (ATC-002) exists. Confirm the path and response with the accounts owner.
+// Swaps the refresh cookie for a new access token (ATC-002).
 export const REFRESH_URL = '/api/accounts/auth/refresh'
 
 // A 401 from these means "wrong details" or "no valid refresh cookie", not "access token expired",
@@ -45,24 +47,67 @@ type RequestOptions = {
   signal?: AbortSignal
 }
 
-// While one refresh is running, other requests that get 401 wait for it instead of starting their own.
-let refreshInFlight: Promise<boolean> | null = null
+/**
+ * renewed = a new access token for the same user;
+ * changed = the cookie now belongs to another user, because they signed in in another tab;
+ * failed = no new token.
+ */
+type Refresh = 'renewed' | 'changed' | 'failed'
 
-function refreshAccessToken(): Promise<boolean> {
-  refreshInFlight ??= (async () => {
+// While one refresh is running, other requests that get 401 wait for it instead of starting their own.
+let refreshInFlight: Promise<Refresh> | null = null
+
+// Throws away the data that was loaded for the user before (main.tsx: the TanStack Query cache)
+let forgetLoadedData: () => void = () => {}
+
+/** Called once when the app starts, with what clears the data of the last user. */
+export function onUserChange(forget: () => void) {
+  forgetLoadedData = forget
+}
+
+/**
+ * Asks for a new access token with the refresh cookie. Also used when the website opens, to find
+ * out whether a session is still open. Only a clear "no" from the server signs the user out: with
+ * a lost connection the session is still there, so the next try can work.
+ *
+ * All tabs share one refresh cookie. When someone else signed in in another tab, the answer is for
+ * them: then the data of the last user is thrown away at once.
+ */
+export async function refreshAccessToken(): Promise<boolean> {
+  return (await refresh()) !== 'failed'
+}
+
+function refresh(): Promise<Refresh> {
+  refreshInFlight ??= (async (): Promise<Refresh> => {
     const session = useSessionStore.getState()
     try {
       const response = await fetch(REFRESH_URL, { method: 'POST', credentials: 'include' })
-      const data = response.ok ? ((await response.json()) as { accessToken?: string }) : null
+      if (response.status >= 500) {
+        reportUnreachable()
+        return 'failed'
+      }
+      const data = response.ok
+        ? ((await response.json()) as components['schemas']['SignedInResponse'])
+        : null
       if (!data?.accessToken) {
         session.clear()
-        return false
+        return 'failed'
       }
-      session.setAccessToken(data.accessToken)
-      return true
+      // The user before this answer; null when the website just opened
+      const before = useSessionStore.getState().user?.id
+      const changed = before !== undefined && data.user?.id !== before
+      if (changed) {
+        forgetLoadedData()
+      }
+      if (data.user) {
+        session.signIn(data.accessToken, data.user)
+      } else {
+        session.setAccessToken(data.accessToken)
+      }
+      return changed ? 'changed' : 'renewed'
     } catch {
-      session.clear()
-      return false
+      reportUnreachable()
+      return 'failed'
     } finally {
       refreshInFlight = null
     }
@@ -70,10 +115,20 @@ function refreshAccessToken(): Promise<boolean> {
   return refreshInFlight
 }
 
+/** Someone who is signed in stays signed in; otherwise the website cannot know yet. */
+function reportUnreachable() {
+  const session = useSessionStore.getState()
+  if (session.status !== 'signedIn') {
+    session.setUnreachable()
+  }
+}
+
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const headers = new Headers({ Accept: 'application/json' })
   const token = useSessionStore.getState().accessToken
-  if (token) {
+  // Not on sign-in, refresh and sign-out: the server would refuse an expired token there before
+  // it looks at the password or the cookie
+  if (token && !isAuthPath(path)) {
     headers.set('Authorization', `Bearer ${token}`)
   }
   let body: string | FormData | undefined
@@ -121,10 +176,21 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  // Who the request is for. Another tab can change the user while it is on its way.
+  const sentFor = useSessionStore.getState().user?.id
   let response = await send(path, options)
 
-  if (response.status === 401 && !isAuthPath(path) && (await refreshAccessToken())) {
-    response = await send(path, options)
+  if (response.status === 401 && !isAuthPath(path)) {
+    const renewal = await refresh()
+    const nowFor = useSessionStore.getState().user?.id
+    // Also when another request already did the refresh that changed the user
+    if (renewal === 'changed' || (sentFor !== undefined && nowFor !== sentFor)) {
+      // The request was meant for the last user: never send it again as someone else
+      throw new ApiError(401, 'Someone else signed in on this browser.', 'USER_CHANGED')
+    }
+    if (renewal === 'renewed') {
+      response = await send(path, options)
+    }
   }
 
   if (!response.ok) {

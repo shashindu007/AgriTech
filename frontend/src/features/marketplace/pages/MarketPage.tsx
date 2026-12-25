@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, Card, EmptyState, PageHeader, Pager, Select } from '../../../components/ui'
+import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { useListingSearch, type FoundListing } from '../api/queries'
 import { FoundListingCard } from '../components/FoundListingCard'
 import { ListingFilterPanel } from '../components/ListingFilterPanel'
@@ -23,6 +24,7 @@ export function MarketPage() {
   const address = useMarketAddress()
   const { text, filters, sort, page } = address
   const search = useListingSearch(text, filters, sort, page)
+  const isFarmer = useSessionStore((state) => hasAnyRole(state.user, ['FARMER']))
 
   const [report, setReport] = useState<{ listing: FoundListing; sent: boolean }>()
   const closed = useRef<FoundListing>(undefined)
@@ -41,9 +43,11 @@ export function MarketPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('search.title')} subtitle={t('search.intro')} />
-      <Link to="/market/listings" className={styles.link}>
-        {t('search.myListings')}
-      </Link>
+      {isFarmer && (
+        <Link to="/market/listings" className={styles.link}>
+          {t('search.myListings')}
+        </Link>
+      )}
       <Card>
         <SearchForm text={text} onSearch={address.setText} />
         <ListingFilterPanel
