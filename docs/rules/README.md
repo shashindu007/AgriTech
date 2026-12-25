@@ -85,3 +85,4 @@ the same pull request.
 | 9 | Shared UI components | File Structure: `src/shared/components` | `src/components/ui` | **Current code** (also used by the design system) |
 | 10 | Frontend feature folders | `auth`, `profile`, `farms`, `crops`, `calendar`, `prices`, ... | Was `identity`, `farm`, `crop`, `pricing`, ... | **Current code.** One folder per backend module, same name (`accounts`, `farms`, `crops`, `finance`, ...) |
 | 11 | Tailwind | File Structure lists `tailwind.config.ts` | Not installed | Not used. Styles use `tokens.css` variables only |
+| 12 | Final quantity of an order | ER diagram has no column for it | `orders.final_quantity` and `orders.final_quantity_by` (ATC-071) | **Current code**, the team still has to confirm it. The quantity that one side enters must be kept until the other side confirms |
