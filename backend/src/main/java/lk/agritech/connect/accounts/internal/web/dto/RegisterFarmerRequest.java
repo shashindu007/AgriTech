@@ -61,6 +61,11 @@ public record RegisterFarmerRequest(
 		email = (email != null) ? email.strip() : null;
 	}
 
+	/** The part that makes the account, the same for every kind of user. */
+	public NewAccount account() {
+		return new NewAccount(this.fullName, this.email, this.password, this.preferredLanguage);
+	}
+
 	/** Never print the password, for example in a log line or an error report. */
 	@Override
 	public String toString() {
