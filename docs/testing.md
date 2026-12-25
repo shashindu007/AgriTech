@@ -38,7 +38,7 @@ class OfferAcceptanceTests {
 }
 ```
 
-**`@ModuleTest`**: only the module of the test's package. Put the class in that package,
+**`@ModuleTest`**: only the module of the test's package, and `shared`. Put the class in that package,
 for example `src/test/java/lk/agritech/connect/farms/`. See `FarmsModuleTests` for a
 working example.
 
