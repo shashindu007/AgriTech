@@ -1,0 +1,57 @@
+{
+  "bell": {
+    "none": "Notifications",
+    "unread": "Notifications, {{number}} unread"
+  },
+  "page": {
+    "title": "Notifications",
+    "markAll": "Mark all as read",
+    "markError": "This could not be marked as read. Check your internet connection and try again.",
+    "loading": "Loading…",
+    "loadErrorTitle": "Your notifications could not be loaded",
+    "loadErrorText": "Check your internet connection and try again.",
+    "retry": "Try again",
+    "emptyTitle": "No notifications yet",
+    "emptyText": "We tell you here when farm work is due or something about your account changes.",
+    "new": "New"
+  },
+  "pager": {
+    "nav": "Pages of notifications",
+    "newer": "Newer",
+    "older": "Older",
+    "status": "Page {{page}} of {{total}}"
+  },
+  "open": "Open it to see what changed.",
+  "other": "There is news for you",
+  "CROP_REMINDER": {
+    "title": "It is time: {{work}}",
+    "work": {
+      "PLANTING": "Planting",
+      "WATERING": "Watering",
+      "FERTILIZER": "Fertilizer",
+      "HARVEST": "Harvest",
+      "OTHER": "Farm work"
+    }
+  },
+  "VERIFICATION_RESULT": {
+    "approved": {
+      "BUYER": "You are a verified buyer now",
+      "DEALER": "Your agro-dealer account is approved",
+      "OFFICER": "Your officer account is approved"
+    },
+    "rejected": "Your request was not approved",
+    "reason": "Reason: {{reason}}"
+  },
+  "WEATHER_ALERT": {
+    "title": "Weather alert for your crop"
+  },
+  "OFFER_UPDATE": {
+    "title": "News about an offer"
+  },
+  "ORDER_STATUS": {
+    "title": "An order has a new status"
+  },
+  "PRICE_ALERT": {
+    "title": "Price alert"
+  }
+}

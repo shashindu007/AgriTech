@@ -7,6 +7,7 @@ import java.util.Set;
 import lk.agritech.connect.IntegrationTest;
 import lk.agritech.connect.prices.internal.domain.PriceCorrection;
 import lk.agritech.connect.prices.internal.service.PriceAuditTrail;
+import lk.agritech.connect.shared.audit.AuditTestRows;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -120,6 +121,13 @@ class AdminPriceCorrectionApiTests {
 		assertThat(correction.getValue().priceId()).isEqualTo(this.priceId);
 		assertThat(correction.getValue().correctedBy()).isEqualTo(1L);
 		assertThat(correction.getValue().reason()).isEqualTo("Typed 3800 instead of 380 from the HARTI report.");
+		assertThat(new AuditTestRows(this.jdbc).of("market_prices", this.priceId)).singleElement().satisfies((row) -> {
+			assertThat(row.actorId()).isEqualTo(correction.getValue().correctedBy());
+			assertThat(row.action()).isEqualTo("PRICE_CORRECTED");
+			assertThat(row.reason()).isEqualTo("Typed 3800 instead of 380 from the HARTI report.");
+			assertThat(row.before()).contains("3800");
+			assertThat(row.after()).contains("380").doesNotContain("3800");
+		});
 		assertThat(correction.getValue().before().avgLkr()).isEqualByComparingTo("3800");
 		assertThat(correction.getValue().after().avgLkr()).isEqualByComparingTo("380");
 	}
