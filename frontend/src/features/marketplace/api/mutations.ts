@@ -134,6 +134,24 @@ export function useAnswerOffer(listingId: number, offer: ReceivedOffer) {
   })
 }
 
+/**
+ * After a step in an order: the server's answer is the new order, so only the lists are loaded again.
+ * After an error everything is, because the other side may have changed the order.
+ */
+function useOrderResult(orderId: number) {
+  const queryClient = useQueryClient()
+  const queryKey = orderKeys.details(orderId)
+  return {
+    onSuccess: async (details: OrderDetails) => {
+      // An older answer that is still on its way must not replace the new order
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData(queryKey, details)
+      void queryClient.invalidateQueries({ queryKey: orderKeys.lists })
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: orderKeys.all }),
+  }
+}
+
 type DateStep = CollectionDateInput & { step: 'suggest' | 'confirm' }
 
 /**
@@ -141,7 +159,7 @@ type DateStep = CollectionDateInput & { step: 'suggest' | 'confirm' }
  * server refuses the confirmation when the farmer changed the date since. It must not go out later.
  */
 export function useAgreeOnDate(orderId: number) {
-  const queryClient = useQueryClient()
+  const result = useOrderResult(orderId)
   return useMutation({
     mutationFn: ({ step, collectionDate }: DateStep) => {
       const address = `/api/marketplace/orders/${String(orderId)}`
@@ -151,9 +169,7 @@ export function useAgreeOnDate(orderId: number) {
         : api.post<OrderDetails>(`${address}/confirm-date`, input)
     },
     networkMode: 'always',
-    onSuccess: (details) => queryClient.setQueryData(orderKeys.details(orderId), details),
-    // Also after an error: the other side may have changed the order
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: orderKeys.all }),
+    ...result,
   })
 }
 
@@ -165,7 +181,7 @@ type QuantityStep = FinalQuantityInput & { step: 'suggest' | 'confirm' }
  * must not go out later.
  */
 export function useAgreeOnQuantity(orderId: number) {
-  const queryClient = useQueryClient()
+  const result = useOrderResult(orderId)
   return useMutation({
     mutationFn: ({ step, finalQuantity }: QuantityStep) => {
       const address = `/api/marketplace/orders/${String(orderId)}`
@@ -175,8 +191,6 @@ export function useAgreeOnQuantity(orderId: number) {
         : api.post<OrderDetails>(`${address}/complete`, input)
     },
     networkMode: 'always',
-    onSuccess: (details) => queryClient.setQueryData(orderKeys.details(orderId), details),
-    // Also after an error: the other side may have changed the order
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: orderKeys.all }),
+    ...result,
   })
 }

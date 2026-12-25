@@ -35,7 +35,7 @@ export function OrderActions({ order }: Readonly<{ order: Order }>) {
           setForm(undefined)
         },
         onError: (error) => {
-          const refused = refusal(error)
+          const refused = refusal(error, step)
           if (refused) {
             setNews(refused)
             setForm(undefined)
@@ -53,7 +53,7 @@ export function OrderActions({ order }: Readonly<{ order: Order }>) {
           saved={news === 'suggested' || news === 'confirmed'}
         />
       )}
-      {save.isError && !refusal(save.error) && !isRefusedDate(save.error) && (
+      {save.isError && !refusal(save.error, save.variables.step) && !isRefusedDate(save.error) && (
         <Alert tone="error">{t('orders.saveFailed')}</Alert>
       )}
       {order.canSuggestDate && (
@@ -116,9 +116,11 @@ export function OrderActions({ order }: Readonly<{ order: Order }>) {
 }
 
 /** Why the server refused the step, when trying the same again cannot help */
-function refusal(error: Error): 'changed' | 'dateOver' | undefined {
-  if (!(error instanceof ApiError) || error.status !== 409) return undefined
-  return error.code === 'ORDER_CHANGED' ? 'changed' : 'dateOver'
+function refusal(error: Error, step: 'suggest' | 'confirm'): 'changed' | 'dateOver' | undefined {
+  if (!(error instanceof ApiError)) return undefined
+  if (error.code === 'ORDER_CHANGED') return 'changed'
+  // Only the buyer's confirmation is refused because the date is over
+  return step === 'confirm' && error.code === 'CONFLICT' ? 'dateOver' : undefined
 }
 
 /** The form shows this at the date */
