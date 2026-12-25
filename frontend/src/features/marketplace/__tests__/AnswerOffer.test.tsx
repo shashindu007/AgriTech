@@ -113,6 +113,10 @@ describe('Accept or reject an offer (ATC-066)', () => {
     const news = await screen.findByText(/You accepted offer 2\. 20\.5 Kilogram is kept/)
     expect(news.closest('[tabindex="-1"]')).toHaveFocus()
     expect(sent).toEqual([{ path: '/api/marketplace/offers/32/accept', body: { revisionNo: 3 } }])
+    expect(screen.getByRole('link', { name: 'See the order' })).toHaveAttribute(
+      'href',
+      '/market/orders/5',
+    )
     expect(screen.queryByRole('button', { name: 'Reject offer 2' })).not.toBeInTheDocument()
     expect(await screen.findByText('19.5 Kilogram is left to sell.')).toBeInTheDocument()
     // The other offer asks for more than that

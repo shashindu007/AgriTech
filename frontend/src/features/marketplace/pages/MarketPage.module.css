@@ -10,8 +10,14 @@
   max-width: 1040px;
 }
 
+/* The user's own orders and listings */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+}
+
 .link {
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);

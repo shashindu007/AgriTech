@@ -9,7 +9,12 @@ import {
   announcementRoutes,
   guidanceRoutes,
 } from '../features/guidance'
-import { marketplaceRoutes, marketplaceTermsRoutes, sellerRoutes } from '../features/marketplace'
+import {
+  marketplaceRoutes,
+  marketplaceTermsRoutes,
+  orderRoutes,
+  sellerRoutes,
+} from '../features/marketplace'
 import { notificationsRoutes } from '../features/notifications'
 import { adminPricesRoutes, pricesRoutes } from '../features/prices'
 import { adminWeatherRoutes, CropAlerts, TaskWeather, weatherRoutes } from '../features/weather'
@@ -18,6 +23,7 @@ import {
   FARM_ROLES,
   GUIDANCE_ROLES,
   MARKET_ROLES,
+  ORDER_ROLES,
   PRICE_ROLES,
   SELL_ROLES,
   WEATHER_ROLES,
@@ -58,6 +64,7 @@ export const routes: RouteObject[] = [
             children: [
               { element: <RequireRole roles={MARKET_ROLES} />, children: marketplaceRoutes },
               { element: <RequireRole roles={SELL_ROLES} />, children: sellerRoutes },
+              { element: <RequireRole roles={ORDER_ROLES} />, children: orderRoutes },
               ...marketplaceTermsRoutes,
             ],
           },

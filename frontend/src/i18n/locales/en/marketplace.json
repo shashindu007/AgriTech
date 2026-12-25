@@ -2,6 +2,7 @@
   "search": {
     "title": "Market",
     "intro": "Find produce that farmers have for sale.",
+    "myOrders": "See my orders",
     "myListings": "See my listings",
     "label": "Search by crop or variety",
     "hint": "For example: beans, or red onion",
@@ -205,6 +206,140 @@
       "closed": "Offer {{number}} is not open any more. It may be answered already, the buyer may have withdrawn it, or its time is over.",
       "changed": "Nothing was saved, because the buyer changed offer {{number}}. Look at the new terms, then answer again.",
       "cannotSell": "Offer {{number}} was not accepted, because less produce is left now or the listing is not for sale any more."
+    }
+  },
+  "orders": {
+    "title": "My orders",
+    "intro": "The sales you agreed on, and what comes next.",
+    "back": "Back to My orders",
+    "statusLabel": "Show orders by status",
+    "all": "All",
+    "statusCount": "{{status}} · {{count}}",
+    "status": {
+      "OFFER_ACCEPTED": "Offer accepted",
+      "AWAITING_CONFIRMATION": "Awaiting confirmation",
+      "READY_FOR_COLLECTION": "Ready for collection",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "side": {
+      "FARMER": "You sell",
+      "BUYER": "You buy"
+    },
+    "price": "Agreed price for 1 {{unit}}",
+    "terms": "Notes from the offer",
+    "date": {
+      "plain": "Collection date",
+      "suggested": "Suggested collection date",
+      "agreed": "Agreed collection date",
+      "notAgreed": "Not agreed yet"
+    },
+    "next": {
+      "FARMER": {
+        "OFFER_ACCEPTED": "Suggest a collection date to the buyer.",
+        "AWAITING_CONFIRMATION": "The buyer has to confirm your date. You can change it until then.",
+        "READY_FOR_COLLECTION": "The buyer confirmed the date. Have the produce ready on this day.",
+        "COMPLETED": "This sale is completed.",
+        "CANCELLED": "This order was cancelled."
+      },
+      "BUYER": {
+        "OFFER_ACCEPTED": "The farmer has to suggest a collection date.",
+        "AWAITING_CONFIRMATION": "The farmer suggested this date. Confirm it if you can collect the produce on this day.",
+        "READY_FOR_COLLECTION": "You confirmed the date. Collect the produce on this day.",
+        "COMPLETED": "This sale is completed.",
+        "CANCELLED": "This order was cancelled."
+      }
+    },
+    "over": {
+      "FARMER": "This date is over, and the buyer did not confirm it. Suggest another date.",
+      "BUYER": "This date is over, so you cannot confirm it. The farmer has to suggest another date."
+    },
+    "open": "See the order",
+    "openFor": "See order: {{crop}}",
+    "about": "What you agreed",
+    "suggestTitle": "Suggest a collection date",
+    "changeTitle": "Your collection date",
+    "change": "Change the date",
+    "dateHint": "The day on which the buyer can collect the produce.",
+    "send": "Send this date",
+    "confirmTitle": "Confirm the collection date",
+    "confirmText": "Can you collect the produce on {{date}}? After you confirm, the date cannot be changed here.",
+    "confirm": "Confirm this date",
+    "error": {
+      "dateRequired": "Choose the collection date.",
+      "dateInvalid": "Choose a day from today to {{days}} days from now."
+    },
+    "saveFailed": "The date could not be saved. Check your internet connection and try again.",
+    "news": {
+      "suggested": "Your date was saved. The buyer has to confirm it.",
+      "confirmed": "You confirmed the collection date. The order is ready for collection.",
+      "changed": "Nothing was saved, because this order was changed in the meantime. Look at it again.",
+      "dateOver": "Nothing was saved. This date is over, so the farmer has to suggest another date."
+    },
+    "history": "What happened",
+    "who": {
+      "me": "You",
+      "FARMER": "The farmer",
+      "BUYER": "The buyer"
+    },
+    "pages": "Pages of orders",
+    "emptyTitle": "No orders yet",
+    "emptyText": "An order starts when a farmer accepts an offer.",
+    "goToMarket": "Go to Market",
+    "noneTitle": "You have no orders with this status",
+    "noAccessTitle": "Sign in to see your orders",
+    "noAccessText": "Farmers and buyers can see their orders. Sign in with your account.",
+    "errorTitle": "Your orders could not be loaded",
+    "reloadError": "The latest orders could not be loaded. This list may be old.",
+    "reloadOneError": "The latest details could not be loaded. This order may be old.",
+    "notFoundTitle": "This order was not found",
+    "notFoundText": "It does not exist, or it is not yours. Go back to My orders.",
+    "completedOn": "Completed on",
+    "final": {
+      "title": "Final quantity",
+      "intro": "After the collection, enter how much was really handed over. The other side has to confirm it.",
+      "label": "Final quantity ({{unit}})",
+      "hint": "You agreed on {{amount}}. Enter the same or less.",
+      "tooMuch": "This is more than you agreed. Enter {{amount}} or less.",
+      "total": "Final total",
+      "noTotal": "Enter the quantity to see the total.",
+      "agreed": "Agreed quantity",
+      "send": "Send this quantity",
+      "change": "Change the quantity",
+      "another": "Enter another quantity",
+      "confirm": "Confirm and complete",
+      "confirmText": "Check the quantity and the total. After you confirm, the order is completed and cannot be changed.",
+      "next": {
+        "FARMER": {
+          "mine": "The buyer has to confirm the final quantity that you entered.",
+          "theirs": "The buyer entered the final quantity. Confirm it, or enter another one."
+        },
+        "BUYER": {
+          "mine": "The farmer has to confirm the final quantity that you entered.",
+          "theirs": "The farmer entered the final quantity. Confirm it, or enter another one."
+        }
+      },
+      "news": {
+        "suggested": "The final quantity was saved. The other side has to confirm it.",
+        "completed": "The sale is completed. The order cannot be changed any more.",
+        "sameAsTheirs": "The other side already entered this quantity. Confirm it to complete the order."
+      },
+      "saveFailed": "The final quantity could not be saved. Check your internet connection and try again."
+    },
+    "cancel": {
+      "open": "Cancel this order",
+      "warning": "This cannot be undone. The sale will not go ahead, and the quantity goes back to the farmer.",
+      "reason": "Why do you cancel?",
+      "reasonHint": "The other side can read it. Do not write phone numbers or addresses.",
+      "send": "Cancel the order now",
+      "keep": "Keep the order",
+      "done": "You cancelled this order.",
+      "error": {
+        "required": "Enter a reason.",
+        "tooLong": "Keep the reason to {{max}} characters or fewer.",
+        "notAccepted": "The server did not accept this. Check it and try again."
+      },
+      "saveFailed": "The order could not be cancelled. Check your internet connection and try again."
     }
   },
   "page": {
