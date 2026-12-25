@@ -10,7 +10,7 @@ import { usePreferencesStore } from '../stores/preferences'
 
 // Every test starts in English with nothing saved, so tests do not leak into each other
 beforeEach(() => {
-  usePreferencesStore.setState({ language: 'en' })
+  usePreferencesStore.setState({ language: 'en', areaUnit: '' })
   localStorage.clear()
 })
 
