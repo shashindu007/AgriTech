@@ -48,6 +48,10 @@ public class ListingQueries {
 	/** Two changes to one listing wait for each other. */
 	private static final String FIND_FOR_UPDATE = FIND + " for update of l";
 
+	private static final String FIND_SELLER = """
+			select farmer_id from produce_listings where id = :id and status = 'ACTIVE'
+			""";
+
 	private static final String UPDATE = """
 			update produce_listings
 			set quantity_total = :total, quantity_available = :available, ready_date = :readyDate,
@@ -108,6 +112,13 @@ public class ListingQueries {
 			.param("id", listingId)
 			.query(ListingQueries::row)
 			.optional();
+	}
+
+	/**
+	 * @return the farmer of the listing, when buyers can see it
+	 */
+	public Optional<Long> findSellerOfActive(long listingId) {
+		return this.jdbc.sql(FIND_SELLER).param("id", listingId).query(Long.class).optional();
 	}
 
 	/** Call {@link #findForUpdate} first: it checks the farmer and locks the listing. */

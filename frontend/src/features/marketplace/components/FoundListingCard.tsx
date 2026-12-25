@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Badge, Card, Tile } from '../../../components/ui'
+import { Badge, Button, Card, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
@@ -8,12 +8,19 @@ import { useOptionFacts } from '../hooks/useOptionFacts'
 import { AskingPrice } from './AskingPrice'
 import styles from './ListingCard.module.css'
 import { MakeOffer } from './MakeOffer'
+import { reportButtonId } from './reportButtonId'
+
+type FoundListingCardProps = {
+  listing: FoundListing
+  /** Opens the report form, which is outside the card. Without it there is no button. */
+  onReport?: () => void
+}
 
 /**
- * A listing in the produce search, as buyers see it (ATC-057), where they can make an offer
- * (ATC-063). The place is only the district.
+ * A listing in the produce search, as buyers see it (ATC-057), where they can make an offer (ATC-063)
+ * or report it (ATC-062). The place is only the district.
  */
-export function FoundListingCard({ listing }: Readonly<{ listing: FoundListing }>) {
+export function FoundListingCard({ listing, onReport }: Readonly<FoundListingCardProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const optionFacts = useOptionFacts(listing)
   const language = i18n.language
@@ -56,6 +63,18 @@ export function FoundListingCard({ listing }: Readonly<{ listing: FoundListing }
       </Tile>
       <AskingPrice listing={listing} />
       <MakeOffer listing={listing} />
+      {onReport && (
+        <div className={styles.actions}>
+          <Button
+            variant="secondary"
+            id={reportButtonId(listing)}
+            aria-label={t('reportForm.buttonFor', { crop: nameIn(listing.crop, language) })}
+            onClick={onReport}
+          >
+            {t('reportForm.button')}
+          </Button>
+        </div>
+      )}
     </Card>
   )
 }
