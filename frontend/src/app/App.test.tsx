@@ -101,6 +101,7 @@ describe('Who may see what (ATC-009)', () => {
     ['/admin/guidance', ['ADMIN']],
     ['/admin/guidance/new', ['ADMIN']],
     ['/profile', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
+    ['/notifications', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/application', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
   ])('%s opens only for its roles', (path, allowed) => {
     for (const role of ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']) {
@@ -167,7 +168,12 @@ describe('Who may see what (ATC-009)', () => {
 
 describe('App layout and pages', () => {
   it('starts the real app on the Home page', () => {
-    render(<App />)
+    // With the same provider as in main.tsx
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <App />
+      </QueryClientProvider>,
+    )
 
     expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
   })

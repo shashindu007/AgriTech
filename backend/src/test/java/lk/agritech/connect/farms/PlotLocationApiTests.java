@@ -6,6 +6,7 @@ import java.util.Set;
 
 import com.jayway.jsonpath.JsonPath;
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.audit.AuditTestRows;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -99,7 +100,8 @@ class PlotLocationApiTests {
 
 	@Test
 	void thePlaceCanBeMovedAndRemoved() {
-		String plot = PLOTS + "/" + idOf(create(KANDY_LAKE));
+		long plotId = idOf(create(KANDY_LAKE));
+		String plot = PLOTS + "/" + plotId;
 
 		assertThat(send(HttpMethod.PUT, plot, body("{\"latitude\": 6.9344, \"longitude\": 79.84281234}"), this.me))
 			.hasStatusOk()
@@ -110,6 +112,12 @@ class PlotLocationApiTests {
 			.bodyJson()
 			.extractingPath("$.location")
 			.isNull();
+
+		// The history says that the place changed, but never where it is
+		assertThat(new AuditTestRows(this.jdbc).of("plots", plotId)).isNotEmpty().allSatisfy((row) -> {
+			assertThat(row.after()).contains("\"locationChanged\": true");
+			assertThat(row.before() + row.after()).doesNotContain("80.64", "7.29", "79.84", "6.93", "atitude");
+		});
 	}
 
 	@ParameterizedTest
