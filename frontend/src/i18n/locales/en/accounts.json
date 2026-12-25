@@ -79,12 +79,32 @@
     "title": "Farmer details",
     "village": "Village or town (optional)",
     "phone": "Phone number (optional)",
-    "privateHint": "Only you see your phone number and village.",
+    "privateHint": "Only you see your phone number and village, unless you choose to show them under \"What others see\".",
     "farmingSince": "Farming since (optional)",
     "farmingSinceHint": "The year you started farming, for example 2010.",
     "about": "About your farm (optional)",
     "aboutHint": "For example what you grow. At most 500 characters.",
     "loading": "Loading your farmer details…"
+  },
+  "privacy": {
+    "title": "What others see",
+    "intro": "When you trade, for example in an order, the other person sees only what you choose here. Everything is hidden until you choose it.",
+    "chooseLegend": "Show the people I trade with:",
+    "shareName": "My name",
+    "sharePhone": "My phone number",
+    "shareEmail": "My email address",
+    "shareVillage": "My village",
+    "save": "Save my choices",
+    "saved": "Your choices are saved.",
+    "previewTitle": "The people you trade with see now:",
+    "detail": {
+      "name": "Name",
+      "phone": "Phone number",
+      "email": "Email address",
+      "village": "Village"
+    },
+    "hidden": "Hidden",
+    "loading": "Loading your privacy choices…"
   },
   "buyer": {
     "title": "Buyer details",
@@ -192,6 +212,8 @@
     "passwordNotChanged": "Your password was not changed. Check your internet connection and try again.",
     "villageTooLong": "Use at most 100 characters for the village.",
     "yearInvalid": "Enter a year from 1940 until {{year}}.",
-    "aboutTooLong": "Use at most 500 characters."
+    "aboutTooLong": "Use at most 500 characters.",
+    "privacyNotLoaded": "Your privacy choices could not be loaded. Check your internet connection and try again.",
+    "privacyNotSaved": "Your choices were not saved. Check your internet connection and try again."
   }
 }

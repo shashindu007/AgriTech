@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 
 import lk.agritech.connect.accounts.AccountsApi;
+import lk.agritech.connect.accounts.SharedContact;
 import lk.agritech.connect.accounts.VerificationRequest;
 import lk.agritech.connect.accounts.events.VerificationDecided;
 import lk.agritech.connect.accounts.internal.domain.VerificationStatus;
@@ -21,7 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Administrators decide verification requests (ATC-008). The screens are in the admin
- * module (ATC-090, ATC-091).
+ * module (ATC-090, ATC-091). The contact a user shares (ATC-006) comes from
+ * {@link PrivacyService}.
  */
 @Service
 class VerificationService implements AccountsApi {
@@ -38,12 +40,20 @@ class VerificationService implements AccountsApi {
 
 	private final ApplicationEventPublisher events;
 
+	private final PrivacyService privacy;
+
 	VerificationService(VerificationQueries verifications, UserQueries users, AccountsAuditTrail audit,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, PrivacyService privacy) {
 		this.verifications = verifications;
 		this.users = users;
 		this.audit = audit;
 		this.events = events;
+		this.privacy = privacy;
+	}
+
+	@Override
+	public SharedContact findSharedContact(long userId) {
+		return this.privacy.sharedContact(userId);
 	}
 
 	@Override

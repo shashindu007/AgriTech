@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 import { useSessionStore } from '../../../stores/session'
+import { PRIVACY_KEY } from './privacy'
 
 export type BuyerProfile = components['schemas']['BuyerProfileResponse']
 export type BuyerProfileValues = components['schemas']['SaveBuyerProfileRequest']
@@ -32,6 +33,8 @@ export function useSaveBuyerProfile() {
     mutationFn: (values: BuyerProfileValues) => api.put<BuyerProfile>(URL, values),
     onSuccess: (profile) => {
       queryClient.setQueryData(KEY, profile)
+      // What others may see shows the new details
+      void queryClient.invalidateQueries({ queryKey: PRIVACY_KEY })
       // The same name is shown for the signed-in user
       useSessionStore.setState(({ user }) => ({
         user: user && { ...user, fullName: profile.fullName },

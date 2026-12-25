@@ -45,6 +45,7 @@ class EndpointPermissionTests {
 		RULES.put("POST /api/admin/reports", ALL_ROLES);
 		RULES.put("/api/admin/**", Set.of("ADMIN"));
 		RULES.put("/api/accounts/me", ALL_ROLES);
+		RULES.put("/api/accounts/me/**", ALL_ROLES);
 		RULES.put("/api/accounts/application/**", ALL_ROLES);
 		RULES.put("/api/accounts/buyer-profile/**", Set.of("BUYER"));
 		RULES.put("/api/accounts/farmer-profile/**", Set.of("FARMER"));
