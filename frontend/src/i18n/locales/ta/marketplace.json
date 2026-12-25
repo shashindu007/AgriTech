@@ -193,6 +193,44 @@
     "reloadError": "The latest offers could not be loaded. This list may be old.",
     "pages": "Pages of offers"
   },
+  "compare": {
+    "open": "See offers",
+    "openFor": "See offers: {{crop}}",
+    "title": "Compare offers",
+    "intro": "These offers are not sales yet. Look at the price, the quantity and the last day before you choose one.",
+    "back": "Back to My listings",
+    "left": "{{amount}} is left to sell.",
+    "caption": "Offers on this listing",
+    "found_one": "{{count}} open offer",
+    "found_other": "{{count}} open offers",
+    "sort": {
+      "label": "Sort by",
+      "TOTAL": "Highest total",
+      "PRICE": "Highest price for 1 {{unit}}",
+      "QUANTITY": "Largest quantity",
+      "ENDS": "Ends first"
+    },
+    "column": {
+      "number": "Offer",
+      "price": "Price for 1 {{unit}}",
+      "quantity": "Quantity",
+      "total": "Total",
+      "openUntil": "Open until",
+      "buyer": "Buyer",
+      "notes": "Notes"
+    },
+    "tooMuch": "More than what is left",
+    "noNotes": "No notes",
+    "emptyTitle": "No open offers yet",
+    "emptyText": "Offers from buyers appear here. An offer that is over or withdrawn is not shown.",
+    "notForSale": "This listing is not for sale now, so you cannot sell to these buyers.",
+    "notFoundTitle": "This listing was not found",
+    "notFoundText": "It may have been removed, or it is not yours. Go back to My listings.",
+    "noAccessTitle": "Sign in as a farmer",
+    "noAccessText": "Only the farmer can see the offers on a listing. Sign in with your farmer account.",
+    "loadErrorTitle": "The offers could not be loaded",
+    "reloadError": "The latest offers could not be loaded. These offers may be old."
+  },
   "page": {
     "title": "My listings",
     "intro": "The produce you want to sell. Buyers can see only active listings.",

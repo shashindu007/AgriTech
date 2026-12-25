@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router'
+import { CompareOffersPage } from './pages/CompareOffersPage'
 import { ListingDetailPage } from './pages/ListingDetailPage'
 import { MarketplaceTermsPage } from './pages/MarketplaceTermsPage'
 import { MarketPage } from './pages/MarketPage'
@@ -15,7 +16,10 @@ export const marketplaceRoutes: RouteObject[] = [
 ]
 
 /** For farmers, who sell */
-export const sellerRoutes: RouteObject[] = [{ path: 'listings', element: <MyListingsPage /> }]
+export const sellerRoutes: RouteObject[] = [
+  { path: 'listings', element: <MyListingsPage /> },
+  { path: 'listings/:id/offers', element: <CompareOffersPage /> },
+]
 
 /** For buyers, who make offers (ATC-073) */
 export const buyerRoutes: RouteObject[] = [{ path: 'offers', element: <MyOffersPage /> }]

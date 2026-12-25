@@ -313,7 +313,7 @@ public class ListingService {
 		}
 	}
 
-	private static ListingResponse toResponse(ListingRow row) {
+	static ListingResponse toResponse(ListingRow row) {
 		return new ListingResponse(row.id(), row.kind(), row.cropId(), row.crop(), row.variety(), row.gradeCode(),
 				row.quantityTotal(), row.quantityAvailable(), row.unitId(), row.unit(), row.readyDate(), row.district(),
 				row.options().askingPricePerUnit(), row.options().minOrderQuantity(), row.options().deliveryOption(),
