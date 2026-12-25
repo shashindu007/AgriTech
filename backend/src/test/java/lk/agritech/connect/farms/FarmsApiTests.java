@@ -203,6 +203,7 @@ class FarmsApiTests {
 			.extractingPath("$.areaUnits[*].code")
 			.asArray()
 			.containsExactly("ACRE", "HECTARE", "PERCH", "SQ_M");
+		assertThat(result).bodyJson().extractingPath("$.areaUnits[1].toSquareMetres").isEqualTo(10000.0);
 	}
 
 	@Test

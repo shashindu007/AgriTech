@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Alert, Button, Tile } from '../../../components/ui'
 import { useArchivePlot } from '../api/mutations'
 import type { FarmFormOptions, Plot } from '../api/queries'
-import { formatNumber, messageKey, unitName } from './farmText'
+import { areaInUnit, formatArea } from '../../../lib/area'
+import { usePreferencesStore } from '../../../stores/preferences'
+import { messageKey, unitName } from './farmText'
 import styles from './FarmCard.module.css'
 
 type PlotRowProps = {
@@ -13,11 +15,19 @@ type PlotRowProps = {
 }
 
 /**
- * One plot: its name and area, as entered and in square metres. Removing asks first, on the
- * row itself, because the plot then leaves every list.
+ * One plot: its name, its area in the chosen unit (ATC-013) and in square metres, how the area was found (ATC-012)
+ * and whether its place is saved. Removing asks first, on the row itself, because the plot then
+ * leaves every list.
  */
 export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
   const { t, i18n } = useTranslation('farms')
+  const displayUnit = usePreferencesStore((state) => state.areaUnit)
+  const shown = areaInUnit(plot, displayUnit, lists?.areaUnits)
+  const areaText = (value: number | undefined, unitCode: string | undefined) =>
+    t('plot.area', {
+      value: formatArea(value),
+      unit: unitName(lists, unitCode, i18n.language),
+    })
   const archive = useArchivePlot()
   const [confirming, setConfirming] = useState(false)
 
@@ -26,14 +36,22 @@ export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
       <div className={styles.plotText}>
         <p className={styles.plotName}>{plot.name}</p>
         <p className={styles.plotArea}>
-          {t('plot.area', {
-            value: formatNumber(plot.areaValue),
-            unit: unitName(lists, plot.areaUnitCode, i18n.language),
-          })}
+          {areaText(shown.value, shown.unitCode)}
           <span className={styles.squareMetres}>
-            {t('plot.squareMetres', { value: formatNumber(plot.areaSqM) })}
+            {t('plot.squareMetres', { value: formatArea(plot.areaSqM) })}
           </span>
         </p>
+        <p className={styles.plotMethod}>
+          {plot.measurements
+            ? t(plot.measurements.unit === 'FOOT' ? 'plot.estimatedFeet' : 'plot.estimatedMetres', {
+                length: formatArea(plot.measurements.length),
+                width: formatArea(plot.measurements.width),
+              })
+            : shown.converted
+              ? t('plot.enteredAs', { area: areaText(plot.areaValue, plot.areaUnitCode) })
+              : t('plot.entered')}
+        </p>
+        {plot.location && <p className={styles.plotArea}>{t('plot.locationSaved')}</p>}
       </div>
       {confirming ? (
         <div className={styles.confirm}>
