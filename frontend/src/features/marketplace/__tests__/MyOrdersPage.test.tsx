@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSessionStore, type Role } from '../../../stores/session'
 import type { MyOrders, Order } from '../api/queries'
 import { marketplaceRoutes, orderRoutes } from '../routes'
 
@@ -69,6 +70,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  useSessionStore.getState().clear()
 })
 
 function showPage(address = '/market/orders') {
@@ -199,13 +201,18 @@ describe('My orders (ATC-070)', () => {
     expect(await screen.findByRole('heading', { name: 'Test beans' })).toBeInTheDocument()
   })
 
-  it('is linked from the Market page', async () => {
+  it('is linked from the Market page, only for farmers and buyers', () => {
     answer = () => ({ status: 500, body: {} })
     showPage('/market')
+    const link = () => screen.queryByRole('link', { name: 'See my orders' })
+    const signInAs = (role: Role) =>
+      act(() => useSessionStore.getState().signIn('token-1', { id: 1, roles: [role] }))
 
-    expect(await screen.findByRole('link', { name: 'See my orders' })).toHaveAttribute(
-      'href',
-      '/market/orders',
-    )
+    signInAs('ADMIN')
+    expect(link()).not.toBeInTheDocument()
+    signInAs('BUYER')
+    expect(link()).toHaveAttribute('href', '/market/orders')
+    signInAs('FARMER')
+    expect(link()).toHaveAttribute('href', '/market/orders')
   })
 })
