@@ -360,6 +360,22 @@ describe('When something is wrong', () => {
   })
 })
 
+it('opens the page that has the crop: growing or finished (ATC-025)', async () => {
+  const ofChili = { ...fertilizing, cropCycleId: 22, crop: chili }
+  items = [fertilizing, { ...ofChili, activity: { ...ofChili.activity, id: 8 } }]
+  renderPage()
+  const today = await card('Today')
+  const [growing, finished] = today.getAllByRole('button')
+
+  await userEvent.click(growing)
+  expect(today.getByRole('link', { name: 'Open my crops' })).toHaveAttribute('href', '/farm/crops')
+  await userEvent.click(finished)
+  expect(today.getByRole('link', { name: 'Open my previous crops' })).toHaveAttribute(
+    'href',
+    '/farm/crops/history',
+  )
+})
+
 it('is in Sinhala, with the crop names', async () => {
   act(() => usePreferencesStore.setState({ language: 'si' }))
   renderPage()

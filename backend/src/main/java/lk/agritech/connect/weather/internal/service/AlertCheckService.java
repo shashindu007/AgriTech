@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import lk.agritech.connect.crops.ActiveCrop;
@@ -89,6 +90,11 @@ public class AlertCheckService {
 		if (!failed.isEmpty()) {
 			throw new IllegalStateException("Weather alerts could not be checked for districts " + failed);
 		}
+	}
+
+	/** The districts the job keeps a forecast for: a crop grows there now (ATC-094). */
+	public Set<Short> districtsInUse() {
+		return cropsByDistrict().keySet();
 	}
 
 	private Map<Short, List<ActiveCrop>> cropsByDistrict() {

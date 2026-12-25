@@ -2,12 +2,18 @@ package lk.agritech.connect.prices.internal.web;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import lk.agritech.connect.prices.internal.service.PriceImportService;
+import lk.agritech.connect.prices.internal.service.PriceImportStatusService;
+import lk.agritech.connect.prices.internal.web.dto.LatestPriceImportResponse;
+import lk.agritech.connect.prices.internal.web.dto.PriceImportProblemListResponse;
 import lk.agritech.connect.prices.internal.web.dto.PriceImportResponse;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -16,6 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -26,7 +33,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Admin upload of a verified price report (ATC-051), used while there is no automatic
- * import. Only administrators may add prices.
+ * import, and how the imports went (ATC-094). Only for administrators.
  */
 @RestController
 @RequestMapping("/api/admin/prices/imports")
@@ -35,8 +42,28 @@ class PriceImportController {
 
 	private final PriceImportService service;
 
-	PriceImportController(PriceImportService service) {
+	private final PriceImportStatusService status;
+
+	PriceImportController(PriceImportService service, PriceImportStatusService status) {
 		this.service = service;
+		this.status = status;
+	}
+
+	@GetMapping("/latest")
+	@PreAuthorize("hasRole('ADMIN')")
+	@Operation(summary = "The newest saved report of every price source",
+			description = "Every source is in the list, also when it has no prices yet.")
+	List<LatestPriceImportResponse> latest() {
+		return this.status.latest();
+	}
+
+	@GetMapping
+	@PreAuthorize("hasRole('ADMIN')")
+	@Operation(summary = "List the imports that did not save every row, newest first",
+			description = "With the first 20 errors of each. A file that could not be read is not in the list.")
+	PriceImportProblemListResponse problems(@RequestParam(defaultValue = "0") @Min(0) int page,
+			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+		return this.status.problems(page, size);
 	}
 
 	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

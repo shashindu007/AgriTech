@@ -15,6 +15,9 @@ public record ReminderResponse(long id, ReminderType reminderType,
 		@Schema(nullable = true) Long cropCycleId, @Schema(nullable = true) TranslatedNames crop,
 		@Schema(nullable = true) Long plotId,
 		@Schema(nullable = true, description = "Empty without a plot, or when it was archived.") String plotName,
+		@Schema(nullable = true,
+				description = "The district of the plot, for its weather forecast (ATC-037). "
+						+ "Empty without a plot, or when it was archived.") Integer districtId,
 		@Schema(description = "False when the crop is finished or the plot was archived. "
 				+ "Then it does not repeat any more.") boolean placeInUse,
 		Instant dueAt, @Schema(nullable = true, description = "7 is every week.") Integer repeatEveryDays,

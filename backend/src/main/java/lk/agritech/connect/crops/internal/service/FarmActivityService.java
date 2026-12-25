@@ -66,7 +66,7 @@ public class FarmActivityService {
 	 */
 	@Transactional(readOnly = true)
 	public List<FarmActivityResponse> list(long cycleId, long ownerId) {
-		this.cycles.get(cycleId, ownerId);
+		this.cycles.getForReading(cycleId, ownerId);
 		return this.activities.list(cycleId).stream().map(FarmActivityService::toResponse).toList();
 	}
 
