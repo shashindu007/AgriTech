@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FoundListing, Listing } from '../api/queries'
-import { marketplaceRoutes } from '../routes'
+import { marketplaceRoutes, sellerRoutes } from '../routes'
 
 // Made-up crops and prices
 const beans = { nameEn: 'Test beans' }
@@ -93,9 +93,12 @@ afterEach(() => {
 
 function renderAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createMemoryRouter([{ path: 'market', children: marketplaceRoutes }], {
-    initialEntries: [path],
-  })
+  const router = createMemoryRouter(
+    [{ path: 'market', children: [...marketplaceRoutes, ...sellerRoutes] }],
+    {
+      initialEntries: [path],
+    },
+  )
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
@@ -248,5 +251,21 @@ describe('What a farmer may add to a listing (ATC-055)', () => {
     expect(screen.queryByText('Asking price')).not.toBeInTheDocument()
     expect(screen.queryByText('Smallest quantity')).not.toBeInTheDocument()
     expect(screen.queryByText('Pickup or delivery')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['less than the smallest quantity is left', 8, 'ACTIVE', true],
+    ['exactly the smallest quantity is left', 10, 'ACTIVE', false],
+    ['the listing is closed', 8, 'CLOSED', false],
+  ] as const)('gives the farmer the right note when %s', async (_when, left, status, told) => {
+    mine = [{ ...listing, ...options, quantityAvailable: left, status }]
+    renderAt('/market/listings')
+    await screen.findByRole('heading', { name: 'Test beans' })
+
+    const note = screen.queryByText(
+      'Only 8 Kilogram is left. This is less than your smallest quantity, so a buyer can take all of it.',
+    )
+    expect(note !== null).toBe(told)
+    expect(screen.queryAllByText(/a buyer can take all of it/)).toHaveLength(told ? 1 : 0)
   })
 })

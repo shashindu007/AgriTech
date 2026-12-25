@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MyOffer } from '../api/queries'
 import { OFFER_STATUSES } from '../hooks/useOffersAddress'
-import { marketplaceRoutes } from '../routes'
+import { buyerRoutes } from '../routes'
 
 // Made-up offers
 const offer: MyOffer = {
@@ -85,7 +85,7 @@ afterEach(() => {
 
 function openPage(address = '/market/offers') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createMemoryRouter([{ path: 'market', children: marketplaceRoutes }], {
+  const router = createMemoryRouter([{ path: 'market', children: buyerRoutes }], {
     initialEntries: [address],
   })
   render(

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
@@ -9,7 +9,7 @@ import { daysAfter, formatRupees, todayInSriLanka } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import { useSaveOffer, type Offer } from '../api/mutations'
-import type { FoundListing } from '../api/queries'
+import { useReloadListings, type FoundListing } from '../api/queries'
 import {
   OFFER_MAX_DAYS,
   OFFER_NOTES_MAX,
@@ -39,7 +39,7 @@ type OfferFormProps = {
  */
 export function OfferForm({
   listing,
-  offer,
+  offer: currentOffer,
   onSaved,
   onClosed,
   onCancel,
@@ -52,12 +52,18 @@ export function OfferForm({
   const minimum = listing.minOrderQuantity
   const withUnit = (amount: number) => `${formatQuantity(amount)} ${unit}`
 
-  const save = useSaveOffer(listing.id ?? 0, offer?.id)
+  // The offer as it was when the form opened. A newer version may be loaded while the buyer types, but
+  // the fields still have the old values, so the server must hear about the old version.
+  const [offer] = useState(currentOffer)
+  const save = useSaveOffer(listing.id ?? 0, offer)
+  const reloadListings = useReloadListings()
   const {
     control,
     register,
     handleSubmit,
-    formState: { errors },
+    setError,
+    trigger,
+    formState: { errors, isSubmitted },
   } = useForm<OfferValues>({
     resolver: zodResolver(
       offerSchema({ today, available, minimum, counted: listing.unitKind === 'COUNT' }),
@@ -68,6 +74,11 @@ export function OfferForm({
   })
   const [price, quantity] = useWatch({ control, name: ['pricePerUnit', 'quantity'] })
   const total = offerTotal(price, quantity)
+
+  // The farmer may change the listing while the form is open. After a try, check the quantity again.
+  useEffect(() => {
+    if (isSubmitted) void trigger('quantity')
+  }, [isSubmitted, available, minimum, trigger])
 
   const errorOf = (name: keyof OfferValues) => {
     const key = errors[name]?.message as OfferErrorKey | undefined
@@ -89,12 +100,27 @@ export function OfferForm({
     if (status === 401 || status === 403) return 'offer.problem.noAccess'
     if (offer) {
       if (status === 404) return 'mine.problem.notForSale'
+      if (code === 'OFFER_CHANGED') return 'mine.problem.changedElsewhere'
       return status === 409 ? 'mine.problem.notEnough' : 'mine.problem.changeFailed'
     }
     if (status === 404) return 'offer.problem.notForSale'
     if (code === 'OFFER_EXISTS') return 'offer.problem.exists'
     if (code === 'OWN_LISTING') return 'offer.problem.ownListing'
     return status === 409 ? 'offer.problem.notEnough' : 'offer.problem.sendFailed'
+  }
+
+  /** Marks the fields the server refused. When our own rule finds the mistake, its message says more. */
+  const markRefused = async (error: Error) => {
+    for (const name of refusedFields(error)) {
+      if (await trigger(name)) setError(name, { message: 'notAccepted' satisfies OfferErrorKey })
+    }
+  }
+
+  const close = () => {
+    // An open offer can still be withdrawn when the listing is not for sale, so its page stays
+    const gone = !offer && save.error instanceof ApiError && save.error.status === 404
+    if (gone) void reloadListings()
+    onCancel()
   }
 
   const onSubmit = handleSubmit((values) =>
@@ -109,6 +135,7 @@ export function OfferForm({
         onSuccess: onSaved,
         onError: (error) => {
           if (error instanceof ApiError && error.code === 'OFFER_CLOSED') onClosed?.()
+          else void markRefused(error)
         },
       },
     ),
@@ -187,7 +214,7 @@ export function OfferForm({
         <Button type="submit" withIcon disabled={save.isPending}>
           {save.isPending ? t('offer.sending') : t(offer ? 'change.saveEdit' : 'offer.send')}
         </Button>
-        <Button variant="secondary" onClick={onCancel} disabled={save.isPending}>
+        <Button variant="secondary" onClick={close} disabled={save.isPending}>
           {t('offer.cancel')}
         </Button>
       </div>
@@ -205,4 +232,13 @@ function currentValues(offer: Offer): OfferValues {
     notes: offer.notes ?? '',
     agree: true,
   }
+}
+
+const SENT_FIELDS = ['pricePerUnit', 'quantity', 'lastDay', 'notes'] as const
+
+/** The fields of the form that a 400 answer of the server names */
+function refusedFields(error: Error) {
+  if (!(error instanceof ApiError) || error.status !== 400) return []
+  const { errors = [] } = (error.body ?? {}) as { errors?: { field?: string }[] }
+  return SENT_FIELDS.filter((name) => errors.some(({ field }) => field === name))
 }

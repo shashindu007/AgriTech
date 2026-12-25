@@ -3,13 +3,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
-import { listingKeys, offerKeys, type Listing, type Offer } from './queries'
+import { listingKeys, offerKeys, useReloadListings, type Listing, type Offer } from './queries'
 
 export type { Offer }
 
 export type NewListing = components['schemas']['CreateListingRequest']
 export type ListingChange = components['schemas']['UpdateListingRequest']
 export type OfferInput = components['schemas']['CreateOfferRequest']
+type OfferChange = components['schemas']['ChangeOfferRequest']
 export type StatusChange = components['schemas']['ChangeListingStatusRequest']
 
 /** Saves a draft listing. */
@@ -47,20 +48,26 @@ export function useChangeListingStatus(id: number) {
  * Sends a new offer on a listing (ATC-063), or changes an open one (ATC-064). Without internet it
  * must fail with a message: an offer that waits and goes out later, unseen, would surprise the buyer.
  *
- * @param offerId the offer to change, or undefined for a new one
+ * @param offer the offer to change, or undefined for a new one. The server refuses the change when it
+ *   has a newer version than this one.
  */
-export function useSaveOffer(listingId: number, offerId?: number) {
+export function useSaveOffer(listingId: number, offer?: Offer) {
   const queryClient = useQueryClient()
+  const reloadListings = useReloadListings()
   return useMutation({
-    mutationFn: (offer: OfferInput) =>
-      offerId === undefined
-        ? api.post<Offer>(`/api/marketplace/listings/${String(listingId)}/offers`, offer)
-        : api.put<Offer>(`/api/marketplace/offers/${String(offerId)}`, offer),
+    mutationFn: (values: OfferInput) => {
+      if (!offer) {
+        return api.post<Offer>(`/api/marketplace/listings/${String(listingId)}/offers`, values)
+      }
+      const change: OfferChange = { ...values, revisionNo: offer.revisionNo ?? 0 }
+      return api.put<Offer>(`/api/marketplace/offers/${String(offer.id)}`, change)
+    },
     networkMode: 'always',
     onError: (error) => {
-      // Less may be left than the card shows
-      if (error instanceof ApiError && error.code === 'CONFLICT') {
-        void queryClient.invalidateQueries({ queryKey: listingKeys.all })
+      // Less may be left than the card shows, or the farmer changed the smallest quantity. After a 404
+      // the form does it when it closes: the listing leaves the list, and the message with it.
+      if (error instanceof ApiError && (error.status === 400 || error.code === 'CONFLICT')) {
+        void reloadListings()
       }
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: offerKeys.all }),

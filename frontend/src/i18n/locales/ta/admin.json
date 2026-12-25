@@ -1,4 +1,12 @@
 {
+  "home": {
+    "title": "Admin",
+    "masterLists": "Master lists",
+    "prices": "Reference prices",
+    "guidance": "Guidance articles",
+    "weather": "Weather warnings",
+    "dataStatus": "Data status"
+  },
   "masterLists": {
     "title": "Master lists",
     "intro": "The crops, varieties, districts and units that every form offers. Deactivate a row instead of deleting it: old records keep it.",

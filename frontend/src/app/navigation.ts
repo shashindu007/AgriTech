@@ -1,54 +1,83 @@
-// The app's menus and layout texts, all in one place.
-//
-// For now the texts are in English here. When the i18n setup (react-i18next, Work Plan:
-// Winuka) is merged, replace each text with a translation key (si, en and ta files) and
-// read it with t(...). Nothing else needs to change: the layout gets the texts as props.
+// The app's menus: which pages each role sees, all in one place (ATC-009). The texts are in
+// i18n/locales/*/common.json. The role lists are the same as on the server
+// (EndpointPermissionTests); app/router.tsx uses them for the pages too.
 import {
+  AdminIcon,
+  GuidanceIcon,
   HomeIcon,
   MarketIcon,
   PricesIcon,
   ProfileIcon,
   SproutIcon,
-  type AppLayoutLabels,
   type NavItem,
 } from '../components/ui'
+import { hasAnyRole, type Role, type SessionStatus, type SessionUser } from '../stores/session'
 
-export const layoutLabels: AppLayoutLabels = {
-  appName: 'AgriTech Connect',
-  skipToContent: 'Skip to the page',
-  mainMenu: 'Main menu',
-  phoneMenu: 'Menu',
+export const FARM_ROLES: readonly Role[] = ['FARMER']
+export const MARKET_ROLES: readonly Role[] = ['FARMER', 'BUYER', 'ADMIN']
+export const SELL_ROLES: readonly Role[] = ['FARMER']
+export const BUY_ROLES: readonly Role[] = ['BUYER']
+export const PRICE_ROLES: readonly Role[] = ['FARMER', 'BUYER', 'ADMIN']
+export const WEATHER_ROLES: readonly Role[] = ['FARMER', 'ADMIN']
+export const GUIDANCE_ROLES: readonly Role[] = ['FARMER', 'OFFICER', 'ADMIN']
+export const ADMIN_ROLES: readonly Role[] = ['ADMIN']
+
+type LabelKey =
+  | 'nav.home'
+  | 'nav.myFarm'
+  | 'nav.farm'
+  | 'nav.market'
+  | 'nav.prices'
+  | 'nav.weather'
+  | 'nav.guidance'
+  | 'nav.admin'
+  | 'nav.profile'
+  | 'nav.signIn'
+
+type MenuEntry = {
+  to: string
+  label: LabelKey
+  icon: NavItem['icon']
+  /** Who sees it; everyone when left out */
+  roles?: readonly Role[]
 }
 
+const HOME: MenuEntry = { to: '/', label: 'nav.home', icon: HomeIcon }
+
 /** Header menu on PC (Final UI · PC · Home) */
-export const mainNav: Pick<NavItem, 'to' | 'label'>[] = [
-  { to: '/', label: 'Home' },
-  { to: '/farm', label: 'My farm' },
-  { to: '/market', label: 'Market' },
-  { to: '/prices', label: 'Prices' },
-  { to: '/weather', label: 'Weather' },
-  { to: '/guidance', label: 'Guidance' },
+const PC_MENU: readonly MenuEntry[] = [
+  HOME,
+  { to: '/farm', label: 'nav.myFarm', icon: SproutIcon, roles: FARM_ROLES },
+  { to: '/market', label: 'nav.market', icon: MarketIcon, roles: MARKET_ROLES },
+  { to: '/prices', label: 'nav.prices', icon: PricesIcon, roles: PRICE_ROLES },
+  { to: '/weather', label: 'nav.weather', icon: HomeIcon, roles: WEATHER_ROLES },
+  { to: '/guidance', label: 'nav.guidance', icon: GuidanceIcon, roles: GUIDANCE_ROLES },
+  { to: '/admin', label: 'nav.admin', icon: AdminIcon, roles: ADMIN_ROLES },
 ]
 
-/** Bottom menu on phone: 5 items (docs/rules/ui-design.md) */
-export const phoneNav: NavItem[] = [
-  { to: '/', label: 'Home', icon: HomeIcon },
-  { to: '/farm', label: 'Farm', icon: SproutIcon },
-  { to: '/market', label: 'Market', icon: MarketIcon },
-  { to: '/prices', label: 'Prices', icon: PricesIcon },
-  { to: '/profile', label: 'Profile', icon: ProfileIcon },
+/** Bottom menu on phone (docs/rules/ui-design.md): the first ones that fit the user's roles */
+const PHONE_MENU: readonly MenuEntry[] = [
+  { to: '/farm', label: 'nav.farm', icon: SproutIcon, roles: FARM_ROLES },
+  { to: '/admin', label: 'nav.admin', icon: AdminIcon, roles: ADMIN_ROLES },
+  { to: '/market', label: 'nav.market', icon: MarketIcon, roles: MARKET_ROLES },
+  { to: '/prices', label: 'nav.prices', icon: PricesIcon, roles: PRICE_ROLES },
+  { to: '/guidance', label: 'nav.guidance', icon: GuidanceIcon, roles: GUIDANCE_ROLES },
 ]
 
-/** Page titles until the real feature pages exist */
-export const pageTitles = {
-  home: 'Home',
-  farm: 'My farm',
-  prices: 'Reference prices',
-  guidance: 'Guidance',
-  profile: 'Profile',
-  openWeather: 'See the weather forecast',
-  comingSoon: 'This page is coming soon.',
-  notFound: 'Page not found',
-  notFoundText: 'This page does not exist. It may have moved.',
-  backHome: 'Go to Home',
+/** The phone bar holds 5: Home, up to 3 pages, and Profile */
+const PHONE_PAGES = 3
+
+const mayUse = (user: SessionUser | null) => (entry: MenuEntry) =>
+  !entry.roles || hasAnyRole(user, entry.roles)
+
+export function pcMenu(user: SessionUser | null): MenuEntry[] {
+  return PC_MENU.filter(mayUse(user))
+}
+
+export function phoneMenu(status: SessionStatus, user: SessionUser | null): MenuEntry[] {
+  const pages = PHONE_MENU.filter(mayUse(user)).slice(0, PHONE_PAGES)
+  if (status === 'signedIn') {
+    return [HOME, ...pages, { to: '/profile', label: 'nav.profile', icon: ProfileIcon }]
+  }
+  return [HOME, { to: '/sign-in', label: 'nav.signIn', icon: ProfileIcon }]
 }

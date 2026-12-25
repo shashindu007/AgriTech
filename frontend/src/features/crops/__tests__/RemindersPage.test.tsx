@@ -1,5 +1,5 @@
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -89,9 +89,9 @@ afterEach(() => {
   act(() => usePreferencesStore.setState({ language: 'en' }))
 })
 
-function renderPage() {
+function renderPage(path = '/farm/reminders') {
   const router = createMemoryRouter([{ path: '/farm/reminders', element: <RemindersPage /> }], {
-    initialEntries: ['/farm/reminders'],
+    initialEntries: [path],
   })
   render(
     <QueryClientProvider client={createQueryClient()}>
@@ -121,7 +121,7 @@ async function openNewForm() {
 }
 
 describe('My reminders (ATC-036)', () => {
-  it('shows late work first, and says that no messages are sent', async () => {
+  it('shows late work first', async () => {
     renderPage()
 
     const late = await group('Late')
@@ -129,7 +129,20 @@ describe('My reminders (ATC-036)', () => {
     expect(late.getByText('Test beans · North Field · Every 3 days')).toBeInTheDocument()
     expect((await group('Next 7 days')).getByText('Buy seeds')).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 3 })[0]).toHaveTextContent('Late')
-    expect(screen.getByText(/We do not send messages yet/)).toBeInTheDocument()
+    expect(screen.queryByText(/already done or was removed/)).not.toBeInTheDocument()
+  })
+
+  it('points at the reminder of a notification, or says that it is closed (ATC-085)', async () => {
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    renderPage(`/farm/reminders?reminder=${buySeeds.id}`)
+    await screen.findByText('Buy seeds')
+    expect(scrolled).toHaveBeenCalledOnce()
+    expect(scrolled.mock.contexts[0]).toHaveTextContent('Buy seeds')
+    cleanup()
+
+    renderPage('/farm/reminders?reminder=999')
+    expect(await screen.findByText('This work is already done or was removed.')).toBeInTheDocument()
   })
 
   it('shows the weather only beside open work with a plot in use (ATC-037)', async () => {

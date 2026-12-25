@@ -1,0 +1,28 @@
+/* PC only: on phone the bottom menu has this link and the header has no room for it */
+.link {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tap-min);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    color: var(--color-primary);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .link:hover {
+    background: var(--color-ground);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .link {
+    padding: 0 var(--space-2);
+  }
+}

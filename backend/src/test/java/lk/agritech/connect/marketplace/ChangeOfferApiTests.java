@@ -1,8 +1,10 @@
 package lk.agritech.connect.marketplace;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -31,8 +33,11 @@ import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 /**
  * A buyer sees, changes and withdraws an open offer (ATC-064): real tokens, the whole
@@ -55,6 +60,9 @@ class ChangeOfferApiTests {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private PlatformTransactionManager transactions;
 
 	@Autowired
 	private ApplicationEvents events;
@@ -134,6 +142,7 @@ class ChangeOfferApiTests {
 		assertThat(result).bodyJson().extractingPath("$[0].totalValue").isEqualTo(3000.0);
 		assertThat(result).bodyJson().extractingPath("$[0].expiresAt").isEqualTo(this.today + "T18:29:59Z");
 		assertThat(result).bodyJson().extractingPath("$[0].status").isEqualTo("PENDING");
+		assertThat(result).bodyJson().extractingPath("$[0].revisionNo").isEqualTo(1);
 	}
 
 	@Test
@@ -161,7 +170,7 @@ class ChangeOfferApiTests {
 		LocalDate lastDay = this.today.plusDays(5);
 
 		MvcTestResult result = change(this.buyer, "BUYER", """
-				{ "pricePerUnit": 160.50, "quantity": 30, "lastDay": "%s", "notes": " On Monday " }
+				{ "pricePerUnit": 160.50, "quantity": 30, "lastDay": "%s", "notes": " On Monday ", "revisionNo": 1 }
 				""".formatted(lastDay));
 
 		assertThat(result).hasStatusOk();
@@ -172,6 +181,7 @@ class ChangeOfferApiTests {
 		assertThat(result).bodyJson().extractingPath("$.expiresAt").isEqualTo(lastDay + "T18:29:59Z");
 		assertThat(result).bodyJson().extractingPath("$.notes").isEqualTo("On Monday");
 		assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("PENDING");
+		assertThat(result).bodyJson().extractingPath("$.revisionNo").isEqualTo(2);
 		assertThat(this.jdbc.queryForMap("select * from offers"))
 			.containsEntry("total_value", new BigDecimal("4815.00"))
 			.containsEntry("notes", "On Monday")
@@ -181,7 +191,7 @@ class ChangeOfferApiTests {
 	@Test
 	void everyVersionIsKept() {
 		assertThat(change(this.buyer, "BUYER", body("160", "20", this.today))).hasStatusOk();
-		assertThat(change(this.buyer, "BUYER", body("170", "25", this.today))).hasStatusOk();
+		assertThat(change(this.buyer, "BUYER", body("170", "25", this.today, 2))).hasStatusOk();
 
 		assertThat(this.jdbc.queryForList("""
 				select revision_no || ': ' || price_per_unit || ' x ' || quantity from offer_revisions
@@ -196,6 +206,33 @@ class ChangeOfferApiTests {
 
 		assertThat(this.events.stream(OfferUpdated.class))
 			.containsExactly(new OfferUpdated(this.offer, this.listing, this.farmer, this.buyer));
+	}
+
+	@Test
+	void anOldFormDoesNotOverwriteANewerChange() {
+		// Two tabs are open. One lowers the quantity, then the other saves only a new
+		// price
+		assertThat(change(this.buyer, "BUYER", body("150", "10", this.today))).hasStatusOk();
+
+		MvcTestResult old = change(this.buyer, "BUYER", body("160", "20", this.today));
+
+		assertThat(old).hasStatus(HttpStatus.CONFLICT);
+		assertThat(old).bodyJson().extractingPath("$.code").isEqualTo("OFFER_CHANGED");
+		assertThat(this.jdbc.queryForObject("select quantity from offers", BigDecimal.class))
+			.isEqualByComparingTo("10");
+		assertThat(versions()).isEqualTo(2);
+		assertThat(this.events.stream(OfferUpdated.class)).hasSize(1);
+	}
+
+	@Test
+	void aChangeSaysWhichVersionItIsBasedOn() {
+		MvcTestResult result = change(this.buyer, "BUYER", """
+				{ "pricePerUnit": 160, "quantity": 20, "lastDay": "%s" }
+				""".formatted(this.today));
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray().containsExactly("revisionNo");
+		assertThat(versions()).isOne();
 	}
 
 	@Test
@@ -293,6 +330,68 @@ class ChangeOfferApiTests {
 		assertThat(versions()).isEqualTo((changed.join() == 200) ? 2 : 1);
 	}
 
+	@Test
+	void aChangeThatWaitedForASaleOfEverythingSaysThatTheOfferIsClosed() {
+		MvcTestResult result = changeWhileTheListingIsLocked(body("160", "20", this.today), """
+				update offers set status = 'ACCEPTED'
+				""", """
+				update produce_listings set status = 'SOLD_OUT', quantity_available = 0
+				""");
+
+		assertClosed(result);
+		assertThat(versions()).isOne();
+	}
+
+	@Test
+	void aChangeThatWaitedDoesNotSayThatOldValuesWereSaved() {
+		// The form has the values from before: without a second look, nothing seems to be
+		// different
+		MvcTestResult result = changeWhileTheListingIsLocked(body("150", "20", this.today), """
+				update offers set quantity = 10, total_value = 1500, revision_no = 2
+				""");
+
+		assertThat(result).hasStatus(HttpStatus.CONFLICT);
+		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("OFFER_CHANGED");
+		assertThat(this.jdbc.queryForObject("select quantity from offers", BigDecimal.class))
+			.isEqualByComparingTo("10");
+	}
+
+	@RepeatedTest(5)
+	void onlyOneOfTwoChangesAtTheSameMomentIsSaved() {
+		CompletableFuture<Integer> first = CompletableFuture
+			.supplyAsync(() -> change(this.buyer, "BUYER", body("160", "20", this.today)).getResponse().getStatus());
+		CompletableFuture<Integer> second = CompletableFuture
+			.supplyAsync(() -> change(this.buyer, "BUYER", body("170", "20", this.today)).getResponse().getStatus());
+
+		assertThat(List.of(first.join(), second.join())).containsExactlyInAnyOrder(200, 409);
+		assertThat(versions()).isEqualTo(2);
+	}
+
+	/**
+	 * Sends a change while another transaction, such as a sale, has the listing. That one
+	 * runs the updates and ends only when the change is waiting for it.
+	 */
+	private MvcTestResult changeWhileTheListingIsLocked(String body, String... updates) {
+		CompletableFuture<MvcTestResult> changed = new TransactionTemplate(this.transactions).execute((transaction) -> {
+			this.jdbc.queryForList("select id from produce_listings for update");
+			CompletableFuture<MvcTestResult> waiting = CompletableFuture
+				.supplyAsync(() -> change(this.buyer, "BUYER", body));
+			await().atMost(Duration.ofSeconds(10)).until(this::somebodyWaitsForALock);
+			for (String update : updates) {
+				this.jdbc.update(update);
+			}
+			return waiting;
+		});
+		return changed.join();
+	}
+
+	private boolean somebodyWaitsForALock() {
+		return this.jdbc.queryForObject("""
+				select count(*) > 0 from pg_stat_activity
+				where datname = current_database() and wait_event_type = 'Lock'
+				""", Boolean.class);
+	}
+
 	private static void assertNoOpenOffer(MvcTestResult result) {
 		assertThat(result).hasStatusOk();
 		assertThat(result).bodyJson().extractingPath("$").asArray().isEmpty();
@@ -327,10 +426,15 @@ class ChangeOfferApiTests {
 		return send(HttpMethod.POST, "/offers/" + this.offer + "/withdraw", userId, role, null);
 	}
 
+	/** A change of the first version. A new offer ignores the version. */
 	private static String body(String price, String quantity, LocalDate lastDay) {
+		return body(price, quantity, lastDay, 1);
+	}
+
+	private static String body(String price, String quantity, LocalDate lastDay, int revisionNo) {
 		return """
-				{ "pricePerUnit": %s, "quantity": %s, "lastDay": "%s" }
-				""".formatted(price, quantity, lastDay);
+				{ "pricePerUnit": %s, "quantity": %s, "lastDay": "%s", "revisionNo": %d }
+				""".formatted(price, quantity, lastDay, revisionNo);
 	}
 
 	private MvcTestResult send(HttpMethod method, String path, long userId, String role, String body) {

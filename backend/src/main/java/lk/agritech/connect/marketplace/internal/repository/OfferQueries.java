@@ -61,7 +61,8 @@ public class OfferQueries {
 
 	private static final String FIND = """
 			select o.id, o.listing_id, l.farmer_id, o.price_per_unit, o.quantity, o.total_value, o.expires_at, o.notes,
-			       u.name_en, u.name_si, u.name_ta, o.status, o.status = 'PENDING' and o.expires_at >= now() as open
+			       u.name_en, u.name_si, u.name_ta, o.status, o.revision_no,
+			       o.status = 'PENDING' and o.expires_at >= now() as open
 			from offers o
 			    join produce_listings l on l.id = o.listing_id
 			    join units u on u.id = l.unit_id
@@ -69,6 +70,8 @@ public class OfferQueries {
 			""";
 
 	private static final String FIND_ONE = FIND + "  and o.id = :id";
+
+	private static final String LOCK = FIND_ONE + "  for update of o";
 
 	private static final String FIND_OPEN = FIND
 			+ "  and o.listing_id = :listingId and o.status = 'PENDING' and o.expires_at >= now()";
@@ -178,6 +181,14 @@ public class OfferQueries {
 			.optional();
 	}
 
+	/**
+	 * The same offer, as it is after everything that was running on it has finished. It
+	 * cannot change until the transaction ends. Lock the listing first.
+	 */
+	public OfferRow lock(long offerId, long buyerId) {
+		return this.jdbc.sql(LOCK).param("id", offerId).param("buyerId", buyerId).query(OfferQueries::offer).single();
+	}
+
 	/** The open offer of this buyer on a listing. There is one at most. */
 	public Optional<OfferRow> findOpen(long listingId, long buyerId) {
 		return this.jdbc.sql(FIND_OPEN)
@@ -253,7 +264,8 @@ public class OfferQueries {
 		return new OfferRow(row.getLong("id"), row.getLong("listing_id"), row.getLong("farmer_id"),
 				row.getBigDecimal("price_per_unit"), row.getBigDecimal("quantity"), unit(row),
 				row.getBigDecimal("total_value"), row.getObject("expires_at", OffsetDateTime.class).toInstant(),
-				row.getString("notes"), OfferStatus.valueOf(row.getString("status")), row.getBoolean("open"));
+				row.getString("notes"), OfferStatus.valueOf(row.getString("status")), row.getInt("revision_no"),
+				row.getBoolean("open"));
 	}
 
 	private static TranslatedNames unit(ResultSet row) throws SQLException {
@@ -280,7 +292,7 @@ public class OfferQueries {
 	 */
 	public record OfferRow(long id, long listingId, long farmerId, BigDecimal pricePerUnit, BigDecimal quantity,
 			TranslatedNames unit, BigDecimal totalValue, Instant expiresAt, String notes, OfferStatus status,
-			boolean open) {
+			int revisionNo, boolean open) {
 
 	}
 

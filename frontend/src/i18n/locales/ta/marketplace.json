@@ -100,7 +100,8 @@
       "dateRequired": "Choose the last day of your offer.",
       "dateInvalid": "Choose a day from today to {{days}} days from now.",
       "notesTooLong": "Keep the notes to {{max}} characters or fewer.",
-      "agreeRequired": "Read the terms and tick this box to send your offer."
+      "agreeRequired": "Read the terms and tick this box to send your offer.",
+      "notAccepted": "The server did not accept this. Check it and try again."
     },
     "problem": {
       "noAccess": "Only buyers can send offers. Sign in with your buyer account.",
@@ -135,6 +136,7 @@
     "problem": {
       "notForSale": "This produce is not for sale now, so your offer cannot be changed. You can still withdraw it.",
       "notEnough": "Your offer was not changed, because less produce is left now. Check the available quantity and try again.",
+      "changedElsewhere": "Nothing was saved, because this offer was changed on another screen. Cancel to see it as it is now, then change it again.",
       "changeFailed": "Your offer could not be changed. Check your internet connection and try again.",
       "withdrawFailed": "Your offer could not be withdrawn. Check your internet connection and try again."
     }
@@ -249,7 +251,8 @@
     "BOTH": "Buyer collects or farmer delivers",
     "smallest": "Smallest quantity",
     "deliveryFact": "Pickup or delivery",
-    "forOne": "for 1 {{unit}}"
+    "forOne": "for 1 {{unit}}",
+    "lastPart": "Only {{quantity}} is left. This is less than your smallest quantity, so a buyer can take all of it."
   },
   "change": {
     "publish": "Publish",
@@ -270,6 +273,44 @@
     "SOLD_OUT": "Sold out",
     "CLOSED": "Closed",
     "REMOVED": "Removed"
+  },
+  "reportForm": {
+    "button": "Report",
+    "buttonFor": "Report: {{crop}}",
+    "title": "Report a problem",
+    "intro": "An administrator will review your report. The seller does not see who sent it.",
+    "about": "About: {{listing}}",
+    "subject": "What do you want to report?",
+    "LISTING": "This listing",
+    "SELLER": "The seller of this listing",
+    "reason": "Reason",
+    "FAKE": "Fake listing or seller",
+    "MISLEADING": "Wrong or misleading information",
+    "ABUSE": "Rude or abusive words",
+    "QUALITY_DISPUTE": "Problem with the quality",
+    "OTHER": "Something else",
+    "details": "What happened? (optional)",
+    "detailsNeeded": "What is wrong?",
+    "detailsHint": "Do not write phone numbers or addresses.",
+    "send": "Send report",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sentTitle": "We received your report",
+    "sentText": "Thank you. An administrator will review it.",
+    "close": "Close",
+    "error": {
+      "reasonRequired": "Choose the reason.",
+      "detailsRequired": "Write what is wrong.",
+      "detailsTooLong": "Keep the text to {{max}} characters or fewer."
+    },
+    "problem": {
+      "checkFields": "The server did not accept the report. Check the fields and try again.",
+      "noAccess": "Sign in to send a report.",
+      "notActive": "This listing is no longer active, so it cannot be reported here.",
+      "exists": "You already reported this. An administrator will review your report.",
+      "own": "This is your own listing, so you cannot report it.",
+      "sendFailed": "Your report could not be sent. Check your internet connection and try again."
+    }
   },
   "errors": {
     "harvestRequired": "Choose the harvest.",
@@ -330,7 +371,7 @@
       "title": "How to report a problem",
       "intro": "If something goes wrong with a listing, a user or an order:",
       "talk": "First, try to settle it with the other person.",
-      "reportUser": "To report a suspicious listing or user, use Report on the listing or on the user's profile and give the reason.",
+      "reportUser": "To report a suspicious listing or its seller, use Report on the listing in Market and give the reason.",
       "reportOrder": "To report a problem with an order (quality, quantity, collection or payment), use Report on the order and describe what happened.",
       "review": "An administrator reviews each report. They can see the agreed terms and the order's status history, and can warn a user, hide a listing or suspend an account."
     }
@@ -339,7 +380,7 @@
     "title": "Before you continue",
     "offer": "An offer is a commercial offer, not an auction. A sale is not guaranteed.",
     "platform": "The platform does not deliver produce or guarantee payment. You and the other person agree on collection and payment.",
-    "readFull": "Read the full marketplace terms",
-    "report": "How to report a problem"
+    "readFull": "Read the full marketplace terms (opens in a new tab)",
+    "report": "How to report a problem (opens in a new tab)"
   }
 }

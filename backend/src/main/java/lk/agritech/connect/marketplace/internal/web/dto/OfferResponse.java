@@ -13,6 +13,7 @@ public record OfferResponse(long id, long listingId, @Schema(description = "In r
 		BigDecimal quantity, TranslatedNames unit,
 		@Schema(description = "Price × quantity in rupees, calculated by the server.") BigDecimal totalValue,
 		@Schema(description = "The end of the last day in Sri Lanka.") Instant expiresAt,
-		@Schema(nullable = true) String notes, OfferStatus status) {
+		@Schema(nullable = true) String notes, OfferStatus status,
+		@Schema(description = "Send it back with a change.") int revisionNo) {
 
 }

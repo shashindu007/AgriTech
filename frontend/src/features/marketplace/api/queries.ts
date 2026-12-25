@@ -1,7 +1,7 @@
 // Reads the signed-in farmer's listings (ATC-054), the produce search (ATC-057, ATC-058), one listing
 // for buyers (ATC-059), a buyer's open offer on it (ATC-064) and all offers of a buyer (ATC-073). Types come from the backend's OpenAPI
 // description (npm run generate:api), never written by hand.
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 import type { ListingFilters, ListingSort } from '../hooks/useMarketAddress'
@@ -34,6 +34,12 @@ export const offerKeys = {
   mine: (listingId: number) => ['marketplace', 'offers', 'mine', listingId] as const,
   list: (status: OfferStatus, page: number) =>
     ['marketplace', 'offers', 'list', status, page] as const,
+}
+
+/** Loads every list of listings on the screen again. */
+export function useReloadListings() {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: listingKeys.all })
 }
 
 /** My listings in every status, the newest first. */

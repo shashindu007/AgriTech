@@ -46,6 +46,11 @@ export function ListingCard({ listing }: Readonly<{ listing: Listing }>) {
     }
   }
 
+  /** Buyers may take all that is left when it is less than the smallest quantity (ATC-055) */
+  const left = listing.quantityAvailable ?? 0
+  const open = listing.status !== 'CLOSED' && listing.status !== 'REMOVED'
+  const lastPart = open && left > 0 && left < (listing.minOrderQuantity ?? 0)
+
   const facts = [
     quantity(),
     {
@@ -82,6 +87,13 @@ export function ListingCard({ listing }: Readonly<{ listing: Listing }>) {
           ))}
         </dl>
       </Tile>
+      {lastPart && (
+        <p className={styles.details}>
+          {t('options.lastPart', {
+            quantity: `${formatQuantity(left)} ${nameIn(listing.unit, language)}`,
+          })}
+        </p>
+      )}
       <AskingPrice listing={listing} />
       <ListingActions listing={listing} />
     </Card>

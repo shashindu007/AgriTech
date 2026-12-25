@@ -1,13 +1,14 @@
 import type { RouteObject } from 'react-router'
+import { AdminHomePage } from './pages/AdminHomePage'
 import { DataStatusPage } from './pages/DataStatusPage'
 import { MasterListsPage } from './pages/MasterListsPage'
 
 /**
  * Pages of the admin feature, placed under /admin by app/router.tsx.
- * The role guard (administrators only) comes with the sign-in work (ATC-009); the server
- * already refuses everyone else.
+ * Only administrators may open them (ATC-009).
  */
 export const adminRoutes: RouteObject[] = [
+  { index: true, element: <AdminHomePage /> },
   { path: 'master-lists', element: <MasterListsPage /> },
   // Whether prices and weather are fresh (ATC-094)
   { path: 'data-status', element: <DataStatusPage /> },

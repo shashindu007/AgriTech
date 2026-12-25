@@ -111,6 +111,35 @@ export function PricesIcon(props: IconProps) {
   )
 }
 
+/** An open book */
+export function GuidanceIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 7c-2-2-5-2-8-2v13c3 0 6 0 8 2 2-2 5-2 8-2V5c-3 0-6 0-8 2Z" />
+      <path d="M12 7v13" />
+    </Icon>
+  )
+}
+
+/** A shield: pages for administrators */
+export function AdminIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6l-7-3Z" />
+      <path d="m9 12 2 2 4-4" />
+    </Icon>
+  )
+}
+
+export function BellIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7Z" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </Icon>
+  )
+}
+
 export function ProfileIcon(props: IconProps) {
   return (
     <Icon {...props}>
