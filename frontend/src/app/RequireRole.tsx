@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { refreshAccessToken } from '../api/client'
 import { Button, EmptyState } from '../components/ui'
-import { hasAnyRole, useSessionStore, type Role } from '../stores/session'
+import { hasAnyRole, hasNoRole, useSessionStore, type Role } from '../stores/session'
 import { NoAccessPage } from './pages/NoAccessPage'
 
 type RequireRoleProps = {
@@ -38,7 +38,8 @@ export function RequireRole({ roles }: Readonly<RequireRoleProps>) {
     return <Navigate to="/sign-in" replace state={{ from: location.pathname + location.search }} />
   }
   if (roles && !hasAnyRole(user, roles)) {
-    return <NoAccessPage />
+    // Someone who waits for approval sees how far it is instead of a closed door (ATC-008)
+    return hasNoRole(user) ? <Navigate to="/application" replace /> : <NoAccessPage />
   }
   // A new key starts the page again when someone else signed in in another tab, also with the
   // same role: nothing that the page loaded or kept for the last user stays on the screen

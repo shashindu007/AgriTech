@@ -53,5 +53,21 @@
     "tryAgain": "Try again",
     "noAccessTitle": "This page is not for your account",
     "noAccessText": "Your account cannot use this page."
+  },
+  "upload": {
+    "hint": "JPEG or PNG, at most 5 MB. The place where it was taken is removed.",
+    "choose": "Choose a photo",
+    "uploading": "Uploading…",
+    "wait": "The photo is being sent. This can take a moment.",
+    "loading": "Loading…",
+    "notShown": "The photo cannot be shown now.",
+    "photo": "Photo {{number}}",
+    "remove": "Remove",
+    "removePhoto": "Remove photo {{number}}",
+    "tooLarge": "This photo is larger than 5 MB. Choose a smaller one.",
+    "wrongType": "Choose a JPEG or PNG photo.",
+    "unreadable": "This photo is damaged. Choose another one.",
+    "tooMany": "You uploaded many photos today. Try again tomorrow.",
+    "failed": "The photo could not be uploaded. Check your internet connection and try again."
   }
 }

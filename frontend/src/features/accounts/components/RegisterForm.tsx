@@ -1,87 +1,129 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { ApiError } from '../../../api/client'
-import { Alert, Button, Card, Input, Select } from '../../../components/ui'
-import { nameIn, sortByName } from '../../../lib/names'
+import { Alert, Button, Card, Input } from '../../../components/ui'
 import { usePreferencesStore } from '../../../stores/preferences'
-import { useRegister, useRegisterFormOptions } from '../api/registration'
-import { registerSchema, type ErrorKey, type RegisterFormValues } from '../schemas/registerSchema'
+import {
+  useRegister,
+  useRegisterFormOptions,
+  type NewAccount,
+  type NewUser,
+} from '../api/registration'
+import {
+  EMPTY_PROFILE,
+  registerSchemas,
+  type AccountKind,
+  type ErrorKey,
+  type RegisterFormValues,
+} from '../schemas/registerSchema'
 import styles from './AccountForm.module.css'
+import { KindChoice } from './KindChoice'
 import { PasswordField } from './PasswordField'
+import { ProfileFields } from './ProfileFields'
+import { buyerDetails, dealerDetails, officerDetails } from './profileValues'
+import { invalidFields } from './serverFields'
 
-const FIELDS = ['fullName', 'email', 'password', 'districtId'] as const
+const FIELDS = [
+  'fullName',
+  'email',
+  'password',
+  'districtId',
+  'businessName',
+  'registrationNumber',
+  'officerNumber',
+  'serviceArea',
+  'phone',
+] as const
 
-/** The field problems a 400 answer lists; none for any other failure. */
-function invalidFields(error: unknown): { field?: string }[] {
-  if (!(error instanceof ApiError) || error.code !== 'VALIDATION_FAILED') {
-    return []
+/** An administrator approves these accounts first (ATC-008) */
+const needsApproval = (kind: AccountKind) => kind === 'DEALER' || kind === 'OFFICER'
+
+/** What the server needs for this kind of account */
+function newUser(kind: AccountKind, values: RegisterFormValues, language: string): NewUser {
+  const account: NewAccount = {
+    fullName: values.fullName.trim(),
+    email: values.email.trim(),
+    password: values.password,
+    // The ER diagram keeps language codes upper case (SI, TA, EN); the UI stores them lower case
+    preferredLanguage: language.toUpperCase() as 'SI' | 'TA' | 'EN',
   }
-  return (error.body as { errors?: { field?: string }[] } | null)?.errors ?? []
+  switch (kind) {
+    case 'FARMER':
+      return { kind, details: { ...account, districtId: Number(values.districtId) } }
+    case 'BUYER':
+      return { kind, details: { account, profile: buyerDetails(values) } }
+    case 'DEALER':
+      return { kind, details: { account, profile: dealerDetails(values) } }
+    case 'OFFICER':
+      return { kind, details: { account, profile: officerDetails(values) } }
+  }
 }
 
 /**
- * Farmer sign-up (ATC-001): name, email, password and the farm's district. The language is
- * the one the farmer is already using. After the account is made, the sign-in page opens.
+ * Sign-up (ATC-001, ATC-007, ATC-008): who you are, name, email, password and what this kind of
+ * account needs. The language is the one the user is already using. After the account is made,
+ * the sign-in page opens.
  */
 export function RegisterForm() {
-  const { t, i18n } = useTranslation('accounts')
+  const { t } = useTranslation('accounts')
   const navigate = useNavigate()
   const language = usePreferencesStore((state) => state.language)
+  const [kind, setKind] = useState<AccountKind>('FARMER')
   const lists = useRegisterFormOptions()
   const register = useRegister()
   const {
     register: field,
     handleSubmit,
     setError,
+    clearErrors,
     formState: { errors },
   } = useForm<RegisterFormValues>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: { fullName: '', email: '', password: '', districtId: '' },
+    resolver: zodResolver(registerSchemas[kind]),
+    defaultValues: { fullName: '', email: '', password: '', ...EMPTY_PROFILE },
   })
 
   const onSubmit = handleSubmit((values) => {
-    register.mutate(
-      {
-        fullName: values.fullName.trim(),
-        email: values.email.trim(),
-        password: values.password,
-        districtId: Number(values.districtId),
-        // The ER diagram keeps language codes upper case (SI, TA, EN); the UI stores them lower case
-        preferredLanguage: language.toUpperCase() as 'SI' | 'TA' | 'EN',
-      },
-      {
-        onSuccess: () => void navigate('/sign-in?registered=1'),
-        onError: (error) => {
-          if (error instanceof ApiError && error.status === 409) {
-            setError('email', { message: 'emailTaken' })
-          } else {
-            for (const invalid of invalidFields(error)) {
-              const name = FIELDS.find((known) => known === invalid.field) ?? 'fullName'
-              setError(name, { message: 'serverInvalid' })
-            }
+    register.mutate(newUser(kind, values, language), {
+      onSuccess: () =>
+        void navigate(`/sign-in?registered=${needsApproval(kind) ? 'waiting' : '1'}`),
+      onError: (error) => {
+        if (error instanceof ApiError && error.status === 409) {
+          setError('email', { message: 'emailTaken' })
+        } else {
+          for (const invalid of invalidFields(error)) {
+            const name = FIELDS.find((known) => known === invalid) ?? 'fullName'
+            setError(name, { message: 'serverInvalid' })
           }
-        },
+        }
       },
-    )
+    })
   })
 
   const errorText = (message: string | undefined) =>
     message ? t(`errors.${message as ErrorKey}`) : undefined
   // Shown once under the form: field problems are on the fields. A 400 without field problems
-  // still needs a message, or the farmer sees nothing happen.
+  // still needs a message, or the user sees nothing happen.
   const otherFailure =
     register.isError &&
     !(register.error instanceof ApiError && register.error.status === 409) &&
     invalidFields(register.error).length === 0
 
-  const districts = sortByName(lists.data?.districts ?? [], i18n.language)
-
   return (
     <Card className={styles.card}>
       {lists.isError && <Alert tone="error">{t('errors.listsError')}</Alert>}
       <form className={styles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
+        <KindChoice
+          value={kind}
+          disabled={register.isPending}
+          onChange={(next) => {
+            setKind(next)
+            // The messages were about the fields of the other kind
+            clearErrors()
+          }}
+        />
         <Input
           label={t('register.fullName')}
           autoComplete="name"
@@ -105,26 +147,14 @@ export function RegisterForm() {
           error={errorText(errors.password?.message)}
           {...field('password')}
         />
-        <Select
-          label={t('register.district')}
-          disabled={lists.isPending || lists.isError}
-          error={errorText(errors.districtId?.message)}
-          {...field('districtId')}
-        >
-          <option value="">{t('register.choose')}</option>
-          {districts.map((district) => (
-            <option key={district.id} value={district.id}>
-              {nameIn(district, i18n.language)}
-            </option>
-          ))}
-        </Select>
+        <ProfileFields
+          kind={kind}
+          field={field}
+          error={(name) => errorText(errors[name]?.message)}
+        />
+        {needsApproval(kind) && <Alert tone="warning">{t('register.approvalNeeded')}</Alert>}
         {otherFailure && <Alert tone="error">{t('errors.saveFailed')}</Alert>}
-        <Button
-          type="submit"
-          withIcon
-          fullWidth
-          disabled={register.isPending || lists.isPending || lists.isError}
-        >
+        <Button type="submit" withIcon fullWidth disabled={register.isPending || !lists.data}>
           {register.isPending ? t('register.sending') : t('register.submit')}
         </Button>
       </form>

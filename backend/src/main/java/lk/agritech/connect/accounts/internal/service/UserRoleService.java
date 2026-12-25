@@ -8,6 +8,7 @@ import java.util.Set;
 import lk.agritech.connect.accounts.internal.domain.Role;
 import lk.agritech.connect.accounts.internal.repository.SessionQueries;
 import lk.agritech.connect.accounts.internal.repository.UserQueries;
+import lk.agritech.connect.accounts.internal.repository.VerificationQueries;
 import lk.agritech.connect.accounts.internal.web.dto.UserRolesResponse;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.NotFoundException;
@@ -18,8 +19,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * An administrator changes the roles of a user (ATC-009). This is the only way to change
- * the roles of an existing account.
+ * An administrator changes the roles of a user (ATC-009). Besides this, only the approval
+ * of a dealer or officer ({@link VerificationService}) gives a role to an existing
+ * account.
  */
 @Service
 public class UserRoleService {
@@ -32,9 +34,12 @@ public class UserRoleService {
 
 	private final SessionQueries sessions;
 
-	UserRoleService(UserQueries users, SessionQueries sessions) {
+	private final VerificationQueries verifications;
+
+	UserRoleService(UserQueries users, SessionQueries sessions, VerificationQueries verifications) {
 		this.users = users;
 		this.sessions = sessions;
+		this.verifications = verifications;
 	}
 
 	/**
@@ -67,6 +72,9 @@ public class UserRoleService {
 			}
 			else if (oldRoles.contains(role) && !newRoles.contains(role)) {
 				this.users.removeRole(userId, role);
+				// Otherwise a dealer would look approved but have no tools, and could not
+				// ask again
+				this.verifications.removeApproval(userId, role, adminId);
 			}
 		}
 		this.sessions.endAll(userId, Instant.now());

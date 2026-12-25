@@ -95,6 +95,10 @@ public class UserQueries {
 			delete from user_roles where user_id = :userId and role_id = :roleId
 			""";
 
+	private static final String SET_FULL_NAME = """
+			update users set full_name = :fullName, updated_at = now() where id = :id
+			""";
+
 	private static final String SET_LAST_LOGIN = """
 			update users set last_login_at = :now where id = :id
 			""";
@@ -164,6 +168,10 @@ public class UserQueries {
 	 */
 	public void lock(long id) {
 		this.jdbc.sql(LOCK).param("id", id).query(Long.class).optional();
+	}
+
+	public void setFullName(long id, String fullName) {
+		this.jdbc.sql(SET_FULL_NAME).param("id", id).param("fullName", fullName).update();
 	}
 
 	/** Role names such as {@code FARMER}, in the order of the roles table. */

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { hasAnyRole, useSessionStore } from '../../stores/session'
+import { Link, Navigate } from 'react-router'
+import { hasAnyRole, hasNoRole, useSessionStore } from '../../stores/session'
 import { WEATHER_ROLES } from '../navigation'
 import { PlaceholderPage } from './PlaceholderPage'
 
@@ -10,6 +10,10 @@ export function HomePage() {
   const status = useSessionStore((state) => state.status)
   const user = useSessionStore((state) => state.user)
 
+  // A dealer or officer who is not approved yet has only this page (ATC-008)
+  if (status === 'signedIn' && hasNoRole(user)) {
+    return <Navigate to="/application" replace />
+  }
   return <PlaceholderPage title={t('nav.home')} action={action()} />
 
   function action() {

@@ -11,4 +11,5 @@
 | `ai-prompts.md`        | Shared AI prompt template (Work Plan 8.2)                                       |
 | `accounts.md`           | Sign-in, sessions, roles, who may open what, and how to make the first administrator |
 | `testing.md`           | How to write backend tests: `@IntegrationTest`, `@ModuleTest`, coverage report |
+| `uploads.md`           | Photo uploads: what is checked, how a module uses them, the R2 buckets |
 | `weather.md`           | Weather forecast: caching, what is in Valkey, Open-Meteo terms                 |
