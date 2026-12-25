@@ -10,17 +10,15 @@ import java.util.stream.Stream;
 
 import com.jayway.jsonpath.JsonPath;
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.audit.AuditTestRows;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -39,7 +37,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @IntegrationTest
 @AutoConfigureMockMvc
-@ExtendWith(OutputCaptureExtension.class)
 class GuidanceLanguagesApiTests {
 
 	private static final String ADMIN_PATH = "/api/admin/guidance/articles";
@@ -195,7 +192,7 @@ class GuidanceLanguagesApiTests {
 	}
 
 	@Test
-	void aCorrectionChangesTheTagsOfEveryVersionAndRecordsEachPublishedOne(CapturedOutput output) {
+	void aCorrectionChangesTheTagsOfEveryVersionAndRecordsEachPublishedOne() {
 		long english = published("EN", "PLANTING");
 		long sinhala = published("SI", "PLANTING");
 		long tamil = this.data.article(this.group, "TA", "TA title", this.beans, "PLANTING", "PLANTING", "DRAFT");
@@ -206,13 +203,13 @@ class GuidanceLanguagesApiTests {
 			assertThat(get(id)).bodyJson().extractingPath("$.topic").isEqualTo("HARVEST");
 		}
 		assertThat(get(sinhala)).bodyJson().extractingPath("$.title").isEqualTo("SI title");
-		assertThat(output).contains("article " + english + " corrected by user " + this.adminId)
-			.contains("article " + sinhala + " corrected by user " + this.adminId)
-			.doesNotContain("article " + tamil + " corrected");
+		assertThat(correctors(english)).containsExactly(this.adminId);
+		assertThat(correctors(sinhala)).containsExactly(this.adminId);
+		assertThat(correctors(tamil)).isEmpty();
 	}
 
 	@Test
-	void aCorrectionOfOnlyTheTextLeavesTheOtherVersionAlone(CapturedOutput output) {
+	void aCorrectionOfOnlyTheTextLeavesTheOtherVersionAlone() {
 		long english = published("EN", "PLANTING");
 		long sinhala = published("SI", "PLANTING");
 
@@ -221,7 +218,8 @@ class GuidanceLanguagesApiTests {
 		assertThat(send(HttpMethod.GET, PUBLIC_PATH + "/" + sinhala, null, "FARMER")).bodyJson()
 			.extractingPath("$.updatedAt")
 			.isNull();
-		assertThat(output).doesNotContain("article " + sinhala + " corrected");
+		assertThat(correctors(english)).containsExactly(this.adminId);
+		assertThat(correctors(sinhala)).isEmpty();
 	}
 
 	@ParameterizedTest
@@ -368,6 +366,15 @@ class GuidanceLanguagesApiTests {
 		catch (UnsupportedEncodingException ex) {
 			throw new IllegalStateException(ex);
 		}
+	}
+
+	/** Who corrected this article after it was published, from the audit history. */
+	private List<Long> correctors(long articleId) {
+		return new AuditTestRows(this.jdbc).of("guidance_articles", articleId)
+			.stream()
+			.filter((row) -> row.action().equals("GUIDANCE_CORRECTED"))
+			.map(AuditTestRows.Row::actorId)
+			.toList();
 	}
 
 }

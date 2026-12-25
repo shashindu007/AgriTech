@@ -10,8 +10,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.modulith.test.ApplicationModuleTest;
 
 /**
- * Starts only the module of the test class's package (Spring Modulith), with a real
- * PostGIS database and Valkey in throw-away containers.
+ * Starts only the module of the test class's package and {@code shared}, which every
+ * module may use (Spring Modulith), with a real PostGIS database and Valkey in throw-away
+ * containers.
  * <p>
  * Put the test class in the module's package, for example
  * {@code lk.agritech.connect.farms}. Beans of other modules are not created, so a test
@@ -22,7 +23,7 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
-@ApplicationModuleTest
+@ApplicationModuleTest(extraIncludes = "shared")
 @Import(TestcontainersConfiguration.class)
 public @interface ModuleTest {
 

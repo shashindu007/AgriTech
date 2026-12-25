@@ -50,23 +50,20 @@ marketplace/
   Each event lives in the `events` package of the module that sends it, for example
   `marketplace/events/OrderCompleted.java`. Other modules may use only that package, never `internal`.
 
+Telling a user something is an **ask**: the module that knows the news calls `NotificationsApi.send`
+in its own transaction ([docs/notifications.md](../notifications.md)). Only accounts sends an event
+instead, because notifications depends on accounts.
+
 | Event | Sent by | Listeners |
 |-------|---------|-----------|
-| `OfferSubmitted`, `OfferUpdated`, `OfferWithdrawn` | marketplace | notifications |
-| `OfferAccepted`, `OfferRejected`, `OfferExpiring` | marketplace | notifications |
-| `OrderStatusChanged` | marketplace | notifications |
-| `OrderCompleted` | marketplace | finance, notifications |
-| `ListingRemoved` | marketplace | notifications |
-| `ReminderDue` | crops | notifications |
-| `WeatherAlertRaised` | weather | notifications |
-| `PriceAlertTriggered` | prices | notifications |
+| `OrderCompleted` | marketplace | finance |
 | `VerificationDecided` | accounts | notifications |
 
 The Spring Modulith test fails the build when:
 1. modules depend on each other in a circle (for example, `crops` must never ask `marketplace`);
 2. a module uses another module's `internal` classes;
 3. a module writes another module's tables (ask its API or send an event instead);
-4. anything asks `notifications` or `admin` (they are at the top).
+4. anything asks `admin` (it is at the top).
 
 ## Database
 - Tables and columns follow the ER diagram exactly.
