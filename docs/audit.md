@@ -1,8 +1,8 @@
 # Audit history
 
-Owner: Winuka. Story ATC-097, parts 1 and 2. The table `audit_logs` keeps who changed what, when,
-why, before and after. The application can add and read rows, but the database refuses to change or
-delete them. The searchable page for administrators comes with part 3.
+Owner: Winuka. Story ATC-097. The table `audit_logs` keeps who changed what, when, why, before and
+after. The application can add and read rows, but the database refuses to change or delete them.
+Administrators search it on the page **Audit history** (`/admin/audit-logs`).
 
 ## Record a change
 
@@ -30,6 +30,30 @@ auditLog.record(new AuditEntry(adminId, "LISTING_HIDDEN", "produce_listings", li
 | weather | `WEATHER_WARNING_ADDED`, `WEATHER_WARNING_CORRECTED`, `WEATHER_WARNING_ENDED` |
 
 Still to connect by their stories: moderation, offers and orders.
+
+## Read the history
+
+`AuditHistory` (in `shared.audit`) is the only way to read the rows. Any module may use it, but it
+must check first that the user may see the record.
+
+```java
+auditHistory.of("plots", plotId);                       // one record, the oldest change first
+auditHistory.search(new AuditSearch(action, entity, entityId, actorId, from, to), 20, 0);
+auditHistory.count(search);                              // for the number of pages
+```
+
+Every filter of `AuditSearch` may be null. `from` and `to` are days in Sri Lanka, and both count.
+
+## The audit page
+
+`GET /api/admin/audit-logs` (administrators only) returns pages of 20 rows, the newest first, with
+the name of the user who made the change. It can filter by action, table, record ID, user ID and
+days (`from`, `to` as yyyy-mm-dd). `GET /api/admin/audit-logs/filter-options` lists the actions and
+tables that have at least one row. The page keeps the search in its address, so a shared link shows
+the same rows.
+
+A new action needs a label under `auditLog.actions` in `admin.json` (en, si, ta). Until it has one,
+the page shows the action's code.
 
 ## In tests
 
