@@ -1,10 +1,15 @@
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ApiError } from '../../../api/client'
-import { Alert, Button, Card, EmptyState, PageHeader, Pager, Select } from '../../../components/ui'
-import { useListingSearch } from '../api/queries'
+import { Button, Card, EmptyState, PageHeader, Pager, Select } from '../../../components/ui'
+import { hasAnyRole, useSessionStore } from '../../../stores/session'
+import { useListingSearch, type FoundListing } from '../api/queries'
 import { FoundListingCard } from '../components/FoundListingCard'
 import { ListingFilterPanel } from '../components/ListingFilterPanel'
+import { MarketError } from '../components/MarketError'
+import { isNoAccess } from '../components/noAccess'
+import { reportButtonId } from '../components/reportButtonId'
+import { ReportPanel } from '../components/ReportPanel'
 import { SearchForm } from '../components/SearchForm'
 import { LISTING_SORTS, useMarketAddress, type ListingSort } from '../hooks/useMarketAddress'
 import styles from './MarketPage.module.css'
@@ -12,13 +17,24 @@ import styles from './MarketPage.module.css'
 /**
  * Market: buyers search the active listings by crop and variety (ATC-057), and filter and sort them
  * (ATC-058). All of it is kept in the page address, so a reload, a shared link and the back button
- * show the same results. The server checks the role on every request.
+ * show the same results. The server checks the role on every request. They can also report a listing
+ * (ATC-062): the open form belongs to the page, because a listing can leave the results at any time.
  */
 export function MarketPage() {
   const { t } = useTranslation('marketplace')
   const address = useMarketAddress()
   const { text, filters, sort, page } = address
   const search = useListingSearch(text, filters, sort, page)
+  const isFarmer = useSessionStore((state) => hasAnyRole(state.user, ['FARMER']))
+
+  const [report, setReport] = useState<{ listing: FoundListing; sent: boolean }>()
+  const closed = useRef<FoundListing>(undefined)
+  // The form is gone, so a keyboard user goes on from the button that opened it
+  useEffect(() => {
+    if (report || !closed.current) return
+    document.getElementById(reportButtonId(closed.current))?.focus()
+    closed.current = undefined
+  }, [report])
 
   const showPage = (next: number) => {
     address.setPage(next)
@@ -28,9 +44,11 @@ export function MarketPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('search.title')} subtitle={t('search.intro')} />
-      <Link to="/market/listings" className={styles.link}>
-        {t('search.myListings')}
-      </Link>
+      {isFarmer && (
+        <Link to="/market/listings" className={styles.link}>
+          {t('search.myListings')}
+        </Link>
+      )}
       <Card>
         <SearchForm text={text} onSearch={address.setText} />
         <ListingFilterPanel
@@ -53,7 +71,23 @@ export function MarketPage() {
       </Select>
       {/* When only a reload fails, the list stays, but the buyer knows it may be old */}
       {search.data && search.error && !isNoAccess(search.error) && (
-        <SearchError error={search.error} hasOldList onRetry={() => void search.refetch()} />
+        <MarketError
+          error={search.error}
+          oldDataText={t('search.reloadError')}
+          onRetry={() => void search.refetch()}
+        />
+      )}
+      {report && (
+        <ReportPanel
+          key={report.listing.id}
+          listing={report.listing}
+          sent={report.sent}
+          onSent={() => setReport({ ...report, sent: true })}
+          onClose={() => {
+            closed.current = report.listing
+            setReport(undefined)
+          }}
+        />
       )}
       {results()}
     </div>
@@ -62,7 +96,7 @@ export function MarketPage() {
   function results() {
     const { data, error } = search
     if (error && (!data || isNoAccess(error))) {
-      return <SearchError error={error} onRetry={() => void search.refetch()} />
+      return <MarketError error={error} onRetry={() => void search.refetch()} />
     }
     if (!data) return <p role="status">{t('page.loading')}</p>
 
@@ -118,7 +152,13 @@ export function MarketPage() {
         <ul className={styles.list} aria-label={t('search.results')}>
           {items.map((listing) => (
             <li key={listing.id}>
-              <FoundListingCard listing={listing} />
+              <FoundListingCard
+                listing={listing}
+                // One form at a time: a second one would replace the text of the first
+                onReport={
+                  report && !report.sent ? undefined : () => setReport({ listing, sent: false })
+                }
+              />
             </li>
           ))}
         </ul>
@@ -136,40 +176,4 @@ export function MarketPage() {
       </div>
     )
   }
-}
-
-function isNoAccess(error: Error) {
-  return error instanceof ApiError && (error.status === 401 || error.status === 403)
-}
-
-type SearchErrorProps = {
-  error: Error
-  /** An earlier list is still on screen */
-  hasOldList?: boolean
-  onRetry: () => void
-}
-
-function SearchError({ error, hasOldList = false, onRetry }: Readonly<SearchErrorProps>) {
-  const { t } = useTranslation('marketplace')
-  if (isNoAccess(error)) {
-    return (
-      <Alert tone="error" title={t('search.noAccessTitle')}>
-        {t('search.noAccessText')}
-      </Alert>
-    )
-  }
-  return (
-    <div className={styles.error}>
-      {hasOldList ? (
-        <Alert tone="error">{t('search.reloadError')}</Alert>
-      ) : (
-        <Alert tone="error" title={t('search.errorTitle')}>
-          {t('page.loadErrorText')}
-        </Alert>
-      )}
-      <Button variant="secondary" onClick={onRetry}>
-        {t('page.retry')}
-      </Button>
-    </div>
-  )
 }

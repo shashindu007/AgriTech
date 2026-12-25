@@ -1,15 +1,17 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
+import { useSessionStore } from '../stores/session'
 import { createQueryClient } from './queryClient'
 import { routes } from './router'
 
 // Feature pages load data (for example /prices). The server answers with empty lists: no farms
 // or plots for /farm, an empty page for everything else.
 beforeEach(() => {
+  signInAs('FARMER')
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string) =>
@@ -30,6 +32,11 @@ afterEach(() => {
 const pcMenu = () => screen.getByLabelText('Main menu', { selector: 'nav' })
 const phoneMenu = () => screen.getByRole('navigation', { name: 'Menu' })
 
+/** Someone with these roles is signed in; made-up person (docs/rules/README.md) */
+function signInAs(...roles: string[]) {
+  useSessionStore.getState().signIn('token-1', { id: 1, fullName: 'Test Person', roles })
+}
+
 /** Opens the website at one address, without a real browser */
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -47,9 +54,126 @@ const linkNames = (menu: HTMLElement) =>
 /** The link with this text inside one menu */
 const menuLink = (menu: HTMLElement, text: string) => within(menu).getByText(text).closest('a')
 
+describe('Who may see what (ATC-009)', () => {
+  it.each([
+    ['FARMER', ['Home', 'My farm', 'Market', 'Prices', 'Weather', 'Guidance']],
+    ['BUYER', ['Home', 'Market', 'Prices']],
+    ['DEALER', ['Home']],
+    ['OFFICER', ['Home', 'Guidance']],
+    ['ADMIN', ['Home', 'Market', 'Prices', 'Weather', 'Guidance', 'Admin']],
+  ])('%s sees only the menus of that role', (role, menu) => {
+    signInAs(role)
+    renderAt('/')
+
+    expect(linkNames(pcMenu())).toEqual(menu)
+    expect(linkNames(phoneMenu()).at(-1)).toBe('Profile')
+    expect(linkNames(phoneMenu()).length).toBeLessThanOrEqual(5)
+  })
+
+  it.each(['/', '/market', '/guidance'])(
+    'someone who waits for approval sees the application instead of %s (ATC-008)',
+    async (path) => {
+      signInAs()
+      const router = renderAt(path)
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'My application' }),
+      ).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/application')
+    },
+  )
+
+  it.each([
+    ['/farm', ['FARMER']],
+    ['/farm/crops', ['FARMER']],
+    ['/farm/reminders', ['FARMER']],
+    ['/market', ['FARMER', 'BUYER', 'ADMIN']],
+    ['/market/listings', ['FARMER']],
+    ['/market/listings/7', ['FARMER', 'BUYER', 'ADMIN']],
+    ['/market/listings/7/offers', ['FARMER']],
+    ['/prices', ['FARMER', 'BUYER', 'ADMIN']],
+    ['/weather', ['FARMER', 'ADMIN']],
+    ['/guidance', ['FARMER', 'OFFICER', 'ADMIN']],
+    ['/admin', ['ADMIN']],
+    ['/admin/master-lists', ['ADMIN']],
+    ['/admin/prices', ['ADMIN']],
+    ['/admin/weather', ['ADMIN']],
+    ['/admin/guidance', ['ADMIN']],
+    ['/admin/guidance/new', ['ADMIN']],
+    ['/profile', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
+    ['/notifications', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
+    ['/application', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
+  ])('%s opens only for its roles', (path, allowed) => {
+    for (const role of ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']) {
+      signInAs(role)
+      renderAt(path)
+      const refused = screen.queryByText('Your account cannot use this page.') !== null
+      expect(refused, `${role} at ${path}`).toBe(!allowed.includes(role))
+      cleanup()
+    }
+  })
+
+  it('asks a visitor to sign in, then opens the page they wanted', async () => {
+    useSessionStore.getState().clear()
+    const router = renderAt('/prices?page=2')
+
+    expect(router.state.location.pathname).toBe('/sign-in')
+    expect(linkNames(phoneMenu())).toEqual(['Home', 'Sign in'])
+
+    act(() => signInAs('BUYER'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/prices'))
+    expect(router.state.location.search).toBe('?page=2')
+  })
+
+  it('leaves the marketplace terms open to everyone', () => {
+    useSessionStore.getState().clear()
+    const router = renderAt('/market/terms')
+
+    expect(router.state.location.pathname).toBe('/market/terms')
+  })
+
+  it('waits while it is not known who is signed in', () => {
+    useSessionStore.setState({ status: 'checking', accessToken: null, user: null })
+    const router = renderAt('/farm')
+
+    expect(router.state.location.pathname).toBe('/farm')
+    expect(screen.getByText('One moment…')).toBeInTheDocument()
+  })
+
+  it('offers to try again without internet, and does not ask to sign in', async () => {
+    useSessionStore.setState({ status: 'unreachable', accessToken: null, user: null })
+    const router = renderAt('/farm')
+    vi.stubGlobal('fetch', async (path: string) =>
+      String(path) === '/api/accounts/auth/refresh'
+        ? Response.json({ accessToken: 'token-2', user: { id: 1, roles: ['FARMER'] } })
+        : Response.json([]),
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'My farm' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/farm')
+  })
+
+  it('gives administrators a page with links to their pages', () => {
+    signInAs('ADMIN')
+    renderAt('/admin')
+
+    expect(screen.getByRole('link', { name: 'Master lists' })).toHaveAttribute(
+      'href',
+      '/admin/master-lists',
+    )
+  })
+})
+
 describe('App layout and pages', () => {
   it('starts the real app on the Home page', () => {
-    render(<App />)
+    // With the same provider as in main.tsx
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <App />
+      </QueryClientProvider>,
+    )
 
     expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
   })

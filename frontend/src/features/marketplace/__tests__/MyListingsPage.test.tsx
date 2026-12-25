@@ -58,6 +58,9 @@ const growing: GrowingCrop = {
   plannedUnitId: 5,
 }
 
+/** What is sent when the farmer adds nothing (ATC-055) */
+const noOptions = { askingPricePerUnit: null, minOrderQuantity: null, deliveryOption: null }
+
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 
 let listings: Listing[]
@@ -199,7 +202,9 @@ describe('My listings (ATC-054)', () => {
 
     expect(await screen.findByText('Draft')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
-    expect(saved).toEqual([{ listingKind: 'HARVESTED', harvestId: 6, quantity: 40.5 }])
+    expect(saved).toEqual([
+      { listingKind: 'HARVESTED', harvestId: 6, quantity: 40.5, ...noOptions },
+    ])
   })
 
   it('needs a harvest and a quantity that is still left', async () => {
@@ -236,6 +241,7 @@ describe('My listings (ATC-054)', () => {
       quantity: 300,
       unitId: 5,
       readyDate: '2099-03-01',
+      ...noOptions,
     })
   })
 
@@ -465,8 +471,24 @@ describe('Changing a listing (ATC-056)', () => {
       {
         method: 'PUT',
         path: '/api/marketplace/listings/1',
-        body: { quantity: 800, readyDate: null, version: 3 },
+        body: { quantity: 800, readyDate: null, ...noOptions, version: 3 },
       },
+    ])
+  })
+
+  it('opens the offers of a published listing, not of a draft or a closed one (ATC-065)', async () => {
+    listings = [
+      harvested,
+      { ...harvested, id: 11, status: 'ACTIVE' },
+      { ...harvested, id: 12, status: 'PAUSED' },
+      { ...harvested, id: 13, status: 'CLOSED' },
+    ]
+    renderPage()
+
+    const links = await screen.findAllByRole('link', { name: 'See offers: Test beans' })
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/market/listings/11/offers',
+      '/market/listings/12/offers',
     ])
   })
 
@@ -485,7 +507,12 @@ describe('Changing a listing (ATC-056)', () => {
     await click('Save changes')
 
     await waitFor(() => expect(changes).toHaveLength(1))
-    expect(changes[0].body).toEqual({ quantity: 300, readyDate: '2099-04-01', version: 0 })
+    expect(changes[0].body).toEqual({
+      quantity: 300,
+      readyDate: '2099-04-01',
+      ...noOptions,
+      version: 0,
+    })
   })
 
   it('takes only whole numbers of pieces', async () => {

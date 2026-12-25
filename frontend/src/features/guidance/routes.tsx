@@ -22,8 +22,7 @@ export const adminAnnouncementRoutes: RouteObject[] = [
 
 /**
  * Admin pages to write, review and publish guidance (ATC-042), placed under /admin/guidance by
- * app/router.tsx. The server lets only administrators in; the role guard on the route comes with
- * ATC-009.
+ * app/router.tsx. Only administrators may open them (ATC-009).
  */
 export const adminGuidanceRoutes: RouteObject[] = [
   { index: true, element: <AdminGuidanceListPage /> },

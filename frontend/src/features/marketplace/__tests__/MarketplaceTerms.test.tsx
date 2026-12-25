@@ -1,6 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../../../app/queryClient'
@@ -21,16 +20,15 @@ afterEach(() => {
 })
 
 /** A tiny website: an offer screen that shows the notice, and the terms page. */
-function renderNoticeOnOfferScreen() {
+function renderNoticeOnOfferScreen(address = '/offer') {
   const router = createMemoryRouter(
     [
       { path: '/offer', element: <MarketplaceTermsNotice /> },
       { path: '/market/terms', element: <MarketplaceTermsPage /> },
     ],
-    { initialEntries: ['/offer'] },
+    { initialEntries: [address] },
   )
   render(<RouterProvider router={router} />)
-  return router
 }
 
 function renderTermsPage() {
@@ -87,22 +85,22 @@ describe('MarketplaceTermsNotice (ATC-068)', () => {
     expect(screen.getByRole('heading', { name: 'Before you continue' })).toBeInTheDocument()
     expect(screen.getByText(/commercial offer, not an auction/)).toBeInTheDocument()
     expect(screen.getByText(/does not deliver produce or guarantee payment/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Read the full marketplace terms' })).toHaveAttribute(
-      'href',
-      '/market/terms',
-    )
-    expect(screen.getByRole('link', { name: 'How to report a problem' })).toHaveAttribute(
-      'href',
-      '/market/terms#report',
-    )
+    const terms = screen.getByRole('link', {
+      name: 'Read the full marketplace terms (opens in a new tab)',
+    })
+    const report = screen.getByRole('link', {
+      name: 'How to report a problem (opens in a new tab)',
+    })
+    expect(terms).toHaveAttribute('href', '/market/terms')
+    expect(report).toHaveAttribute('href', '/market/terms#report')
+    // In the same tab, a form around the notice would lose what the user typed
+    expect(terms).toHaveAttribute('target', '_blank')
+    expect(report).toHaveAttribute('target', '_blank')
   })
 
-  it('opens the terms page at the report section', async () => {
-    const router = renderNoticeOnOfferScreen()
+  it('leads to the report section of the terms page', () => {
+    renderNoticeOnOfferScreen('/market/terms#report')
 
-    await userEvent.click(screen.getByRole('link', { name: 'How to report a problem' }))
-
-    expect(router.state.location.pathname).toBe('/market/terms')
     const section = screen
       .getByRole('heading', { name: 'How to report a problem' })
       .closest('section')

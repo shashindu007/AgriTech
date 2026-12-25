@@ -12,11 +12,15 @@ import lk.agritech.connect.marketplace.internal.repository.ListingSearchQueries.
 import lk.agritech.connect.marketplace.internal.web.dto.FoundListingResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingFilterOptionsResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingSearchResponse;
+import lk.agritech.connect.shared.error.NotFoundException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The produce search for buyers (ATC-057), with filters and sorting (ATC-058). */
+/**
+ * The produce search for buyers (ATC-057), with filters and sorting (ATC-058), and the
+ * details of one listing (ATC-059).
+ */
 @Service
 public class ListingSearchService {
 
@@ -43,6 +47,14 @@ public class ListingSearchService {
 		return new ListingSearchResponse(items, page, size, totalItems, (int) ((totalItems + size - 1) / size));
 	}
 
+	/** One listing that is for sale now. For any other listing the answer is 404. */
+	@Transactional(readOnly = true)
+	public FoundListingResponse details(long id) {
+		return this.listings.findForSale(id)
+			.map(ListingSearchService::toResponse)
+			.orElseThrow(() -> new NotFoundException("Listing"));
+	}
+
 	/** What the filters can offer: only what is for sale now. */
 	@Transactional(readOnly = true)
 	public ListingFilterOptionsResponse filterOptions() {
@@ -59,7 +71,8 @@ public class ListingSearchService {
 
 	private static FoundListingResponse toResponse(FoundListing row) {
 		return new FoundListingResponse(row.id(), row.kind(), row.crop(), row.variety(), row.gradeCode(),
-				row.quantityAvailable(), row.unit(), row.readyDate(), row.district());
+				row.quantityAvailable(), row.minOrderQuantity(), row.unit(), row.unitKind(), row.readyDate(),
+				row.district(), row.askingPricePerUnit(), row.deliveryOption());
 	}
 
 }

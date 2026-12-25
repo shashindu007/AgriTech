@@ -95,7 +95,7 @@ public class FarmService {
 				this.formLists.areaUnits()
 					.stream()
 					.map((u) -> new FarmFormOptionsResponse.AreaUnit(u.code(), u.nameEn(), u.nameSi(), u.nameTa(),
-							u.active()))
+							u.toSquareMetres(), u.active()))
 					.toList());
 	}
 

@@ -1,4 +1,12 @@
 {
+  "home": {
+    "title": "Admin",
+    "masterLists": "Master lists",
+    "prices": "Reference prices",
+    "guidance": "Guidance articles",
+    "weather": "Weather warnings",
+    "dataStatus": "Data status"
+  },
   "masterLists": {
     "title": "Master lists",
     "intro": "The crops, varieties, districts and units that every form offers. Deactivate a row instead of deleting it: old records keep it.",
@@ -56,6 +64,53 @@
       "WEIGHT": "Weight",
       "VOLUME": "Volume",
       "COUNT": "Count"
+    }
+  },
+  "dataStatus": {
+    "title": "Data status",
+    "intro": "Check that prices and weather are fresh, and fix imports that had problems.",
+    "noAccessTitle": "Only administrators can see the data status",
+    "noAccessText": "Sign in with an administrator account.",
+    "upToDate": "Up to date",
+    "prices": {
+      "title": "Reference prices",
+      "noData": "No prices yet",
+      "old": "Old",
+      "report": "Newest report: {{date}}. Prices saved: {{saved}}.",
+      "savedAt": "Last saved:"
+    },
+    "weather": {
+      "title": "Weather forecasts",
+      "district": "District {{id}}",
+      "late": "Late",
+      "noData": "No forecast yet",
+      "updated": "Last update:",
+      "lateHint": "Forecasts are normally refreshed every 4 hours. If a district stays late, the weather service or the hourly job may have stopped. The server log shows the reason.",
+      "noneInUse": "No crops are growing now, so no forecast has to be refreshed.",
+      "notInUse": "Districts without growing crops, not refreshed: {{number}}"
+    },
+    "problems": {
+      "title": "Imports with problems",
+      "empty": "No import had problems.",
+      "tip": "Correct the rejected lines and upload only those lines. Prices that are already saved would be rejected again.",
+      "fix": "Go to prices to fix it",
+      "report": "Report of {{date}}",
+      "counts": "{{saved}} saved, {{rejected}} rejected",
+      "PARTIAL": "Partly saved",
+      "FAILED": "Nothing saved",
+      "show": "Show the errors",
+      "english": "The first errors of the import. They are in English only."
+    },
+    "method": {
+      "AUTO": "Automatic",
+      "FILE_UPLOAD": "File upload",
+      "MANUAL": "Typed in"
+    },
+    "pager": {
+      "label": "Pages of imports with problems",
+      "previous": "Previous",
+      "next": "Next",
+      "status": "Page {{page}} of {{total}}"
     }
   },
   "form": {

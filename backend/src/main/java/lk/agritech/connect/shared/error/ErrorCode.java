@@ -42,6 +42,35 @@ public enum ErrorCode {
 	/** Not possible, because the farmer has removed the plot. */
 	PLOT_REMOVED(HttpStatus.CONFLICT, "Plot removed"),
 
+	/** The buyer already has an open offer on this listing. */
+	OFFER_EXISTS(HttpStatus.CONFLICT, "Offer exists"),
+
+	/** The offer was changed after the user opened it, so nothing is saved. */
+	OFFER_CHANGED(HttpStatus.CONFLICT, "Offer changed"),
+
+	/** The offer is accepted, rejected, withdrawn or over, so it stays as it is. */
+	OFFER_CLOSED(HttpStatus.CONFLICT, "Offer closed"),
+
+	/**
+	 * The order went on after the user opened it, so this step does not fit any more.
+	 */
+	ORDER_CHANGED(HttpStatus.CONFLICT, "Order changed"),
+
+	/** A buyer who is also a farmer cannot make an offer on their own listing. */
+	OWN_LISTING(HttpStatus.CONFLICT, "Own listing"),
+
+	/** The user already has an open report about the same listing or its seller. */
+	REPORT_EXISTS(HttpStatus.CONFLICT, "Report exists"),
+
+	/** An uploaded file has too many bytes or pixels (ATC-101). */
+	FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "File too large"),
+
+	/** An uploaded file is not of a kind we accept, whatever its name says. */
+	FILE_TYPE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "File type not allowed"),
+
+	/** An uploaded photo is damaged. */
+	FILE_UNREADABLE(HttpStatus.BAD_REQUEST, "File cannot be read"),
+
 	/** Too many attempts in a short time (sign-in, password reset). */
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts"),
 

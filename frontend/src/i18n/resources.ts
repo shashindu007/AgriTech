@@ -8,6 +8,7 @@ import enCrops from './locales/en/crops.json'
 import enFarms from './locales/en/farms.json'
 import enGuidance from './locales/en/guidance.json'
 import enMarketplace from './locales/en/marketplace.json'
+import enNotifications from './locales/en/notifications.json'
 import enPrices from './locales/en/prices.json'
 import enReminders from './locales/en/reminders.json'
 import enTimeline from './locales/en/timeline.json'
@@ -21,6 +22,7 @@ import siCrops from './locales/si/crops.json'
 import siFarms from './locales/si/farms.json'
 import siGuidance from './locales/si/guidance.json'
 import siMarketplace from './locales/si/marketplace.json'
+import siNotifications from './locales/si/notifications.json'
 import siPrices from './locales/si/prices.json'
 import siReminders from './locales/si/reminders.json'
 import siTimeline from './locales/si/timeline.json'
@@ -34,6 +36,7 @@ import taCrops from './locales/ta/crops.json'
 import taFarms from './locales/ta/farms.json'
 import taGuidance from './locales/ta/guidance.json'
 import taMarketplace from './locales/ta/marketplace.json'
+import taNotifications from './locales/ta/notifications.json'
 import taPrices from './locales/ta/prices.json'
 import taReminders from './locales/ta/reminders.json'
 import taTimeline from './locales/ta/timeline.json'
@@ -49,6 +52,7 @@ export const resources = {
     farms: enFarms,
     guidance: enGuidance,
     marketplace: enMarketplace,
+    notifications: enNotifications,
     prices: enPrices,
     reminders: enReminders,
     timeline: enTimeline,
@@ -64,6 +68,7 @@ export const resources = {
     farms: siFarms,
     guidance: siGuidance,
     marketplace: siMarketplace,
+    notifications: siNotifications,
     prices: siPrices,
     reminders: siReminders,
     timeline: siTimeline,
@@ -79,6 +84,7 @@ export const resources = {
     farms: taFarms,
     guidance: taGuidance,
     marketplace: taMarketplace,
+    notifications: taNotifications,
     prices: taPrices,
     reminders: taReminders,
     timeline: taTimeline,

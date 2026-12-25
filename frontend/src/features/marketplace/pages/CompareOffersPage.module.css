@@ -1,0 +1,51 @@
+/* Compare offers (ATC-065): one column on phone and PC, like My listings, but wider: the
+   table has many columns. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 1200px;
+}
+
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+.listing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.listing p {
+  margin: 0;
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/* It takes the focus, and the floating header must not cover it */
+.news {
+  scroll-margin-top: 112px;
+}
+
+.count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+@media (min-width: 600px) {
+  .sort {
+    max-width: 320px;
+  }
+}

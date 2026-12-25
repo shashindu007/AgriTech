@@ -13,6 +13,7 @@ import lk.agritech.connect.crops.HarvestStock;
 import lk.agritech.connect.crops.HarvestsApi;
 import lk.agritech.connect.farms.FarmsApi;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
+import lk.agritech.connect.marketplace.internal.domain.ListingOptions;
 import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries.ListingRow;
@@ -49,6 +50,8 @@ public class ListingService {
 	private static final Set<String> PRODUCE_KINDS = Set.of("WEIGHT", "COUNT");
 
 	static final String WHOLE_PIECES = "Enter a whole number of pieces.";
+
+	private static final String MINIMUM = "minOrderQuantity";
 
 	private final ListingQueries listings;
 
@@ -93,8 +96,9 @@ public class ListingService {
 	}
 
 	/**
-	 * Changes the quantity, and the ready date of planned produce (ATC-056). The harvest
-	 * keeps more or less for the listing in the same transaction.
+	 * Changes the quantity, what the farmer may add (ATC-055), and the ready date of
+	 * planned produce (ATC-056). The harvest keeps more or less for the listing in the
+	 * same transaction.
 	 * @throws NotFoundException when the listing is not this farmer's (404)
 	 * @throws InvalidInputException when a value does not fit (400)
 	 * @throws ConflictException when the listing is not open or was changed in the
@@ -116,6 +120,8 @@ public class ListingService {
 			errors.add(new InvalidField("quantity", sold.stripTrailingZeros().toPlainString()
 					+ " is already sold. Enter more than that, or close the listing."));
 		}
+		checkMinimum(request.options(), request.quantity(), errors);
+		checkWholeMinimum(request.options(), now.unitKind(), errors);
 		if (planned) {
 			checkReadyDate(request.readyDate(), errors);
 		}
@@ -127,7 +133,7 @@ public class ListingService {
 			moveStock(now, farmerId, request.quantity().subtract(now.quantityTotal()));
 		}
 		this.listings.update(listingId, request.quantity(), request.quantity().subtract(sold),
-				planned ? request.readyDate() : now.readyDate());
+				planned ? request.readyDate() : now.readyDate(), request.options());
 		return toResponse(this.listings.get(listingId, farmerId));
 	}
 
@@ -214,11 +220,15 @@ public class ListingService {
 		checkEmpty("cropCycleId", request.cropCycleId(), errors);
 		checkEmpty("unitId", request.unitId(), errors);
 		checkEmpty("readyDate", request.readyDate(), errors);
+		checkMinimum(request.options(), request.quantity(), errors);
 		throwIfAny(errors);
 		HarvestStock harvest = this.harvests.commit(request.harvestId(), farmerId, request.quantity());
+		// The unit is known only now. An error here also takes back the commit.
+		checkWholeMinimum(request.options(), unitKind(harvest.unitId()), errors);
+		throwIfAny(errors);
 		return new NewListing(ListingKind.HARVESTED, harvest.harvestId(), null, harvest.cropId(), harvest.varietyId(),
 				harvest.gradeId(), request.quantity(), harvest.unitId(), harvest.harvestDate(),
-				districtOf(harvest.plotId(), farmerId));
+				districtOf(harvest.plotId(), farmerId), request.options());
 	}
 
 	private NewListing planned(long farmerId, CreateListingRequest request) {
@@ -233,13 +243,16 @@ public class ListingService {
 		else if (!UnitRules.quantityFits(request.quantity(), unit.get().kind())) {
 			errors.add(new InvalidField("quantity", WHOLE_PIECES));
 		}
+		checkMinimum(request.options(), request.quantity(), errors);
+		unit.ifPresent((known) -> checkWholeMinimum(request.options(), known.kind(), errors));
 		checkReadyDate(request.readyDate(), errors);
 		checkEmpty("harvestId", request.harvestId(), errors);
 		throwIfAny(errors);
 		GrowingCrop crop = this.harvests.findGrowingCrop(request.cropCycleId(), farmerId)
 			.orElseThrow(() -> new NotFoundException("Active crop"));
 		return new NewListing(ListingKind.PLANNED, null, crop.cropCycleId(), crop.cropId(), crop.varietyId(), null,
-				request.quantity(), request.unitId(), request.readyDate(), districtOf(crop.plotId(), farmerId));
+				request.quantity(), request.unitId(), request.readyDate(), districtOf(crop.plotId(), farmerId),
+				request.options());
 	}
 
 	/** Only the district, never the plot or farm: a listing is for other people. */
@@ -252,6 +265,30 @@ public class ListingService {
 			.stream()
 			.filter((unit) -> unitId != null && unit.id() == unitId && PRODUCE_KINDS.contains(unit.kind()))
 			.findFirst();
+	}
+
+	/** A harvest keeps its unit also after an administrator deactivates the unit. */
+	private String unitKind(short unitId) {
+		return this.masterData.listUnits(true)
+			.stream()
+			.filter((unit) -> unit.id() == unitId)
+			.map(UnitResponse::kind)
+			.findFirst()
+			.orElseThrow();
+	}
+
+	private static void checkMinimum(ListingOptions options, BigDecimal quantity, List<InvalidField> errors) {
+		BigDecimal minimum = options.minOrderQuantity();
+		if (minimum != null && minimum.compareTo(quantity) > 0) {
+			errors.add(new InvalidField(MINIMUM, "Enter the quantity you list, or less."));
+		}
+	}
+
+	private static void checkWholeMinimum(ListingOptions options, String unitKind, List<InvalidField> errors) {
+		BigDecimal minimum = options.minOrderQuantity();
+		if (minimum != null && !UnitRules.quantityFits(minimum, unitKind)) {
+			errors.add(new InvalidField(MINIMUM, WHOLE_PIECES));
+		}
 	}
 
 	private static void checkReadyDate(LocalDate readyDate, List<InvalidField> errors) {
@@ -276,9 +313,10 @@ public class ListingService {
 		}
 	}
 
-	private static ListingResponse toResponse(ListingRow row) {
+	static ListingResponse toResponse(ListingRow row) {
 		return new ListingResponse(row.id(), row.kind(), row.cropId(), row.crop(), row.variety(), row.gradeCode(),
 				row.quantityTotal(), row.quantityAvailable(), row.unitId(), row.unit(), row.readyDate(), row.district(),
+				row.options().askingPricePerUnit(), row.options().minOrderQuantity(), row.options().deliveryOption(),
 				row.status(), row.version());
 	}
 

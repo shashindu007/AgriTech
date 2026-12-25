@@ -3,6 +3,8 @@
 // money is numeric(12,2) in rupees. Each message is a key in crops.json (errors.*).
 import { z } from 'zod'
 
+export { isMoney } from '../../../lib/money'
+
 export type CropErrorKey =
   | 'plotRequired'
   | 'cropRequired'
@@ -32,16 +34,6 @@ export const message = (key: CropErrorKey) => ({ message: key })
 
 /** Text limits. The server takes the same ones when its API is added. */
 export const LIMITS = { notes: 2000, product: 100, description: 200, lossReason: 200 }
-
-/** The largest amount that fits the database: 10 digits before the point */
-const MAX_MONEY = 9_999_999_999.99
-
-const MONEY = /^\d+(\.\d{1,2})?$/
-
-/** "" (left empty) or rupees above 0 with at most 2 decimals (cents). */
-export function isMoney(value: string) {
-  return value === '' || (MONEY.test(value) && Number(value) > 0 && Number(value) <= MAX_MONEY)
-}
 
 /** A text field that may be left empty, up to a limit. */
 export const optionalText = (max: number, tooLong: CropErrorKey) =>

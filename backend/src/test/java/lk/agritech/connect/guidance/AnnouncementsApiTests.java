@@ -74,6 +74,7 @@ class AnnouncementsApiTests {
 	@AfterEach
 	void deleteAll() {
 		this.jdbc.update("delete from announcements");
+		this.jdbc.update("delete from buyer_profiles");
 		this.people.deleteAll();
 	}
 
@@ -115,6 +116,16 @@ class AnnouncementsApiTests {
 		assertThat(titlesFor(this.admin)).containsExactly("All");
 		// A farmer who also buys sees both
 		assertThat(titlesFor(this.farmer, "FARMER", "BUYER")).contains("Buyers in Kandy", "Farmers in Kandy");
+	}
+
+	@Test
+	void theDistrictOfEveryProfileCounts() {
+		this.jdbc.update("insert into buyer_profiles (user_id, district_id) values (?, ?)", this.admin, GALLE);
+		publish(json("Galle", "null", "" + GALLE, TODAY, TODAY));
+		publish(json("Buyers in Kandy", "\"BUYER\"", "" + KANDY, TODAY, TODAY));
+
+		// The district of a buyer is in the buyer profile, not in a farmer profile
+		assertThat(titlesFor(this.admin, "BUYER")).containsExactly("Galle");
 	}
 
 	@Test

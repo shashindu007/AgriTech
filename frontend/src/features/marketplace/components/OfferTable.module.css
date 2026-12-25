@@ -1,0 +1,36 @@
+/* The offers on a listing (ATC-065). The table itself comes from the design system. */
+.stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+/* "Rs" stays on the line of the amount */
+.amount {
+  white-space: nowrap;
+}
+
+/* Written by the buyer: keeps the line breaks, and a long word does not make the page wider */
+.notes {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Accept and reject (ATC-066): next to each other in a tile, below each other in the PC table */
+.answers {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.answer {
+  padding: 0 var(--space-5);
+}
+
+@media (min-width: 1200px) {
+  .answers {
+    flex-direction: column;
+  }
+}

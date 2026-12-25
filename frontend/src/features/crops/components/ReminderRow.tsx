@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Tile } from '../../../components/ui'
 import { formatUpdatedAt } from '../../../lib/format'
@@ -10,16 +10,25 @@ import { placeText, repeatText } from './reminderText'
 type ReminderRowProps = {
   reminder: Reminder
   late?: boolean
+  /** The user came here for this one, from a notification */
+  pointedAt?: boolean
+  /** The forecast for this work (ATC-037) */
+  weather?: ReactNode
   /** A change is being saved, so no button works */
   pending: boolean
   onAction: (action: ReminderAction['action']) => void
   onEdit: () => void
 }
 
+/** Runs once, when the row appears */
+const bringIntoView = (row: HTMLLIElement | null) => row?.scrollIntoView?.({ block: 'center' })
+
 /** One reminder (ATC-036), like the "This week" card on Home: time, work, crop and plot. */
 export function ReminderRow({
   reminder,
   late = false,
+  pointedAt = false,
+  weather,
   pending,
   onAction,
   onEdit,
@@ -37,8 +46,8 @@ export function ReminderRow({
   ]
 
   return (
-    <li>
-      <Tile className={styles.row}>
+    <li ref={pointedAt ? bringIntoView : undefined}>
+      <Tile className={pointedAt ? `${styles.row} ${styles.pointedAt}` : styles.row}>
         <p className={styles.time}>
           {formatUpdatedAt(reminder.dueAt ?? '')}
           {late && <Badge tone="alert">{t('group.late')}</Badge>}
@@ -50,6 +59,7 @@ export function ReminderRow({
         {open && reminder.placeInUse === false && (
           <p className={styles.details}>{t('row.notInUse')}</p>
         )}
+        {weather}
         {open && !removing && (
           <div className={styles.buttons}>
             <Button disabled={pending} onClick={() => onAction('done')}>

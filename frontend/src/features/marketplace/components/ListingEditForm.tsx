@@ -12,18 +12,20 @@ import { useUpdateListing } from '../api/mutations'
 import type { Listing } from '../api/queries'
 import {
   editListingSchema,
+  optionsToSend,
   type EditListingValues,
   type ListingErrorKey,
 } from '../schemas/listingSchemas'
 import styles from './ListingForm.module.css'
 import { ListingFormButtons } from './ListingFormButtons'
+import { ListingOptionFields } from './ListingOptionFields'
 import { soldQuantity } from './soldQuantity'
 
 type ListingEditFormProps = { listing: Listing; onDone: () => void }
 
 /**
- * Changes the quantity of a listing, and the ready date of planned produce (ATC-056). The rest
- * comes from the harvest or crop, so it cannot be changed here.
+ * Changes the quantity of a listing, what the farmer may add (ATC-055), and the ready date of planned
+ * produce (ATC-056). The rest comes from the harvest or crop, so it cannot be changed here.
  */
 export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormProps>) {
   const { t, i18n } = useTranslation('marketplace')
@@ -46,6 +48,9 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
     defaultValues: {
       quantity: String(listing.quantityTotal ?? ''),
       readyDate: listing.readyDate ?? '',
+      askingPricePerUnit: String(listing.askingPricePerUnit ?? ''),
+      minOrderQuantity: String(listing.minOrderQuantity ?? ''),
+      deliveryOption: listing.deliveryOption ?? '',
     },
   })
 
@@ -72,6 +77,7 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
       {
         quantity: Number(values.quantity),
         readyDate: planned ? values.readyDate : null,
+        ...optionsToSend(values),
         version,
       },
       { onSuccess: onDone },
@@ -92,6 +98,7 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
         {planned && (
           <Input type="date" min={today} label={t('listing.readyDate')} {...field('readyDate')} />
         )}
+        <ListingOptionFields unit={nameIn(listing.unit, i18n.language)} field={field} />
       </div>
       {save.isError && <Alert tone="error">{t(`problem.${problemKey()}`)}</Alert>}
       <ListingFormButtons

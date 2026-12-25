@@ -9,11 +9,14 @@ import type { NewListing } from '../api/mutations'
 import type { HarvestStock } from '../api/queries'
 import {
   harvestListingSchema,
+  NO_OPTIONS,
+  optionsToSend,
   type HarvestListingValues,
   type ListingErrorKey,
 } from '../schemas/listingSchemas'
 import styles from './ListingForm.module.css'
 import { ListingFormButtons } from './ListingFormButtons'
+import { ListingOptionFields } from './ListingOptionFields'
 
 type HarvestListingFormProps = {
   harvests: readonly HarvestStock[]
@@ -48,7 +51,7 @@ export function HarvestListingForm({
     formState: { errors },
   } = useForm<HarvestListingValues>({
     resolver: zodResolver(harvestListingSchema(available, counted)),
-    defaultValues: { harvestId: '', quantity: '' },
+    defaultValues: { harvestId: '', quantity: '', ...NO_OPTIONS },
   })
   const harvestId = useWatch({ control, name: 'harvestId' })
   const chosen = harvests.find((row) => String(row.harvestId) === harvestId)
@@ -77,6 +80,7 @@ export function HarvestListingForm({
       listingKind: 'HARVESTED',
       harvestId: Number(values.harvestId),
       quantity: Number(values.quantity),
+      ...optionsToSend(values),
     })
 
   return (
@@ -105,6 +109,7 @@ export function HarvestListingForm({
           }
           {...field('quantity')}
         />
+        <ListingOptionFields unit={nameIn(chosen?.unit, language)} field={field} />
       </div>
       <ListingFormButtons pending={pending} onCancel={onCancel} />
     </form>

@@ -56,6 +56,157 @@
     "NEWEST": "Newest listings",
     "SOONEST": "Available soonest"
   },
+  "details": {
+    "open": "See details",
+    "openFor": "See details: {{crop}}",
+    "about": "About this produce",
+    "seller": "Seller",
+    "notVerified": "Not verified",
+    "notVerifiedText": "We have not verified this seller.",
+    "notForSaleTitle": "This listing is not for sale now",
+    "notForSaleText": "It may be sold out, or the farmer took it down. Go back to Market to find other produce.",
+    "reloadError": "The latest details could not be loaded. These details may be old."
+  },
+  "offer": {
+    "make": "Make an offer",
+    "makeFor": "Make an offer: {{crop}}",
+    "formTitle": "Your offer",
+    "price": "Your price for 1 {{unit}} (Rs)",
+    "quantity": "Quantity ({{unit}})",
+    "available": "{{amount}} is available.",
+    "minimum": "The smallest quantity is {{amount}}.",
+    "lastDay": "Last day of your offer",
+    "lastDayHint": "The farmer can accept it until the end of this day.",
+    "notes": "Notes for the farmer (optional)",
+    "notesHint": "For example, when you can collect. Do not write your phone number or address.",
+    "total": "Total",
+    "noTotal": "Enter a price and a quantity to see the total.",
+    "agree": "I have read these terms and agree to them.",
+    "send": "Send offer",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sentTitle": "Your offer was sent",
+    "sentText": "{{quantity}} for {{total}}, open until {{expires}}. This is not a sale yet: the farmer can accept or reject it.",
+    "error": {
+      "priceRequired": "Enter your price.",
+      "priceInvalid": "Enter a price above 0, with up to 2 decimals.",
+      "quantityRequired": "Enter the quantity.",
+      "quantityInvalid": "Enter a number above 0, with up to 3 decimals.",
+      "wholeNumber": "Pieces must be a whole number, for example 12.",
+      "tooMuch": "Only {{available}} is available. Lower the quantity.",
+      "tooLittle": "The smallest quantity is {{minimum}}. Enter more.",
+      "totalInvalid": "The total is too small or too large. Check the price and the quantity.",
+      "dateRequired": "Choose the last day of your offer.",
+      "dateInvalid": "Choose a day from today to {{days}} days from now.",
+      "notesTooLong": "Keep the notes to {{max}} characters or fewer.",
+      "agreeRequired": "Read the terms and tick this box to send your offer.",
+      "notAccepted": "The server did not accept this. Check it and try again."
+    },
+    "problem": {
+      "noAccess": "Only buyers can send offers. Sign in with your buyer account.",
+      "notForSale": "This produce is not for sale any more. Look for other listings.",
+      "notEnough": "Your offer was not sent, because less produce is left now. Check the available quantity and try again.",
+      "exists": "You already have an open offer on this listing. See the details of the listing to change or withdraw it.",
+      "ownListing": "This is your own listing, so you cannot make an offer.",
+      "checkFields": "The server did not accept the offer. Check the fields and try again.",
+      "sendFailed": "Your offer could not be sent. Check your internet connection and try again."
+    }
+  },
+  "mine": {
+    "price": "Your price for 1 {{unit}}",
+    "quantity": "Quantity",
+    "openUntil": "Open until",
+    "notes": "Notes",
+    "notSale": "This is not a sale yet: the farmer can accept or reject it.",
+    "over": "The time of this offer is over, so the farmer cannot accept it any more. You can make a new offer.",
+    "change": "Change offer",
+    "changeTitle": "Change your offer",
+    "withdraw": "Withdraw offer",
+    "withdrawText": "The farmer cannot accept a withdrawn offer. You can send a new offer later.",
+    "withdrawConfirm": "Yes, withdraw",
+    "withdrawing": "Withdrawing…",
+    "keep": "Keep my offer",
+    "loadError": "Your offer on this listing could not be loaded. Check your internet connection and try again.",
+    "news": {
+      "sent": "Your offer was sent.",
+      "changed": "Your offer was changed.",
+      "withdrawn": "Your offer was withdrawn. You can send a new one.",
+      "closed": "This offer is not open any more. The farmer may have answered it, or its time is over."
+    },
+    "problem": {
+      "notForSale": "This produce is not for sale now, so your offer cannot be changed. You can still withdraw it.",
+      "notEnough": "Your offer was not changed, because less produce is left now. Check the available quantity and try again.",
+      "changedElsewhere": "Nothing was saved, because this offer was changed on another screen. Cancel to see it as it is now, then change it again.",
+      "changeFailed": "Your offer could not be changed. Check your internet connection and try again.",
+      "withdrawFailed": "Your offer could not be withdrawn. Check your internet connection and try again."
+    }
+  },
+  "time": {
+    "today": "Ends today",
+    "over": "Expired"
+  },
+  "compare": {
+    "open": "See offers",
+    "openFor": "See offers: {{crop}}",
+    "title": "Compare offers",
+    "intro": "These offers are not sales yet. Look at the price, the quantity and the last day before you choose one.",
+    "back": "Back to My listings",
+    "left": "{{amount}} is left to sell.",
+    "caption": "Offers on this listing",
+    "found_one": "{{count}} open offer",
+    "found_other": "{{count}} open offers",
+    "sort": {
+      "label": "Sort by",
+      "TOTAL": "Highest total",
+      "PRICE": "Highest price for 1 {{unit}}",
+      "QUANTITY": "Largest quantity",
+      "ENDS": "Ends first"
+    },
+    "column": {
+      "number": "Offer",
+      "price": "Price for 1 {{unit}}",
+      "quantity": "Quantity",
+      "total": "Total",
+      "openUntil": "Open until",
+      "buyer": "Buyer",
+      "notes": "Notes"
+    },
+    "tooMuch": "More than what is left",
+    "noNotes": "No notes",
+    "emptyTitle": "No open offers yet",
+    "emptyText": "Offers from buyers appear here. An offer that is over or withdrawn is not shown.",
+    "notForSale": "This listing is not for sale now, so you cannot sell to these buyers.",
+    "notFoundTitle": "This listing was not found",
+    "notFoundText": "It may have been removed, or it is not yours. Go back to My listings.",
+    "noAccessTitle": "Sign in as a farmer",
+    "noAccessText": "Only the farmer can see the offers on a listing. Sign in with your farmer account.",
+    "loadErrorTitle": "The offers could not be loaded",
+    "reloadError": "The latest offers could not be loaded. These offers may be old."
+  },
+  "answer": {
+    "column": "Your answer",
+    "accept": "Accept",
+    "acceptFor": "Accept offer {{number}}",
+    "reject": "Reject",
+    "rejectFor": "Reject offer {{number}}",
+    "over": "Not possible any more",
+    "acceptTitle": "Accept offer {{number}}?",
+    "rejectTitle": "Reject offer {{number}}?",
+    "acceptText": "If you accept, {{quantity}} is kept for this buyer and an order is created. You cannot undo this here.",
+    "rejectText": "A rejected offer is closed, and you cannot accept it later. The buyer can send a new offer.",
+    "acceptConfirm": "I agree to the terms, accept",
+    "rejectConfirm": "Yes, reject",
+    "saving": "Saving…",
+    "back": "Go back",
+    "saveFailed": "Your answer could not be saved. Check your internet connection and try again.",
+    "news": {
+      "accepted": "You accepted offer {{number}}. {{quantity}} is kept for this buyer, and an order was created.",
+      "rejected": "You rejected offer {{number}}.",
+      "closed": "Offer {{number}} is not open any more. It may be answered already, the buyer may have withdrawn it, or its time is over.",
+      "changed": "Nothing was saved, because the buyer changed offer {{number}}. Look at the new terms, then answer again.",
+      "cannotSell": "Offer {{number}} was not accepted, because less produce is left now or the listing is not for sale any more."
+    }
+  },
   "page": {
     "title": "My listings",
     "intro": "The produce you want to sell. Buyers can see only active listings.",
@@ -100,6 +251,23 @@
     "saving": "Saving…",
     "cancel": "Cancel"
   },
+  "options": {
+    "askingPrice": "Asking price (Rs, optional)",
+    "askingPriceFor": "Asking price for 1 {{unit}} (Rs, optional)",
+    "askingPriceHint": "Buyers can still offer another price.",
+    "minimum": "Smallest quantity you sell (optional)",
+    "minimumIn": "Smallest quantity you sell ({{unit}}, optional)",
+    "minimumHint": "Buyers cannot offer for less than this.",
+    "delivery": "Pickup or delivery (optional)",
+    "notChosen": "Not chosen",
+    "PICKUP": "Buyer collects",
+    "DELIVERY": "Farmer delivers",
+    "BOTH": "Buyer collects or farmer delivers",
+    "smallest": "Smallest quantity",
+    "deliveryFact": "Pickup or delivery",
+    "forOne": "for 1 {{unit}}",
+    "lastPart": "Only {{quantity}} is left. This is less than your smallest quantity, so a buyer can take all of it."
+  },
   "change": {
     "publish": "Publish",
     "publishAgain": "Publish again",
@@ -120,6 +288,44 @@
     "CLOSED": "Closed",
     "REMOVED": "Removed"
   },
+  "reportForm": {
+    "button": "Report",
+    "buttonFor": "Report: {{crop}}",
+    "title": "Report a problem",
+    "intro": "An administrator will review your report. The seller does not see who sent it.",
+    "about": "About: {{listing}}",
+    "subject": "What do you want to report?",
+    "LISTING": "This listing",
+    "SELLER": "The seller of this listing",
+    "reason": "Reason",
+    "FAKE": "Fake listing or seller",
+    "MISLEADING": "Wrong or misleading information",
+    "ABUSE": "Rude or abusive words",
+    "QUALITY_DISPUTE": "Problem with the quality",
+    "OTHER": "Something else",
+    "details": "What happened? (optional)",
+    "detailsNeeded": "What is wrong?",
+    "detailsHint": "Do not write phone numbers or addresses.",
+    "send": "Send report",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sentTitle": "We received your report",
+    "sentText": "Thank you. An administrator will review it.",
+    "close": "Close",
+    "error": {
+      "reasonRequired": "Choose the reason.",
+      "detailsRequired": "Write what is wrong.",
+      "detailsTooLong": "Keep the text to {{max}} characters or fewer."
+    },
+    "problem": {
+      "checkFields": "The server did not accept the report. Check the fields and try again.",
+      "noAccess": "Sign in to send a report.",
+      "notActive": "This listing is no longer active, so it cannot be reported here.",
+      "exists": "You already reported this. An administrator will review your report.",
+      "own": "This is your own listing, so you cannot report it.",
+      "sendFailed": "Your report could not be sent. Check your internet connection and try again."
+    }
+  },
   "errors": {
     "harvestRequired": "Choose the harvest.",
     "cropRequired": "Choose the crop.",
@@ -130,7 +336,9 @@
     "unitRequired": "Choose the unit.",
     "dateRequired": "Enter the date.",
     "dateInPast": "The date cannot be in the past. Choose today or later.",
-    "wholeNumber": "Pieces must be a whole number, for example 12."
+    "wholeNumber": "Pieces must be a whole number, for example 12.",
+    "priceInvalid": "Enter a price above 0, with up to 2 decimals.",
+    "minimumTooBig": "This is more than the quantity you list. Enter that quantity or less."
   },
   "problem": {
     "checkFields": "The server did not accept the form. Check the fields and try again.",
@@ -177,7 +385,7 @@
       "title": "How to report a problem",
       "intro": "If something goes wrong with a listing, a user or an order:",
       "talk": "First, try to settle it with the other person.",
-      "reportUser": "To report a suspicious listing or user, use Report on the listing or on the user's profile and give the reason.",
+      "reportUser": "To report a suspicious listing or its seller, use Report on the listing in Market and give the reason.",
       "reportOrder": "To report a problem with an order (quality, quantity, collection or payment), use Report on the order and describe what happened.",
       "review": "An administrator reviews each report. They can see the agreed terms and the order's status history, and can warn a user, hide a listing or suspend an account."
     }
@@ -186,7 +394,7 @@
     "title": "Before you continue",
     "offer": "An offer is a commercial offer, not an auction. A sale is not guaranteed.",
     "platform": "The platform does not deliver produce or guarantee payment. You and the other person agree on collection and payment.",
-    "readFull": "Read the full marketplace terms",
-    "report": "How to report a problem"
+    "readFull": "Read the full marketplace terms (opens in a new tab)",
+    "report": "How to report a problem (opens in a new tab)"
   }
 }
