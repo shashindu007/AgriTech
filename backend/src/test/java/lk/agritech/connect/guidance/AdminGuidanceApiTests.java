@@ -5,24 +5,17 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import com.jayway.jsonpath.JsonPath;
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.audit.AuditTestRows;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import org.slf4j.LoggerFactory;
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -42,7 +35,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @IntegrationTest
 @AutoConfigureMockMvc
-@ExtendWith(OutputCaptureExtension.class)
 class AdminGuidanceApiTests {
 
 	private static final String ADMIN_PATH = "/api/admin/guidance/articles";
@@ -201,7 +193,7 @@ class AdminGuidanceApiTests {
 	}
 
 	@Test
-	void aCorrectionKeepsTheSourceAndFirstPublishDate(CapturedOutput output) {
+	void aCorrectionKeepsTheSourceAndFirstPublishDate() {
 		long id = publishedArticle();
 		// As if it was published on 1 Nov
 		this.jdbc.update(
@@ -219,7 +211,11 @@ class AdminGuidanceApiTests {
 		assertThat(forFarmers).bodyJson().extractingPath("$.publishedAt").isEqualTo("2026-11-01T02:30:00Z");
 		// Farmers see that it changed after publishing (ATC-040)
 		assertThat(forFarmers).bodyJson().extractingPath("$.updatedAt").isNotNull();
-		assertThat(output).contains("corrected by user " + ADMIN_ID);
+		assertThat(new AuditTestRows(this.jdbc).of("guidance_articles", id)).last().satisfies((row) -> {
+			assertThat(row.actorId()).isEqualTo(ADMIN_ID);
+			assertThat(row.action()).isEqualTo("GUIDANCE_CORRECTED");
+			assertThat(row.reason()).isEqualTo("Fixed a typo.");
+		});
 	}
 
 	@Test
@@ -234,7 +230,7 @@ class AdminGuidanceApiTests {
 	}
 
 	@Test
-	void anArchivedArticleIsNoLongerShownToFarmers(CapturedOutput output) {
+	void anArchivedArticleIsNoLongerShownToFarmers() {
 		long id = publishedArticle();
 
 		MvcTestResult result = action(id, "archive", reason("Replaced by newer advice."));
@@ -243,7 +239,11 @@ class AdminGuidanceApiTests {
 		assertThat(send("GET", PUBLIC_PATH + "/" + id, null, "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(send("PUT", ADMIN_PATH + "/" + id, draftJson("Changed", "Test source"), "ADMIN"))
 			.hasStatus(HttpStatus.CONFLICT);
-		assertThat(output).contains("archived by user " + ADMIN_ID);
+		assertThat(new AuditTestRows(this.jdbc).of("guidance_articles", id)).last().satisfies((row) -> {
+			assertThat(row.actorId()).isEqualTo(ADMIN_ID);
+			assertThat(row.action()).isEqualTo("GUIDANCE_ARCHIVED");
+			assertThat(row.reason()).isEqualTo("Replaced by newer advice.");
+		});
 	}
 
 	@Test
@@ -439,22 +439,16 @@ class AdminGuidanceApiTests {
 	@Test
 	void changingOnlyTheContactOfficerTickIsAnAuditedCorrection() {
 		long id = publishedArticle();
-		Logger audit = (Logger) LoggerFactory.getLogger("audit.guidance");
-		ListAppender<ILoggingEvent> events = new ListAppender<>();
-		events.start();
-		audit.addAppender(events);
-		try {
-			MvcTestResult result = action(id, "correct",
-					ticked(correctionJson("Planting test", "Farmers should ask an officer.")));
+		MvcTestResult result = action(id, "correct",
+				ticked(correctionJson("Planting test", "Farmers should ask an officer.")));
 
-			assertThat(result).hasStatusOk().bodyJson().extractingPath("$.officerAdvised").isEqualTo(true);
-		}
-		finally {
-			audit.detachAppender(events);
-		}
-		assertThat(events.list).singleElement()
-			.satisfies((event) -> assertThat(event.getKeyValuePairs().toString()).contains("officerAdvised=false",
-					"officerAdvised=true", "Farmers should ask an officer."));
+		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.officerAdvised").isEqualTo(true);
+		assertThat(new AuditTestRows(this.jdbc).of("guidance_articles", id)).last().satisfies((row) -> {
+			assertThat(row.action()).isEqualTo("GUIDANCE_CORRECTED");
+			assertThat(row.reason()).isEqualTo("Farmers should ask an officer.");
+			assertThat(row.before()).contains("\"officerAdvised\": false");
+			assertThat(row.after()).contains("\"officerAdvised\": true");
+		});
 	}
 
 	@Test

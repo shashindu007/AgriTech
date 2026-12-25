@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.audit.AuditTestRows;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,6 +70,9 @@ class ChangeRolesApiTests {
 				this.farmer))
 			.containsExactly(this.admin);
 		assertThat(this.jdbc.queryForObject("select ended_at is not null from sessions", Boolean.class)).isTrue();
+		assertThat(new AuditTestRows(this.jdbc).of("users", this.farmer))
+			.containsExactly(new AuditTestRows.Row(this.admin, "USER_ROLES_CHANGED", null, "{\"roles\": [\"FARMER\"]}",
+					"{\"roles\": [\"BUYER\", \"OFFICER\"]}"));
 	}
 
 	@Test
@@ -81,6 +85,7 @@ class ChangeRolesApiTests {
 		assertThat(change("ADMIN", this.farmer, "\"FARMER\"")).hasStatusOk();
 
 		assertThat(this.jdbc.queryForObject("select ended_at is null from sessions", Boolean.class)).isTrue();
+		assertThat(new AuditTestRows(this.jdbc).of("users", this.farmer)).isEmpty();
 	}
 
 	@Test
