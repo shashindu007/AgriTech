@@ -109,19 +109,22 @@ class ReportApiTests {
 		assertThat(saved()).containsEntry("reporter_id", this.buyer)
 			.containsEntry("target_type", "LISTING")
 			.containsEntry("target_id", this.listing)
+			.containsEntry("listing_id", null)
 			.containsEntry("reason", "MISLEADING")
 			.containsEntry("details", "The photo shows other produce.")
 			.containsEntry("status", "OPEN");
 	}
 
 	@Test
-	void aReportAboutTheSellerRecordsTheUserButDoesNotTellWhoItIs() {
+	void aReportAboutTheSellerRecordsTheUserAndTheListingButDoesNotTellWhoItIs() {
 		MvcTestResult result = report("SELLER", "ABUSE", null);
 
 		assertThat(result).hasStatus(HttpStatus.CREATED);
 		long id = this.jdbc.queryForObject("select id from reports", Long.class);
 		assertThat(result).bodyJson().isStrictlyEqualTo("{ \"id\": " + id + " }");
-		assertThat(saved()).containsEntry("target_type", "USER").containsEntry("target_id", this.farmer);
+		assertThat(saved()).containsEntry("target_type", "USER")
+			.containsEntry("target_id", this.farmer)
+			.containsEntry("listing_id", this.listing);
 	}
 
 	@ParameterizedTest
@@ -197,20 +200,30 @@ class ReportApiTests {
 		assertThat(report("LISTING", "FAKE", null)).hasStatus(answer);
 	}
 
+	/** A refused second report would show that both listings have the same seller. */
 	@Test
-	void aSellerWithTwoListingsIsReportedOnce() {
-		assertThat(report("SELLER", "FAKE", null)).hasStatus(HttpStatus.CREATED);
-		this.listing = addListing();
+	void aSellerCanBeReportedOnceFromEachListing() {
+		long first = this.listing;
+		assertThat(report("SELLER", "FAKE", "\"About the first.\"")).hasStatus(HttpStatus.CREATED);
+		long second = addListing();
+		this.listing = second;
 
-		assertThat(report("SELLER", "FAKE", null)).hasStatus(HttpStatus.CONFLICT);
-		assertThat(report("LISTING", "FAKE", null)).hasStatus(HttpStatus.CREATED);
+		assertThat(report("SELLER", "ABUSE", "\"About the second.\"")).hasStatus(HttpStatus.CREATED);
+		assertThat(this.jdbc.queryForList("select target_id, listing_id, details from reports order by id"))
+			.containsExactly(Map.of("target_id", this.farmer, "listing_id", first, "details", "About the first."),
+					Map.of("target_id", this.farmer, "listing_id", second, "details", "About the second."));
+
+		MvcTestResult again = report("SELLER", "FAKE", null);
+		assertThat(again).hasStatus(HttpStatus.CONFLICT);
+		assertThat(again).bodyJson().extractingPath("$.code").isEqualTo("REPORT_EXISTS");
 	}
 
-	@Test
-	void reportsAtTheSameMomentSaveOnlyOne() {
+	@ParameterizedTest
+	@ValueSource(strings = { "LISTING", "SELLER" })
+	void reportsAtTheSameMomentSaveOnlyOne(String subject) {
 		List<Integer> answers = Stream
-			.generate(() -> CompletableFuture
-				.supplyAsync(() -> report("LISTING", "FAKE", null).getResponse().getStatus()))
+			.generate(
+					() -> CompletableFuture.supplyAsync(() -> report(subject, "FAKE", null).getResponse().getStatus()))
 			.limit(5)
 			.toList()
 			.stream()

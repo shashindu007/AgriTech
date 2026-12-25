@@ -39,8 +39,8 @@ class ReportController {
 	@PreAuthorize("isAuthenticated()")
 	@Operation(summary = "Report a listing or its seller",
 			description = "For every signed-in user. The reason OTHER needs details. 404 when the listing is not "
-					+ "active; 409 REPORT_EXISTS when I already have an open report about it, CONFLICT when the "
-					+ "listing is mine.")
+					+ "active; 409 REPORT_EXISTS when I already have an open report about it (about a "
+					+ "seller: from the same listing), CONFLICT when the listing is mine.")
 	ReportReceivedResponse create(@Valid @RequestBody CreateReportRequest request, @AuthenticationPrincipal Jwt user) {
 		// The subject of our access tokens is the user ID (AccessTokenIssuer)
 		return this.service.create(Long.parseLong(user.getSubject()), request);

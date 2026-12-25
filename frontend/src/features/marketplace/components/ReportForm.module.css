@@ -1,6 +1,0 @@
-/* The report form on a listing (ATC-062). The fields and buttons come from ListingForm.module.css. */
-.title {
-  margin: 0;
-  font-size: var(--text-card-title);
-  font-weight: var(--weight-heading);
-}

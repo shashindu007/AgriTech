@@ -13,7 +13,6 @@ import {
   type ReportValues,
 } from '../schemas/reportSchema'
 import formStyles from './ListingForm.module.css'
-import styles from './ReportForm.module.css'
 
 type ReportFormProps = { listingId: number; onSent: () => void; onCancel: () => void }
 
@@ -59,10 +58,9 @@ export function ReportForm({ listingId, onSent, onCancel }: Readonly<ReportFormP
 
   return (
     <form className={formStyles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
-      <h4 className={styles.title}>{t('reportForm.title')}</h4>
       <p className={formStyles.note}>{t('reportForm.intro')}</p>
       <div className={formStyles.fields}>
-        <Select autoFocus label={t('reportForm.subject')} {...field('subject')}>
+        <Select label={t('reportForm.subject')} {...field('subject')}>
           {REPORT_SUBJECTS.map((subject) => (
             <option key={subject} value={subject}>
               {t(`reportForm.${subject}`)}

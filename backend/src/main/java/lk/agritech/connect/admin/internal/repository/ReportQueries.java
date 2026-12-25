@@ -18,9 +18,10 @@ public class ReportQueries {
 	 * sent at the same moment (unique index reports_one_open_uk).
 	 */
 	private static final String INSERT = """
-			insert into reports (reporter_id, target_type, target_id, reason, details)
-			values (:reporterId, :targetType, :targetId, :reason, :details)
-			on conflict (reporter_id, target_type, target_id) where status in ('OPEN', 'IN_REVIEW') do nothing
+			insert into reports (reporter_id, target_type, target_id, listing_id, reason, details)
+			values (:reporterId, :targetType, :targetId, :listingId, :reason, :details)
+			on conflict (reporter_id, target_type, target_id, listing_id)
+			    where status in ('OPEN', 'IN_REVIEW') do nothing
 			returning id
 			""";
 
@@ -39,15 +40,20 @@ public class ReportQueries {
 			.param("reporterId", report.reporterId())
 			.param("targetType", report.targetType().name())
 			.param("targetId", report.targetId())
+			.param("listingId", report.listingId(), Types.BIGINT)
 			.param("reason", report.reason().name())
 			.param("details", report.details(), Types.VARCHAR)
 			.query(Long.class)
 			.optional();
 	}
 
-	/** A report to save. The details may be null, except for the reason OTHER. */
-	public record NewReport(long reporterId, ReportTarget targetType, long targetId, ReportReason reason,
-			String details) {
+	/**
+	 * A report to save. The details may be null, except for the reason OTHER.
+	 *
+	 * @param listingId the listing where a seller was reported; null for other reports
+	 */
+	public record NewReport(long reporterId, ReportTarget targetType, long targetId, Long listingId,
+			ReportReason reason, String details) {
 
 	}
 

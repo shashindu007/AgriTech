@@ -125,6 +125,7 @@
     "buttonFor": "Report: {{crop}}",
     "title": "Report a problem",
     "intro": "An administrator will review your report. The seller does not see who sent it.",
+    "about": "About: {{listing}}",
     "subject": "What do you want to report?",
     "LISTING": "This listing",
     "SELLER": "The seller of this listing",
@@ -142,6 +143,7 @@
     "cancel": "Cancel",
     "sentTitle": "We received your report",
     "sentText": "Thank you. An administrator will review it.",
+    "close": "Close",
     "error": {
       "reasonRequired": "Choose the reason.",
       "detailsRequired": "Write what is wrong.",

@@ -34,7 +34,9 @@ public class ReportService {
 	}
 
 	/**
-	 * Saves a report for the administrators.
+	 * Saves a report for the administrators. A report about the seller also keeps the
+	 * listing. A user may report the same seller again from another listing: refusing it
+	 * would show that both listings have the same seller.
 	 * @throws InvalidInputException when the reason OTHER has no details (400)
 	 * @throws NotFoundException when the listing is not active (404)
 	 * @throws ConflictException when it is the user's own listing (409)
@@ -51,8 +53,11 @@ public class ReportService {
 			throw new ConflictException("This is your own listing, so you cannot report it.");
 		}
 		boolean aboutSeller = request.subject() == ReportSubject.SELLER;
-		NewReport report = new NewReport(reporterId, aboutSeller ? ReportTarget.USER : ReportTarget.LISTING,
-				aboutSeller ? seller : request.listingId(), request.reason(), request.details());
+		NewReport report = aboutSeller
+				? new NewReport(reporterId, ReportTarget.USER, seller, request.listingId(), request.reason(),
+						request.details())
+				: new NewReport(reporterId, ReportTarget.LISTING, request.listingId(), null, request.reason(),
+						request.details());
 		return this.reports.insert(report)
 			.map(ReportReceivedResponse::new)
 			.orElseThrow(() -> new ApiException(ErrorCode.REPORT_EXISTS,

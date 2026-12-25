@@ -1,17 +1,23 @@
 import { useTranslation } from 'react-i18next'
-import { Badge, Card, Tile } from '../../../components/ui'
+import { Badge, Button, Card, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { FoundListing } from '../api/queries'
 import styles from './ListingCard.module.css'
-import { ReportListing } from './ReportListing'
+import { reportButtonId } from './reportButtonId'
+
+type FoundListingCardProps = {
+  listing: FoundListing
+  /** Opens the report form, which is outside the card. Without it there is no button. */
+  onReport?: () => void
+}
 
 /**
  * A listing in the produce search, as buyers see it (ATC-057), with a way to report it (ATC-062). The
  * place is only the district.
  */
-export function FoundListingCard({ listing }: Readonly<{ listing: FoundListing }>) {
+export function FoundListingCard({ listing, onReport }: Readonly<FoundListingCardProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const language = i18n.language
   const planned = listing.listingKind === 'PLANNED'
@@ -50,7 +56,18 @@ export function FoundListingCard({ listing }: Readonly<{ listing: FoundListing }
           ))}
         </dl>
       </Tile>
-      <ReportListing listing={listing} />
+      {onReport && (
+        <div className={styles.actions}>
+          <Button
+            variant="secondary"
+            id={reportButtonId(listing)}
+            aria-label={t('reportForm.buttonFor', { crop: nameIn(listing.crop, language) })}
+            onClick={onReport}
+          >
+            {t('reportForm.button')}
+          </Button>
+        </div>
+      )}
     </Card>
   )
 }

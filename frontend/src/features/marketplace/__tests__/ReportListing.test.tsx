@@ -1,5 +1,5 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,12 +16,17 @@ const beans: FoundListing = {
   readyDate: '2020-12-20',
   district: { nameEn: 'Kandy' },
 }
+const onions: FoundListing = { ...beans, id: 8, crop: { nameEn: 'Test onions' } }
+
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 
+let found: FoundListing[]
+let client: QueryClient
 let sent: unknown[]
 let answer: () => Response
 
 beforeEach(() => {
+  found = [beans]
   sent = []
   answer = () => json(201, { id: 1 })
   vi.stubGlobal('fetch', async (path: string, options: RequestInit) => {
@@ -31,7 +36,7 @@ beforeEach(() => {
       return answer()
     }
     if (pathname !== '/api/marketplace/listings') return json(404, { status: 404 })
-    return json(200, { items: [beans], totalItems: 1, totalPages: 1 })
+    return json(200, { items: found, totalItems: found.length, totalPages: 1 })
   })
 })
 
@@ -41,7 +46,7 @@ afterEach(() => {
 })
 
 async function openForm() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter([{ path: 'market', children: marketplaceRoutes }], {
     initialEntries: ['/market'],
   })
@@ -60,13 +65,18 @@ const send = () => userEvent.click(screen.getByRole('button', { name: 'Send repo
 describe('report a listing or its seller (ATC-062)', () => {
   it('sends the reason and shows a confirmation', async () => {
     await openForm()
-    expect(screen.getByLabelText('What do you want to report?')).toHaveFocus()
+    expect(screen.getByRole('group', { name: 'Report a problem' })).toHaveFocus()
+    expect(screen.getByText('About: Test beans · 60 Kilogram · Kandy')).toBeInTheDocument()
     await choose('Reason', 'Fake listing or seller')
     await send()
 
     expect(await screen.findByText('We received your report')).toBeInTheDocument()
     expect(sent).toEqual([{ listingId: 7, subject: 'LISTING', reason: 'FAKE', details: null }])
-    expect(screen.queryByRole('button', { name: /^Report/ })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Reason')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByText('We received your report')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Report: Test beans' })).toHaveFocus()
   })
 
   it('reports the seller, with what happened', async () => {
@@ -153,5 +163,50 @@ describe('report a listing or its seller (ATC-062)', () => {
 
     expect(screen.getByRole('button', { name: 'Report: Test beans' })).toHaveFocus()
     expect(sent).toEqual([])
+  })
+
+  it('keeps a half-written report when the list loads again without the listing', async () => {
+    found = [beans, onions]
+    await openForm()
+    await choose('Reason', 'Something else')
+    await userEvent.type(screen.getByLabelText('What is wrong?'), 'Not real beans.')
+
+    found = [onions]
+    await act(() => client.invalidateQueries())
+    expect(await screen.findByText('1 listing found')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Test beans' })).not.toBeInTheDocument()
+    expect(screen.getByText('About: Test beans · 60 Kilogram · Kandy')).toBeInTheDocument()
+    expect(screen.getByLabelText('What is wrong?')).toHaveValue('Not real beans.')
+
+    found = []
+    await act(() => client.invalidateQueries())
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Test onions' })).not.toBeInTheDocument(),
+    )
+    await send()
+    expect(await screen.findByText('We received your report')).toBeInTheDocument()
+    expect(sent).toEqual([
+      { listingId: 7, subject: 'LISTING', reason: 'OTHER', details: 'Not real beans.' },
+    ])
+    // The button is gone with the listing, so closing must still work
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByText('We received your report')).not.toBeInTheDocument()
+  })
+
+  it('has one open form, so another listing cannot replace the text', async () => {
+    found = [beans, onions]
+    await openForm()
+    expect(screen.queryByRole('button', { name: /^Report:/ })).not.toBeInTheDocument()
+    await choose('Reason', 'Fake listing or seller')
+    await send()
+    await screen.findByText('We received your report')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Report: Test onions' }))
+    expect(screen.getByText('About: Test onions · 60 Kilogram · Kandy')).toBeInTheDocument()
+    expect(screen.getByLabelText('Reason')).toHaveValue('')
+    await choose('Reason', 'Wrong or misleading information')
+    await send()
+    await waitFor(() => expect(sent).toHaveLength(2))
+    expect(sent[1]).toMatchObject({ listingId: 8, reason: 'MISLEADING' })
   })
 })
