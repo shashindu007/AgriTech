@@ -1,5 +1,6 @@
 // Changes to the signed-in farmer's listings (ATC-054, ATC-056), a buyer's offers (ATC-063, ATC-064),
-// the farmer's answers to them (ATC-066), and the collection date of an order (ATC-070).
+// the farmer's answers to them (ATC-066), the collection date (ATC-070) and the
+// final quantity (ATC-071) of an order.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
@@ -24,6 +25,7 @@ type OfferChange = components['schemas']['ChangeOfferRequest']
 type AnswerInput = components['schemas']['AnswerOfferRequest']
 type AnsweredOffer = components['schemas']['AnsweredOfferResponse']
 type CollectionDateInput = components['schemas']['CollectionDateRequest']
+type FinalQuantityInput = components['schemas']['FinalQuantityRequest']
 export type OfferAnswer = 'accept' | 'reject'
 export type StatusChange = components['schemas']['ChangeListingStatusRequest']
 
@@ -165,6 +167,28 @@ export function useAgreeOnDate(orderId: number) {
       return step === 'suggest'
         ? api.put<OrderDetails>(`${address}/collection-date`, input)
         : api.post<OrderDetails>(`${address}/confirm-date`, input)
+    },
+    networkMode: 'always',
+    ...result,
+  })
+}
+
+type QuantityStep = FinalQuantityInput & { step: 'suggest' | 'confirm' }
+
+/**
+ * One side enters the final quantity, or the other side confirms the one on the screen, and the order
+ * is completed (ATC-071). The server refuses the confirmation when the quantity was changed since. It
+ * must not go out later.
+ */
+export function useAgreeOnQuantity(orderId: number) {
+  const result = useOrderResult(orderId)
+  return useMutation({
+    mutationFn: ({ step, finalQuantity }: QuantityStep) => {
+      const address = `/api/marketplace/orders/${String(orderId)}`
+      const input: FinalQuantityInput = { finalQuantity }
+      return step === 'suggest'
+        ? api.put<OrderDetails>(`${address}/final-quantity`, input)
+        : api.post<OrderDetails>(`${address}/complete`, input)
     },
     networkMode: 'always',
     ...result,

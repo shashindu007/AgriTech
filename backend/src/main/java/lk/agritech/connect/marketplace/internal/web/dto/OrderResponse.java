@@ -18,6 +18,7 @@ public record OrderResponse(long id, long listingId,
 		@Schema(description = "Whether I sell or buy in this order.") OrderSide side, TranslatedNames crop,
 		@Schema(nullable = true) TranslatedNames variety, TranslatedNames district,
 		@Schema(description = "Agreed in the offer.") BigDecimal quantity, TranslatedNames unit,
+		@Schema(description = "COUNT: only whole numbers.") String unitKind,
 		@Schema(description = "The agreed price in rupees, for one unit.") BigDecimal unitPrice,
 		@Schema(description = "In rupees. For the final quantity when the order is COMPLETED; before that, for the "
 				+ "quantity of the offer.") BigDecimal totalAmount,
