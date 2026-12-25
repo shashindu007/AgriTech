@@ -179,11 +179,15 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  // Who the request is for. Another tab can change the user while it is on its way.
+  const sentFor = useSessionStore.getState().user?.id
   let response = await send(path, options)
 
   if (response.status === 401 && !isAuthPath(path)) {
     const renewal = await refresh()
-    if (renewal === 'changed') {
+    const nowFor = useSessionStore.getState().user?.id
+    // Also when another request already did the refresh that changed the user
+    if (renewal === 'changed' || (sentFor !== undefined && nowFor !== sentFor)) {
       // The request was meant for the last user: never send it again as someone else
       throw new ApiError(401, 'Someone else signed in on this browser.', 'USER_CHANGED')
     }

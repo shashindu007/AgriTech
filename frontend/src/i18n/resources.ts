@@ -10,6 +10,7 @@ import enMarketplace from './locales/en/marketplace.json'
 import enNotifications from './locales/en/notifications.json'
 import enPrices from './locales/en/prices.json'
 import enReminders from './locales/en/reminders.json'
+import enTimeline from './locales/en/timeline.json'
 import enWeather from './locales/en/weather.json'
 import enWeatherAlerts from './locales/en/weatherAlerts.json'
 import siAccounts from './locales/si/accounts.json'
@@ -22,6 +23,7 @@ import siMarketplace from './locales/si/marketplace.json'
 import siNotifications from './locales/si/notifications.json'
 import siPrices from './locales/si/prices.json'
 import siReminders from './locales/si/reminders.json'
+import siTimeline from './locales/si/timeline.json'
 import siWeather from './locales/si/weather.json'
 import siWeatherAlerts from './locales/si/weatherAlerts.json'
 import taAccounts from './locales/ta/accounts.json'
@@ -34,6 +36,7 @@ import taMarketplace from './locales/ta/marketplace.json'
 import taNotifications from './locales/ta/notifications.json'
 import taPrices from './locales/ta/prices.json'
 import taReminders from './locales/ta/reminders.json'
+import taTimeline from './locales/ta/timeline.json'
 import taWeather from './locales/ta/weather.json'
 import taWeatherAlerts from './locales/ta/weatherAlerts.json'
 
@@ -48,6 +51,7 @@ export const resources = {
     notifications: enNotifications,
     prices: enPrices,
     reminders: enReminders,
+    timeline: enTimeline,
     admin: enAdmin,
     weather: enWeather,
     weatherAlerts: enWeatherAlerts,
@@ -62,6 +66,7 @@ export const resources = {
     notifications: siNotifications,
     prices: siPrices,
     reminders: siReminders,
+    timeline: siTimeline,
     admin: siAdmin,
     weather: siWeather,
     weatherAlerts: siWeatherAlerts,
@@ -76,6 +81,7 @@ export const resources = {
     notifications: taNotifications,
     prices: taPrices,
     reminders: taReminders,
+    timeline: taTimeline,
     admin: taAdmin,
     weather: taWeather,
     weatherAlerts: taWeatherAlerts,

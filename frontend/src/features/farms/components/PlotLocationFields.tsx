@@ -1,4 +1,4 @@
-import type { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form'
+import type { FieldErrors, UseFormRegister, UseFormSetValue, UseFormTrigger } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { MapView } from '../../../components/map/MapView'
 import { SRI_LANKA_CENTER, SRI_LANKA_ZOOM, type LatLng } from '../../../components/map/mapSettings'
@@ -18,6 +18,7 @@ type PlotLocationFieldsProps = {
   longitude: string
   register: UseFormRegister<PlotFormValues>
   setValue: UseFormSetValue<PlotFormValues>
+  trigger: UseFormTrigger<PlotFormValues>
   errors: FieldErrors<PlotFormValues>
 }
 
@@ -30,15 +31,18 @@ export function PlotLocationFields({
   longitude,
   register,
   setValue,
+  trigger,
   errors,
 }: Readonly<PlotLocationFieldsProps>) {
   const { t } = useTranslation('farms')
   const pin = pointOf(latitude, longitude)
 
+  // Both values first, then both checks: checked one by one, the first field would be checked
+  // against the old value of the other and keep "Enter both numbers" (ATC-011)
   const change = (nextLatitude: string, nextLongitude: string) => {
-    const options = { shouldDirty: true, shouldValidate: true }
-    setValue('latitude', nextLatitude, options)
-    setValue('longitude', nextLongitude, options)
+    setValue('latitude', nextLatitude, { shouldDirty: true })
+    setValue('longitude', nextLongitude, { shouldDirty: true })
+    void trigger(['latitude', 'longitude'])
   }
 
   return (

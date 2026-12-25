@@ -1,17 +1,19 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Tile } from '../../../components/ui'
-import { formatReportDate, formatUpdatedAt } from '../../../lib/format'
+import { formatUpdatedAt } from '../../../lib/format'
 import type { ReminderAction } from '../api/reminderMutations'
 import type { Reminder } from '../api/reminderQueries'
 import styles from './ReminderRow.module.css'
-import { placeText } from './reminderText'
+import { placeText, repeatText } from './reminderText'
 
 type ReminderRowProps = {
   reminder: Reminder
   late?: boolean
   /** The user came here for this one, from a notification */
   pointedAt?: boolean
+  /** The forecast for this work (ATC-037) */
+  weather?: ReactNode
   /** A change is being saved, so no button works */
   pending: boolean
   onAction: (action: ReminderAction['action']) => void
@@ -26,6 +28,7 @@ export function ReminderRow({
   reminder,
   late = false,
   pointedAt = false,
+  weather,
   pending,
   onAction,
   onEdit,
@@ -36,20 +39,11 @@ export function ReminderRow({
   const place = placeText(reminder, i18n.language)
   const every = reminder.repeatEveryDays
   const open = reminder.status === 'OPEN'
-
-  const repeatText = () => {
-    if (every == null) return undefined
-    const rule =
-      every === 1
-        ? t('repeat.day')
-        : every === 7
-          ? t('repeat.week')
-          : t('row.everyDays', { days: every })
-    return reminder.repeatUntil
-      ? `${rule} ${t('row.until', { date: formatReportDate(reminder.repeatUntil) })}`
-      : rule
-  }
-  const details = [reminder.title && reminder.reminderType !== 'OTHER' && type, place, repeatText()]
+  const details = [
+    reminder.title && reminder.reminderType !== 'OTHER' && type,
+    place,
+    repeatText(reminder, t),
+  ]
 
   return (
     <li ref={pointedAt ? bringIntoView : undefined}>
@@ -65,6 +59,7 @@ export function ReminderRow({
         {open && reminder.placeInUse === false && (
           <p className={styles.details}>{t('row.notInUse')}</p>
         )}
+        {weather}
         {open && !removing && (
           <div className={styles.buttons}>
             <Button disabled={pending} onClick={() => onAction('done')}>

@@ -49,6 +49,7 @@ export function PlotForm({
     handleSubmit,
     setError,
     setValue,
+    trigger,
     control,
     formState: { errors },
   } = useForm<PlotFormValues>({
@@ -134,6 +135,7 @@ export function PlotForm({
           longitude={longitude}
           register={register}
           setValue={setValue}
+          trigger={trigger}
           errors={errors}
         />
         {problem && <Alert tone="error">{t(`errors.${problem}`)}</Alert>}

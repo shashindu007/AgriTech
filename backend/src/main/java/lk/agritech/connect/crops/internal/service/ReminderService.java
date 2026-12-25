@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import lk.agritech.connect.crops.internal.domain.CycleStatus;
@@ -66,7 +67,7 @@ public class ReminderService {
 			case DISMISSED ->
 				throw new InvalidInputException(List.of(new InvalidField("status", "Choose OPEN or DONE.")));
 		};
-		Map<Long, String> plots = plotNames(farmerId);
+		Map<Long, PlotSummary> plots = plotsInUse(farmerId);
 		return rows.stream().map((row) -> toResponse(row, plots)).toList();
 	}
 
@@ -167,7 +168,7 @@ public class ReminderService {
 		this.reminders.setStatus(now.id(), status);
 		Reminder reminder = now.reminder();
 		// No more repeats for a finished crop or a plot that is not used any more
-		boolean goesOn = reminder.repeat() != null && isInUse(now, plotNames(farmerId));
+		boolean goesOn = reminder.repeat() != null && isInUse(now, plotsInUse(farmerId));
 		Optional<Instant> next = goesOn ? reminder.repeat().nextAfter(reminder.dueAt(), Instant.now())
 				: Optional.empty();
 		return new FinishedReminderResponse(get(now.id(), farmerId),
@@ -231,28 +232,29 @@ public class ReminderService {
 
 	private ReminderResponse get(long reminderId, long farmerId) {
 		ReminderRow row = this.reminders.find(reminderId, farmerId).orElseThrow(ReminderService::notFound);
-		return toResponse(row, plotNames(farmerId));
+		return toResponse(row, plotsInUse(farmerId));
 	}
 
 	/** The farmer's plots in use, by ID. An archived plot is not in it. */
-	private Map<Long, String> plotNames(long farmerId) {
+	private Map<Long, PlotSummary> plotsInUse(long farmerId) {
 		return this.farms.findOwnedPlots(farmerId)
 			.stream()
-			.collect(Collectors.toMap(PlotSummary::id, PlotSummary::name));
+			.collect(Collectors.toMap(PlotSummary::id, Function.identity()));
 	}
 
-	private static boolean isInUse(ReminderRow row, Map<Long, String> plots) {
+	private static boolean isInUse(ReminderRow row, Map<Long, PlotSummary> plots) {
 		Long plotId = row.reminder().plotId();
 		boolean plotInUse = plotId == null || plots.containsKey(plotId);
 		return plotInUse && (row.cycleStatus() == null || row.cycleStatus() == CycleStatus.ACTIVE);
 	}
 
-	private static ReminderResponse toResponse(ReminderRow row, Map<Long, String> plots) {
+	static ReminderResponse toResponse(ReminderRow row, Map<Long, PlotSummary> plots) {
 		Reminder reminder = row.reminder();
 		RepeatRule repeat = reminder.repeat();
-		String plotName = (reminder.plotId() != null) ? plots.get(reminder.plotId()) : null;
+		PlotSummary plot = (reminder.plotId() != null) ? plots.get(reminder.plotId()) : null;
 		return new ReminderResponse(row.id(), reminder.type(), reminder.title(), reminder.cropCycleId(), row.crop(),
-				reminder.plotId(), plotName, isInUse(row, plots), reminder.dueAt(),
+				reminder.plotId(), (plot != null) ? plot.name() : null,
+				(plot != null) ? Integer.valueOf(plot.districtId()) : null, isInUse(row, plots), reminder.dueAt(),
 				(repeat != null) ? repeat.everyDays() : null, (repeat != null) ? repeat.until() : null, row.status());
 	}
 

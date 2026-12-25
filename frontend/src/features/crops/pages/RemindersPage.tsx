@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '../../../api/client'
@@ -13,11 +13,14 @@ import { ReminderRow } from '../components/ReminderRow'
 import { problemKey } from '../components/reminderText'
 import styles from './RemindersPage.module.css'
 
+/** The forecast for a day in a district (ATC-037). It comes from the weather feature. */
+export type TaskWeatherComponent = ComponentType<{ districtId: number; dueAt: string }>
+
 /**
  * My reminders (ATC-036): planned farm work, the late work first. The server shows each farmer
  * only their own. A notification opens this page with ?reminder=17 to point at one (ATC-085).
  */
-export function RemindersPage() {
+export function RemindersPage({ TaskWeather }: Readonly<{ TaskWeather?: TaskWeatherComponent }>) {
   const { t } = useTranslation('reminders')
   const reminders = useOpenReminders()
   const act = useReminderAction()
@@ -88,6 +91,13 @@ export function RemindersPage() {
           reminder={reminder}
           late={late}
           pointedAt={reminder.id === wanted}
+          weather={
+            TaskWeather &&
+            reminder.districtId != null &&
+            reminder.dueAt && (
+              <TaskWeather districtId={reminder.districtId} dueAt={reminder.dueAt} />
+            )
+          }
           pending={act.isPending}
           onAction={(action) => act.mutate({ id: reminder.id ?? 0, action })}
           onEdit={() => openForm(reminder.id ?? 0)}

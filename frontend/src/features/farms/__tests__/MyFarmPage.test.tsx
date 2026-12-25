@@ -312,6 +312,19 @@ describe('My farm page', () => {
     expect(within(form).getByLabelText('Latitude')).toHaveValue('')
   })
 
+  it('shows no error after the place is removed', async () => {
+    const form = await openNewPlot()
+    fireEvent.click(within(form).getByRole('region', { name: /^Map to choose the place/ }))
+
+    await userEvent.click(within(form).getByRole('button', { name: 'Remove the place' }))
+
+    expect(within(form).getByLabelText('Latitude')).toHaveValue('')
+    expect(within(form).getByLabelText('Longitude')).toHaveValue('')
+    await waitFor(() =>
+      expect(within(form).queryByText('Enter both numbers, or leave both empty.')).toBeNull(),
+    )
+  })
+
   it('asks for the other coordinate when only one is typed', async () => {
     const form = await openNewPlot()
 

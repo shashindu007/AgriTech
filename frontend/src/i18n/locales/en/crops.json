@@ -1,5 +1,6 @@
 {
   "page": {
+    "openCalendar": "Open my farm calendar",
     "openReminders": "Open my reminders",
     "title": "My crops",
     "intro": "What you plan and grow on your plots. Only you can see it.",
@@ -15,12 +16,30 @@
     "noAccessText": "Only farmers can keep crops. Sign in with your farmer account.",
     "loadErrorTitle": "Your crops could not be loaded",
     "loadErrorText": "Check your internet connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "openHistory": "Open my previous crops",
+    "allFinishedTitle": "No crops growing now",
+    "allFinishedText": "Plan your next crop. The finished ones are in your previous crops.",
+    "justFinished": "{{crop}} is finished, so nothing more can be added. You can find it in your previous crops, with its work, costs and harvests."
   },
   "card": {
+    "timeline": "Timeline",
     "planned": "Expected harvest (not actual)",
     "edit": "Change plan",
-    "abandoned": "Stopped"
+    "abandoned": "Stopped",
+    "finishedAt": "Finished on",
+    "plotRemoved": "{{plot}} (plot removed)"
+  },
+  "history": {
+    "title": "Previous crops",
+    "intro": "Your finished crops, with their work, costs and harvests. You can read them, but not change them.",
+    "back": "Back to my crops",
+    "allCrops": "All crops",
+    "planted": "Planted in {{year}}",
+    "loading": "Loading your previous crops…",
+    "emptyTitle": "No previous crops yet",
+    "emptyText": "A crop comes here with all its records when you move it to the “Completed” stage, or when you remove its plot.",
+    "loadErrorTitle": "Your previous crops could not be loaded"
   },
   "cycle": {
     "formTitle": "Plan a crop",
@@ -71,6 +90,7 @@
     "loading": "Loading the work…",
     "loadError": "The work could not be loaded. Close this and try again.",
     "empty": "No work saved yet. Add what you did today or on an earlier day.",
+    "emptyFinished": "No work was saved for this crop.",
     "showAll": "Show all ({{total}})",
     "waterMethodHint": "If you want, write how you watered, for example by hose or drip.",
     "save": "Save work",
@@ -105,6 +125,7 @@
     "loading": "Loading the costs…",
     "loadError": "The costs could not be loaded. Close this and try again.",
     "empty": "No costs saved yet. Add what you paid for this crop.",
+    "emptyFinished": "No costs were saved for this crop.",
     "descriptionHint": "For example how many workers, or the amount and unit.",
     "fertilizerHint": "If you saved this cost with the fertilizer, do not add it again.",
     "save": "Save cost",
@@ -172,6 +193,7 @@
     "loading": "Loading the harvests…",
     "loadError": "The harvests could not be loaded. Close this and try again.",
     "empty": "No harvest saved yet. Add what you really harvested, one record for each picking.",
+    "emptyFinished": "No harvest was saved for this crop.",
     "gradeCode": "Grade {{code}}",
     "lost": "Lost: {{loss}}",
     "saved": "The harvest is saved.",

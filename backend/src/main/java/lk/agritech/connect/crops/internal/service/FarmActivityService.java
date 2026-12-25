@@ -66,7 +66,7 @@ public class FarmActivityService {
 	 */
 	@Transactional(readOnly = true)
 	public List<FarmActivityResponse> list(long cycleId, long ownerId) {
-		this.cycles.get(cycleId, ownerId);
+		this.cycles.getForReading(cycleId, ownerId);
 		return this.activities.list(cycleId).stream().map(FarmActivityService::toResponse).toList();
 	}
 
@@ -169,7 +169,7 @@ public class FarmActivityService {
 		}
 	}
 
-	private static FarmActivityResponse toResponse(ActivityRow row) {
+	static FarmActivityResponse toResponse(ActivityRow row) {
 		Work work = row.work();
 		Fertilizer used = row.fertilizer();
 		FertilizerUseResponse fertilizer = (used != null) ? new FertilizerUseResponse(used.productName(),

@@ -126,6 +126,27 @@ describe('api client', () => {
     onUserChange(() => {})
   })
 
+  it('does not repeat a slow request of the last user after the change to another user', async () => {
+    useSessionStore.getState().signIn('token-a', { id: 7, fullName: 'User A', roles: ['FARMER'] })
+    let answerSlowRequest: (response: Response) => void = () => {}
+    fetchMock
+      .mockImplementationOnce(() => new Promise((resolve) => (answerSlowRequest = resolve)))
+      .mockResolvedValueOnce(
+        json(200, {
+          accessToken: 'token-b2',
+          user: { id: 8, fullName: 'User B', roles: ['FARMER'] },
+        }),
+      )
+
+    const slow = api.delete('/api/farms/plots/12')
+    // Meanwhile another request already changed this tab to user B
+    useSessionStore.getState().signIn('token-b', { id: 8, fullName: 'User B', roles: ['FARMER'] })
+    answerSlowRequest(json(401, {}))
+
+    await expect(slow).rejects.toMatchObject({ status: 401, code: 'USER_CHANGED' })
+    expect(calledUrls()).toEqual(['/api/farms/plots/12', REFRESH_URL])
+  })
+
   it('keeps the loaded data when the same user gets a new token', async () => {
     const forget = vi.fn()
     onUserChange(forget)

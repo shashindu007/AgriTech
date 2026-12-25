@@ -1,7 +1,7 @@
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../../../app/queryClient'
 import { formatUpdatedAt } from '../../../lib/format'
@@ -143,6 +143,26 @@ describe('My reminders (ATC-036)', () => {
 
     renderPage('/farm/reminders?reminder=999')
     expect(await screen.findByText('This work is already done or was removed.')).toBeInTheDocument()
+  })
+
+  it('shows the weather only beside open work with a plot in use (ATC-037)', async () => {
+    open = [{ ...watering, districtId: 4 }, buySeeds]
+    const TaskWeather = ({ districtId, dueAt }: { districtId: number; dueAt: string }) => (
+      <p>{`Weather of ${districtId} for ${dueAt}`}</p>
+    )
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter>
+          <RemindersPage TaskWeather={TaskWeather} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const late = await group('Late')
+    expect(late.getByText(`Weather of 4 for ${watering.dueAt}`)).toBeInTheDocument()
+    await click('Show finished work')
+    expect(await screen.findByText('Old work')).toBeInTheDocument()
+    expect(screen.getAllByText(/^Weather of/)).toHaveLength(1)
   })
 
   it('adds a repeating reminder for a crop, with the time as Sri Lanka time', async () => {

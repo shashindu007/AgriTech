@@ -21,6 +21,20 @@
     "humidity": "Average humidity",
     "notAvailable": "Not available"
   },
+  "task": {
+    "title": "Forecast for the whole day: {{date}}",
+    "late": "This work is late, so this is today's forecast.",
+    "place": "This is for {{district}} town.",
+    "estimate": "It is an estimate, and your farm may have different weather.",
+    "canChange": "This day is more than 2 days away, so the forecast can still change. Check again closer to the day.",
+    "tooFar": "The weather forecast for this day comes 6 days before it.",
+    "noDay": "There is no forecast for this day now.",
+    "old": "Old forecast",
+    "oldText": "A newer forecast could not be loaded, so the weather may have changed.",
+    "loading": "Loading the weather…",
+    "failed": "The weather could not be loaded now. Your reminder is safe.",
+    "week": "See all 7 days"
+  },
   "state": {
     "loading": "Loading the weather forecast…",
     "chooseTitle": "Choose a district",

@@ -41,5 +41,7 @@ export function RequireRole({ roles }: Readonly<RequireRoleProps>) {
     // Someone who waits for approval sees how far it is instead of a closed door (ATC-008)
     return hasNoRole(user) ? <Navigate to="/application" replace /> : <NoAccessPage />
   }
-  return <Outlet />
+  // A new key starts the page again when someone else signed in in another tab, also with the
+  // same role: nothing that the page loaded or kept for the last user stays on the screen
+  return <Outlet key={user?.id} />
 }

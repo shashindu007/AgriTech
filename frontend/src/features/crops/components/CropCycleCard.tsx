@@ -1,19 +1,29 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Badge, Button, Card, Tile } from '../../../components/ui'
-import { formatReportDate } from '../../../lib/format'
+import { formatReportDate, todayInSriLanka } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
-import type { CropCycle } from '../api/queries'
+import type { CropCycle, PreviousCrop } from '../api/queries'
 import { ActivityPanel } from './ActivityPanel'
+import { monthOf } from './calendarDays'
 import styles from './CropCycleCard.module.css'
 import { formatQuantity } from '../../../lib/quantity'
 import { ExpensePanel } from './ExpensePanel'
 import { HarvestPanel } from './HarvestPanel'
 import { StagePanel } from './StagePanel'
 
-type CropCycleCardProps = { cycle: CropCycle; onEdit: () => void }
+type CropCycleCardProps = {
+  /** A previous crop also has the day it was finished, and whether its plot was removed */
+  cycle: CropCycle & Pick<PreviousCrop, 'finishedAt' | 'plotRemoved'>
+  /** Leave out for a previous crop: its plan cannot change */
+  onEdit?: () => void
+}
 
-/** One crop on one plot, with its stage, dates and expected harvest (ATC-016 to ATC-022). */
+/**
+ * One crop on one plot, with its stage, dates and expected harvest (ATC-016 to ATC-022). A crop
+ * that is not active shows its records without the forms (ATC-025).
+ */
 export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
   const { t, i18n } = useTranslation('crops')
   const language = i18n.language
@@ -21,7 +31,7 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
   const closePanel = () => setPanel(undefined)
   const active = cycle.status === 'ACTIVE'
   const details = [
-    cycle.plotName,
+    cycle.plotRemoved ? t('card.plotRemoved', { plot: cycle.plotName }) : cycle.plotName,
     nameIn(cycle.variety, language),
     cycle.season && t(`season.${cycle.season}`),
   ].filter(Boolean)
@@ -32,6 +42,15 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
       label: t('cycle.expectedHarvestDate'),
       value: formatReportDate(cycle.expectedHarvestDate ?? ''),
     },
+    ...(cycle.finishedAt
+      ? [
+          {
+            label: t('card.finishedAt'),
+            // The day in Sri Lanka, also for a farmer abroad
+            value: formatReportDate(todayInSriLanka(new Date(cycle.finishedAt))),
+          },
+        ]
+      : []),
     // Labelled as expected, so it is not read as an actual harvest (ATC-021)
     ...(cycle.plannedQuantity == null
       ? []
@@ -42,6 +61,9 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
           },
         ]),
   ]
+
+  // A finished crop has nothing in this month, so its timeline opens where it starts
+  const start = active ? '' : `&month=${monthOf(cycle.plantingDate ?? '')}`
 
   return (
     <Card
@@ -85,7 +107,13 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
           <Button variant="secondary" onClick={() => setPanel('harvests')}>
             {t('harvest.title')}
           </Button>
-          {active && (
+          {/* The calendar has only plots in use */}
+          {!cycle.plotRemoved && (
+            <Link to={`/farm/calendar?crop=${String(cycle.id)}${start}`} className={styles.link}>
+              {t('card.timeline')}
+            </Link>
+          )}
+          {active && onEdit && (
             <Button variant="secondary" onClick={onEdit}>
               {t('card.edit')}
             </Button>

@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
+import { nameIn } from '../../../lib/names'
 import { useCropCycles, useMyPlots } from '../api/queries'
 import { CropCycleCard } from '../components/CropCycleCard'
 import { CropCycleEditor } from '../components/CropCycleEditor'
+import { useJustFinished } from '../hooks/useJustFinished'
 import styles from './MyCropsPage.module.css'
 
 type MyCropsPageProps = {
@@ -14,16 +16,27 @@ type MyCropsPageProps = {
 }
 
 /**
- * My crops (ATC-016): the crops on the signed-in farmer's plots. The server shows each farmer
- * only their own and checks this on every request.
+ * My crops (ATC-016): the growing crops on the signed-in farmer's plots. Finished crops are on
+ * their own page (ATC-025). The server shows each farmer only their own and checks this on every
+ * request.
  */
 export function MyCropsPage({ weatherAlerts }: Readonly<MyCropsPageProps>) {
-  const { t } = useTranslation('crops')
+  const { t, i18n } = useTranslation('crops')
   const cycles = useCropCycles()
   const plots = useMyPlots()
   /** The open form: a new crop, or the cycle with this id. Only one at a time. */
   const [editing, setEditing] = useState<'new' | number>()
   const close = () => setEditing(undefined)
+  const active = cycles.data?.filter((cycle) => cycle.status === 'ACTIVE') ?? []
+  const justFinished = useJustFinished(cycles.data)
+  const finishedCount = justFinished.length
+  const finishedBox = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    // The card with the tapped button is gone, maybe far down the page: go to the message. A
+    // farmer who is typing in another form is not disturbed.
+    if (finishedCount > 0 && document.activeElement === document.body) finishedBox.current?.focus()
+  }, [finishedCount])
 
   const failed = cycles.error ?? plots.error
   // When only a reload fails, the crops and an open form stay: nobody loses what they typed
@@ -69,16 +82,22 @@ export function MyCropsPage({ weatherAlerts }: Readonly<MyCropsPageProps>) {
         />
       )
     }
-    if (cycles.data.length === 0 && editing !== 'new') {
-      return (
+    if (active.length === 0 && editing !== 'new') {
+      return cycles.data.length === 0 ? (
         <EmptyState title={t('page.emptyTitle')} text={t('page.emptyText')} action={planCrop} />
+      ) : (
+        <EmptyState
+          title={t('page.allFinishedTitle')}
+          text={t('page.allFinishedText')}
+          action={planCrop}
+        />
       )
     }
     const choices = plots.data.map((plot) => ({ id: plot.id ?? 0, name: plot.name ?? '' }))
     return (
       <div className={styles.crops}>
         {editing === 'new' && <CropCycleEditor plots={choices} onDone={close} />}
-        {cycles.data.map((cycle) =>
+        {active.map((cycle) =>
           editing === cycle.id ? (
             <CropCycleEditor key={cycle.id} plots={choices} cycle={cycle} onDone={close} />
           ) : (
@@ -89,8 +108,7 @@ export function MyCropsPage({ weatherAlerts }: Readonly<MyCropsPageProps>) {
     )
   }
 
-  const showPlanButton =
-    !noAccess && !nothingToShow && (cycles.data?.length ?? 0) > 0 && editing !== 'new'
+  const showPlanButton = !noAccess && !nothingToShow && active.length > 0 && editing !== 'new'
   return (
     <div className={styles.page}>
       <Link to="/farm" className={styles.back}>
@@ -102,11 +120,33 @@ export function MyCropsPage({ weatherAlerts }: Readonly<MyCropsPageProps>) {
         actions={showPlanButton ? planCrop : undefined}
       />
       {!noAccess && (
+        <Link to="/farm/calendar" className={styles.back}>
+          {t('page.openCalendar')}
+        </Link>
+      )}
+      {!noAccess && (
         <Link to="/farm/reminders" className={styles.back}>
           {t('page.openReminders')}
         </Link>
       )}
-      {!noAccess && (cycles.data?.length ?? 0) > 0 && weatherAlerts}
+      {!noAccess && (
+        <Link to="/farm/crops/history" className={styles.back}>
+          {t('page.openHistory')}
+        </Link>
+      )}
+      {!noAccess && active.length > 0 && weatherAlerts}
+      {finishedCount > 0 && (
+        <div ref={finishedBox} tabIndex={-1} className={styles.finished}>
+          {justFinished.map((cycle) => (
+            <Alert key={cycle.id} tone="success">
+              <p>{t('page.justFinished', { crop: nameIn(cycle.crop, i18n.language) })}</p>
+              <Link to="/farm/crops/history" className={styles.back}>
+                {t('page.openHistory')}
+              </Link>
+            </Alert>
+          ))}
+        </div>
+      )}
       {content()}
     </div>
   )

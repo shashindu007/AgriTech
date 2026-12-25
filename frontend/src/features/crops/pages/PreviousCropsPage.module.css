@@ -1,0 +1,29 @@
+/* Previous crops (ATC-025): one column on phone and PC, like the My crops page. */
+.page,
+.year {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.page {
+  max-width: 1040px;
+}
+
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-section);
+}
+
+@media (min-width: 1024px) {
+  .page {
+    gap: var(--space-7);
+  }
+}
