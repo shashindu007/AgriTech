@@ -32,8 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * A farmer's task reminders (ATC-036). A repeating reminder has one open row, the next
- * one; finishing or skipping it adds the row after it. Nothing is sent yet: that is
- * ATC-038 and ATC-089.
+ * one; finishing or skipping it adds the row after it. {@link DueReminderService} tells
+ * the farmer when the work is due (ATC-085).
  */
 @Service
 public class ReminderService {
