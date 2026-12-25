@@ -56,6 +56,51 @@
     "NEWEST": "Newest listings",
     "SOONEST": "Available soonest"
   },
+  "offer": {
+    "make": "Make an offer",
+    "makeFor": "Make an offer: {{crop}}",
+    "formTitle": "Your offer",
+    "price": "Your price for 1 {{unit}} (Rs)",
+    "quantity": "Quantity ({{unit}})",
+    "available": "{{amount}} is available.",
+    "minimum": "The smallest quantity is {{amount}}.",
+    "lastDay": "Last day of your offer",
+    "lastDayHint": "The farmer can accept it until the end of this day.",
+    "notes": "Notes for the farmer (optional)",
+    "notesHint": "For example, when you can collect. Do not write your phone number or address.",
+    "total": "Total",
+    "noTotal": "Enter a price and a quantity to see the total.",
+    "agree": "I have read these terms and agree to them.",
+    "send": "Send offer",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sentTitle": "Your offer was sent",
+    "sentText": "{{quantity}} for {{total}}, open until {{expires}}. This is not a sale yet: the farmer can accept or reject it.",
+    "error": {
+      "priceRequired": "Enter your price.",
+      "priceInvalid": "Enter a price above 0, with up to 2 decimals.",
+      "quantityRequired": "Enter the quantity.",
+      "quantityInvalid": "Enter a number above 0, with up to 3 decimals.",
+      "wholeNumber": "Pieces must be a whole number, for example 12.",
+      "tooMuch": "Only {{available}} is available. Lower the quantity.",
+      "tooLittle": "The smallest quantity is {{minimum}}. Enter more.",
+      "totalInvalid": "The total is too small or too large. Check the price and the quantity.",
+      "dateRequired": "Choose the last day of your offer.",
+      "dateInvalid": "Choose a day from today to {{days}} days from now.",
+      "notesTooLong": "Keep the notes to {{max}} characters or fewer.",
+      "agreeRequired": "Read the terms and tick this box to send your offer.",
+      "notAccepted": "The server did not accept this. Check it and try again."
+    },
+    "problem": {
+      "noAccess": "Only buyers can send offers. Sign in with your buyer account.",
+      "notForSale": "This produce is not for sale any more. Look for other listings.",
+      "notEnough": "Your offer was not sent, because less produce is left now. Check the available quantity and try again.",
+      "exists": "You already have an open offer on this listing. Wait for the farmer's answer.",
+      "ownListing": "This is your own listing, so you cannot make an offer.",
+      "checkFields": "The server did not accept the offer. Check the fields and try again.",
+      "sendFailed": "Your offer could not be sent. Check your internet connection and try again."
+    }
+  },
   "page": {
     "title": "My listings",
     "intro": "The produce you want to sell. Buyers can see only active listings.",
@@ -186,7 +231,7 @@
     "title": "Before you continue",
     "offer": "An offer is a commercial offer, not an auction. A sale is not guaranteed.",
     "platform": "The platform does not deliver produce or guarantee payment. You and the other person agree on collection and payment.",
-    "readFull": "Read the full marketplace terms",
-    "report": "How to report a problem"
+    "readFull": "Read the full marketplace terms (opens in a new tab)",
+    "report": "How to report a problem (opens in a new tab)"
   }
 }

@@ -60,6 +60,7 @@ public class ListingSearchQueries {
 
 	private static final String PAGE = """
 			select l.id, l.listing_kind, l.quantity_available, l.ready_date, g.code,
+			       l.min_order_qty, u.kind as unit_kind,
 			       c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta,
 			       v.name as variety_en, v.name_si as variety_si, v.name_ta as variety_ta,
 			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
@@ -155,8 +156,8 @@ public class ListingSearchQueries {
 	private static FoundListing row(ResultSet row, int number) throws SQLException {
 		return new FoundListing(row.getLong("id"), ListingKind.valueOf(row.getString("listing_kind")),
 				names(row, "crop"), names(row, "variety"), row.getString("code"),
-				row.getBigDecimal("quantity_available"), names(row, "unit"),
-				row.getObject("ready_date", LocalDate.class), names(row, "district"));
+				row.getBigDecimal("quantity_available"), row.getBigDecimal("min_order_qty"), names(row, "unit"),
+				row.getString("unit_kind"), row.getObject("ready_date", LocalDate.class), names(row, "district"));
 	}
 
 	/** The names of a joined list item, or null when the listing has none. */
@@ -171,10 +172,10 @@ public class ListingSearchQueries {
 
 	}
 
-	/** A listing as buyers see it. The variety and grade may be null. */
+	/** A listing as buyers see it. Variety, grade and minimum quantity may be null. */
 	public record FoundListing(long id, ListingKind kind, TranslatedNames crop, TranslatedNames variety,
-			String gradeCode, BigDecimal quantityAvailable, TranslatedNames unit, LocalDate readyDate,
-			TranslatedNames district) {
+			String gradeCode, BigDecimal quantityAvailable, BigDecimal minOrderQuantity, TranslatedNames unit,
+			String unitKind, LocalDate readyDate, TranslatedNames district) {
 
 	}
 

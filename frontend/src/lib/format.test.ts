@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  daysAfter,
   daysSince,
   formatAmount,
   formatReportDate,
@@ -74,6 +75,14 @@ describe('daysSince', () => {
 
   it('counts across a year end', () => {
     expect(daysSince('2026-12-30', new Date(2027, 0, 2))).toBe(3)
+  })
+})
+
+describe('daysAfter', () => {
+  it('counts into the next month and year', () => {
+    expect(daysAfter('2026-12-24', 0)).toBe('2026-12-24')
+    expect(daysAfter('2026-12-24', 30)).toBe('2027-01-23')
+    expect(daysAfter('2028-02-28', 1)).toBe('2028-02-29')
   })
 })
 

@@ -42,6 +42,12 @@ public enum ErrorCode {
 	/** Not possible, because the farmer has removed the plot. */
 	PLOT_REMOVED(HttpStatus.CONFLICT, "Plot removed"),
 
+	/** The buyer already has an open offer on this listing. */
+	OFFER_EXISTS(HttpStatus.CONFLICT, "Offer exists"),
+
+	/** A buyer who is also a farmer cannot make an offer on their own listing. */
+	OWN_LISTING(HttpStatus.CONFLICT, "Own listing"),
+
 	/** An uploaded file has too many bytes or pixels (ATC-101). */
 	FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "File too large"),
 
