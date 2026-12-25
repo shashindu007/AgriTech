@@ -3,7 +3,12 @@ import { accountsRoutes, ownAccountRoutes } from '../features/accounts'
 import { adminRoutes } from '../features/admin'
 import { cropsRoutes } from '../features/crops'
 import { farmsRoutes } from '../features/farms'
-import { adminGuidanceRoutes, guidanceRoutes } from '../features/guidance'
+import {
+  adminAnnouncementRoutes,
+  adminGuidanceRoutes,
+  announcementRoutes,
+  guidanceRoutes,
+} from '../features/guidance'
 import {
   buyerRoutes,
   marketplaceRoutes,
@@ -86,10 +91,19 @@ export const routes: RouteObject[] = [
               { path: 'prices', children: adminPricesRoutes },
               { path: 'weather', children: adminWeatherRoutes },
               { path: 'guidance', children: adminGuidanceRoutes },
+              { path: 'announcements', children: adminAnnouncementRoutes },
             ],
           },
           ...accountsRoutes,
-          { element: <RequireRole />, children: [...ownAccountRoutes, ...notificationsRoutes] },
+          {
+            // Announcements are for every signed-in user (ATC-095)
+            element: <RequireRole />,
+            children: [
+              ...ownAccountRoutes,
+              ...notificationsRoutes,
+              { path: 'announcements', children: announcementRoutes },
+            ],
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
