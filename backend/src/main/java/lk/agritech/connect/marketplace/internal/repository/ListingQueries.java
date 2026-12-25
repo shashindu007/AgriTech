@@ -8,7 +8,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import lk.agritech.connect.marketplace.internal.domain.DeliveryOption;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
+import lk.agritech.connect.marketplace.internal.domain.ListingOptions;
 import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 
@@ -25,6 +27,7 @@ public class ListingQueries {
 	private static final String SELECT_LISTINGS = """
 			select l.id, l.listing_kind, l.crop_id, l.quantity_total, l.quantity_available, l.ready_date, l.status,
 			       l.version, l.harvest_id, l.crop_cycle_id, l.unit_id, u.kind as unit_kind, g.code,
+			       l.asking_price_per_unit, l.min_order_qty, l.delivery_option,
 			       c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta,
 			       v.name as variety_en, v.name_si as variety_si, v.name_ta as variety_ta,
 			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
@@ -52,6 +55,7 @@ public class ListingQueries {
 	private static final String UPDATE = """
 			update produce_listings
 			set quantity_total = :total, quantity_available = :available, ready_date = :readyDate,
+			    asking_price_per_unit = :askingPrice, min_order_qty = :minimum, delivery_option = :delivery,
 			    version = version + 1, updated_at = now()
 			where id = :id
 			""";
@@ -72,9 +76,11 @@ public class ListingQueries {
 	/** A new listing is a draft, and nothing of it is sold. */
 	private static final String INSERT = """
 			insert into produce_listings (farmer_id, listing_kind, harvest_id, crop_cycle_id, crop_id, variety_id,
-			                              grade_id, quantity_total, quantity_available, unit_id, ready_date, district_id)
+			                              grade_id, quantity_total, quantity_available, unit_id, ready_date, district_id,
+			                              asking_price_per_unit, min_order_qty, delivery_option)
 			values (:farmerId, :kind, :harvestId, :cycleId, :cropId, :varietyId,
-			        :gradeId, :quantity, :quantity, :unitId, :readyDate, :districtId)
+			        :gradeId, :quantity, :quantity, :unitId, :readyDate, :districtId,
+			        :askingPrice, :minimum, :delivery)
 			returning id
 			""";
 
@@ -116,9 +122,9 @@ public class ListingQueries {
 	}
 
 	/** Call {@link #findForUpdate} first: it checks the farmer and locks the listing. */
-	public void update(long listingId, BigDecimal total, BigDecimal available, LocalDate readyDate) {
-		this.jdbc.sql(UPDATE)
-			.param("id", listingId)
+	public void update(long listingId, BigDecimal total, BigDecimal available, LocalDate readyDate,
+			ListingOptions options) {
+		withOptions(this.jdbc.sql(UPDATE), options).param("id", listingId)
 			.param("total", total)
 			.param("available", available)
 			.param("readyDate", readyDate)
@@ -139,8 +145,7 @@ public class ListingQueries {
 	 * @return the ID of the new listing
 	 */
 	public long insert(long farmerId, NewListing listing) {
-		return this.jdbc.sql(INSERT)
-			.param("farmerId", farmerId)
+		return withOptions(this.jdbc.sql(INSERT), listing.options()).param("farmerId", farmerId)
 			.param("kind", listing.kind().name())
 			.param("harvestId", listing.harvestId(), Types.BIGINT)
 			.param("cycleId", listing.cropCycleId(), Types.BIGINT)
@@ -155,13 +160,27 @@ public class ListingQueries {
 			.single();
 	}
 
+	private static JdbcClient.StatementSpec withOptions(JdbcClient.StatementSpec statement, ListingOptions options) {
+		DeliveryOption delivery = options.deliveryOption();
+		return statement.param("askingPrice", options.askingPricePerUnit(), Types.NUMERIC)
+			.param("minimum", options.minOrderQuantity(), Types.NUMERIC)
+			.param("delivery", (delivery != null) ? delivery.name() : null, Types.VARCHAR);
+	}
+
+	private static ListingOptions options(ResultSet row) throws SQLException {
+		String delivery = row.getString("delivery_option");
+		return new ListingOptions(row.getBigDecimal("asking_price_per_unit"), row.getBigDecimal("min_order_qty"),
+				(delivery != null) ? DeliveryOption.valueOf(delivery) : null);
+	}
+
 	private static ListingRow row(ResultSet row, int number) throws SQLException {
 		return new ListingRow(row.getLong("id"), ListingKind.valueOf(row.getString("listing_kind")),
 				row.getObject("harvest_id", Long.class), row.getObject("crop_cycle_id", Long.class),
 				row.getInt("crop_id"), names(row, "crop"), names(row, "variety"), row.getString("code"),
 				row.getBigDecimal("quantity_total"), row.getBigDecimal("quantity_available"), row.getShort("unit_id"),
 				row.getString("unit_kind"), names(row, "unit"), row.getObject("ready_date", LocalDate.class),
-				names(row, "district"), ListingStatus.valueOf(row.getString("status")), row.getInt("version"));
+				names(row, "district"), options(row), ListingStatus.valueOf(row.getString("status")),
+				row.getInt("version"));
 	}
 
 	/** The names of a joined list item, or null when the listing has none. */
@@ -176,7 +195,8 @@ public class ListingQueries {
 	 * grade may be null.
 	 */
 	public record NewListing(ListingKind kind, Long harvestId, Long cropCycleId, int cropId, Integer varietyId,
-			Integer gradeId, BigDecimal quantity, short unitId, LocalDate readyDate, short districtId) {
+			Integer gradeId, BigDecimal quantity, short unitId, LocalDate readyDate, short districtId,
+			ListingOptions options) {
 
 	}
 
@@ -187,7 +207,7 @@ public class ListingQueries {
 	public record ListingRow(long id, ListingKind kind, Long harvestId, Long cropCycleId, int cropId,
 			TranslatedNames crop, TranslatedNames variety, String gradeCode, BigDecimal quantityTotal,
 			BigDecimal quantityAvailable, short unitId, String unitKind, TranslatedNames unit, LocalDate readyDate,
-			TranslatedNames district, ListingStatus status, int version) {
+			TranslatedNames district, ListingOptions options, ListingStatus status, int version) {
 
 	}
 

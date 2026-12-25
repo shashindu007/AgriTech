@@ -60,7 +60,7 @@ public class ListingSearchService {
 	private static FoundListingResponse toResponse(FoundListing row) {
 		return new FoundListingResponse(row.id(), row.kind(), row.crop(), row.variety(), row.gradeCode(),
 				row.quantityAvailable(), row.minOrderQuantity(), row.unit(), row.unitKind(), row.readyDate(),
-				row.district());
+				row.district(), row.askingPricePerUnit(), row.deliveryOption());
 	}
 
 }

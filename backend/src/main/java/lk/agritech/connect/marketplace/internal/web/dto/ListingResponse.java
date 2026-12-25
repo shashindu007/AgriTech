@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import lk.agritech.connect.marketplace.internal.domain.DeliveryOption;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
 import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
@@ -17,7 +18,11 @@ public record ListingResponse(long id,
 		BigDecimal quantityTotal, @Schema(description = "What is not sold yet.") BigDecimal quantityAvailable,
 		short unitId, TranslatedNames unit,
 		@Schema(description = "The harvest date, or for planned produce when it should be ready.") LocalDate readyDate,
-		TranslatedNames district, ListingStatus status,
+		TranslatedNames district,
+		@Schema(nullable = true,
+				description = "What the farmer asks for one unit, in rupees.") BigDecimal askingPricePerUnit,
+		@Schema(nullable = true, description = "The smallest quantity for an offer.") BigDecimal minOrderQuantity,
+		@Schema(nullable = true) DeliveryOption deliveryOption, ListingStatus status,
 		@Schema(description = "Send it back with a change. An older version is refused (409).") int version) {
 
 }

@@ -1,19 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { UnitSelect } from '../../../components/form'
+import { UnitSelect, useActiveUnits } from '../../../components/form'
 import { Input, Select } from '../../../components/ui'
 import { todayInSriLanka } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import type { NewListing } from '../api/mutations'
 import type { GrowingCrop } from '../api/queries'
 import {
+  NO_OPTIONS,
+  optionsToSend,
   plannedListingSchema,
   type ListingErrorKey,
   type PlannedListingValues,
 } from '../schemas/listingSchemas'
 import styles from './ListingForm.module.css'
 import { ListingFormButtons } from './ListingFormButtons'
+import { ListingOptionFields } from './ListingOptionFields'
 
 type PlannedListingFormProps = {
   crops: readonly GrowingCrop[]
@@ -36,13 +39,14 @@ export function PlannedListingForm({
   const language = i18n.language
   const today = todayInSriLanka()
   const {
+    control,
     register,
     handleSubmit,
     setValue,
     formState: { errors },
   } = useForm<PlannedListingValues>({
     resolver: zodResolver(plannedListingSchema(today, countUnits)),
-    defaultValues: { cropCycleId: '', quantity: '', unitId: '', readyDate: '' },
+    defaultValues: { cropCycleId: '', quantity: '', unitId: '', readyDate: '', ...NO_OPTIONS },
   })
 
   const field = (name: keyof PlannedListingValues) => {
@@ -53,6 +57,8 @@ export function PlannedListingForm({
     }
   }
   const cropField = field('cropCycleId')
+  const unitId = useWatch({ control, name: 'unitId' })
+  const unit = useActiveUnits().data?.find((row) => String(row.id) === unitId)
 
   /** Starts with the farmer's own plan for the crop, which can be changed */
   const fillFromPlan = (cropCycleId: string) => {
@@ -70,6 +76,7 @@ export function PlannedListingForm({
       quantity: Number(values.quantity),
       unitId: Number(values.unitId),
       readyDate: values.readyDate,
+      ...optionsToSend(values),
     })
 
   return (
@@ -96,6 +103,7 @@ export function PlannedListingForm({
         <Input type="date" min={today} label={t('listing.readyDate')} {...field('readyDate')} />
         <Input inputMode="decimal" label={t('listing.expectedQuantity')} {...field('quantity')} />
         <UnitSelect kind={['WEIGHT', 'COUNT']} label={t('listing.unit')} {...field('unitId')} />
+        <ListingOptionFields unit={nameIn(unit, language)} field={field} />
       </div>
       <ListingFormButtons pending={pending} onCancel={onCancel} />
     </form>
