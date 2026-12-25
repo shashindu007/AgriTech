@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../stores/session'
-import { ApiError, REFRESH_URL, api } from './client'
+import { ApiError, REFRESH_URL, api, onUserChange, refreshAccessToken } from './client'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -90,6 +90,113 @@ describe('api client', () => {
     expect(useSessionStore.getState().accessToken).toBe('new-token')
   })
 
+  it('keeps who is signed in when a renewal brings the user', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(200, { accessToken: 'token-1', user: { id: 7, fullName: 'Test Farmer', roles: [] } }),
+    )
+
+    await expect(refreshAccessToken()).resolves.toBe(true)
+
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedIn',
+      accessToken: 'token-1',
+      user: { id: 7, fullName: 'Test Farmer' },
+    })
+  })
+
+  it('does not repeat a request as another user who signed in in another tab', async () => {
+    const forget = vi.fn()
+    onUserChange(forget)
+    useSessionStore.getState().signIn('token-a', { id: 7, fullName: 'User A', roles: ['FARMER'] })
+    fetchMock.mockResolvedValueOnce(json(401, {})).mockResolvedValueOnce(
+      json(200, {
+        accessToken: 'token-b',
+        user: { id: 8, fullName: 'User B', roles: ['BUYER'] },
+      }),
+    )
+
+    await expect(api.delete('/api/farms/plots/12')).rejects.toMatchObject({
+      status: 401,
+      code: 'USER_CHANGED',
+    })
+
+    expect(calledUrls()).toEqual(['/api/farms/plots/12', REFRESH_URL])
+    expect(forget).toHaveBeenCalledOnce()
+    expect(useSessionStore.getState()).toMatchObject({ accessToken: 'token-b', user: { id: 8 } })
+    onUserChange(() => {})
+  })
+
+  it('does not repeat a slow request of the last user after the change to another user', async () => {
+    useSessionStore.getState().signIn('token-a', { id: 7, fullName: 'User A', roles: ['FARMER'] })
+    let answerSlowRequest: (response: Response) => void = () => {}
+    fetchMock
+      .mockImplementationOnce(() => new Promise((resolve) => (answerSlowRequest = resolve)))
+      .mockResolvedValueOnce(
+        json(200, {
+          accessToken: 'token-b2',
+          user: { id: 8, fullName: 'User B', roles: ['FARMER'] },
+        }),
+      )
+
+    const slow = api.delete('/api/farms/plots/12')
+    // Meanwhile another request already changed this tab to user B
+    useSessionStore.getState().signIn('token-b', { id: 8, fullName: 'User B', roles: ['FARMER'] })
+    answerSlowRequest(json(401, {}))
+
+    await expect(slow).rejects.toMatchObject({ status: 401, code: 'USER_CHANGED' })
+    expect(calledUrls()).toEqual(['/api/farms/plots/12', REFRESH_URL])
+  })
+
+  it('keeps the loaded data when the same user gets a new token', async () => {
+    const forget = vi.fn()
+    onUserChange(forget)
+    useSessionStore.getState().signIn('token-a', { id: 7, fullName: 'User A', roles: ['FARMER'] })
+    fetchMock
+      .mockResolvedValueOnce(json(401, {}))
+      .mockResolvedValueOnce(json(200, { accessToken: 'token-a2', user: { id: 7, roles: [] } }))
+      .mockResolvedValueOnce(json(200, { ok: true }))
+
+    await expect(api.get('/api/farms/plots')).resolves.toEqual({ ok: true })
+
+    expect(forget).not.toHaveBeenCalled()
+    onUserChange(() => {})
+  })
+
+  it.each([
+    ['the connection is lost', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['the server has a problem', () => Promise.resolve(json(503, {}))],
+  ])('stays signed in when the token cannot be renewed because %s', async (_reason, answer) => {
+    useSessionStore.getState().setAccessToken('old-token')
+    fetchMock.mockResolvedValueOnce(json(401, {})).mockImplementationOnce(answer)
+
+    await expect(api.get('/api/farms/plots')).rejects.toMatchObject({ status: 401 })
+
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedIn',
+      accessToken: 'old-token',
+    })
+  })
+
+  it('does not know who is signed in when the website opens without internet', async () => {
+    useSessionStore.setState({ status: 'checking' })
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    await expect(refreshAccessToken()).resolves.toBe(false)
+
+    expect(useSessionStore.getState().status).toBe('unreachable')
+  })
+
+  it('does not send an old access token when signing in or out', async () => {
+    useSessionStore.getState().setAccessToken('old-token')
+    fetchMock.mockImplementation(async () => json(200, {}))
+
+    await api.post('/api/accounts/sign-in', {})
+    await api.post('/api/accounts/auth/sign-out')
+
+    expect(sentHeaders(0).has('Authorization')).toBe(false)
+    expect(sentHeaders(1).has('Authorization')).toBe(false)
+  })
+
   it('signs out and throws when the token cannot be renewed', async () => {
     useSessionStore.getState().setAccessToken('old-token')
     fetchMock
@@ -128,15 +235,17 @@ describe('api client', () => {
     expect(calledUrls().filter((url) => url === REFRESH_URL)).toHaveLength(1)
   })
 
-  it.each(['/api/accounts/sign-in', '/api/accounts/register', '/api/accounts/auth/sign-out'])(
-    'does not renew the token when %s returns 401',
-    async (path) => {
-      fetchMock.mockResolvedValueOnce(json(401, { title: 'Unauthorized' }))
+  it.each([
+    '/api/accounts/sign-in',
+    '/api/accounts/register',
+    '/api/accounts/register/dealer',
+    '/api/accounts/auth/sign-out',
+  ])('does not renew the token when %s returns 401', async (path) => {
+    fetchMock.mockResolvedValueOnce(json(401, { title: 'Unauthorized' }))
 
-      await expect(api.post(path, {})).rejects.toMatchObject({ status: 401 })
-      expect(calledUrls()).toEqual([path])
-    },
-  )
+    await expect(api.post(path, {})).rejects.toMatchObject({ status: 401 })
+    expect(calledUrls()).toEqual([path])
+  })
 
   it('turns a problem-details body into an ApiError', async () => {
     fetchMock.mockResolvedValueOnce(

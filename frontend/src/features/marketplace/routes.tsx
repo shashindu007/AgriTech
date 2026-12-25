@@ -7,16 +7,28 @@ import { MyListingsPage } from './pages/MyListingsPage'
 import { MyOrdersPage } from './pages/MyOrdersPage'
 import { OrderPage } from './pages/OrderPage'
 
-/** Pages of the marketplace feature, placed under /market by app/router.tsx. */
+// Pages of the marketplace feature, placed under /market by app/router.tsx, which also says who may
+// open them (ATC-009).
+
+/** For everyone who may see what is for sale */
 export const marketplaceRoutes: RouteObject[] = [
   { index: true, element: <MarketPage /> },
-  // The server lets only farmers in; the role guard on the route comes with ATC-009
-  { path: 'listings', element: <MyListingsPage /> },
   { path: 'listings/:id', element: <ListingDetailPage /> },
-  // Also only for farmers
+]
+
+/** For farmers, who sell */
+export const sellerRoutes: RouteObject[] = [
+  { path: 'listings', element: <MyListingsPage /> },
   { path: 'listings/:id/offers', element: <CompareOffersPage /> },
-  // For farmers and buyers: the server shows everybody only their own orders
+]
+
+/** For farmers and buyers: the server shows everybody only their own orders */
+export const orderRoutes: RouteObject[] = [
   { path: 'orders', element: <MyOrdersPage /> },
   { path: 'orders/:id', element: <OrderPage /> },
+]
+
+/** Open to everyone, also before signing up */
+export const marketplaceTermsRoutes: RouteObject[] = [
   { path: 'terms', element: <MarketplaceTermsPage /> },
 ]

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Order, OrderDetails } from '../api/queries'
-import { marketplaceRoutes } from '../routes'
+import { marketplaceRoutes, orderRoutes } from '../routes'
 
 type Side = 'FARMER' | 'BUYER'
 
@@ -86,9 +86,10 @@ afterEach(() => {
 
 function showPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createMemoryRouter([{ path: 'market', children: marketplaceRoutes }], {
-    initialEntries: ['/market/orders/5'],
-  })
+  const router = createMemoryRouter(
+    [{ path: 'market', children: [...marketplaceRoutes, ...orderRoutes] }],
+    { initialEntries: ['/market/orders/5'] },
+  )
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
