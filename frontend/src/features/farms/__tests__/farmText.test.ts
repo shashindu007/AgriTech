@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../../api/client'
 import type { FarmFormOptions } from '../api/queries'
-import {
-  districtName,
-  formatNumber,
-  messageKey,
-  saveProblem,
-  unitName,
-} from '../components/farmText'
+import { districtName, messageKey, saveProblem, unitName } from '../components/farmText'
 
 const lists: FarmFormOptions = {
   districts: [{ id: 4, nameEn: 'Kandy', nameSi: 'මහනුවර' }],
@@ -30,14 +24,6 @@ describe('farm names', () => {
     expect(districtName(undefined, 4, 'en')).toBe('')
     expect(unitName(lists, 'HECTARE', 'en')).toBe('HECTARE')
     expect(unitName(undefined, undefined, 'en')).toBe('')
-  })
-})
-
-describe('formatNumber', () => {
-  it('groups thousands and keeps up to 3 decimals', () => {
-    expect(formatNumber(10117.15)).toBe('10,117.15')
-    expect(formatNumber(0.1234)).toBe('0.123')
-    expect(formatNumber(undefined)).toBe('0')
   })
 })
 
