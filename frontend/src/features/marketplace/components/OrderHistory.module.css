@@ -1,0 +1,33 @@
+/* What happened to an order (ATC-070): one tile for every step. */
+.steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: block;
+}
+
+.status,
+.details,
+.note {
+  margin: 0;
+}
+
+.status {
+  font-weight: 800;
+}
+
+.details {
+  margin-top: var(--space-1);
+  color: var(--color-text-soft);
+}
+
+.note {
+  margin-top: var(--space-3);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

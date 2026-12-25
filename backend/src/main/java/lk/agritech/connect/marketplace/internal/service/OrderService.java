@@ -1,13 +1,17 @@
 package lk.agritech.connect.marketplace.internal.service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import lk.agritech.connect.marketplace.events.OrderCompleted;
 import lk.agritech.connect.marketplace.events.OrderStatusChanged;
 import lk.agritech.connect.marketplace.internal.domain.CollectionDate;
+import lk.agritech.connect.marketplace.internal.domain.OfferRules;
 import lk.agritech.connect.marketplace.internal.domain.OrderStatus;
 import lk.agritech.connect.marketplace.internal.domain.OrderStep;
 import lk.agritech.connect.marketplace.internal.repository.OrderQueries;
@@ -23,13 +27,15 @@ import lk.agritech.connect.shared.error.ErrorCode;
 import lk.agritech.connect.shared.error.InvalidField;
 import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
+import lk.agritech.connect.shared.masterdata.UnitRules;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The farmer and the buyer follow their order and agree on the collection date (ATC-070).
+ * The farmer and the buyer follow their order, and agree on the collection date (ATC-070)
+ * and on the final quantity (ATC-071).
  */
 @Service
 public class OrderService {
@@ -122,6 +128,74 @@ public class OrderService {
 	}
 
 	/**
+	 * One side says how much was really handed over, and the other side has to confirm
+	 * it. When it is the quantity that is already there, nothing is saved: the side that
+	 * did not enter it still has to confirm.
+	 * @throws NotFoundException when it is not this user's order (404)
+	 * @throws InvalidInputException when it is more than agreed, or not a whole number of
+	 * pieces (400)
+	 * @throws ApiException when the order is not ready for collection (409)
+	 */
+	@Transactional
+	public OrderDetailsResponse suggestQuantity(long orderId, long userId, BigDecimal quantity) {
+		OrderRow order = lockFor(OrderStep.SUGGEST_QUANTITY, orderId, userId);
+		String problem = problemWith(quantity, order);
+		if (problem != null) {
+			throw new InvalidInputException(List.of(new InvalidField("finalQuantity", problem)));
+		}
+		if (!isFinalQuantity(quantity, order)) {
+			this.orders.saveFinalQuantity(order, quantity, userId);
+		}
+		return find(orderId, userId);
+	}
+
+	/**
+	 * The other side agrees with the final quantity. The total is calculated again, and
+	 * nobody can change the order any more.
+	 * @param quantity the final quantity the user looked at
+	 * @throws NotFoundException when it is not this user's order (404)
+	 * @throws ApiException when the user entered this quantity (403), or the quantity was
+	 * changed in the meantime or the order is not ready for collection (409)
+	 */
+	@Transactional
+	public OrderDetailsResponse complete(long orderId, long userId, BigDecimal quantity) {
+		OrderRow order = lockFor(OrderStep.COMPLETE, orderId, userId);
+		if (!isFinalQuantity(quantity, order)) {
+			throw new ApiException(ErrorCode.ORDER_CHANGED,
+					"The final quantity was changed in the meantime. Look at it again, then confirm.");
+		}
+		if (order.finalQuantityBy() == order.side()) {
+			throw new ApiException(ErrorCode.FORBIDDEN, "The other side has to confirm the quantity you entered.");
+		}
+		BigDecimal total = OfferRules.total(order.unitPrice(), order.finalQuantity());
+		// The database keeps microseconds
+		Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+		this.orders.complete(order, total, userId, now);
+		this.events.publishEvent(new OrderCompleted(order.id(), order.listingId(), order.farmerId(), order.buyerId(),
+				userId, order.harvestId(), order.cropCycleId(), total, now));
+		return find(orderId, userId);
+	}
+
+	/** What is wrong with a final quantity, or null. */
+	private static String problemWith(BigDecimal quantity, OrderRow order) {
+		if (!UnitRules.quantityFits(quantity, order.unitKind())) {
+			return "Enter a whole number of pieces.";
+		}
+		if (quantity.compareTo(order.quantity()) > 0) {
+			return "Enter " + order.quantity().stripTrailingZeros().toPlainString()
+					+ " or less. The buyer can make a new offer for more.";
+		}
+		if (!OfferRules.totalFits(OfferRules.total(order.unitPrice(), quantity))) {
+			return "The total is too small. Enter a larger quantity.";
+		}
+		return null;
+	}
+
+	private static boolean isFinalQuantity(BigDecimal quantity, OrderRow order) {
+		return order.finalQuantity() != null && order.finalQuantity().compareTo(quantity) == 0;
+	}
+
+	/**
 	 * The order, when this user can take this step now. It cannot change until the end.
 	 */
 	private OrderRow lockFor(OrderStep step, long orderId, long userId) {
@@ -146,7 +220,19 @@ public class OrderService {
 		return new OrderResponse(order.id(), order.listingId(), order.side(), order.crop(), order.variety(),
 				order.district(), order.quantity(), order.unit(), order.unitPrice(), order.totalAmount(),
 				order.collectionTerms(), order.collectionDate(), order.status(), order.createdAt(), order.completedAt(),
-				canTake(OrderStep.SUGGEST_DATE, order), canTake(OrderStep.CONFIRM_DATE, order));
+				canTake(OrderStep.SUGGEST_DATE, order), canTake(OrderStep.CONFIRM_DATE, order), order.finalQuantity(),
+				finalTotal(order), order.finalQuantityBy(), canTake(OrderStep.SUGGEST_QUANTITY, order),
+				canComplete(order));
+	}
+
+	private static BigDecimal finalTotal(OrderRow order) {
+		return (order.finalQuantity() != null) ? OfferRules.total(order.unitPrice(), order.finalQuantity()) : null;
+	}
+
+	/** Nobody confirms their own quantity. */
+	private static boolean canComplete(OrderRow order) {
+		return canTake(OrderStep.COMPLETE, order) && order.finalQuantity() != null
+				&& order.finalQuantityBy() != order.side();
 	}
 
 	private static boolean canTake(OrderStep step, OrderRow order) {

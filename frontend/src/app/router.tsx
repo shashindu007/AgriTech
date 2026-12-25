@@ -8,6 +8,7 @@ import {
   buyerRoutes,
   marketplaceRoutes,
   marketplaceTermsRoutes,
+  orderRoutes,
   sellerRoutes,
 } from '../features/marketplace'
 import { notificationsRoutes } from '../features/notifications'
@@ -19,6 +20,7 @@ import {
   FARM_ROLES,
   GUIDANCE_ROLES,
   MARKET_ROLES,
+  ORDER_ROLES,
   PRICE_ROLES,
   SELL_ROLES,
   WEATHER_ROLES,
@@ -60,6 +62,7 @@ export const routes: RouteObject[] = [
               { element: <RequireRole roles={MARKET_ROLES} />, children: marketplaceRoutes },
               { element: <RequireRole roles={SELL_ROLES} />, children: sellerRoutes },
               { element: <RequireRole roles={BUY_ROLES} />, children: buyerRoutes },
+              { element: <RequireRole roles={ORDER_ROLES} />, children: orderRoutes },
               ...marketplaceTermsRoutes,
             ],
           },

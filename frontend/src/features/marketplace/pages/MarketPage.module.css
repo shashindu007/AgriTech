@@ -10,7 +10,7 @@
   max-width: 1040px;
 }
 
-/* The buyer's offers and the farmer's listings */
+/* The user's own offers, orders and listings */
 .links {
   display: flex;
   flex-wrap: wrap;

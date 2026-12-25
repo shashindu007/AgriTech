@@ -1,7 +1,7 @@
 // Reads the signed-in farmer's listings (ATC-054), the produce search (ATC-057, ATC-058), one listing
-// for buyers (ATC-059), a buyer's open offer on it (ATC-064), all offers for its farmer (ATC-065) and
-// all offers of a buyer (ATC-073). Types come from the backend's OpenAPI description
-// (npm run generate:api), never written by hand.
+// for buyers (ATC-059), a buyer's open offer on it (ATC-064), all offers for its farmer (ATC-065),
+// all offers of a buyer (ATC-073) and the orders of the signed-in user (ATC-070).
+// Types come from the backend's OpenAPI description (npm run generate:api), never written by hand.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
@@ -19,6 +19,10 @@ export type ReceivedOffers = components['schemas']['ReceivedOffersResponse']
 export type Offer = components['schemas']['OfferResponse']
 export type MyOffer = components['schemas']['MyOfferResponse']
 export type MyOffers = components['schemas']['MyOffersResponse']
+export type Order = components['schemas']['OrderResponse']
+export type OrderStatus = NonNullable<Order['status']>
+export type OrderDetails = components['schemas']['OrderDetailsResponse']
+export type MyOrders = components['schemas']['MyOrdersResponse']
 export type HarvestStock = components['schemas']['HarvestStock']
 export type GrowingCrop = components['schemas']['GrowingCrop']
 
@@ -39,6 +43,14 @@ export const offerKeys = {
     ['marketplace', 'offers', 'list', status, page] as const,
   received: (listingId: number | undefined) =>
     ['marketplace', 'offers', 'received', listingId] as const,
+}
+
+export const orderKeys = {
+  all: ['marketplace', 'orders'] as const,
+  lists: ['marketplace', 'orders', 'mine'] as const,
+  mine: (status: OrderStatus | undefined, page: number) =>
+    ['marketplace', 'orders', 'mine', status, page] as const,
+  details: (id: number | undefined) => ['marketplace', 'orders', 'details', id] as const,
 }
 
 /** Loads every list of listings on the screen again. */
@@ -155,6 +167,42 @@ export function useReceivedOffers(listingId: number | undefined) {
     queryFn: ({ signal }) =>
       api.get<ReceivedOffers>(`/api/marketplace/listings/${String(listingId)}/offers`, signal),
     enabled: listingId !== undefined,
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  })
+}
+
+/**
+ * One page of my orders, the newest first (ATC-070). The other side can change them at any time, so
+ * they are asked again whenever the user comes back. Without internet it must fail, not wait.
+ *
+ * @param status undefined for all of them
+ * @param page the page number, from 0
+ */
+export function useMyOrders(status: OrderStatus | undefined, page: number) {
+  const params = new URLSearchParams({ page: String(page), ...(status && { status }) })
+  return useQuery({
+    queryKey: orderKeys.mine(status, page),
+    queryFn: ({ signal }) =>
+      api.get<MyOrders>(`/api/marketplace/orders?${params.toString()}`, signal),
+    placeholderData: (previous) => previous,
+    staleTime: 0,
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  })
+}
+
+/**
+ * One of my orders with its history (ATC-070).
+ *
+ * @param id undefined when the page address has no valid ID: then nothing is asked
+ */
+export function useOrder(id: number | undefined) {
+  return useQuery({
+    queryKey: orderKeys.details(id),
+    queryFn: ({ signal }) => api.get<OrderDetails>(`/api/marketplace/orders/${String(id)}`, signal),
+    enabled: id !== undefined,
+    staleTime: 0,
     networkMode: 'always',
     refetchOnReconnect: true,
   })
