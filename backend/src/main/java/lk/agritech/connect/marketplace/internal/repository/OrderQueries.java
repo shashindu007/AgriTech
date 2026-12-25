@@ -21,8 +21,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Database work for the orders that come from accepted offers (ATC-066, ATC-070,
- * ATC-071).
+ * Database work for the orders that come from accepted offers (ATC-066, ATC-070, ATC-071,
+ * ATC-074).
  */
 @Repository
 public class OrderQueries {
@@ -101,9 +101,13 @@ public class OrderQueries {
 			where id = :id
 			""";
 
+	private static final String CANCEL = """
+			update orders set status = 'CANCELLED', updated_at = now() where id = :id
+			""";
+
 	private static final String INSERT_STEP = """
-			insert into order_status_history (order_id, from_status, to_status, changed_by)
-			values (:id, :from, :to, :changedBy)
+			insert into order_status_history (order_id, from_status, to_status, changed_by, note)
+			values (:id, :from, :to, :changedBy, :note)
 			""";
 
 	private final JdbcClient jdbc;
@@ -179,7 +183,7 @@ public class OrderQueries {
 			.param("status", status.name())
 			.param("date", collectionDate)
 			.update();
-		insertStep(order, status, changedBy);
+		insertStep(order, status, changedBy, null);
 	}
 
 	/**
@@ -201,15 +205,22 @@ public class OrderQueries {
 			.param("total", total)
 			.param("completedAt", completedAt.atOffset(ZoneOffset.UTC))
 			.update();
-		insertStep(order, OrderStatus.COMPLETED, completedBy);
+		insertStep(order, OrderStatus.COMPLETED, completedBy, null);
 	}
 
-	private void insertStep(OrderRow order, OrderStatus status, long changedBy) {
+	/** Cancels an order, with the reason in its history. Call {@link #lock} first. */
+	public void cancel(OrderRow order, String reason, long cancelledBy) {
+		this.jdbc.sql(CANCEL).param("id", order.id()).update();
+		insertStep(order, OrderStatus.CANCELLED, cancelledBy, reason);
+	}
+
+	private void insertStep(OrderRow order, OrderStatus status, long changedBy, String note) {
 		this.jdbc.sql(INSERT_STEP)
 			.param("id", order.id())
 			.param("from", order.status().name())
 			.param("to", status.name())
 			.param("changedBy", changedBy)
+			.param("note", note, Types.VARCHAR)
 			.update();
 	}
 

@@ -69,6 +69,13 @@ public class ListingQueries {
 			where id = :id
 			""";
 
+	private static final String PUT_BACK = """
+			update produce_listings
+			set quantity_available = quantity_available + :quantity, status = :status,
+			    version = version + 1, updated_at = now()
+			where id = :id
+			""";
+
 	/** A new listing is a draft, and nothing of it is sold. */
 	private static final String INSERT = """
 			insert into produce_listings (farmer_id, listing_kind, harvest_id, crop_cycle_id, crop_id, variety_id,
@@ -133,6 +140,15 @@ public class ListingQueries {
 	/** Call {@link #findForUpdate} first, and check that enough is left. */
 	public void sell(long listingId, BigDecimal quantity) {
 		this.jdbc.sql(SELL).param("id", listingId).param("quantity", quantity).update();
+	}
+
+	/** The opposite of {@link #sell}. Call {@link #findForUpdate} first. */
+	public void putBack(long listingId, BigDecimal quantity, ListingStatus status) {
+		this.jdbc.sql(PUT_BACK)
+			.param("id", listingId)
+			.param("quantity", quantity)
+			.param("status", status.name())
+			.update();
 	}
 
 	/**

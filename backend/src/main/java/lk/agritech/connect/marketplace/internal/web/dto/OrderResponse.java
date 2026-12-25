@@ -10,8 +10,8 @@ import lk.agritech.connect.marketplace.internal.domain.OrderStatus;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 
 /**
- * A sale as the farmer or the buyer sees it (ATC-070, ATC-071). It never says who the
- * other one is: names and contact details are hidden by default.
+ * A sale as the farmer or the buyer sees it (ATC-070, ATC-071, ATC-074). It never says
+ * who the other one is: names and contact details are hidden by default.
  */
 @Schema(description = "A sale that a farmer and a buyer agreed on.")
 public record OrderResponse(long id, long listingId,
@@ -33,6 +33,7 @@ public record OrderResponse(long id, long listingId,
 		@Schema(nullable = true, description = "In rupees, for the final quantity.") BigDecimal finalTotal,
 		@Schema(nullable = true, description = "The side that entered the final quantity.") OrderSide finalQuantityBy,
 		@Schema(description = "I can enter the final quantity now, or another one.") boolean canSuggestQuantity,
-		@Schema(description = "I can confirm the final quantity of the other side now.") boolean canComplete) {
+		@Schema(description = "I can confirm the final quantity of the other side now.") boolean canComplete,
+		@Schema(description = "I can cancel the order now.") boolean canCancel) {
 
 }
