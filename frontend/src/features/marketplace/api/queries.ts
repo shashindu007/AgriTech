@@ -42,6 +42,7 @@ export const offerKeys = {
 
 export const orderKeys = {
   all: ['marketplace', 'orders'] as const,
+  lists: ['marketplace', 'orders', 'mine'] as const,
   mine: (status: OrderStatus | undefined, page: number) =>
     ['marketplace', 'orders', 'mine', status, page] as const,
   details: (id: number | undefined) => ['marketplace', 'orders', 'details', id] as const,
