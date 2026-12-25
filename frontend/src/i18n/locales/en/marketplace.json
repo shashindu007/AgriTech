@@ -88,7 +88,8 @@
       "dateRequired": "Choose the last day of your offer.",
       "dateInvalid": "Choose a day from today to {{days}} days from now.",
       "notesTooLong": "Keep the notes to {{max}} characters or fewer.",
-      "agreeRequired": "Read the terms and tick this box to send your offer."
+      "agreeRequired": "Read the terms and tick this box to send your offer.",
+      "notAccepted": "The server did not accept this. Check it and try again."
     },
     "problem": {
       "noAccess": "Only buyers can send offers. Sign in with your buyer account.",
@@ -230,7 +231,7 @@
     "title": "Before you continue",
     "offer": "An offer is a commercial offer, not an auction. A sale is not guaranteed.",
     "platform": "The platform does not deliver produce or guarantee payment. You and the other person agree on collection and payment.",
-    "readFull": "Read the full marketplace terms",
-    "report": "How to report a problem"
+    "readFull": "Read the full marketplace terms (opens in a new tab)",
+    "report": "How to report a problem (opens in a new tab)"
   }
 }
