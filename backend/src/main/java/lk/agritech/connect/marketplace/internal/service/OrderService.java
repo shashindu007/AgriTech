@@ -14,6 +14,7 @@ import lk.agritech.connect.marketplace.internal.domain.CollectionDate;
 import lk.agritech.connect.marketplace.internal.domain.OfferRules;
 import lk.agritech.connect.marketplace.internal.domain.OrderStatus;
 import lk.agritech.connect.marketplace.internal.domain.OrderStep;
+import lk.agritech.connect.marketplace.internal.repository.ListingQueries;
 import lk.agritech.connect.marketplace.internal.repository.OrderQueries;
 import lk.agritech.connect.marketplace.internal.repository.OrderQueries.OrderRow;
 import lk.agritech.connect.marketplace.internal.web.dto.MyOrdersResponse;
@@ -34,18 +35,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The farmer and the buyer follow their order, and agree on the collection date (ATC-070)
- * and on the final quantity (ATC-071).
+ * The farmer and the buyer follow their order, agree on the collection date (ATC-070) and
+ * on the final quantity (ATC-071), or cancel it (ATC-074).
  */
 @Service
 public class OrderService {
 
 	private final OrderQueries orders;
 
+	private final ListingQueries listings;
+
+	private final ListingStockService stock;
+
 	private final ApplicationEventPublisher events;
 
-	OrderService(OrderQueries orders, ApplicationEventPublisher events) {
+	OrderService(OrderQueries orders, ListingQueries listings, ListingStockService stock,
+			ApplicationEventPublisher events) {
 		this.orders = orders;
+		this.listings = listings;
+		this.stock = stock;
 		this.events = events;
 	}
 
@@ -176,6 +184,26 @@ public class OrderService {
 		return find(orderId, userId);
 	}
 
+	/**
+	 * Either side cancels the order before it is completed. The whole agreed quantity
+	 * goes back to the listing, all in one transaction.
+	 * @param reason the other side sees it in the history
+	 * @throws NotFoundException when it is not this user's order (404)
+	 * @throws ApiException when the order is already completed or cancelled (409)
+	 */
+	@Transactional
+	public OrderDetailsResponse cancel(long orderId, long userId, String reason) {
+		OrderRow seen = this.orders.find(orderId, userId).orElseThrow(() -> new NotFoundException("Order"));
+		// The listing is locked before the order, as when an offer is accepted. Another
+		// order would let the two wait for each other forever
+		this.listings.findForUpdate(seen.listingId(), seen.farmerId());
+		OrderRow order = lockFor(OrderStep.CANCEL, orderId, userId);
+		this.stock.putBack(order.listingId(), order.farmerId(), order.quantity());
+		this.orders.cancel(order, reason, userId);
+		publishStatus(OrderStep.CANCEL, order, userId);
+		return find(orderId, userId);
+	}
+
 	/** What is wrong with a final quantity, or null. */
 	private static String problemWith(BigDecimal quantity, OrderRow order) {
 		if (!UnitRules.quantityFits(quantity, order.unitKind())) {
@@ -212,6 +240,10 @@ public class OrderService {
 
 	private void save(OrderStep step, OrderRow order, long userId, LocalDate date) {
 		this.orders.saveStep(order, step.to(), date, userId);
+		publishStatus(step, order, userId);
+	}
+
+	private void publishStatus(OrderStep step, OrderRow order, long userId) {
 		this.events.publishEvent(
 				new OrderStatusChanged(order.id(), order.farmerId(), order.buyerId(), userId, step.to().name()));
 	}
@@ -222,7 +254,7 @@ public class OrderService {
 				order.totalAmount(), order.collectionTerms(), order.collectionDate(), order.status(), order.createdAt(),
 				order.completedAt(), canTake(OrderStep.SUGGEST_DATE, order), canTake(OrderStep.CONFIRM_DATE, order),
 				order.finalQuantity(), finalTotal(order), order.finalQuantityBy(),
-				canTake(OrderStep.SUGGEST_QUANTITY, order), canComplete(order));
+				canTake(OrderStep.SUGGEST_QUANTITY, order), canComplete(order), canTake(OrderStep.CANCEL, order));
 	}
 
 	private static BigDecimal finalTotal(OrderRow order) {

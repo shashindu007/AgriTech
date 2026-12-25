@@ -10,7 +10,8 @@ public enum ListingStatus {
 
 	/**
 	 * The farmer can edit, publish, pause or close a listing only while it is open. Sold
-	 * out, closed and removed are final for the farmer.
+	 * out, closed and removed are final for the farmer. Only a cancelled order opens a
+	 * sold out listing again (ATC-074).
 	 */
 	public boolean isOpen() {
 		return this == DRAFT || this == ACTIVE || this == PAUSED;

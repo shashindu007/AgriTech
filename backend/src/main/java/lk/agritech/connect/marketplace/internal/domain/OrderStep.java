@@ -4,8 +4,8 @@ import java.util.Set;
 
 /**
  * The only steps that can change the status of an order, and who may take them (ATC-070).
- * Cancelling (ATC-074) comes here too. No step starts from a completed order, so it is
- * locked (ATC-071).
+ * No step starts from a completed order (ATC-071) or a cancelled one (ATC-074), so they
+ * are locked.
  */
 public enum OrderStep {
 
@@ -21,7 +21,12 @@ public enum OrderStep {
 
 	/** Only the side that did not enter the final quantity. */
 	COMPLETE(Set.of(OrderSide.FARMER, OrderSide.BUYER), Set.of(OrderStatus.READY_FOR_COLLECTION),
-			OrderStatus.COMPLETED);
+			OrderStatus.COMPLETED),
+
+	/** Until the order is completed, also when a final quantity waits. */
+	CANCEL(Set.of(OrderSide.FARMER, OrderSide.BUYER),
+			Set.of(OrderStatus.OFFER_ACCEPTED, OrderStatus.AWAITING_CONFIRMATION, OrderStatus.READY_FOR_COLLECTION),
+			OrderStatus.CANCELLED);
 
 	private final Set<OrderSide> sides;
 
