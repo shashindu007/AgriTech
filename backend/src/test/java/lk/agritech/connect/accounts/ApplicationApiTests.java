@@ -6,6 +6,7 @@ import java.util.List;
 import com.jayway.jsonpath.JsonPath;
 import lk.agritech.connect.IntegrationTest;
 import lk.agritech.connect.accounts.events.VerificationDecided;
+import lk.agritech.connect.shared.audit.AuditTestRows;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
@@ -132,6 +133,13 @@ class ApplicationApiTests {
 		assertThat(signedInRoles()).containsExactly("OFFICER");
 		assertThat(this.events.stream(VerificationDecided.class))
 			.containsExactly(new VerificationDecided(request, officer, "OFFICER", true, null));
+		assertThat(new AuditTestRows(this.jdbc).of("verification_requests", request)).singleElement()
+			.satisfies((row) -> {
+				assertThat(row.actorId()).isEqualTo(this.admin);
+				assertThat(row.action()).isEqualTo("VERIFICATION_APPROVED");
+				assertThat(row.before()).contains("PENDING");
+				assertThat(row.after()).contains("APPROVED", "OFFICER");
+			});
 		assertThatExceptionOfType(ConflictException.class)
 			.isThrownBy(() -> this.accounts.rejectVerification(request, this.admin, "Too late"));
 	}
@@ -150,6 +158,11 @@ class ApplicationApiTests {
 		assertThat(signedInRoles()).isEmpty();
 		assertThat(this.events.stream(VerificationDecided.class))
 			.containsExactly(new VerificationDecided(request, dealer, "DEALER", false, "Number not found"));
+		assertThat(new AuditTestRows(this.jdbc).of("verification_requests", request)).singleElement()
+			.satisfies((row) -> {
+				assertThat(row.action()).isEqualTo("VERIFICATION_REJECTED");
+				assertThat(row.reason()).isEqualTo("Number not found");
+			});
 	}
 
 	@Test
@@ -217,13 +230,17 @@ class ApplicationApiTests {
 	@Test
 	void aRoleThatIsTakenAwayCanBeAskedForAgain() {
 		long dealer = AccountsTestClient.idOf(register("dealer", DEALER));
-		this.accounts.approveVerification(openRequest().id(), this.admin);
+		long request = openRequest().id();
+		this.accounts.approveVerification(request, this.admin);
 
 		assertThat(this.client.send(HttpMethod.PUT, "/api/admin/users/" + dealer + "/roles", """
 				{"roles": ["BUYER"]}
 				""", this.admin, "ADMIN")).hasStatusOk();
 
 		assertThat(get(dealer)).bodyJson().extractingPath("$.verification.status").isEqualTo("REMOVED");
+		assertThat(new AuditTestRows(this.jdbc).of("verification_requests", request))
+			.extracting(AuditTestRows.Row::action)
+			.containsExactly("VERIFICATION_APPROVED", "VERIFICATION_REMOVED");
 		assertThat(save(dealer, "dealer", DEALER)).hasStatusOk();
 	}
 

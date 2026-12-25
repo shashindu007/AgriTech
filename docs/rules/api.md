@@ -54,8 +54,9 @@ content type `application/problem+json`). It is built in `shared/error`.
 - `code` says what went wrong. The website uses it to pick the message in the user's language.
   Codes are listed in `shared/error/ErrorCode.java` and never change once used:
   `VALIDATION_FAILED`, `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`,
-  `CONFLICT`, `CROP_FINISHED`, `PLOT_REMOVED`, `OFFER_EXISTS`, `OWN_LISTING`,
-  `TOO_MANY_REQUESTS`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
+  `CONFLICT`, `CROP_FINISHED`, `PLOT_REMOVED`, `FILE_TOO_LARGE`, `FILE_TYPE_NOT_ALLOWED`,
+  `FILE_UNREADABLE`, `OFFER_EXISTS`, `OWN_LISTING`, `TOO_MANY_REQUESTS`, `SERVICE_UNAVAILABLE`,
+  `INTERNAL_ERROR`.
 - `errors` is only there for `VALIDATION_FAILED`: one entry per field that failed a check.
 - `detail` is a short English message for the user. Write it in simple words and say how to fix the problem.
 - A `500` never shows what happened inside the server. The details go only to the server log.

@@ -1,6 +1,6 @@
 import { useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, Card, EmptyState, PageHeader } from '../../../components/ui'
 import { formatUpdatedAt } from '../../../lib/format'
@@ -18,12 +18,14 @@ export type TaskWeatherComponent = ComponentType<{ districtId: number; dueAt: st
 
 /**
  * My reminders (ATC-036): planned farm work, the late work first. The server shows each farmer
- * only their own. Nothing is sent yet (ATC-038, ATC-089), and the page says so.
+ * only their own. A notification opens this page with ?reminder=17 to point at one (ATC-085).
  */
 export function RemindersPage({ TaskWeather }: Readonly<{ TaskWeather?: TaskWeatherComponent }>) {
   const { t } = useTranslation('reminders')
   const reminders = useOpenReminders()
   const act = useReminderAction()
+  const [params] = useSearchParams()
+  const wanted = params.has('reminder') ? Number(params.get('reminder')) : undefined
   /** The open form: a new reminder, or the one with this id. Only one at a time. */
   const [editing, setEditing] = useState<'new' | number>()
   const [showDone, setShowDone] = useState(false)
@@ -88,6 +90,7 @@ export function RemindersPage({ TaskWeather }: Readonly<{ TaskWeather?: TaskWeat
           key={reminder.id}
           reminder={reminder}
           late={late}
+          pointedAt={reminder.id === wanted}
           weather={
             TaskWeather &&
             reminder.districtId != null &&
@@ -126,7 +129,9 @@ export function RemindersPage({ TaskWeather }: Readonly<{ TaskWeather?: TaskWeat
     const open = reminders.data
     return (
       <>
-        <Alert>{t('page.noMessages')}</Alert>
+        {wanted !== undefined && act.isIdle && !open.some(({ id }) => id === wanted) && (
+          <Alert>{t('page.notOpen')}</Alert>
+        )}
         {/* When only a reload fails, the list stays, but the farmer knows it may be old */}
         {failed && <Alert tone="error">{t('page.reloadError')}</Alert>}
         <div className={styles.notice}>{notice()}</div>
