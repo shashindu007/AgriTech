@@ -1,17 +1,24 @@
 package lk.agritech.connect.marketplace.internal.service;
 
+import lk.agritech.connect.marketplace.events.OfferRejected;
+import lk.agritech.connect.marketplace.internal.domain.OfferStatus;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries;
+import lk.agritech.connect.marketplace.internal.repository.OfferQueries.OfferRow;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries.ReceivedOffer;
+import lk.agritech.connect.marketplace.internal.web.dto.AnsweredOfferResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ListingResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ReceivedOfferResponse;
 import lk.agritech.connect.marketplace.internal.web.dto.ReceivedOffersResponse;
+import lk.agritech.connect.shared.error.ApiException;
+import lk.agritech.connect.shared.error.ErrorCode;
 import lk.agritech.connect.shared.error.NotFoundException;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The offers a farmer received on a listing (ATC-065). */
+/** The offers a farmer received on a listing (ATC-065, ATC-066). */
 @Service
 public class ReceivedOfferService {
 
@@ -19,9 +26,12 @@ public class ReceivedOfferService {
 
 	private final OfferQueries offers;
 
-	ReceivedOfferService(ListingQueries listings, OfferQueries offers) {
+	private final ApplicationEventPublisher events;
+
+	ReceivedOfferService(ListingQueries listings, OfferQueries offers, ApplicationEventPublisher events) {
 		this.listings = listings;
 		this.offers = offers;
+		this.events = events;
 	}
 
 	/**
@@ -37,9 +47,39 @@ public class ReceivedOfferService {
 				this.offers.findReceived(listingId).stream().map(ReceivedOfferService::toResponse).toList());
 	}
 
+	/**
+	 * Rejects an open offer, and tells the other modules. It works also when the listing
+	 * is not for sale now. To accept an offer, see {@link AcceptOfferService}.
+	 * @param revisionNo the version of the offer that the farmer looked at
+	 * @throws NotFoundException when the offer is not on this farmer's listing (404)
+	 * @throws ApiException when the offer is not open any more, or the buyer changed it
+	 * after the farmer looked at it (409)
+	 */
+	@Transactional
+	public AnsweredOfferResponse reject(long offerId, long farmerId, int revisionNo) {
+		OfferRow offer = this.offers.lockOnListingOf(farmerId, offerId)
+			.orElseThrow(() -> new NotFoundException("Offer"));
+		checkCanAnswer(offer, revisionNo);
+		this.offers.answer(offerId, OfferStatus.REJECTED);
+		this.events.publishEvent(new OfferRejected(offerId, offer.listingId(), farmerId, offer.buyerId()));
+		return new AnsweredOfferResponse(offerId, OfferStatus.REJECTED, null);
+	}
+
+	/** The offer must be locked, or it can change right after this. */
+	static void checkCanAnswer(OfferRow offer, int revisionNo) {
+		if (!offer.open()) {
+			throw new ApiException(ErrorCode.OFFER_CLOSED,
+					"This offer is not open any more, so it cannot be accepted or rejected.");
+		}
+		if (offer.revisionNo() != revisionNo) {
+			throw new ApiException(ErrorCode.OFFER_CHANGED,
+					"The buyer changed this offer in the meantime. Look at it again, then answer.");
+		}
+	}
+
 	private static ReceivedOfferResponse toResponse(ReceivedOffer offer) {
 		return new ReceivedOfferResponse(offer.id(), offer.number(), offer.pricePerUnit(), offer.quantity(),
-				offer.totalValue(), offer.expiresAt(), offer.notes());
+				offer.totalValue(), offer.expiresAt(), offer.notes(), offer.revisionNo());
 	}
 
 }

@@ -1,9 +1,10 @@
-/* Compare offers (ATC-065): one column on phone and PC, like My listings. */
+/* Compare offers (ATC-065): one column on phone and PC, like My listings, but wider: the
+   table has many columns. */
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  max-width: 1040px;
+  max-width: 1200px;
 }
 
 .back {
@@ -28,6 +29,11 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
+}
+
+/* It takes the focus, and the floating header must not cover it */
+.news {
+  scroll-margin-top: 112px;
 }
 
 .count {

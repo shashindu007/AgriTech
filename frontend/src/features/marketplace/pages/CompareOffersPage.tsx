@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../../../api/client'
@@ -6,16 +7,21 @@ import { Alert, Button, Card, EmptyState, PageHeader, Select } from '../../../co
 import { readId } from '../../../lib/addressValues'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
-import { useReceivedOffers, type ReceivedOffers } from '../api/queries'
+import type { OfferAnswer } from '../api/mutations'
+import { useReceivedOffers, type ReceivedOffer, type ReceivedOffers } from '../api/queries'
+import { AnswerOffer, type AnswerNews } from '../components/AnswerOffer'
 import { AskingPrice } from '../components/AskingPrice'
 import { isNoAccess } from '../components/noAccess'
 import { OfferTable } from '../components/OfferTable'
+import { isOver } from '../components/offerTime'
 import { OFFER_SORTS, sortOffers, type OfferSort } from '../components/sortOffers'
+import { useNow } from '../hooks/useNow'
 import styles from './CompareOffersPage.module.css'
 
 /**
- * All open offers on one of the farmer's listings, side by side (ATC-065). The server shows them only
- * to the farmer of the listing, and never says who the buyers are.
+ * All open offers on one of the farmer's listings, side by side (ATC-065), to accept or reject them
+ * (ATC-066). The server shows them only to the farmer of the listing, and never says who the buyers
+ * are.
  */
 export function CompareOffersPage() {
   const { t } = useTranslation('marketplace')
@@ -77,12 +83,44 @@ function Comparison({ received }: Readonly<{ received: ReceivedOffers }>) {
   // In the page address, so a reload keeps the order
   const [params, setParams] = useSearchParams()
   const sort = OFFER_SORTS.find((order) => order === params.get('sort')) ?? 'TOTAL'
+  /** The offer the farmer is answering now, as it was in the table */
+  const [step, setStep] = useState<{ offer: ReceivedOffer; answer: OfferAnswer }>()
+  /** The step the farmer went back from */
+  const [cancelled, setCancelled] = useState<typeof step>()
+  const [news, setNews] = useState<{ happened: AnswerNews; offer: ReceivedOffer }>()
+  const now = useNow()
   const { listing = {}, offers = [] } = received
   const unit = nameIn(listing.unit, i18n.language)
   const canSell = listing.status === 'ACTIVE' || listing.status === 'PAUSED'
 
+  if (step) {
+    return (
+      <AnswerOffer
+        listing={listing}
+        offer={step.offer}
+        answer={step.answer}
+        onDone={(happened) => {
+          setNews({ happened, offer: step.offer })
+          setCancelled(undefined)
+          setStep(undefined)
+        }}
+        onCancel={() => {
+          setCancelled(step)
+          setStep(undefined)
+        }}
+      />
+    )
+  }
+
   return (
     <>
+      {news && (
+        <News
+          happened={news.happened}
+          number={news.offer.number}
+          quantity={`${formatQuantity(news.offer.quantity ?? 0)} ${unit}`}
+        />
+      )}
       <Card title={nameIn(listing.crop, i18n.language)} className={styles.listing}>
         <p>
           {t('compare.left', {
@@ -113,12 +151,46 @@ function Comparison({ received }: Readonly<{ received: ReceivedOffers }>) {
           <Card>
             <p className={styles.count}>
               <PriceKindLabel kind="offer" />
-              <span role="status">{t('compare.found', { count: offers.length })}</span>
+              <span role="status">
+                {t('compare.found', {
+                  count: offers.filter((offer) => !isOver(offer, now)).length,
+                })}
+              </span>
             </p>
-            <OfferTable listing={listing} offers={sortOffers(offers, sort)} />
+            <OfferTable
+              listing={listing}
+              offers={sortOffers(offers, sort)}
+              now={now}
+              onAnswer={(offer, answer) => {
+                setNews(undefined)
+                setStep({ offer, answer })
+              }}
+              focused={cancelled && { offerId: cancelled.offer.id, answer: cancelled.answer }}
+            />
           </Card>
         </>
       )}
     </>
+  )
+}
+
+type NewsProps = {
+  happened: AnswerNews
+  number: number | undefined
+  quantity: string
+}
+
+function News({ happened, number, quantity }: Readonly<NewsProps>) {
+  const { t } = useTranslation('marketplace')
+  const box = useRef<HTMLDivElement>(null)
+  // The button with the focus is gone, so the message takes it, and a screen reader reads it
+  useEffect(() => box.current?.focus(), [])
+  const saved = happened === 'accepted' || happened === 'rejected'
+  return (
+    <div ref={box} className={styles.news} tabIndex={-1}>
+      <Alert tone={saved ? 'success' : 'warning'}>
+        {t(`answer.news.${happened}`, { number, quantity })}
+      </Alert>
+    </div>
   )
 }

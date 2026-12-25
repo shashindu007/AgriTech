@@ -4,24 +4,28 @@ import { useTranslation } from 'react-i18next'
 import { Alert, Button } from '../../../components/ui'
 import type { Offer } from '../api/mutations'
 import { offerKeys, useMyOpenOffers, type FoundListing } from '../api/queries'
+import { useNow } from '../hooks/useNow'
 import styles from './ListingCard.module.css'
 import { MakeOffer } from './MakeOffer'
 import { MyOffer } from './MyOffer'
 import { isNoAccess } from './noAccess'
 import offerStyles from './OfferForm.module.css'
+import { isOver } from './offerTime'
 
 /** What just happened to the buyer's offer */
 export type OfferNews = 'sent' | 'changed' | 'withdrawn' | 'closed'
 
 /**
  * On the page of a listing: the buyer's own open offer (ATC-064), or the button to make one
- * (ATC-063). A buyer has one open offer on a listing at most.
+ * (ATC-063). A buyer has one open offer on a listing at most. When its time runs out on the open page,
+ * both are there (ATC-067).
  */
 export function ListingOffer({ listing }: Readonly<{ listing: FoundListing }>) {
   const { t } = useTranslation('marketplace')
   const queryClient = useQueryClient()
   const listingId = listing.id ?? 0
   const { data: offers, error, refetch } = useMyOpenOffers(listingId)
+  const now = useNow()
   const [news, setNews] = useState<OfferNews>()
   /** The offer that the buyer is changing or withdrawing now */
   const [started, setStarted] = useState<Offer>()
@@ -62,16 +66,18 @@ export function ListingOffer({ listing }: Readonly<{ listing: FoundListing }>) {
   return (
     <>
       {news && <News news={news} />}
-      {offer ? (
+      {offer && (
         <MyOffer
           key={offer.id}
           listing={listing}
           offer={offer}
+          now={now}
           onStart={start}
           onCancel={cancel}
           onDone={show}
         />
-      ) : (
+      )}
+      {(!offer || (isOver(offer, now) && !started)) && (
         <MakeOffer listing={listing} onSent={(sent) => show('sent', sent)} />
       )}
     </>

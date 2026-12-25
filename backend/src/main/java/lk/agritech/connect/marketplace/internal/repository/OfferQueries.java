@@ -19,7 +19,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Database work for the offers of buyers (ATC-063 to ATC-065, ATC-073), with plain SQL.
+ * Database work for the offers of buyers (ATC-063 to ATC-067, ATC-073), with plain SQL.
  */
 @Repository
 public class OfferQueries {
@@ -46,6 +46,15 @@ public class OfferQueries {
 			""";
 
 	/**
+	 * An answer, change or withdrawal at the same moment is finished first, and then this
+	 * looks again if the offer is still open.
+	 */
+	private static final String EXPIRE_OVER = """
+			update offers set status = 'EXPIRED', updated_at = now()
+			where status = 'PENDING' and expires_at < now()
+			""";
+
+	/**
 	 * Returns no ID when the buyer already has an open offer on the listing, also when
 	 * two are sent at the same moment (unique index offers_one_pending_uk).
 	 */
@@ -61,22 +70,30 @@ public class OfferQueries {
 			select id, revision_no, price_per_unit, quantity, expires_at, notes, :changedBy from offers where id = :id
 			""";
 
-	private static final String FIND = """
-			select o.id, o.listing_id, l.farmer_id, o.price_per_unit, o.quantity, o.total_value, o.expires_at, o.notes,
-			       u.name_en, u.name_si, u.name_ta, o.status, o.revision_no,
+	private static final String SELECT_OFFER = """
+			select o.id, o.listing_id, l.farmer_id, o.buyer_id, o.price_per_unit, o.quantity, o.total_value,
+			       o.expires_at, o.notes, u.name_en, u.name_si, u.name_ta, o.status, o.revision_no,
 			       o.status = 'PENDING' and o.expires_at >= now() as open
 			from offers o
 			    join produce_listings l on l.id = o.listing_id
 			    join units u on u.id = l.unit_id
-			where o.buyer_id = :buyerId
 			""";
 
-	private static final String FIND_ONE = FIND + "  and o.id = :id";
+	private static final String FIND = SELECT_OFFER + "where o.buyer_id = :buyerId";
 
-	private static final String LOCK = FIND_ONE + "  for update of o";
+	private static final String FIND_ONE = FIND + " and o.id = :id";
+
+	private static final String LOCK = FIND_ONE + " for update of o";
 
 	private static final String FIND_OPEN = FIND
-			+ "  and o.listing_id = :listingId and o.status = 'PENDING' and o.expires_at >= now()";
+			+ " and o.listing_id = :listingId and o.status = 'PENDING' and o.expires_at >= now()";
+
+	private static final String FIND_ENDING = SELECT_OFFER
+			+ "where o.status = 'PENDING' and o.expires_at >= now() and o.expires_at <= :until order by o.id";
+
+	private static final String FIND_ON_LISTING_OF = SELECT_OFFER + "where l.farmer_id = :farmerId and o.id = :id";
+
+	private static final String LOCK_ON_LISTING_OF = FIND_ON_LISTING_OF + " for update of o";
 
 	/**
 	 * Changes nothing when the offer was closed in the meantime: an answer of the farmer
@@ -133,9 +150,11 @@ public class OfferQueries {
 			limit :size offset :offset
 			""";
 
+	private static final String ANSWER = "update offers set status = :status, updated_at = now() where id = :id";
+
 	/** Closed offers are counted too, so an offer keeps its number when others close. */
 	private static final String FIND_RECEIVED = """
-			select id, number, price_per_unit, quantity, total_value, expires_at, notes
+			select id, number, price_per_unit, quantity, total_value, expires_at, notes, revision_no
 			from (select o.*, row_number() over (order by o.id) as number from offers o where o.listing_id = :listingId)
 			where status = 'PENDING' and expires_at >= now()
 			order by total_value desc, id
@@ -156,10 +175,23 @@ public class OfferQueries {
 
 	/**
 	 * Closes the buyer's own offer on this listing when its time is over, so the buyer
-	 * can send a new one before the job for expired offers has run (ATC-067).
+	 * can send a new one before {@link #expireOver} has run.
 	 */
 	public void expireOld(long listingId, long buyerId) {
 		this.jdbc.sql(EXPIRE_OLD).param("listingId", listingId).param("buyerId", buyerId).update();
+	}
+
+	/** Closes every open offer whose time is over (ATC-067). */
+	public void expireOver() {
+		this.jdbc.sql(EXPIRE_OVER).update();
+	}
+
+	/** The open offers that end at this time or before it. */
+	public List<OfferRow> findEndingUntil(Instant until) {
+		return this.jdbc.sql(FIND_ENDING)
+			.param("until", until.atOffset(ZoneOffset.UTC))
+			.query(OfferQueries::offer)
+			.list();
 	}
 
 	/**
@@ -266,6 +298,36 @@ public class OfferQueries {
 		return this.jdbc.sql(WITHDRAW).param("id", offerId).update() == 1;
 	}
 
+	/** An offer on one of this farmer's listings, open or closed. */
+	public Optional<OfferRow> findOnListingOf(long farmerId, long offerId) {
+		return onListingOf(FIND_ON_LISTING_OF, farmerId, offerId);
+	}
+
+	/**
+	 * The same offer, as it is after everything that was running on it has finished. It
+	 * cannot change until the transaction ends. When the listing is locked too, lock it
+	 * first.
+	 */
+	public Optional<OfferRow> lockOnListingOf(long farmerId, long offerId) {
+		return onListingOf(LOCK_ON_LISTING_OF, farmerId, offerId);
+	}
+
+	private Optional<OfferRow> onListingOf(String sql, long farmerId, long offerId) {
+		return this.jdbc.sql(sql)
+			.param("farmerId", farmerId)
+			.param("id", offerId)
+			.query(OfferQueries::offer)
+			.optional();
+	}
+
+	/**
+	 * Saves the farmer's answer. Call {@link #lockOnListingOf} first, and check that the
+	 * offer is open.
+	 */
+	public void answer(long offerId, OfferStatus status) {
+		this.jdbc.sql(ANSWER).param("id", offerId).param("status", status.name()).update();
+	}
+
 	private void saveVersion(long offerId, long changedBy) {
 		this.jdbc.sql(INSERT_REVISION).param("id", offerId).param("changedBy", changedBy).update();
 	}
@@ -277,7 +339,7 @@ public class OfferQueries {
 
 	private static OfferRow offer(ResultSet row, int number) throws SQLException {
 		return new OfferRow(row.getLong("id"), row.getLong("listing_id"), row.getLong("farmer_id"),
-				row.getBigDecimal("price_per_unit"), row.getBigDecimal("quantity"), unit(row),
+				row.getLong("buyer_id"), row.getBigDecimal("price_per_unit"), row.getBigDecimal("quantity"), unit(row),
 				row.getBigDecimal("total_value"), row.getObject("expires_at", OffsetDateTime.class).toInstant(),
 				row.getString("notes"), OfferStatus.valueOf(row.getString("status")), row.getInt("revision_no"),
 				row.getBoolean("open"));
@@ -286,7 +348,8 @@ public class OfferQueries {
 	private static ReceivedOffer received(ResultSet row, int number) throws SQLException {
 		return new ReceivedOffer(row.getLong("id"), row.getInt("number"), row.getBigDecimal("price_per_unit"),
 				row.getBigDecimal("quantity"), row.getBigDecimal("total_value"),
-				row.getObject("expires_at", OffsetDateTime.class).toInstant(), row.getString("notes"));
+				row.getObject("expires_at", OffsetDateTime.class).toInstant(), row.getString("notes"),
+				row.getInt("revision_no"));
 	}
 
 	private static TranslatedNames unit(ResultSet row) throws SQLException {
@@ -311,9 +374,9 @@ public class OfferQueries {
 	 *
 	 * @param open whether it waits for the farmer and its time is not over
 	 */
-	public record OfferRow(long id, long listingId, long farmerId, BigDecimal pricePerUnit, BigDecimal quantity,
-			TranslatedNames unit, BigDecimal totalValue, Instant expiresAt, String notes, OfferStatus status,
-			int revisionNo, boolean open) {
+	public record OfferRow(long id, long listingId, long farmerId, long buyerId, BigDecimal pricePerUnit,
+			BigDecimal quantity, TranslatedNames unit, BigDecimal totalValue, Instant expiresAt, String notes,
+			OfferStatus status, int revisionNo, boolean open) {
 
 	}
 
@@ -339,7 +402,7 @@ public class OfferQueries {
 	 * @param number 1 for the first offer on the listing, also when that one is closed
 	 */
 	public record ReceivedOffer(long id, int number, BigDecimal pricePerUnit, BigDecimal quantity,
-			BigDecimal totalValue, Instant expiresAt, String notes) {
+			BigDecimal totalValue, Instant expiresAt, String notes, int revisionNo) {
 
 	}
 

@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Listing, ReceivedOffer } from '../api/queries'
 import { CompareOffersPage } from '../pages/CompareOffersPage'
 
@@ -217,5 +217,53 @@ describe('CompareOffersPage', () => {
 
     expect(await screen.findByText(/These offers may be old/)).toBeInTheDocument()
     expect(await order()).toEqual(['1', '3', '2'])
+  })
+})
+
+describe('the time of an offer (ATC-067)', () => {
+  /** Noon on 5 January in Sri Lanka, the last day of offer 2 */
+  beforeEach(() => {
+    answer = { listing, offers: offers.map((offer) => ({ ...offer, quantity: 10 })) }
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2099-01-05T06:30:00Z') })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('marks only the offers that end today', async () => {
+    showPage()
+
+    expect(within(await rowOf('2')).getByText('Ends today')).toBeInTheDocument()
+    expect(screen.getAllByText('Ends today')).toHaveLength(1)
+    expect(screen.queryByText('Expired')).not.toBeInTheDocument()
+  })
+
+  it('goes by the day in Sri Lanka', async () => {
+    // Still 4 January in London, but already the 5th in Sri Lanka
+    vi.setSystemTime(new Date('2099-01-04T18:31:00Z'))
+    showPage()
+
+    expect(within(await rowOf('2')).getByText('Ends today')).toBeInTheDocument()
+  })
+
+  it('takes the buttons away when the time runs out on the open page', async () => {
+    vi.setSystemTime(new Date('2099-01-05T18:29:30Z'))
+    showPage()
+    expect(
+      within(await rowOf('2')).getByRole('button', { name: 'Accept offer 2' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('3 open offers')).toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
+
+    const row = within(await rowOf('2'))
+    expect(row.getByText('Expired')).toBeInTheDocument()
+    expect(row.queryByText('Ends today')).not.toBeInTheDocument()
+    expect(row.getByText('Not possible any more')).toBeInTheDocument()
+    expect(row.queryByRole('button')).not.toBeInTheDocument()
+    expect(within(await rowOf('1')).getAllByRole('button')).toHaveLength(2)
+    expect(screen.getByText('2 open offers')).toBeInTheDocument()
   })
 })

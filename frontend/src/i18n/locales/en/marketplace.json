@@ -119,6 +119,7 @@
     "openUntil": "Open until",
     "notes": "Notes",
     "notSale": "This is not a sale yet: the farmer can accept or reject it.",
+    "over": "The time of this offer is over, so the farmer cannot accept it any more. You can make a new offer.",
     "change": "Change offer",
     "changeTitle": "Change your offer",
     "withdraw": "Withdraw offer",
@@ -193,6 +194,10 @@
     "reloadError": "The latest offers could not be loaded. This list may be old.",
     "pages": "Pages of offers"
   },
+  "time": {
+    "today": "Ends today",
+    "over": "Expired"
+  },
   "compare": {
     "open": "See offers",
     "openFor": "See offers: {{crop}}",
@@ -230,6 +235,30 @@
     "noAccessText": "Only the farmer can see the offers on a listing. Sign in with your farmer account.",
     "loadErrorTitle": "The offers could not be loaded",
     "reloadError": "The latest offers could not be loaded. These offers may be old."
+  },
+  "answer": {
+    "column": "Your answer",
+    "accept": "Accept",
+    "acceptFor": "Accept offer {{number}}",
+    "reject": "Reject",
+    "rejectFor": "Reject offer {{number}}",
+    "over": "Not possible any more",
+    "acceptTitle": "Accept offer {{number}}?",
+    "rejectTitle": "Reject offer {{number}}?",
+    "acceptText": "If you accept, {{quantity}} is kept for this buyer and an order is created. You cannot undo this here.",
+    "rejectText": "A rejected offer is closed, and you cannot accept it later. The buyer can send a new offer.",
+    "acceptConfirm": "I agree to the terms, accept",
+    "rejectConfirm": "Yes, reject",
+    "saving": "Saving…",
+    "back": "Go back",
+    "saveFailed": "Your answer could not be saved. Check your internet connection and try again.",
+    "news": {
+      "accepted": "You accepted offer {{number}}. {{quantity}} is kept for this buyer, and an order was created.",
+      "rejected": "You rejected offer {{number}}.",
+      "closed": "Offer {{number}} is not open any more. It may be answered already, the buyer may have withdrawn it, or its time is over.",
+      "changed": "Nothing was saved, because the buyer changed offer {{number}}. Look at the new terms, then answer again.",
+      "cannotSell": "Offer {{number}} was not accepted, because less produce is left now or the listing is not for sale any more."
+    }
   },
   "page": {
     "title": "My listings",

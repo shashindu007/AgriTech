@@ -348,3 +348,73 @@ describe('my open offer (ATC-064)', () => {
     expect(sent).toHaveLength(1)
   })
 })
+
+describe('the time of my offer (ATC-067)', () => {
+  const endingToday: Offer = { ...offer, expiresAt: '2099-01-05T18:29:59Z' }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2099-01-05T18:29:30Z') })
+    open = [endingToday]
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  const timeRunsOut = () =>
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
+
+  it('says that my offer ends today', async () => {
+    await openPage()
+    await screen.findByRole('heading', { name: 'Your offer' })
+    expect(fact('Open until')).toHaveTextContent('Ends today')
+  })
+
+  it('says nothing about an offer that ends later', async () => {
+    open = [{ ...offer, expiresAt: '2099-01-06T18:29:59Z' }]
+    await openPage()
+    await screen.findByRole('heading', { name: 'Your offer' })
+    expect(screen.queryByText('Ends today')).not.toBeInTheDocument()
+  })
+
+  it('lets me make a new offer when the time runs out on the open page', async () => {
+    await openPage()
+    await screen.findByRole('button', { name: 'Change offer' })
+    expect(screen.queryByRole('button', { name: /^Make an offer/ })).not.toBeInTheDocument()
+
+    timeRunsOut()
+
+    expect(fact('Open until')).toHaveTextContent('Expired')
+    expect(screen.getByText(/^The time of this offer is over/)).toBeInTheDocument()
+    expect(screen.queryByText(/^This is not a sale yet/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change offer' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Withdraw offer' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Make an offer/ })).toBeInTheDocument()
+  })
+
+  it('keeps the form that is open when the time runs out', async () => {
+    await openPage()
+    await click('Change offer')
+    await retype(/^Quantity/, '25')
+
+    timeRunsOut()
+
+    expect(field(/^Quantity/)).toHaveValue('25')
+    expect(screen.queryByRole('button', { name: /^Make an offer/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps the new offer I am typing when the old one is gone from the server', async () => {
+    await openPage()
+    await screen.findByRole('button', { name: 'Change offer' })
+    timeRunsOut()
+    await userEvent.click(screen.getByRole('button', { name: /^Make an offer/ }))
+    await retype(/^Quantity/, '25')
+    expect(screen.getByText('Expired')).toBeInTheDocument()
+
+    open = []
+    await loadAgain()
+
+    await waitFor(() => expect(screen.queryByText('Expired')).not.toBeInTheDocument())
+    expect(field(/^Quantity/)).toHaveValue('25')
+  })
+})
