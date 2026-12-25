@@ -1,5 +1,9 @@
 package lk.agritech.connect.accounts.internal.repository;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,6 +48,55 @@ public class UserQueries {
 
 	private static final String INSERT_FARMER_PROFILE = """
 			insert into farmer_profiles (user_id, district_id) values (:userId, :districtId)
+			""";
+
+	private static final String FIND_BY_EMAIL = """
+			select id, full_name, email, preferred_language, status, password_hash
+			from users where lower(email) = lower(:email)
+			""";
+
+	private static final String FIND_BY_ID = """
+			select id, full_name, email, preferred_language, status, password_hash from users where id = :id
+			""";
+
+	/**
+	 * "No key" keeps rows that point to this user (plots, crops) free to be saved
+	 * meanwhile.
+	 */
+	private static final String LOCK = """
+			select id from users where id = :id for no key update
+			""";
+
+	private static final String ROLES = """
+			select r.code from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = :userId order by r.id
+			""";
+
+	/**
+	 * One row that every change of an administrator role must lock first, so two
+	 * administrators cannot remove each other at the same moment.
+	 */
+	private static final String LOCK_ADMIN_ROLE = """
+			select id from roles where code = 'ADMIN' for no key update
+			""";
+
+	private static final String OTHER_ADMIN_EXISTS = """
+			select exists (select 1 from user_roles ur
+			                        join roles r on r.id = ur.role_id
+			                        join users u on u.id = ur.user_id
+			               where r.code = 'ADMIN' and u.status = 'ACTIVE' and u.id <> :userId)
+			""";
+
+	private static final String GRANT_ROLE = """
+			insert into user_roles (user_id, role_id, granted_by) values (:userId, :roleId, :grantedBy)
+			on conflict do nothing
+			""";
+
+	private static final String REMOVE_ROLE = """
+			delete from user_roles where user_id = :userId and role_id = :roleId
+			""";
+
+	private static final String SET_LAST_LOGIN = """
+			update users set last_login_at = :now where id = :id
 			""";
 
 	private final JdbcClient jdbc;
@@ -94,6 +147,81 @@ public class UserQueries {
 
 	public void insertFarmerProfile(long userId, int districtId) {
 		this.jdbc.sql(INSERT_FARMER_PROFILE).param("userId", userId).param("districtId", districtId).update();
+	}
+
+	/** The account with this email, in any upper or lower case. */
+	public Optional<UserRow> findByEmail(String email) {
+		return this.jdbc.sql(FIND_BY_EMAIL).param("email", email).query(UserQueries::toUser).optional();
+	}
+
+	public Optional<UserRow> findById(long id) {
+		return this.jdbc.sql(FIND_BY_ID).param("id", id).query(UserQueries::toUser).optional();
+	}
+
+	/**
+	 * Lets only one transaction at a time change the sessions or roles of this user.
+	 * Until the end of the transaction the others wait here.
+	 */
+	public void lock(long id) {
+		this.jdbc.sql(LOCK).param("id", id).query(Long.class).optional();
+	}
+
+	/** Role names such as {@code FARMER}, in the order of the roles table. */
+	public List<String> roles(long userId) {
+		return this.jdbc.sql(ROLES).param("userId", userId).query(String.class).list();
+	}
+
+	/** Waits until no other transaction is changing who is an administrator. */
+	public void lockAdminRole() {
+		this.jdbc.sql(LOCK_ADMIN_ROLE).query(Long.class).single();
+	}
+
+	/** Whether someone else than this user can still sign in as an administrator. */
+	public boolean otherAdminExists(long userId) {
+		return Boolean.TRUE
+			.equals(this.jdbc.sql(OTHER_ADMIN_EXISTS).param("userId", userId).query(Boolean.class).single());
+	}
+
+	/**
+	 * @param grantedBy the administrator who gives the role
+	 */
+	public void grantRole(long userId, Role role, long grantedBy) {
+		this.jdbc.sql(GRANT_ROLE)
+			.param("userId", userId)
+			.param("roleId", role.id())
+			.param("grantedBy", grantedBy)
+			.update();
+	}
+
+	public void removeRole(long userId, Role role) {
+		this.jdbc.sql(REMOVE_ROLE).param("userId", userId).param("roleId", role.id()).update();
+	}
+
+	public void setLastLogin(long id, Instant now) {
+		this.jdbc.sql(SET_LAST_LOGIN).param("id", id).param("now", Timestamp.from(now)).update();
+	}
+
+	private static UserRow toUser(ResultSet row, int number) throws SQLException {
+		return new UserRow(row.getLong("id"), row.getString("full_name"), row.getString("email"),
+				row.getString("preferred_language"), "ACTIVE".equals(row.getString("status")),
+				row.getString("password_hash"));
+	}
+
+	/**
+	 * A user account.
+	 *
+	 * @param active {@code false} when the account is suspended or deleted
+	 * @param passwordHash the BCrypt hash, only for checking a password
+	 */
+	public record UserRow(long id, String fullName, String email, String preferredLanguage, boolean active,
+			String passwordHash) {
+
+		/** Never print the hash or personal data, for example in a log line. */
+		@Override
+		public String toString() {
+			return "UserRow[id=" + this.id + ", active=" + this.active + "]";
+		}
+
 	}
 
 	/** A district; {@code nameTa} is null until the Tamil name is checked. */

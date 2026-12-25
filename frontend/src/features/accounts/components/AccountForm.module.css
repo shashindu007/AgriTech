@@ -1,0 +1,12 @@
+/* Sign-up and sign-in forms (ATC-001, ATC-002): one field per row on every screen, as they are short. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

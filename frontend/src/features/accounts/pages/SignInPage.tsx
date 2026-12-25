@@ -1,24 +1,35 @@
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 import { Alert, PageHeader } from '../../../components/ui'
+import { useSessionStore } from '../../../stores/session'
+import { SignInForm } from '../components/SignInForm'
 import styles from './AccountPages.module.css'
 
 /**
- * Where a new farmer lands after sign-up (ATC-001). The sign-in form itself comes with
- * ATC-002; until then the page only confirms that the account was made.
+ * Sign-in (ATC-002). After signing in, the user goes to the page that asked for it (app/RequireRole),
+ * or to Home.
  */
 export function SignInPage() {
   const { t } = useTranslation('accounts')
   const [params] = useSearchParams()
+  const { state } = useLocation() as { state: { from?: string } | null }
+  const signedIn = useSessionStore((state) => state.status === 'signedIn')
+
+  if (signedIn) {
+    return <Navigate to={state?.from ?? '/'} replace />
+  }
   return (
     <div className={styles.page}>
-      <PageHeader title={t('signIn.title')} />
+      <PageHeader title={t('signIn.title')} subtitle={t('signIn.intro')} />
       {params.get('registered') === '1' && (
         <Alert tone="success" title={t('signIn.registeredTitle')}>
           {t('signIn.registeredText')}
         </Alert>
       )}
-      <p>{t('signIn.comingSoon')}</p>
+      <SignInForm />
+      <p className={styles.switch}>
+        {t('signIn.noAccount')} <Link to="/register">{t('signIn.register')}</Link>
+      </p>
     </div>
   )
 }
