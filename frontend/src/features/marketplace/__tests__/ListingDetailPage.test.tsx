@@ -57,6 +57,7 @@ beforeEach(() => {
     if (pathname === '/api/marketplace/listings') {
       return json(200, { items: [beans], totalItems: 1, totalPages: 1 })
     }
+    if (pathname.endsWith('/offers/mine')) return json(200, [])
     if (/\/listings\/\d+$/.test(pathname)) {
       asked.push(pathname)
       return answer()
@@ -157,7 +158,7 @@ describe('listing details (ATC-059)', () => {
   it('loads the listing again when an offer fails because less is left', async () => {
     renderAt('/market/listings/7')
     await title()
-    await click('Make an offer: Test beans')
+    await userEvent.click(await screen.findByRole('button', { name: 'Make an offer: Test beans' }))
     await userEvent.type(screen.getByLabelText(/^Your price/), '150')
     await userEvent.type(screen.getByLabelText(/^Quantity/), '20')
     await userEvent.type(screen.getByLabelText(/^Last day/), daysAfter(todayInSriLanka(), 7))

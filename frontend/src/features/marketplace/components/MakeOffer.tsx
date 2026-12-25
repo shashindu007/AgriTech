@@ -9,11 +9,17 @@ import type { FoundListing } from '../api/queries'
 import styles from './ListingCard.module.css'
 import { OfferForm } from './OfferForm'
 
+type MakeOfferProps = {
+  listing: FoundListing
+  /** Set when the screen itself shows the offer after it was sent */
+  onSent?: (offer: Offer) => void
+}
+
 /**
  * The button on a listing that opens the offer form, and the message after the offer was sent
  * (ATC-063). The server lets only buyers send an offer.
  */
-export function MakeOffer({ listing }: Readonly<{ listing: FoundListing }>) {
+export function MakeOffer({ listing, onSent }: Readonly<MakeOfferProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const [open, setOpen] = useState(false)
   const [cancelled, setCancelled] = useState(false)
@@ -24,7 +30,7 @@ export function MakeOffer({ listing }: Readonly<{ listing: FoundListing }>) {
     return (
       <OfferForm
         listing={listing}
-        onSent={setSent}
+        onSaved={onSent ?? setSent}
         onCancel={() => {
           setOpen(false)
           setCancelled(true)

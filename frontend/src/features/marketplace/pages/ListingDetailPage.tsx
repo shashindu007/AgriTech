@@ -8,7 +8,7 @@ import { nameIn } from '../../../lib/names'
 import { useListingDetails } from '../api/queries'
 import cardStyles from '../components/ListingCard.module.css'
 import { ListingFacts } from '../components/ListingFacts'
-import { MakeOffer } from '../components/MakeOffer'
+import { ListingOffer } from '../components/ListingOffer'
 import { MarketError } from '../components/MarketError'
 import { isNoAccess } from '../components/noAccess'
 import styles from './ListingDetailPage.module.css'
@@ -65,7 +65,7 @@ function Details({ id }: Readonly<{ id: number | undefined }>) {
       )}
       <Card title={t('details.about')} className={cardStyles.card}>
         <ListingFacts listing={listing} />
-        <MakeOffer listing={listing} />
+        <ListingOffer listing={listing} />
       </Card>
       <Card title={t('details.seller')} className={cardStyles.card}>
         {/* Nobody can be verified yet. ATC-060 shows the real status from the server here */}

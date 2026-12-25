@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
@@ -8,7 +8,7 @@ import { Alert, Button, Input, Textarea, Tile } from '../../../components/ui'
 import { daysAfter, formatRupees, todayInSriLanka } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
-import { useSubmitOffer, type Offer } from '../api/mutations'
+import { useSaveOffer, type Offer } from '../api/mutations'
 import { useReloadListings, type FoundListing } from '../api/queries'
 import {
   OFFER_MAX_DAYS,
@@ -24,15 +24,26 @@ import styles from './OfferForm.module.css'
 
 type OfferFormProps = {
   listing: FoundListing
-  onSent: (offer: Offer) => void
+  /** The open offer to change (ATC-064). Without it, the form sends a new offer. */
+  offer?: Offer
+  onSaved: (offer: Offer) => void
+  /** The offer to change was answered or is over, so there is nothing to change any more */
+  onClosed?: () => void
   onCancel: () => void
 }
 
 /**
  * A buyer's offer on a listing: price, quantity, last day and notes (ATC-063). The buyer sees the
- * total and the marketplace terms before sending. The server calculates the total again.
+ * total, and before a first offer also the marketplace terms (ATC-068). The server calculates the
+ * total again.
  */
-export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps>) {
+export function OfferForm({
+  listing,
+  offer: currentOffer,
+  onSaved,
+  onClosed,
+  onCancel,
+}: Readonly<OfferFormProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const agreeErrorId = useId()
   const today = todayInSriLanka()
@@ -41,7 +52,10 @@ export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps
   const minimum = listing.minOrderQuantity
   const withUnit = (amount: number) => `${formatQuantity(amount)} ${unit}`
 
-  const submit = useSubmitOffer(listing.id ?? 0)
+  // The offer as it was when the form opened. A newer version may be loaded while the buyer types, but
+  // the fields still have the old values, so the server must hear about the old version.
+  const [offer] = useState(currentOffer)
+  const save = useSaveOffer(listing.id ?? 0, offer)
   const reloadListings = useReloadListings()
   const {
     control,
@@ -54,7 +68,9 @@ export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps
     resolver: zodResolver(
       offerSchema({ today, available, minimum, counted: listing.unitKind === 'COUNT' }),
     ),
-    defaultValues: { pricePerUnit: '', quantity: '', lastDay: '', notes: '', agree: false },
+    defaultValues: offer
+      ? currentValues(offer)
+      : { pricePerUnit: '', quantity: '', lastDay: '', notes: '', agree: false },
   })
   const [price, quantity] = useWatch({ control, name: ['pricePerUnit', 'quantity'] })
   const total = offerTotal(price, quantity)
@@ -79,13 +95,18 @@ export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps
   const agreeError = errorOf('agree')
 
   const problemKey = () => {
-    const { status = 0, code } = submit.error instanceof ApiError ? submit.error : {}
-    if (status === 400) return 'checkFields'
-    if (status === 401 || status === 403) return 'noAccess'
-    if (status === 404) return 'notForSale'
-    if (code === 'OFFER_EXISTS') return 'exists'
-    if (code === 'OWN_LISTING') return 'ownListing'
-    return status === 409 ? 'notEnough' : 'sendFailed'
+    const { status = 0, code } = save.error instanceof ApiError ? save.error : {}
+    if (status === 400) return 'offer.problem.checkFields'
+    if (status === 401 || status === 403) return 'offer.problem.noAccess'
+    if (offer) {
+      if (status === 404) return 'mine.problem.notForSale'
+      if (code === 'OFFER_CHANGED') return 'mine.problem.changedElsewhere'
+      return status === 409 ? 'mine.problem.notEnough' : 'mine.problem.changeFailed'
+    }
+    if (status === 404) return 'offer.problem.notForSale'
+    if (code === 'OFFER_EXISTS') return 'offer.problem.exists'
+    if (code === 'OWN_LISTING') return 'offer.problem.ownListing'
+    return status === 409 ? 'offer.problem.notEnough' : 'offer.problem.sendFailed'
   }
 
   /** Marks the fields the server refused. When our own rule finds the mistake, its message says more. */
@@ -96,25 +117,37 @@ export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps
   }
 
   const close = () => {
-    if (submit.error instanceof ApiError && submit.error.status === 404) void reloadListings()
+    // An open offer can still be withdrawn when the listing is not for sale, so its page stays
+    const gone = !offer && save.error instanceof ApiError && save.error.status === 404
+    if (gone) void reloadListings()
     onCancel()
   }
 
   const onSubmit = handleSubmit((values) =>
-    submit.mutate(
+    save.mutate(
       {
         pricePerUnit: Number(values.pricePerUnit),
         quantity: Number(values.quantity),
         lastDay: values.lastDay,
         notes: values.notes || null,
       },
-      { onSuccess: onSent, onError: (error) => void markRefused(error) },
+      {
+        onSuccess: onSaved,
+        onError: (error) => {
+          if (error instanceof ApiError && error.code === 'OFFER_CLOSED') onClosed?.()
+          else void markRefused(error)
+        },
+      },
     ),
   )
 
   return (
-    <form className={formStyles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
-      <h4 className={styles.title}>{t('offer.formTitle')}</h4>
+    <form
+      className={`${formStyles.form} ${styles.form}`}
+      onSubmit={(event) => void onSubmit(event)}
+      noValidate
+    >
+      <h4 className={styles.title}>{t(offer ? 'mine.changeTitle' : 'offer.formTitle')}</h4>
       <div className={formStyles.fields}>
         <Input
           autoFocus
@@ -155,34 +188,50 @@ export function OfferForm({ listing, onSent, onCancel }: Readonly<OfferFormProps
           </p>
         )}
       </Tile>
-      <MarketplaceTermsNotice />
-      <div>
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            aria-invalid={agreeError ? true : undefined}
-            aria-describedby={agreeError ? agreeErrorId : undefined}
-            {...register('agree')}
-          />
-          {t('offer.agree')}
-        </label>
-        {agreeError && (
-          <p id={agreeErrorId} className={styles.error}>
-            {agreeError}
-          </p>
-        )}
-      </div>
-      {submit.isError && <Alert tone="error">{t(`offer.problem.${problemKey()}`)}</Alert>}
+      {!offer && (
+        <>
+          <MarketplaceTermsNotice />
+          <div>
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                aria-invalid={agreeError ? true : undefined}
+                aria-describedby={agreeError ? agreeErrorId : undefined}
+                {...register('agree')}
+              />
+              {t('offer.agree')}
+            </label>
+            {agreeError && (
+              <p id={agreeErrorId} className={styles.error}>
+                {agreeError}
+              </p>
+            )}
+          </div>
+        </>
+      )}
+      {save.isError && <Alert tone="error">{t(problemKey())}</Alert>}
       <div className={formStyles.buttons}>
-        <Button type="submit" withIcon disabled={submit.isPending}>
-          {submit.isPending ? t('offer.sending') : t('offer.send')}
+        <Button type="submit" withIcon disabled={save.isPending}>
+          {save.isPending ? t('offer.sending') : t(offer ? 'change.saveEdit' : 'offer.send')}
         </Button>
-        <Button variant="secondary" onClick={close} disabled={submit.isPending}>
+        <Button variant="secondary" onClick={close} disabled={save.isPending}>
           {t('offer.cancel')}
         </Button>
       </div>
     </form>
   )
+}
+
+/** The form with the values of the offer. The terms were accepted when it was sent. */
+function currentValues(offer: Offer): OfferValues {
+  return {
+    pricePerUnit: String(offer.pricePerUnit),
+    quantity: String(offer.quantity),
+    // The offer ends at the end of its last day in Sri Lanka
+    lastDay: todayInSriLanka(new Date(offer.expiresAt ?? '')),
+    notes: offer.notes ?? '',
+    agree: true,
+  }
 }
 
 const SENT_FIELDS = ['pricePerUnit', 'quantity', 'lastDay', 'notes'] as const
