@@ -11,9 +11,12 @@ import './index.css'
 // Translations first, so the first screen is already in the chosen language
 import './i18n'
 import { App } from './app/App'
+import { onUserChange } from './api/client'
 import { createQueryClient } from './app/queryClient'
 
 const queryClient = createQueryClient()
+// Another user signed in in another tab: nothing of the last user may stay on the screen
+onUserChange(() => queryClient.clear())
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {

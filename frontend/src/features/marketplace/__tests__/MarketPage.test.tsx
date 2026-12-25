@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../../i18n'
+import { useSessionStore } from '../../../stores/session'
 import type { FoundListing } from '../api/queries'
 import { marketplaceRoutes } from '../routes'
 
@@ -58,6 +59,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   vi.unstubAllGlobals()
+  useSessionStore.getState().clear()
   onlineManager.setOnline(true)
   await act(() => i18n.changeLanguage('en'))
 })
@@ -96,6 +98,16 @@ describe('Market page (ATC-057)', () => {
     expect(cards[1].getByText('Expected quantity')).toBeInTheDocument()
     expect(cards[1].getByText('Ready to collect from')).toBeInTheDocument()
     expect(asked).toEqual([['', '0']])
+  })
+
+  it('shows the way to their own listings only to farmers, who sell', async () => {
+    useSessionStore.getState().signIn('token-1', { id: 1, roles: ['BUYER'] })
+    renderAt('/market')
+    expect(await screen.findByText('2 listings found')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'See my listings' })).not.toBeInTheDocument()
+
+    act(() => useSessionStore.getState().signIn('token-1', { id: 1, roles: ['FARMER'] }))
+
     expect(screen.getByRole('link', { name: 'See my listings' })).toHaveAttribute(
       'href',
       '/market/listings',
