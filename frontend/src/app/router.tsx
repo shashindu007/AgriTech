@@ -5,6 +5,7 @@ import { cropsRoutes } from '../features/crops'
 import { farmsRoutes } from '../features/farms'
 import { adminGuidanceRoutes, guidanceRoutes } from '../features/guidance'
 import {
+  buyerRoutes,
   marketplaceRoutes,
   marketplaceTermsRoutes,
   orderRoutes,
@@ -15,6 +16,7 @@ import { adminPricesRoutes, pricesRoutes } from '../features/prices'
 import { adminWeatherRoutes, CropAlerts, TaskWeather, weatherRoutes } from '../features/weather'
 import {
   ADMIN_ROLES,
+  BUY_ROLES,
   FARM_ROLES,
   GUIDANCE_ROLES,
   MARKET_ROLES,
@@ -59,6 +61,7 @@ export const routes: RouteObject[] = [
             children: [
               { element: <RequireRole roles={MARKET_ROLES} />, children: marketplaceRoutes },
               { element: <RequireRole roles={SELL_ROLES} />, children: sellerRoutes },
+              { element: <RequireRole roles={BUY_ROLES} />, children: buyerRoutes },
               { element: <RequireRole roles={ORDER_ROLES} />, children: orderRoutes },
               ...marketplaceTermsRoutes,
             ],
