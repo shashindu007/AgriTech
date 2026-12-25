@@ -20,8 +20,9 @@
   gap: var(--space-3);
 }
 
-/* Opens the details of a listing (ATC-059), next to its title */
+/* Opens the details of a listing (ATC-059), or the offers on my own one (ATC-065) */
 .open {
+  align-self: flex-start;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;

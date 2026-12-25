@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Badge, Card, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
@@ -95,6 +96,15 @@ export function ListingCard({ listing }: Readonly<{ listing: Listing }>) {
         </p>
       )}
       <AskingPrice listing={listing} />
+      {(listing.status === 'ACTIVE' || listing.status === 'PAUSED') && (
+        <Link
+          to={`/market/listings/${String(listing.id)}/offers`}
+          className={styles.open}
+          aria-label={t('compare.openFor', { crop: nameIn(listing.crop, language) })}
+        >
+          {t('compare.open')}
+        </Link>
+      )}
       <ListingActions listing={listing} />
     </Card>
   )
