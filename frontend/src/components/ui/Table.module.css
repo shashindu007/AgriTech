@@ -80,3 +80,48 @@
     text-align: start;
   }
 }
+
+/* The same for a wide table, until all its columns fit. CSS cannot share rules between two screen
+   sizes, so keep these the same as the ones above. */
+@media (max-width: 1199px) {
+  .wide thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .wide,
+  .wide tbody,
+  .wide tr,
+  .wide td {
+    display: block;
+  }
+
+  .wide tr {
+    margin-bottom: var(--space-2);
+    padding: var(--space-2) 0;
+    border-radius: var(--radius-tile);
+    background: var(--color-ground);
+  }
+
+  .wide td,
+  .wide td:first-child,
+  .wide td:last-child {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-1) var(--space-4);
+    border-radius: 0;
+    background: transparent;
+    text-align: end;
+  }
+
+  .wide td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-weight: 600;
+    text-align: start;
+  }
+}

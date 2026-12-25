@@ -14,6 +14,8 @@ type TableProps<Row> = {
   /** Short title of the table, read by screen readers (and shown if showCaption) */
   caption: string
   showCaption?: boolean
+  /** For many columns: the rows stay tiles on a tablet too, until the screen is 1200px wide */
+  wide?: boolean
   columns: TableColumn<Row>[]
   rows: Row[]
   /** A unique key for each row, for example its ID */
@@ -27,12 +29,13 @@ type TableProps<Row> = {
 export function Table<Row>({
   caption,
   showCaption = false,
+  wide = false,
   columns,
   rows,
   rowKey,
 }: TableProps<Row>) {
   return (
-    <table className={styles.table}>
+    <table className={wide ? `${styles.table} ${styles.wide}` : styles.table}>
       <caption className={showCaption ? styles.caption : 'visually-hidden'}>{caption}</caption>
       <thead>
         <tr>

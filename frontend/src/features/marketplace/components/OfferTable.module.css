@@ -7,7 +7,7 @@
 }
 
 /* "Rs" stays on the line of the amount */
-.total {
+.amount {
   white-space: nowrap;
 }
 
@@ -15,4 +15,22 @@
 .notes {
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+/* Accept and reject (ATC-066): next to each other in a tile, below each other in the PC table */
+.answers {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.answer {
+  padding: 0 var(--space-5);
+}
+
+@media (min-width: 1200px) {
+  .answers {
+    flex-direction: column;
+  }
 }

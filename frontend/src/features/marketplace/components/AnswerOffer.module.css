@@ -1,0 +1,5 @@
+/* The step before a farmer accepts or rejects an offer (ATC-066). It takes the focus, so the page
+   scrolls to it, and the floating header must not cover its title. */
+.step {
+  scroll-margin-top: 112px;
+}

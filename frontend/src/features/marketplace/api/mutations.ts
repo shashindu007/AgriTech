@@ -1,9 +1,17 @@
-// Changes to the signed-in farmer's listings (ATC-054, ATC-056), and a buyer's offers (ATC-063,
-// ATC-064).
+// Changes to the signed-in farmer's listings (ATC-054, ATC-056), a buyer's offers (ATC-063, ATC-064),
+// and the farmer's answers to them (ATC-066).
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
-import { listingKeys, offerKeys, useReloadListings, type Listing, type Offer } from './queries'
+import {
+  listingKeys,
+  offerKeys,
+  useReloadListings,
+  type Listing,
+  type Offer,
+  type ReceivedOffer,
+  type ReceivedOffers,
+} from './queries'
 
 export type { Offer }
 
@@ -11,6 +19,9 @@ export type NewListing = components['schemas']['CreateListingRequest']
 export type ListingChange = components['schemas']['UpdateListingRequest']
 export type OfferInput = components['schemas']['CreateOfferRequest']
 type OfferChange = components['schemas']['ChangeOfferRequest']
+type AnswerInput = components['schemas']['AnswerOfferRequest']
+type AnsweredOffer = components['schemas']['AnsweredOfferResponse']
+export type OfferAnswer = 'accept' | 'reject'
 export type StatusChange = components['schemas']['ChangeListingStatusRequest']
 
 /** Saves a draft listing. */
@@ -81,5 +92,38 @@ export function useWithdrawOffer(offerId: number) {
     mutationFn: () => api.post<Offer>(`/api/marketplace/offers/${String(offerId)}/withdraw`),
     networkMode: 'always',
     onSettled: () => void queryClient.invalidateQueries({ queryKey: offerKeys.all }),
+  })
+}
+
+/**
+ * Accepts or rejects a buyer's offer (ATC-066). It must not go out later, unseen: the farmer may have
+ * sold the produce to somebody else by then.
+ *
+ * @param offer as the farmer saw it. The server refuses the answer when the buyer changed it since.
+ */
+export function useAnswerOffer(listingId: number, offer: ReceivedOffer) {
+  const queryClient = useQueryClient()
+  /** Takes the offer off the screen at once, before the list is loaded again */
+  const removeOffer = () =>
+    queryClient.setQueryData<ReceivedOffers>(
+      offerKeys.received(listingId),
+      (received) =>
+        received && { ...received, offers: received.offers?.filter(({ id }) => id !== offer.id) },
+    )
+  return useMutation({
+    mutationFn: (answer: OfferAnswer) => {
+      const seen: AnswerInput = { revisionNo: offer.revisionNo ?? 0 }
+      return api.post<AnsweredOffer>(`/api/marketplace/offers/${String(offer.id)}/${answer}`, seen)
+    },
+    networkMode: 'always',
+    onSuccess: removeOffer,
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'OFFER_CLOSED') removeOffer()
+    },
+    // Also after an error: the offer or what is left may have changed. A sale changes the listing too
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: offerKeys.all })
+      void queryClient.invalidateQueries({ queryKey: listingKeys.all })
+    },
   })
 }
