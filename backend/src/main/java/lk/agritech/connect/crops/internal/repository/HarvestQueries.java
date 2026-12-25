@@ -22,7 +22,7 @@ import org.springframework.stereotype.Repository;
 public class HarvestQueries {
 
 	private static final String SELECT_HARVESTS = """
-			select h.id, h.harvest_date, h.quantity, h.unit_id, h.grade_id, h.loss_quantity, h.loss_reason, h.notes,
+			select h.id, h.crop_cycle_id, h.harvest_date, h.quantity, h.unit_id, h.grade_id, h.loss_quantity, h.loss_reason, h.notes,
 			       u.name_en, u.name_si, u.name_ta, g.code
 			from harvests h
 			    join units u on u.id = h.unit_id
@@ -36,6 +36,11 @@ public class HarvestQueries {
 
 	private static final String FIRST_DATE = """
 			select harvest_date from harvests where crop_cycle_id = :cycleId order by harvest_date limit 1
+			""";
+
+	private static final String LIST_BETWEEN = SELECT_HARVESTS + """
+			where h.crop_cycle_id in (:cycleIds) and h.harvest_date between :from and :to
+			order by h.harvest_date, h.id
 			""";
 
 	private static final String FIND = SELECT_HARVESTS + "where h.id = :id";
@@ -99,6 +104,20 @@ public class HarvestQueries {
 	/** The date of the earliest harvest of a cycle, or empty when it has none. */
 	public Optional<LocalDate> firstDate(long cycleId) {
 		return this.jdbc.sql(FIRST_DATE).param("cycleId", cycleId).query(LocalDate.class).optional();
+	}
+
+	/**
+	 * The harvests of these cycles from the first to the last day, in date order
+	 * (ATC-024).
+	 * @param cycleIds at least one
+	 */
+	public List<OfCycle<HarvestRow>> listBetween(Collection<Long> cycleIds, LocalDate from, LocalDate to) {
+		return this.jdbc.sql(LIST_BETWEEN)
+			.param("cycleIds", cycleIds)
+			.param("from", from)
+			.param("to", to)
+			.query((row, number) -> new OfCycle<>(row.getLong("crop_cycle_id"), row(row, number)))
+			.list();
 	}
 
 	public HarvestRow get(long harvestId) {

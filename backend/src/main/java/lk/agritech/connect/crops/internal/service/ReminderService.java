@@ -247,7 +247,7 @@ public class ReminderService {
 		return plotInUse && (row.cycleStatus() == null || row.cycleStatus() == CycleStatus.ACTIVE);
 	}
 
-	private static ReminderResponse toResponse(ReminderRow row, Map<Long, String> plots) {
+	static ReminderResponse toResponse(ReminderRow row, Map<Long, String> plots) {
 		Reminder reminder = row.reminder();
 		RepeatRule repeat = reminder.repeat();
 		String plotName = (reminder.plotId() != null) ? plots.get(reminder.plotId()) : null;
