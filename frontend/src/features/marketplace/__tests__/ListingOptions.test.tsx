@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FoundListing, Listing } from '../api/queries'
-import { marketplaceRoutes } from '../routes'
+import { marketplaceRoutes, sellerRoutes } from '../routes'
 
 // Made-up crops and prices
 const beans = { nameEn: 'Test beans' }
@@ -93,9 +93,10 @@ afterEach(() => {
 
 function renderAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createMemoryRouter([{ path: 'market', children: marketplaceRoutes }], {
-    initialEntries: [path],
-  })
+  const router = createMemoryRouter(
+    [{ path: 'market', children: [...marketplaceRoutes, ...sellerRoutes] }],
+    { initialEntries: [path] },
+  )
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />

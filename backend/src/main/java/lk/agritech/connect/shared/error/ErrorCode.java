@@ -48,6 +48,15 @@ public enum ErrorCode {
 	/** A buyer who is also a farmer cannot make an offer on their own listing. */
 	OWN_LISTING(HttpStatus.CONFLICT, "Own listing"),
 
+	/** An uploaded file has too many bytes or pixels (ATC-101). */
+	FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "File too large"),
+
+	/** An uploaded file is not of a kind we accept, whatever its name says. */
+	FILE_TYPE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "File type not allowed"),
+
+	/** An uploaded photo is damaged. */
+	FILE_UNREADABLE(HttpStatus.BAD_REQUEST, "File cannot be read"),
+
 	/** Too many attempts in a short time (sign-in, password reset). */
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts"),
 
