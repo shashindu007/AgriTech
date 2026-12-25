@@ -476,6 +476,22 @@ describe('Changing a listing (ATC-056)', () => {
     ])
   })
 
+  it('opens the offers of a published listing, not of a draft or a closed one (ATC-065)', async () => {
+    listings = [
+      harvested,
+      { ...harvested, id: 11, status: 'ACTIVE' },
+      { ...harvested, id: 12, status: 'PAUSED' },
+      { ...harvested, id: 13, status: 'CLOSED' },
+    ]
+    renderPage()
+
+    const links = await screen.findAllByRole('link', { name: 'See offers: Test beans' })
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/market/listings/11/offers',
+      '/market/listings/12/offers',
+    ])
+  })
+
   it('changes planned produce, with a ready date from today', async () => {
     await openCard(planned)
     await click('Edit')

@@ -7,6 +7,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import lk.agritech.connect.marketplace.internal.domain.OfferStatus;
@@ -15,7 +16,7 @@ import lk.agritech.connect.shared.masterdata.TranslatedNames;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Database work for the offers of buyers (ATC-063, ATC-064), with plain SQL. */
+/** Database work for the offers of buyers (ATC-063 to ATC-065), with plain SQL. */
 @Repository
 public class OfferQueries {
 
@@ -88,6 +89,14 @@ public class OfferQueries {
 			where id = :id and status = 'PENDING' and expires_at >= now()
 			""";
 
+	/** Closed offers are counted too, so an offer keeps its number when others close. */
+	private static final String FIND_RECEIVED = """
+			select id, number, price_per_unit, quantity, total_value, expires_at, notes
+			from (select o.*, row_number() over (order by o.id) as number from offers o where o.listing_id = :listingId)
+			where status = 'PENDING' and expires_at >= now()
+			order by total_value desc, id
+			""";
+
 	private final JdbcClient jdbc;
 
 	OfferQueries(JdbcClient jdbc) {
@@ -155,6 +164,11 @@ public class OfferQueries {
 			.optional();
 	}
 
+	/** The open offers of all buyers on a listing, the highest total first. */
+	public List<ReceivedOffer> findReceived(long listingId) {
+		return this.jdbc.sql(FIND_RECEIVED).param("listingId", listingId).query(OfferQueries::received).list();
+	}
+
 	/**
 	 * Saves new values and keeps them as the next version.
 	 * @return false when the offer is not open any more; then nothing is saved
@@ -199,6 +213,12 @@ public class OfferQueries {
 				row.getBoolean("open"));
 	}
 
+	private static ReceivedOffer received(ResultSet row, int number) throws SQLException {
+		return new ReceivedOffer(row.getLong("id"), row.getInt("number"), row.getBigDecimal("price_per_unit"),
+				row.getBigDecimal("quantity"), row.getBigDecimal("total_value"),
+				row.getObject("expires_at", OffsetDateTime.class).toInstant(), row.getString("notes"));
+	}
+
 	private static TranslatedNames unit(ResultSet row) throws SQLException {
 		return new TranslatedNames(row.getString("name_en"), row.getString("name_si"), row.getString("name_ta"));
 	}
@@ -217,6 +237,16 @@ public class OfferQueries {
 	public record OfferRow(long id, long listingId, long farmerId, BigDecimal pricePerUnit, BigDecimal quantity,
 			TranslatedNames unit, BigDecimal totalValue, Instant expiresAt, String notes, OfferStatus status,
 			int revisionNo, boolean open) {
+
+	}
+
+	/**
+	 * An open offer on a listing, without the buyer. The notes may be null.
+	 *
+	 * @param number 1 for the first offer on the listing, also when that one is closed
+	 */
+	public record ReceivedOffer(long id, int number, BigDecimal pricePerUnit, BigDecimal quantity,
+			BigDecimal totalValue, Instant expiresAt, String notes) {
 
 	}
 

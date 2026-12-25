@@ -1,6 +1,6 @@
 // Reads the signed-in farmer's listings (ATC-054), the produce search (ATC-057, ATC-058), one listing
-// for buyers (ATC-059) and a buyer's open offer on it (ATC-064). Types come from the backend's OpenAPI
-// description (npm run generate:api), never written by hand.
+// for buyers (ATC-059), a buyer's open offer on it (ATC-064) and all offers for its farmer (ATC-065).
+// Types come from the backend's OpenAPI description (npm run generate:api), never written by hand.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
@@ -12,6 +12,8 @@ export type ListingFilterOptions = components['schemas']['ListingFilterOptionsRe
 export type FilterChoice = components['schemas']['FilterChoice']
 export type Listing = components['schemas']['ListingResponse']
 export type ListingSources = components['schemas']['ListingSourcesResponse']
+export type ReceivedOffer = components['schemas']['ReceivedOfferResponse']
+export type ReceivedOffers = components['schemas']['ReceivedOffersResponse']
 export type Offer = components['schemas']['OfferResponse']
 export type HarvestStock = components['schemas']['HarvestStock']
 export type GrowingCrop = components['schemas']['GrowingCrop']
@@ -29,6 +31,8 @@ export const listingKeys = {
 export const offerKeys = {
   all: ['marketplace', 'offers'] as const,
   mine: (listingId: number) => ['marketplace', 'offers', 'mine', listingId] as const,
+  received: (listingId: number | undefined) =>
+    ['marketplace', 'offers', 'received', listingId] as const,
 }
 
 /** Loads every list of listings on the screen again. */
@@ -106,6 +110,23 @@ export function useMyOpenOffers(listingId: number) {
     queryKey: offerKeys.mine(listingId),
     queryFn: ({ signal }) =>
       api.get<Offer[]>(`/api/marketplace/listings/${String(listingId)}/offers/mine`, signal),
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  })
+}
+
+/**
+ * One of the farmer's listings with all its open offers (ATC-065). Without internet it must fail, not
+ * wait.
+ *
+ * @param listingId undefined when the page address has no valid ID: then nothing is asked
+ */
+export function useReceivedOffers(listingId: number | undefined) {
+  return useQuery({
+    queryKey: offerKeys.received(listingId),
+    queryFn: ({ signal }) =>
+      api.get<ReceivedOffers>(`/api/marketplace/listings/${String(listingId)}/offers`, signal),
+    enabled: listingId !== undefined,
     networkMode: 'always',
     refetchOnReconnect: true,
   })

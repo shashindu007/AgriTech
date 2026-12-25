@@ -92,11 +92,16 @@ public class ListingQueries {
 	}
 
 	public ListingRow get(long listingId, long farmerId) {
+		return find(listingId, farmerId).orElseThrow();
+	}
+
+	/** The listing, when it is this farmer's. */
+	public Optional<ListingRow> find(long listingId, long farmerId) {
 		return this.jdbc.sql(FIND)
 			.param("farmerId", farmerId)
 			.param("id", listingId)
 			.query(ListingQueries::row)
-			.single();
+			.optional();
 	}
 
 	/**
