@@ -22,6 +22,8 @@
     "DEALER": "වෙළෙන්දන්",
     "OFFICER": "නිලධාරීන්",
     "in": "{{who}} ({{districts}})",
+    "inSome_one": "{{who}} (දිස්ත්‍රික්ක {{count}})",
+    "inSome_other": "{{who}} (දිස්ත්‍රික්ක {{count}})",
     "district": "දිස්ත්‍රික්කය {{id}} (අක්‍රියයි)"
   },
   "state": {

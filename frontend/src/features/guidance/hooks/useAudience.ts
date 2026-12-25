@@ -10,10 +10,13 @@ export function useAudience() {
   return (role: AudienceRole | null | undefined, districtIds: readonly number[] = []) => {
     const who = t(`audience.${role ?? 'ALL'}`)
     if (districtIds.length === 0) return who
+    // Only a loaded list can say that a district is deactivated. While it loads, or when it failed,
+    // the names are left out (the page offers to try again).
+    if (!districts.data) return t('audience.inSome', { who, count: districtIds.length })
     const names = districtIds.map(
       (id) =>
         nameIn(
-          districts.data?.find((district) => district.id === id),
+          districts.data.find((district) => district.id === id),
           i18n.language,
         ) || t('audience.district', { id }),
     )

@@ -9,6 +9,7 @@ import java.util.Set;
 import com.jayway.jsonpath.JsonPath;
 import lk.agritech.connect.IntegrationTest;
 import lk.agritech.connect.farms.FarmsTestData;
+import lk.agritech.connect.shared.audit.AuditTestRows;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -152,6 +153,30 @@ class AnnouncementsApiTests {
 		assertThat(end(id)).hasStatus(HttpStatus.CONFLICT);
 		assertThat(correct(id, "Again", 1)).hasStatus(HttpStatus.CONFLICT);
 		assertThat(end(999_999)).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void publishingCorrectingAndEndingAreInTheAuditHistory() {
+		long id = publish(everyone("News"));
+		assertThat(correct(id, "Better news", 0)).hasStatusOk();
+		assertThat(end(id)).hasStatusOk();
+
+		assertThat(new AuditTestRows(this.jdbc).of("announcements", id)).satisfiesExactly((published) -> {
+			assertThat(published.actorId()).isEqualTo(this.admin);
+			assertThat(published.action()).isEqualTo("ANNOUNCEMENT_PUBLISHED");
+			assertThat(published.reason()).isNull();
+			assertThat(published.after()).contains("News");
+		}, (corrected) -> {
+			assertThat(corrected.action()).isEqualTo("ANNOUNCEMENT_CORRECTED");
+			assertThat(corrected.reason()).isEqualTo("Test");
+			assertThat(corrected.before()).contains("News").doesNotContain("Better news");
+			assertThat(corrected.after()).contains("Better news");
+		}, (ended) -> {
+			assertThat(ended.action()).isEqualTo("ANNOUNCEMENT_ENDED");
+			assertThat(ended.reason()).isEqualTo("Test");
+			assertThat(ended.before()).contains("endsOn");
+			assertThat(ended.after()).contains("endedAt");
+		});
 	}
 
 	@Test

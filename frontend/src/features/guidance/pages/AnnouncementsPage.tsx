@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
+import { useActiveDistricts } from '../../../components/form'
 import { Alert, Button, Card, EmptyState, PageHeader } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { useAnnouncements, type Announcement } from '../api/announcements'
@@ -13,6 +14,8 @@ import { useAudience } from '../hooks/useAudience'
 export function AnnouncementsPage() {
   const { t } = useTranslation('announcements')
   const announcements = useAnnouncements()
+  // The names of the districts in "For: ...". Without them the text leaves the names out.
+  const districts = useActiveDistricts()
   const { data, error } = announcements
 
   const content = () => {
@@ -25,12 +28,19 @@ export function AnnouncementsPage() {
     }
     return (
       <>
-        {error && (
+        {(error || districts.isError) && (
           <div className={styles.failed}>
             <Alert tone="error" title={t('list.errorTitle')}>
               {t(data ? 'list.errorOldText' : 'list.errorText')}
             </Alert>
-            <Button variant="secondary" onClick={() => void announcements.refetch()}>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                [announcements, districts]
+                  .filter((query) => query.isError)
+                  .forEach((query) => void query.refetch())
+              }
+            >
               {t('list.retry')}
             </Button>
           </div>

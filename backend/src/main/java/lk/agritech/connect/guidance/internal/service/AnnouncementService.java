@@ -88,7 +88,7 @@ public class AnnouncementService {
 		Instant now = this.clock.instant();
 		check(content, null, now);
 		long id = this.queries.insert(content, adminId, now);
-		this.audit.published(id, content, adminId, now);
+		this.audit.published(id, content, adminId);
 		return get(id, now);
 	}
 
@@ -115,7 +115,7 @@ public class AnnouncementService {
 		}
 		check(content, saved.content(), now);
 		this.queries.update(id, content, now);
-		this.audit.corrected(id, saved.content(), content, adminId, now, reason);
+		this.audit.corrected(id, saved.content(), content, adminId, reason);
 		return get(id, now);
 	}
 

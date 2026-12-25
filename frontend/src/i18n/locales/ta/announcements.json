@@ -22,6 +22,8 @@
     "DEALER": "Dealers",
     "OFFICER": "Officers",
     "in": "{{who}} in {{districts}}",
+    "inSome_one": "{{who}} in {{count}} district",
+    "inSome_other": "{{who}} in {{count}} districts",
     "district": "District {{id}} (deactivated)"
   },
   "state": {

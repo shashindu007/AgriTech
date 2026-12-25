@@ -32,6 +32,7 @@ let sent: Sent[]
 let mine: () => Response
 let answer: () => Response
 let adminStatus: number
+let districtsStatus: number
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 
@@ -40,9 +41,11 @@ beforeEach(() => {
   mine = () => json(200, [shown])
   answer = () => json(200, shown)
   adminStatus = 200
+  districtsStatus = 200
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (path === '/api/shared/districts') {
+      if (districtsStatus !== 200) return json(districtsStatus, { status: districtsStatus })
       return json(200, [
         { id: 4, nameEn: 'Kandy', nameSi: 'මහනුවර' },
         { id: 7, nameEn: 'Galle', nameSi: 'ගාල්ල' },
@@ -112,6 +115,19 @@ describe('Announcements for a user (ATC-095)', () => {
     expect(
       await screen.findByText('For: Farmers in Kandy, Galle. Shown until Tue 5 Jan 2027.'),
     ).toBeInTheDocument()
+  })
+
+  it('never calls a district deactivated before the districts are loaded, and can try again', async () => {
+    districtsStatus = 500
+    renderPage(<AnnouncementsPage />)
+
+    expect(await screen.findByText(/^For: Farmers in 2 districts\./)).toBeInTheDocument()
+    expect(screen.queryByText(/deactivated/)).not.toBeInTheDocument()
+
+    districtsStatus = 200
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText(/^For: Farmers in Kandy, Galle\./)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 
   it('is in Sinhala, and says when there is no Tamil yet', async () => {
