@@ -4,7 +4,7 @@ import { PageHeader } from '../../../components/ui'
 import { RegisterForm } from '../components/RegisterForm'
 import styles from './AccountPages.module.css'
 
-/** Farmer sign-up (ATC-001). Open to everyone: no account is needed to see it. */
+/** Sign-up (ATC-001, ATC-007, ATC-008). Open to everyone: no account is needed to see it. */
 export function RegisterPage() {
   const { t } = useTranslation('accounts')
   return (

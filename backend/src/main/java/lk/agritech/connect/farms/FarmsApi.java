@@ -43,4 +43,15 @@ public interface FarmsApi {
 	 */
 	Map<Long, Short> findPlotDistricts(Collection<Long> plotIds);
 
+	/**
+	 * The exact place of each of these plots (ATC-011), for work on the server such as
+	 * the weather of a plot (ATC-031). An archived plot, or one without a place, is left
+	 * out.
+	 * <p>
+	 * This does not check who owns the plots. The place is private: it may go back only
+	 * to the owner, never to another user. Show others the district instead.
+	 * @return location by plot ID
+	 */
+	Map<Long, PlotLocation> findPlotLocations(Collection<Long> plotIds);
+
 }

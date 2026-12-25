@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { daysAfter, todayInSriLanka } from '../../../lib/format'
 import { listingKeys, type Order, type OrderDetails } from '../api/queries'
-import { marketplaceRoutes } from '../routes'
+import { marketplaceRoutes, orderRoutes } from '../routes'
 
 const REASON = 'The rain damaged the crop.'
 
@@ -84,9 +84,10 @@ afterEach(() => {
 
 function showPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createMemoryRouter([{ path: 'market', children: marketplaceRoutes }], {
-    initialEntries: ['/market/orders/5'],
-  })
+  const router = createMemoryRouter(
+    [{ path: 'market', children: [...marketplaceRoutes, ...orderRoutes] }],
+    { initialEntries: ['/market/orders/5'] },
+  )
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
