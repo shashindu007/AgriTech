@@ -1,5 +1,6 @@
 package lk.agritech.connect.farms.internal.web.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -20,9 +21,13 @@ public record FarmFormOptionsResponse(List<District> districts, List<AreaUnit> a
 
 	}
 
-	/** {@code nameTa} is null until the Tamil name is checked. */
+	/**
+	 * {@code nameTa} is null until the Tamil name is checked.
+	 *
+	 * @param toSquareMetres how many square metres one of this unit is
+	 */
 	public record AreaUnit(String code, String nameEn, String nameSi, @Schema(nullable = true) String nameTa,
-			boolean active) {
+			BigDecimal toSquareMetres, boolean active) {
 
 	}
 

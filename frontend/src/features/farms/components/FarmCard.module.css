@@ -21,6 +21,7 @@
 .plot {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-3);
 }
 
@@ -39,6 +40,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
+}
+
+.plotMethod {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-soft);
 }
 
 .squareMetres {
