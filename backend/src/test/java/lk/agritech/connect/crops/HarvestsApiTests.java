@@ -301,6 +301,18 @@ class HarvestsApiTests {
 	}
 
 	@Test
+	void aCropOnARemovedPlotKeepsItsHarvestsButTakesNoMore() {
+		record(this.myCycle, harvest("100", KG, ""));
+		this.jdbc.update("update plots set archived_at = now()");
+
+		assertThat(record(this.myCycle, harvest("200", KG, ""))).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(send(HttpMethod.GET, uri(this.myCycle), null, "FARMER")).bodyJson()
+			.extractingPath("$[*].quantity")
+			.isEqualTo(List.of(100.0));
+		assertThat(send(HttpMethod.GET, uri(this.theirCycle), null, "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
 	void theHarvestsOfAnotherFarmerAreNotFound() {
 		assertThat(send(HttpMethod.GET, uri(this.theirCycle), null, "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(record(this.theirCycle, harvest("100", KG, ""))).hasStatus(HttpStatus.NOT_FOUND);

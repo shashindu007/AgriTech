@@ -211,6 +211,15 @@ class TimelineApiTests {
 	}
 
 	@Test
+	void aCropOnARemovedPlotIsNotInTheCalendar() {
+		activity(this.beans, "WEEDING", TODAY.minusDays(1));
+		this.jdbc.update("update plots set archived_at = now() where id = ?", this.plot);
+
+		assertThat(send(DAYS + "&cropCycleId=" + this.beans, this.me, "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(this.<Integer>read(DAYS, "$.items[*].cropCycleId")).doesNotContain((int) this.beans);
+	}
+
+	@Test
 	void aReminderWithoutAPlaceIsOnlyInTheWholeFarm() {
 		this.jdbc.update("""
 				insert into farm_reminders (farmer_id, reminder_type, title, due_at) values (?, 'OTHER', 'Buy seeds', ?)
