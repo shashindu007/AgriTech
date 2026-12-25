@@ -31,7 +31,8 @@ type OrderFactsProps = {
 export function OrderFacts({ order, withTerms = false }: Readonly<OrderFactsProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const language = i18n.language
-  const { side = 'FARMER', status = 'OFFER_ACCEPTED', collectionDate } = order
+  // Without a side nothing is said about it: a guess could tell a buyer that they sell
+  const { side, status = 'OFFER_ACCEPTED', collectionDate } = order
   const unit = nameIn(order.unit, language)
   const place = [nameIn(order.variety, language), nameIn(order.district, language)].filter(Boolean)
   const dateIsOver = useDateIsOver(collectionDate) && status === 'AWAITING_CONFIRMATION'
@@ -49,7 +50,7 @@ export function OrderFacts({ order, withTerms = false }: Readonly<OrderFactsProp
   return (
     <>
       <div className={styles.details}>
-        <Badge>{t(`orders.side.${side}`)}</Badge>
+        {side && <Badge>{t(`orders.side.${side}`)}</Badge>}
         <span>{place.join(' · ')}</span>
       </div>
       <Tile>
@@ -68,9 +69,11 @@ export function OrderFacts({ order, withTerms = false }: Readonly<OrderFactsProp
           )}
         </dl>
       </Tile>
-      <p className={styles.details}>
-        {dateIsOver ? t(`orders.over.${side}`) : t(`orders.next.${side}.${status}`)}
-      </p>
+      {side && (
+        <p className={styles.details}>
+          {dateIsOver ? t(`orders.over.${side}`) : t(`orders.next.${side}.${status}`)}
+        </p>
+      )}
     </>
   )
 }

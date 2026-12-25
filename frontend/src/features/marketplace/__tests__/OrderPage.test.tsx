@@ -3,8 +3,9 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import i18n from '../../../i18n'
 import { daysAfter, todayInSriLanka } from '../../../lib/format'
-import type { Order, OrderDetails } from '../api/queries'
+import { orderKeys, type Order, type OrderDetails } from '../api/queries'
 import { marketplaceRoutes, orderRoutes } from '../routes'
 
 // Made-up crops and prices only (docs/rules/README.md)
@@ -64,6 +65,8 @@ type Answer = { status: number; body: unknown }
 let current: Answer
 let sent: { method: string; path: string; body: unknown }[]
 let save: () => Answer | Promise<Answer>
+/** How often the order was loaded */
+let loads: number
 
 const refuse = (status: number, code: string, field?: string) => ({
   status,
@@ -75,6 +78,7 @@ const saves = (details: OrderDetails) => () => (current = { status: 200, body: d
 beforeEach(() => {
   current = { status: 200, body: accepted }
   sent = []
+  loads = 0
   save = () => ({ status: 500, body: {} })
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('fetch', async (address: string, init?: RequestInit) => {
@@ -83,7 +87,7 @@ beforeEach(() => {
       const body: unknown = JSON.parse(String(init.body))
       sent.push({ method: init.method, path: String(address), body })
       answer = await save()
-    }
+    } else loads++
     return new Response(JSON.stringify(answer.body), { status: answer.status })
   })
 })
@@ -246,6 +250,53 @@ describe('One order (ATC-070)', () => {
     await click(confirm)
 
     expect(await screen.findByText(/This date is over/)).toBeInTheDocument()
+  })
+
+  it('does not say that the date is over when another conflict stops the farmer', async () => {
+    showPage()
+    save = () => refuse(409, 'CONFLICT')
+    await chooseDate(daysAfter(today, 3))
+    await click(send)
+
+    expect(await screen.findByText(/The date could not be saved/)).toBeInTheDocument()
+    expect(screen.queryByText(/This date is over/)).not.toBeInTheDocument()
+  })
+
+  it('does not say that the date is over for a conflict it does not know', async () => {
+    current = { status: 200, body: awaiting('BUYER') }
+    showPage()
+    await screen.findByRole('button', { name: confirm })
+    save = () => refuse(409, 'SOMETHING_NEW')
+    await click(confirm)
+
+    expect(await screen.findByText(/The date could not be saved/)).toBeInTheDocument()
+    expect(screen.queryByText(/This date is over/)).not.toBeInTheDocument()
+  })
+
+  it('loads only the lists again after saving, because the answer has the new order', async () => {
+    current = { status: 200, body: awaiting('BUYER') }
+    const client = showPage()
+    await screen.findByRole('button', { name: confirm })
+    const list = orderKeys.mine(undefined, 0)
+    client.setQueryData(list, { items: [], totalItems: 0 })
+    save = saves(ready('BUYER'))
+    await click(confirm)
+
+    await screen.findByText(/You confirmed the collection date/)
+    await waitFor(() => expect(client.getQueryState(list)?.isInvalidated).toBe(true))
+    expect(client.isFetching()).toBe(0)
+    expect(loads).toBe(1)
+  })
+
+  it('does not guess who sells when the server does not say it', async () => {
+    current = { status: 200, body: { ...accepted, order: { ...order, side: undefined } } }
+    showPage()
+
+    expect(await screen.findByText('Test district')).toBeInTheDocument()
+    expect(screen.queryByText('You sell')).not.toBeInTheDocument()
+    expect(screen.queryByText('You buy')).not.toBeInTheDocument()
+    const forTheFarmer = i18n.t('marketplace:orders.next.FARMER.OFFER_ACCEPTED')
+    expect(screen.queryByText(forTheFarmer)).not.toBeInTheDocument()
   })
 
   it('keeps the form and the date when saving fails', async () => {
