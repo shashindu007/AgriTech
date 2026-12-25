@@ -15,9 +15,9 @@ type PlotRowProps = {
 }
 
 /**
- * One plot: its name, its area in the chosen unit (ATC-013) and in square metres, how the area was found (ATC-012)
- * and whether its place is saved. Removing asks first, on the row itself, because the plot then
- * leaves every list.
+ * One plot: its name, its area in the chosen unit (ATC-013) and in square metres, how the area
+ * was found (ATC-012), whether its place is saved, and its soil and water (ATC-014). Removing asks
+ * first, on the row itself, because the plot then leaves every list.
  */
 export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
   const { t, i18n } = useTranslation('farms')
@@ -28,6 +28,13 @@ export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
       value: formatArea(value),
       unit: unitName(lists, unitCode, i18n.language),
     })
+  // Only what the farmer chose (ATC-014); "not sure" shows nothing
+  const { soilType, irrigation, waterSource } = plot.conditions ?? {}
+  const conditions = [
+    soilType && t('plot.soilType', { value: t(`soilType.${soilType}`) }),
+    irrigation && t('plot.irrigation', { value: t(`irrigation.${irrigation}`) }),
+    waterSource && t('plot.waterSource', { value: t(`waterSource.${waterSource}`) }),
+  ].filter((text) => !!text)
   const archive = useArchivePlot()
   const [confirming, setConfirming] = useState(false)
 
@@ -52,6 +59,13 @@ export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
               : t('plot.entered')}
         </p>
         {plot.location && <p className={styles.plotArea}>{t('plot.locationSaved')}</p>}
+        {conditions.length > 0 && (
+          <p className={styles.plotArea}>
+            {conditions.map((text) => (
+              <span key={text}>{text}</span>
+            ))}
+          </p>
+        )}
       </div>
       {confirming ? (
         <div className={styles.confirm}>
