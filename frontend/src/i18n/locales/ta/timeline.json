@@ -76,6 +76,7 @@
     "wholePlot": "This is for every crop on the plot.",
     "nothing": "Nothing more was written down.",
     "openReminder": "Open in my reminders",
-    "openCrops": "Open my crops"
+    "openCrops": "Open my crops",
+    "openHistory": "Open my previous crops"
   }
 }
