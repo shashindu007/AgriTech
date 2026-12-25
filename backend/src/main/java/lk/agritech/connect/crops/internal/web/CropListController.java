@@ -10,6 +10,7 @@ import lk.agritech.connect.crops.VarietyResponse;
 import lk.agritech.connect.crops.internal.service.HarvestService;
 import lk.agritech.connect.crops.internal.web.dto.QualityGradeResponse;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/crops/crops")
+@PreAuthorize("isAuthenticated()")
 @Tag(name = "crops")
 class CropListController {
 

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Button, Card, EmptyState, PageHeader, Pager, Select } from '../../../components/ui'
+import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { useListingSearch } from '../api/queries'
 import { FoundListingCard } from '../components/FoundListingCard'
 import { ListingFilterPanel } from '../components/ListingFilterPanel'
@@ -20,6 +21,8 @@ export function MarketPage() {
   const address = useMarketAddress()
   const { text, filters, sort, page } = address
   const search = useListingSearch(text, filters, sort, page)
+  const isFarmer = useSessionStore((state) => hasAnyRole(state.user, ['FARMER']))
+  const hasOrders = useSessionStore((state) => hasAnyRole(state.user, ['FARMER', 'BUYER']))
 
   const showPage = (next: number) => {
     address.setPage(next)
@@ -29,14 +32,18 @@ export function MarketPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('search.title')} subtitle={t('search.intro')} />
-      <div className={styles.links}>
-        <Link to="/market/orders" className={styles.link}>
-          {t('search.myOrders')}
-        </Link>
-        <Link to="/market/listings" className={styles.link}>
-          {t('search.myListings')}
-        </Link>
-      </div>
+      {hasOrders && (
+        <div className={styles.links}>
+          <Link to="/market/orders" className={styles.link}>
+            {t('search.myOrders')}
+          </Link>
+          {isFarmer && (
+            <Link to="/market/listings" className={styles.link}>
+              {t('search.myListings')}
+            </Link>
+          )}
+        </div>
+      )}
       <Card>
         <SearchForm text={text} onSearch={address.setText} />
         <ListingFilterPanel
