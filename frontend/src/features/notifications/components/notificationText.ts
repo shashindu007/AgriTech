@@ -1,0 +1,50 @@
+import type { TFunction } from 'i18next'
+import { formatUpdatedAt } from '../../../lib/format'
+import { nameIn } from '../../../lib/names'
+import type { Notification } from '../api/notifications'
+
+type NotificationText = { title: string; text?: string }
+
+const WORK = ['PLANTING', 'WATERING', 'FERTILIZER', 'HARVEST', 'OTHER'] as const
+const VERIFIED_ROLES = ['BUYER', 'DEALER', 'OFFICER'] as const
+
+/**
+ * The text of a notification in the user's language, made from its type and params (ATC-085). A
+ * type this version of the website does not know yet still gets a text, because the link works.
+ */
+export function notificationText(
+  { type, params = {} }: Notification,
+  t: TFunction<'notifications'>,
+  language: string,
+): NotificationText {
+  switch (type) {
+    case 'CROP_REMINDER': {
+      const kind = WORK.find((known) => known === params.work) ?? 'OTHER'
+      const crop = nameIn(
+        { nameEn: params.cropEn, nameSi: params.cropSi, nameTa: params.cropTa },
+        language,
+      )
+      return {
+        title: t('CROP_REMINDER.title', { work: params.title ?? t(`CROP_REMINDER.work.${kind}`) }),
+        text: [crop, params.dueAt && formatUpdatedAt(params.dueAt)].filter(Boolean).join(' · '),
+      }
+    }
+    case 'VERIFICATION_RESULT': {
+      const role = VERIFIED_ROLES.find((known) => known === params.role) ?? 'BUYER'
+      if (params.result === 'APPROVED') {
+        return { title: t(`VERIFICATION_RESULT.approved.${role}`) }
+      }
+      return {
+        title: t('VERIFICATION_RESULT.rejected'),
+        text: params.reason && t('VERIFICATION_RESULT.reason', { reason: params.reason }),
+      }
+    }
+    case 'WEATHER_ALERT':
+    case 'OFFER_UPDATE':
+    case 'ORDER_STATUS':
+    case 'PRICE_ALERT':
+      return { title: t(`${type}.title`), text: t('open') }
+    default:
+      return { title: t('other'), text: t('open') }
+  }
+}

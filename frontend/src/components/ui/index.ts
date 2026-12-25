@@ -18,6 +18,7 @@ export { Textarea } from './Textarea'
 export {
   AdminIcon,
   ArrowRightIcon,
+  BellIcon,
   CheckIcon,
   ErrorIcon,
   GuidanceIcon,

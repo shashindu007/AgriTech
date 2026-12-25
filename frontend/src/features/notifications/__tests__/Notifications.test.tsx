@@ -1,0 +1,212 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { usePreferencesStore } from '../../../stores/preferences'
+import { useSessionStore } from '../../../stores/session'
+import { NotificationBell, notificationsRoutes } from '..'
+import type { Notification } from '../api/notifications'
+
+const URL = '/api/notifications/notifications'
+
+const reminder: Notification = {
+  id: 8,
+  type: 'CROP_REMINDER',
+  params: { work: 'WATERING', dueAt: '2026-01-10T00:30:00Z', cropEn: 'Beans', cropSi: 'බෝංචි' },
+  link: '/farm/reminders?reminder=3',
+  createdAt: '2026-01-10T00:30:00Z',
+  read: false,
+}
+
+const refusal: Notification = {
+  id: 5,
+  type: 'VERIFICATION_RESULT',
+  params: { role: 'DEALER', result: 'REJECTED', reason: 'Number not found' },
+  link: '/application',
+  createdAt: '2026-01-09T05:00:00Z',
+  read: true,
+}
+
+let items: Notification[]
+let unread: number
+let totalPages: number
+let status: number
+let requests: string[]
+
+beforeEach(() => {
+  items = [reminder, refusal]
+  unread = 1
+  totalPages = 1
+  status = 200
+  requests = []
+  useSessionStore
+    .getState()
+    .signIn('token-1', { id: 1, fullName: 'Test Person', roles: ['FARMER'] })
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const address = String(path)
+    if (init?.method === 'POST') {
+      requests.push(address)
+      unread = 0
+      items = items.map((item) => ({ ...item, read: true }))
+      return Response.json({ unread }, { status })
+    }
+    if (address === `${URL}/unread-count`) return Response.json({ unread })
+    if (address.startsWith(`${URL}?page=1`)) {
+      return Response.json({ items: [{ ...refusal, id: 1, params: {} }], page: 1, totalPages })
+    }
+    return Response.json({ items, page: 0, totalPages }, { status })
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  act(() => usePreferencesStore.setState({ language: 'en' }))
+})
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(
+    [
+      {
+        element: (
+          <>
+            <NotificationBell />
+            <Outlet />
+          </>
+        ),
+        children: [...notificationsRoutes, { path: '*', element: <p>Another page</p> }],
+      },
+    ],
+    { initialEntries: [path] },
+  )
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return router
+}
+
+describe('Notification bell (ATC-085)', () => {
+  it('shows how many are unread and opens the list', async () => {
+    unread = 3
+    const router = renderAt('/')
+
+    const bell = await screen.findByRole('link', { name: 'Notifications, 3 unread' })
+    expect(bell).toHaveTextContent('3')
+    await userEvent.click(bell)
+
+    expect(router.state.location.pathname).toBe('/notifications')
+  })
+
+  it('does not count beyond 99', async () => {
+    unread = 250
+    renderAt('/')
+
+    expect(await screen.findByText('99+')).toBeInTheDocument()
+  })
+
+  it('is not there for someone who is not signed in', () => {
+    useSessionStore.getState().clear()
+    renderAt('/')
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+})
+
+describe('Notifications page (ATC-085)', () => {
+  it('shows what happened, the newest first', async () => {
+    renderAt('/notifications')
+
+    const rows = await screen.findAllByRole('listitem')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent('It is time: Watering')
+    expect(rows[0]).toHaveTextContent('Beans · Sat 10 Jan, 6:00 am')
+    expect(within(rows[0]).getByText('New')).toBeInTheDocument()
+    expect(rows[1]).toHaveTextContent('Your request was not approved')
+    expect(rows[1]).toHaveTextContent('Reason: Number not found')
+    expect(within(rows[1]).queryByText('New')).not.toBeInTheDocument()
+  })
+
+  it('uses the language of the user, also for older ones', async () => {
+    usePreferencesStore.setState({ language: 'si' })
+    renderAt('/notifications')
+
+    expect(await screen.findByText('දැන් වේලාවයි: ජලය දැමීම')).toBeInTheDocument()
+    expect(screen.getByText(/බෝංචි/)).toBeInTheDocument()
+  })
+
+  it('opens the related record and marks it as read', async () => {
+    const router = renderAt('/notifications')
+
+    await userEvent.click(await screen.findByRole('link', { name: /It is time: Watering/ }))
+
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      '/farm/reminders?reminder=3',
+    )
+    await waitFor(() => expect(requests).toEqual([`${URL}/8/read`]))
+    expect(await screen.findByRole('link', { name: 'Notifications' })).toBeInTheDocument()
+  })
+
+  it('does not mark one that was read before again', async () => {
+    renderAt('/notifications')
+
+    await userEvent.click(await screen.findByRole('link', { name: /not approved/ }))
+
+    expect(requests).toEqual([])
+  })
+
+  it('marks all that the user can see as read', async () => {
+    renderAt('/notifications')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Mark all as read' }))
+
+    await waitFor(() => expect(screen.queryByText('New')).not.toBeInTheDocument())
+    expect(requests).toEqual([`${URL}/read-all?upToId=8`])
+    expect(screen.queryByRole('button', { name: 'Mark all as read' })).not.toBeInTheDocument()
+  })
+
+  it('has older pages', async () => {
+    totalPages = 2
+    renderAt('/notifications')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Older' }))
+
+    expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1))
+    // The newest one is on the first page
+    expect(screen.queryByRole('button', { name: 'Mark all as read' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['VERIFICATION_RESULT', { role: 'OFFICER', result: 'APPROVED' }, 'officer account is approved'],
+    ['WEATHER_ALERT', {}, 'Weather alert for your crop'],
+    ['OFFER_UPDATE', {}, 'News about an offer'],
+    ['ORDER_STATUS', {}, 'An order has a new status'],
+    ['PRICE_ALERT', {}, 'Price alert'],
+    ['SOMETHING_NEWER', {}, 'There is news for you'],
+  ])('has a text for %s', async (type, params, text) => {
+    items = [{ ...reminder, type, params: params as Record<string, string> }]
+    renderAt('/notifications')
+
+    expect(await screen.findByText(new RegExp(text))).toBeInTheDocument()
+  })
+
+  it('says so when there is nothing yet, or when it could not be loaded', async () => {
+    items = []
+    unread = 0
+    renderAt('/notifications')
+    expect(await screen.findByText('No notifications yet')).toBeInTheDocument()
+  })
+
+  it('offers to try again after a problem', async () => {
+    status = 500
+    renderAt('/notifications')
+    expect(await screen.findByText('Your notifications could not be loaded')).toBeInTheDocument()
+
+    status = 200
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('It is time: Watering')).toBeInTheDocument()
+  })
+})
