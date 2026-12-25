@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lk.agritech.connect.marketplace.internal.domain.OrderStatus;
 import lk.agritech.connect.marketplace.internal.service.OrderService;
+import lk.agritech.connect.marketplace.internal.web.dto.CancelOrderRequest;
 import lk.agritech.connect.marketplace.internal.web.dto.CollectionDateRequest;
 import lk.agritech.connect.marketplace.internal.web.dto.FinalQuantityRequest;
 import lk.agritech.connect.marketplace.internal.web.dto.MyOrdersResponse;
@@ -25,8 +26,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The orders of the signed-in farmer or buyer (ATC-070, ATC-071). Everybody sees only
- * their own.
+ * The orders of the signed-in farmer or buyer (ATC-070, ATC-071, ATC-074). Everybody sees
+ * only their own.
  */
 @RestController
 @RequestMapping("/api/marketplace/orders")
@@ -95,6 +96,16 @@ class OrderController {
 	OrderDetailsResponse complete(@PathVariable long id, @Valid @RequestBody FinalQuantityRequest request,
 			@AuthenticationPrincipal Jwt user) {
 		return this.service.complete(id, userId(user), request.finalQuantity());
+	}
+
+	@PostMapping("/{id}/cancel")
+	@Operation(summary = "Cancel an order",
+			description = "The farmer or the buyer, with a reason, until the order is COMPLETED. The agreed quantity "
+					+ "goes back to the listing. 404 when the order is not mine; 409 ORDER_CHANGED when it is already "
+					+ "completed or cancelled.")
+	OrderDetailsResponse cancel(@PathVariable long id, @Valid @RequestBody CancelOrderRequest request,
+			@AuthenticationPrincipal Jwt user) {
+		return this.service.cancel(id, userId(user), request.reason());
 	}
 
 	/** The subject of our access tokens is the user ID (AccessTokenIssuer). */

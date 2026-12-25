@@ -44,6 +44,15 @@ class OrderStepTests {
 	}
 
 	@ParameterizedTest
+	@EnumSource(OrderSide.class)
+	void eitherSideCancelsUntilTheOrderIsCompleted(OrderSide side) {
+		assertThat(possibleIn(OrderStep.CANCEL)).containsExactly(OrderStatus.OFFER_ACCEPTED,
+				OrderStatus.AWAITING_CONFIRMATION, OrderStatus.READY_FOR_COLLECTION);
+		assertThat(OrderStep.CANCEL.to()).isEqualTo(OrderStatus.CANCELLED);
+		assertThat(OrderStep.CANCEL.isFor(side)).isTrue();
+	}
+
+	@ParameterizedTest
 	@CsvSource({ "2026-12-23, false", "2026-12-24, true", "2027-12-24, true", "2027-12-25, false" })
 	void theDateIsFromTodayInSriLankaToAYearFromNow(LocalDate date, boolean fits) {
 		// 19:00 UTC on the 23rd is already 00:30 on the 24th in Sri Lanka

@@ -232,7 +232,10 @@ class FinalQuantityApiTests {
 		this.jdbc.update("update orders set unit_id = (select min(id) from units where kind = 'COUNT')");
 
 		assertThat(suggest(FARMER, "38.5")).hasStatus(HttpStatus.BAD_REQUEST);
-		assertThat(suggest(FARMER, "38")).hasStatusOk();
+		assertThat(suggest(FARMER, "38")).hasStatusOk()
+			.bodyJson()
+			.extractingPath("$.order.unitKind")
+			.isEqualTo("COUNT");
 	}
 
 	@Test
