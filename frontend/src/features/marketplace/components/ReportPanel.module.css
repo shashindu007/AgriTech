@@ -1,0 +1,20 @@
+/* The report form above the search results (ATC-062). The floating header must not cover its title. */
+.panel {
+  scroll-margin-top: var(--space-9);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.about {
+  margin: 0;
+  font-weight: var(--weight-heading);
+  overflow-wrap: anywhere;
+}
+
+.close {
+  align-self: flex-start;
+}

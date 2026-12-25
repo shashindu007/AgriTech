@@ -12,7 +12,7 @@ In development, Vite forwards `/api` to `localhost:8080`.
   - `POST /api/marketplace/offers/17/accept` – an action that is not plain create/update/delete
 - Lowercase, words joined with `-` (for example `/api/prices/market-prices`).
 - IDs in the path are the `bigint` IDs from the database.
-- Admin screens use `/api/admin/...`.
+- Admin screens use `/api/admin/...`. Only `POST /api/admin/reports` is for every signed-in user (ATC-062).
 
 ## Methods and status codes
 
@@ -55,7 +55,7 @@ content type `application/problem+json`). It is built in `shared/error`.
   Codes are listed in `shared/error/ErrorCode.java` and never change once used:
   `VALIDATION_FAILED`, `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`,
   `CONFLICT`, `CROP_FINISHED`, `PLOT_REMOVED`, `FILE_TOO_LARGE`, `FILE_TYPE_NOT_ALLOWED`,
-  `FILE_UNREADABLE`, `OFFER_EXISTS`, `OFFER_CHANGED`, `OFFER_CLOSED`, `OWN_LISTING`,
+  `FILE_UNREADABLE`, `OFFER_EXISTS`, `OFFER_CHANGED`, `OFFER_CLOSED`, `OWN_LISTING`, `REPORT_EXISTS`,
   `TOO_MANY_REQUESTS`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
 - `errors` is only there for `VALIDATION_FAILED`: one entry per field that failed a check.
 - `detail` is a short English message for the user. Write it in simple words and say how to fix the problem.
