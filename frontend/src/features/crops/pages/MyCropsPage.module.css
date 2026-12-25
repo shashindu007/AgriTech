@@ -1,6 +1,7 @@
 /* My crops (ATC-016): one column on phone and PC, like the My farm page. */
 .page,
-.crops {
+.crops,
+.finished {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -8,6 +9,10 @@
 
 .page {
   max-width: 1040px;
+}
+
+.finished {
+  outline: none;
 }
 
 .back {

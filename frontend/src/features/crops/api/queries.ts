@@ -6,6 +6,8 @@ import type { components } from '../../../api/generated/schema'
 
 export type Variety = components['schemas']['VarietyResponse']
 export type CropCycle = components['schemas']['CropCycleResponse']
+/** A crop that is finished or whose plot was removed (ATC-025) */
+export type PreviousCrop = components['schemas']['PreviousCropResponse']
 export type StageChange = components['schemas']['StageChangeResponse']
 export type FarmActivity = components['schemas']['FarmActivityResponse']
 export type Expense = components['schemas']['ExpenseResponse']
@@ -18,6 +20,7 @@ const STALE_TIME = 30 * 60 * 1000
 
 export const cropKeys = {
   cycles: ['crops', 'crop-cycles'] as const,
+  history: ['crops', 'crop-cycles', 'history'] as const,
   stageChanges: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'stage-changes'] as const,
   activities: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'activities'] as const,
   expenses: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'expenses'] as const,
@@ -49,6 +52,19 @@ export function useCropCycles() {
     // Without internet it must fail with a message, not wait
     networkMode: 'always',
     refetchOnReconnect: true,
+    // Removing a plot on the My farm page takes its crops away, and that feature cannot refresh this
+    staleTime: 0,
+  })
+}
+
+/** My previous crops (ATC-025), the latest planting date first. Kept fresh like the crops above. */
+export function useCropHistory() {
+  return useQuery({
+    queryKey: cropKeys.history,
+    queryFn: ({ signal }) => api.get<PreviousCrop[]>('/api/crops/crop-cycles/history', signal),
+    networkMode: 'always',
+    refetchOnReconnect: true,
+    staleTime: 0,
   })
 }
 

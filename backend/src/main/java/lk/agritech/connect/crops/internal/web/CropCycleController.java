@@ -9,6 +9,7 @@ import lk.agritech.connect.crops.internal.service.CropCycleService;
 import lk.agritech.connect.crops.internal.web.dto.ChangeStageRequest;
 import lk.agritech.connect.crops.internal.web.dto.CreateCropCycleRequest;
 import lk.agritech.connect.crops.internal.web.dto.CropCycleResponse;
+import lk.agritech.connect.crops.internal.web.dto.PreviousCropResponse;
 import lk.agritech.connect.crops.internal.web.dto.StageChangeResponse;
 import lk.agritech.connect.crops.internal.web.dto.UpdateCropCycleRequest;
 
@@ -48,10 +49,19 @@ class CropCycleController {
 		return this.service.list(userId(user));
 	}
 
+	@GetMapping("/history")
+	@Operation(summary = "List my previous crops",
+			description = "Completed and abandoned cycles, and every cycle on a plot I removed. The latest planting "
+					+ "date first. Read their stages, work, costs and harvests with the cycle ID.")
+	List<PreviousCropResponse> history(@AuthenticationPrincipal Jwt user) {
+		return this.service.history(userId(user));
+	}
+
 	@GetMapping("/{id}")
-	@Operation(summary = "One of my crop cycles", description = "404 when there is no such cycle or it is not mine.")
+	@Operation(summary = "One of my crop cycles",
+			description = "Also one on a plot I removed. 404 when there is no such cycle or it is not mine.")
 	CropCycleResponse get(@PathVariable long id, @AuthenticationPrincipal Jwt user) {
-		return this.service.get(id, userId(user));
+		return this.service.getForReading(id, userId(user));
 	}
 
 	@PostMapping

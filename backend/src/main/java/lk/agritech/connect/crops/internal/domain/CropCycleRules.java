@@ -47,6 +47,17 @@ public final class CropCycleRules {
 	}
 
 	/**
+	 * ATC-025: the status the farmer sees. A crop that still grew when its plot was
+	 * removed cannot go on, so it is shown as abandoned. The saved status stays.
+	 * @param saved the status in the database
+	 * @param plotRemoved whether the farmer removed the plot
+	 * @return the status to show
+	 */
+	public static CycleStatus shownStatus(CycleStatus saved, boolean plotRemoved) {
+		return (plotRemoved && saved == CycleStatus.ACTIVE) ? CycleStatus.ABANDONED : saved;
+	}
+
+	/**
 	 * ATC-017: only an active cycle can change stage. A completed or abandoned cycle is
 	 * history and stays as it was.
 	 * @param status the cycle's status now

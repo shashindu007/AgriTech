@@ -3,9 +3,22 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Badge, Tile } from '../../../components/ui'
 import { formatReportDate, formatUpdatedAt } from '../../../lib/format'
+import { useCropCycles } from '../api/queries'
 import type { TimelineItem } from '../api/timelineQueries'
 import styles from './TimelineEntry.module.css'
 import { detailsOf, isForWholePlot, placeOfItem, titleOf } from './timelineText'
+
+/** To the page that has this crop: finished crops are not in My crops (ATC-025). */
+function CropLink({ cropId }: Readonly<{ cropId: number | null | undefined }>) {
+  const { t } = useTranslation('timeline')
+  const crop = useCropCycles().data?.find((cycle) => cycle.id === cropId)
+  const finished = crop !== undefined && crop.status !== 'ACTIVE'
+  return (
+    <Link to={finished ? '/farm/crops/history' : '/farm/crops'} className={styles.link}>
+      {finished ? t('details.openHistory') : t('details.openCrops')}
+    </Link>
+  )
+}
 
 type TimelineEntryProps = { item: TimelineItem; late: boolean }
 
@@ -65,12 +78,13 @@ export function TimelineEntry({ item, late }: Readonly<TimelineEntryProps>) {
               </p>
             ))}
             {details.length === 0 && !reminder && <p>{t('details.nothing')}</p>}
-            <Link
-              to={reminder ? `/farm/reminders?reminder=${String(reminder.id)}` : '/farm/crops'}
-              className={styles.link}
-            >
-              {reminder ? t('details.openReminder') : t('details.openCrops')}
-            </Link>
+            {reminder ? (
+              <Link to={`/farm/reminders?reminder=${String(reminder.id)}`} className={styles.link}>
+                {t('details.openReminder')}
+              </Link>
+            ) : (
+              <CropLink cropId={item.cropCycleId} />
+            )}
           </div>
         )}
       </Tile>
