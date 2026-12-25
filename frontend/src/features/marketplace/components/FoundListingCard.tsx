@@ -1,17 +1,24 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
-import { Card } from '../../../components/ui'
+import { Button, Card } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
 import type { FoundListing } from '../api/queries'
 import styles from './ListingCard.module.css'
 import { ListingFacts } from './ListingFacts'
 import { MakeOffer } from './MakeOffer'
+import { reportButtonId } from './reportButtonId'
+
+type FoundListingCardProps = {
+  listing: FoundListing
+  /** Opens the report form, which is outside the card. Without it there is no button. */
+  onReport?: () => void
+}
 
 /**
  * A listing in the produce search, as buyers see it (ATC-057), where they can open its details
- * (ATC-059) or make an offer (ATC-063).
+ * (ATC-059), make an offer (ATC-063) or report it (ATC-062).
  */
-export function FoundListingCard({ listing }: Readonly<{ listing: FoundListing }>) {
+export function FoundListingCard({ listing, onReport }: Readonly<FoundListingCardProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const { search } = useLocation()
   const crop = nameIn(listing.crop, i18n.language)
@@ -34,6 +41,18 @@ export function FoundListingCard({ listing }: Readonly<{ listing: FoundListing }
     >
       <ListingFacts listing={listing} />
       <MakeOffer listing={listing} />
+      {onReport && (
+        <div className={styles.actions}>
+          <Button
+            variant="secondary"
+            id={reportButtonId(listing)}
+            aria-label={t('reportForm.buttonFor', { crop })}
+            onClick={onReport}
+          >
+            {t('reportForm.button')}
+          </Button>
+        </div>
+      )}
     </Card>
   )
 }
