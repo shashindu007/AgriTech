@@ -1,11 +1,13 @@
-// Changes to the signed-in farmer's listings (ATC-054, ATC-056).
+// Changes to the signed-in farmer's listings (ATC-054, ATC-056), and a buyer's offers (ATC-063).
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '../../../api/client'
+import { ApiError, api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
-import { listingKeys, type Listing } from './queries'
+import { listingKeys, useReloadListings, type Listing } from './queries'
 
 export type NewListing = components['schemas']['CreateListingRequest']
 export type ListingChange = components['schemas']['UpdateListingRequest']
+export type NewOffer = components['schemas']['CreateOfferRequest']
+export type Offer = components['schemas']['OfferResponse']
 export type StatusChange = components['schemas']['ChangeListingStatusRequest']
 
 /** Saves a draft listing. */
@@ -36,5 +38,25 @@ export function useChangeListingStatus(id: number) {
     mutationFn: (change: StatusChange) =>
       api.post<Listing>(`/api/marketplace/listings/${String(id)}/status`, change),
     onSettled: () => queryClient.invalidateQueries({ queryKey: listingKeys.all }),
+  })
+}
+
+/**
+ * Sends an offer on a listing (ATC-063). Without internet it must fail with a message: an offer that
+ * waits and goes out later, unseen, would surprise the buyer.
+ */
+export function useSubmitOffer(listingId: number) {
+  const reloadListings = useReloadListings()
+  return useMutation({
+    mutationFn: (offer: NewOffer) =>
+      api.post<Offer>(`/api/marketplace/listings/${String(listingId)}/offers`, offer),
+    networkMode: 'always',
+    onError: (error) => {
+      // Less may be left than the card shows, or the farmer changed the smallest quantity. After a 404
+      // the form does it when it closes: the listing leaves the list, and the message with it.
+      if (error instanceof ApiError && (error.status === 400 || error.code === 'CONFLICT')) {
+        void reloadListings()
+      }
+    },
   })
 }

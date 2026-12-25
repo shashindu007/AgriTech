@@ -172,7 +172,7 @@ class ListingSearchApiTests {
 
 		// A new field here must be safe for every buyer to see
 		assertThat(item).containsOnlyKeys("id", "listingKind", "crop", "variety", "gradeCode", "quantityAvailable",
-				"unit", "readyDate", "district");
+				"minOrderQuantity", "unit", "unitKind", "readyDate", "district");
 		assertThat(item).containsEntry("listingKind", "PLANNED")
 			.containsEntry("quantityAvailable", 45.0)
 			.containsEntry("readyDate", "2099-03-01");

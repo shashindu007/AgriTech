@@ -1,0 +1,46 @@
+/* The offer form on a listing (ATC-063). The fields and buttons come from ListingForm.module.css. */
+.title {
+  margin: 0;
+  font-size: var(--text-card-title);
+  font-weight: var(--weight-heading);
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.total p {
+  margin: 0;
+}
+
+.amount {
+  font-weight: var(--weight-heading);
+  overflow-wrap: anywhere;
+}
+
+/* At least 44px tall to tap */
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primary);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--color-error);
+}

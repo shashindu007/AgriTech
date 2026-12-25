@@ -58,6 +58,7 @@ class EndpointPermissionTests {
 		RULES.put("/api/prices/**", Set.of("FARMER", "BUYER", "ADMIN"));
 		RULES.put("GET /api/marketplace/listings", Set.of("FARMER", "BUYER", "ADMIN"));
 		RULES.put("/api/marketplace/listings/filter-options", Set.of("FARMER", "BUYER", "ADMIN"));
+		RULES.put("POST /api/marketplace/listings/*/offers", Set.of("BUYER"));
 		RULES.put("/api/marketplace/listings/**", Set.of("FARMER"));
 		RULES.put("/api/weather/alerts/**", Set.of("FARMER"));
 		RULES.put("/api/weather/**", Set.of("FARMER", "ADMIN"));

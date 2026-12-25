@@ -16,7 +16,10 @@ public record FoundListingResponse(long id,
 		@Schema(description = "PLANNED produce is expected, not harvested yet.") ListingKind listingKind,
 		TranslatedNames crop, @Schema(nullable = true) TranslatedNames variety,
 		@Schema(nullable = true, description = "Code of the quality grade, for example A.") String gradeCode,
-		@Schema(description = "What can still be bought.") BigDecimal quantityAvailable, TranslatedNames unit,
+		@Schema(description = "What can still be bought.") BigDecimal quantityAvailable,
+		@Schema(nullable = true,
+				description = "The smallest quantity for an offer, when there is one.") BigDecimal minOrderQuantity,
+		TranslatedNames unit, @Schema(description = "COUNT: only whole numbers.") String unitKind,
 		@Schema(description = "The harvest date, or for planned produce when it should be ready.") LocalDate readyDate,
 		TranslatedNames district) {
 

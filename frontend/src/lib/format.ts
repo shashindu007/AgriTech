@@ -83,6 +83,12 @@ export function daysSince(isoDate: string, today: Date = new Date()): number {
   return Math.round((end.getTime() - start.getTime()) / MS_PER_DAY)
 }
 
+/** A server date some days later: 7 days after "2026-12-28" is "2027-01-04". */
+export function daysAfter(isoDate: string, days: number): string {
+  // In UTC every day has 24 hours, so a clock change can never move the day
+  return new Date(Date.parse(isoDate) + days * MS_PER_DAY).toISOString().slice(0, 10)
+}
+
 const sriLankaDay = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Colombo',
   year: 'numeric',

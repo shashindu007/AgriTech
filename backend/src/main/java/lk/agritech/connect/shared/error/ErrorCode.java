@@ -42,6 +42,12 @@ public enum ErrorCode {
 	/** Not possible, because the farmer has removed the plot. */
 	PLOT_REMOVED(HttpStatus.CONFLICT, "Plot removed"),
 
+	/** The buyer already has an open offer on this listing. */
+	OFFER_EXISTS(HttpStatus.CONFLICT, "Offer exists"),
+
+	/** A buyer who is also a farmer cannot make an offer on their own listing. */
+	OWN_LISTING(HttpStatus.CONFLICT, "Own listing"),
+
 	/** The user already has an open report about the same listing or its seller. */
 	REPORT_EXISTS(HttpStatus.CONFLICT, "Report exists"),
 

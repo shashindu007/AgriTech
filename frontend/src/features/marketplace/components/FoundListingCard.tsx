@@ -5,6 +5,7 @@ import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { FoundListing } from '../api/queries'
 import styles from './ListingCard.module.css'
+import { MakeOffer } from './MakeOffer'
 import { reportButtonId } from './reportButtonId'
 
 type FoundListingCardProps = {
@@ -14,8 +15,8 @@ type FoundListingCardProps = {
 }
 
 /**
- * A listing in the produce search, as buyers see it (ATC-057), with a way to report it (ATC-062). The
- * place is only the district.
+ * A listing in the produce search, as buyers see it (ATC-057), where they can make an offer (ATC-063)
+ * or report it (ATC-062). The place is only the district.
  */
 export function FoundListingCard({ listing, onReport }: Readonly<FoundListingCardProps>) {
   const { t, i18n } = useTranslation('marketplace')
@@ -56,6 +57,7 @@ export function FoundListingCard({ listing, onReport }: Readonly<FoundListingCar
           ))}
         </dl>
       </Tile>
+      <MakeOffer listing={listing} />
       {onReport && (
         <div className={styles.actions}>
           <Button
