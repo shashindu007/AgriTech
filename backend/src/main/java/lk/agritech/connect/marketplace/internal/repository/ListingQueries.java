@@ -189,7 +189,7 @@ public class ListingQueries {
 	}
 
 	/** The names of a joined list item, or null when the listing has none. */
-	private static TranslatedNames names(ResultSet row, String item) throws SQLException {
+	static TranslatedNames names(ResultSet row, String item) throws SQLException {
 		String english = row.getString(item + "_en");
 		return (english != null)
 				? new TranslatedNames(english, row.getString(item + "_si"), row.getString(item + "_ta")) : null;
