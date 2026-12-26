@@ -3,7 +3,9 @@ package lk.agritech.connect.marketplace.internal.service;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -14,10 +16,14 @@ import lk.agritech.connect.marketplace.internal.domain.OfferRules;
 import lk.agritech.connect.marketplace.internal.domain.OfferStatus;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries.ListingForOffer;
+import lk.agritech.connect.marketplace.internal.repository.OfferQueries.MyOfferRow;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries.NewOffer;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries.OfferRow;
 import lk.agritech.connect.marketplace.internal.web.dto.ChangeOfferRequest;
 import lk.agritech.connect.marketplace.internal.web.dto.CreateOfferRequest;
+import lk.agritech.connect.marketplace.internal.web.dto.MyOfferResponse;
+import lk.agritech.connect.marketplace.internal.web.dto.MyOffersResponse;
+import lk.agritech.connect.marketplace.internal.web.dto.MyOffersResponse.StatusCount;
 import lk.agritech.connect.marketplace.internal.web.dto.OfferResponse;
 import lk.agritech.connect.shared.error.ApiException;
 import lk.agritech.connect.shared.error.ConflictException;
@@ -31,7 +37,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The offers of buyers on produce listings (ATC-063, ATC-064). */
+/** The offers of buyers on produce listings (ATC-063, ATC-064, ATC-073). */
 @Service
 public class OfferService {
 
@@ -79,6 +85,23 @@ public class OfferService {
 	@Transactional(readOnly = true)
 	public List<OfferResponse> findOpen(long listingId, long buyerId) {
 		return this.offers.findOpen(listingId, buyerId).map(OfferService::toResponse).stream().toList();
+	}
+
+	/**
+	 * One page of the buyer's offers in a status, and how many there are in every status.
+	 */
+	@Transactional(readOnly = true)
+	public MyOffersResponse findMine(long buyerId, OfferStatus status, int page, int size) {
+		Map<OfferStatus, Long> counts = this.offers.countMine(buyerId);
+		long totalItems = counts.getOrDefault(status, 0L);
+		List<MyOfferResponse> items = this.offers.findMine(buyerId, status, size, (long) page * size)
+			.stream()
+			.map(OfferService::toMyOffer)
+			.toList();
+		return new MyOffersResponse(items, page, size, totalItems, (int) ((totalItems + size - 1) / size),
+				Arrays.stream(OfferStatus.values())
+					.map((each) -> new StatusCount(each, counts.getOrDefault(each, 0L)))
+					.toList());
 	}
 
 	/**
@@ -162,6 +185,15 @@ public class OfferService {
 	private static OfferResponse toResponse(OfferRow offer) {
 		return new OfferResponse(offer.id(), offer.listingId(), offer.pricePerUnit(), offer.quantity(), offer.unit(),
 				offer.totalValue(), offer.expiresAt(), offer.notes(), offer.status(), offer.revisionNo());
+	}
+
+	private static MyOfferResponse toMyOffer(MyOfferRow offer) {
+		// An accepted offer goes on as an order, so no new one is suggested
+		boolean canOfferAgain = offer.status() != OfferStatus.ACCEPTED && offer.listingForSale()
+				&& !offer.hasOpenOffer();
+		return new MyOfferResponse(offer.id(), offer.listingId(), offer.crop(), offer.variety(), offer.district(),
+				offer.pricePerUnit(), offer.quantity(), offer.unit(), offer.totalValue(), offer.expiresAt(),
+				offer.notes(), offer.status(), offer.endsSoon(), offer.listingForSale(), canOfferAgain);
 	}
 
 	private static void check(CreateOfferRequest request, ListingForOffer listing, BigDecimal total) {

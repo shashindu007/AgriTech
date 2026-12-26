@@ -131,6 +131,7 @@
       "noAccessText": "Sign in with an administrator account to write, review and publish guidance."
     },
     "list": {
+      "announcements": "Manage announcements",
       "title": "Manage guidance",
       "intro": "Write guidance from approved sources, review it and publish it. Farmers see only published guidance.",
       "new": "New article",
