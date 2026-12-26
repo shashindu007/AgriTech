@@ -8,7 +8,7 @@ import styles from './AdminHomePage.module.css'
 export function AdminHomePage() {
   const { t } = useTranslation('admin')
   const counts = useVerificationCounts().data
-  const waiting = (counts?.dealersAndOfficers ?? 0) + (counts?.buyers ?? 0)
+  const waiting = (counts?.dealersAndOfficers ?? 0) + (counts?.farmers ?? 0) + (counts?.buyers ?? 0)
   const pages = [
     {
       to: '/admin/verifications',

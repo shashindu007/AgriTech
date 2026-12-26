@@ -20,17 +20,18 @@ import {
 import styles from '../components/Verification.module.css'
 import { VerificationCard } from '../components/VerificationCard'
 
-const TYPES: VerificationType[] = ['DEALER_OFFICER', 'BUYER']
+const TYPES: VerificationType[] = ['DEALER_OFFICER', 'FARMER', 'BUYER']
 const STATUSES: VerificationStatus[] = ['PENDING', 'APPROVED']
 const RULES: Record<VerificationType, VerifiedRole[]> = {
   DEALER_OFFICER: ['DEALER', 'OFFICER'],
+  FARMER: ['FARMER'],
   BUYER: ['BUYER'],
 }
 
 type Notice = { tone: 'success' | 'error' | 'warning'; text: string }
 
 /**
- * Administrators verify dealers, officers and buyers, and remove badges (ATC-090, ATC-091). The tab
+ * Administrators verify dealers, officers, farmers and buyers, and remove badges (ATC-090, ATC-091). The tab
  * and page are kept in the address, so a reload stays at the same place.
  */
 export function VerificationPage() {
@@ -59,6 +60,7 @@ export function VerificationPage() {
 
   const waiting: Record<VerificationType, number | undefined> = {
     DEALER_OFFICER: counts.data?.dealersAndOfficers,
+    FARMER: counts.data?.farmers,
     BUYER: counts.data?.buyers,
   }
   const items = list.data?.items ?? []

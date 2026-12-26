@@ -29,7 +29,9 @@ export function VerificationCard({
   const [step, setStep] = useState<'approve' | 'reject' | 'remove' | null>(null)
   const id = item.id ?? 0
   const name = item.fullName ?? ''
-  const role = (item.role ?? 'BUYER') as 'BUYER' | 'DEALER' | 'OFFICER'
+  const role = (item.role ?? 'BUYER') as 'FARMER' | 'BUYER' | 'DEALER' | 'OFFICER'
+  // Farmers and buyers have their role anyway: checked by phone, not with documents
+  const badgeOnly = role === 'FARMER' || role === 'BUYER'
   const requested = item.requestedAt ?? ''
   const fileIds = item.fileIds ?? []
 
@@ -37,6 +39,8 @@ export function VerificationCard({
     { label: t('verification.field.email'), value: item.email },
     { label: t('verification.field.phone'), value: item.phone },
     { label: t('verification.field.district'), value: district },
+    { label: t('verification.field.village'), value: item.village },
+    { label: t('verification.field.farmingSince'), value: item.farmingSince },
     { label: t('verification.field.businessName'), value: item.businessName },
     { label: t('verification.field.registrationNumber'), value: item.registrationNumber },
     { label: t('verification.field.officerNumber'), value: item.officerNumber },
@@ -66,8 +70,8 @@ export function VerificationCard({
           </div>
         ))}
       </dl>
-      {role !== 'BUYER' && <Documents fileIds={fileIds} name={name} />}
-      {role === 'BUYER' && !item.phone && status === 'PENDING' && (
+      {!badgeOnly && <Documents fileIds={fileIds} name={name} />}
+      {badgeOnly && !item.phone && status === 'PENDING' && (
         <Alert tone="warning">{t('verification.noPhone')}</Alert>
       )}
 
@@ -107,7 +111,7 @@ export function VerificationCard({
       {(step === 'reject' || step === 'remove') && (
         <div className={styles.step}>
           <p className={styles.question}>{t(`verification.${step}Title`, { name })}</p>
-          {step === 'remove' && role !== 'BUYER' && (
+          {step === 'remove' && !badgeOnly && (
             <Alert tone="warning">{t('verification.removeRoleHint')}</Alert>
           )}
           <ReasonForm

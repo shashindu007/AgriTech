@@ -189,7 +189,7 @@ class NotificationsApiTests {
 	void theResultOfAVerificationArrivesWithTheReason() {
 		new TransactionTemplate(this.transactionManager).executeWithoutResult((status) -> {
 			this.events.publishEvent(new VerificationDecided(5, this.me, "DEALER", false, "Number not found"));
-			this.events.publishEvent(new VerificationDecided(6, this.someoneElse, "BUYER", true, null));
+			this.events.publishEvent(new VerificationDecided(6, this.someoneElse, "FARMER", true, null));
 		});
 
 		await().atMost(Duration.ofSeconds(10))

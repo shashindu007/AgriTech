@@ -5,11 +5,11 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Optional;
 
+import lk.agritech.connect.accounts.internal.domain.Role;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries.FarmerRow;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries.FarmerValues;
 import lk.agritech.connect.accounts.internal.repository.UserQueries;
-import lk.agritech.connect.accounts.internal.repository.UserQueries.UserRow;
 import lk.agritech.connect.accounts.internal.web.dto.FarmerDetails;
 import lk.agritech.connect.accounts.internal.web.dto.SaveFarmerProfileRequest;
 import lk.agritech.connect.shared.error.InvalidField;
@@ -37,9 +37,9 @@ class FarmerProfileServiceTests {
 
 	private final UserQueries users = mock();
 
-	private final BuyerProfileService buyers = mock();
+	private final ProfileVerificationService verification = mock();
 
-	private final FarmerProfileService service = new FarmerProfileService(this.farmers, this.users, this.buyers,
+	private final FarmerProfileService service = new FarmerProfileService(this.farmers, this.users, this.verification,
 			Clock.fixed(NEW_YEAR_IN_SRI_LANKA, ZoneId.of("Asia/Colombo")));
 
 	@Test
@@ -63,7 +63,7 @@ class FarmerProfileServiceTests {
 			.satisfies((ex) -> assertThat(ex.errors()).extracting(InvalidField::field)
 				.containsExactly("profile.farmingSince"));
 
-		verify(this.users, never()).setFullName(anyLong(), anyString());
+		verify(this.verification, never()).rename(anyLong(), anyString());
 		verify(this.farmers, never()).insert(anyLong(), any());
 	}
 
@@ -79,28 +79,26 @@ class FarmerProfileServiceTests {
 	}
 
 	@Test
-	void aNewNameIsCheckedAgainForAFarmerWhoAlsoBuys() {
-		givenAFarmerNamed("Old Name");
+	void anotherPhoneNumberHasToBeCheckedAgain() {
+		givenAFarmerWithPhone("+94771234567");
 
-		this.service.save(7L, request(null, null));
+		this.service.save(7L, request(null, "071 222 3333"));
 
-		verify(this.buyers).verifiedNameChanged(7L);
+		verify(this.verification).checkedDetailsChanged(7L, Role.FARMER);
 	}
 
 	@Test
-	void theSameNameKeepsTheBuyerBadge() {
-		givenAFarmerNamed("Test Farmer");
+	void theSameNumberInAnotherFormAndNewDetailsKeepTheBadge() {
+		givenAFarmerWithPhone("+94771234567");
 
-		this.service.save(7L, request(null, null));
+		this.service.save(7L, request(2010, "077 123-4567"));
 
-		verify(this.buyers, never()).verifiedNameChanged(anyLong());
+		verify(this.verification, never()).checkedDetailsChanged(anyLong(), any());
 	}
 
-	private void givenAFarmerNamed(String name) {
-		given(this.users.findById(7L))
-			.willReturn(Optional.of(new UserRow(7L, name, "test.farmer@example.com", "en", true, "hash")));
+	private void givenAFarmerWithPhone(String phone) {
 		given(this.farmers.find(7L))
-			.willReturn(Optional.of(new FarmerRow(name, new FarmerValues(4, null, null, null, null))));
+			.willReturn(Optional.of(new FarmerRow("Test Farmer", new FarmerValues(4, null, phone, null, null))));
 	}
 
 	private static SaveFarmerProfileRequest request(Integer farmingSince, String phone) {

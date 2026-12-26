@@ -11,7 +11,6 @@ import lk.agritech.connect.accounts.SharedContact;
 import lk.agritech.connect.accounts.VerificationRequest;
 import lk.agritech.connect.accounts.events.VerificationDecided;
 import lk.agritech.connect.accounts.events.VerificationRemoved;
-import lk.agritech.connect.accounts.internal.domain.Role;
 import lk.agritech.connect.accounts.internal.domain.VerificationStatus;
 import lk.agritech.connect.accounts.internal.repository.SessionQueries;
 import lk.agritech.connect.accounts.internal.repository.UserQueries;
@@ -129,8 +128,7 @@ class VerificationService implements AccountsApi {
 		if (!this.verifications.remove(requestId, text, adminId)) {
 			throw new ConflictException(NOT_APPROVED);
 		}
-		// Every buyer has the role, verified or not. For the others the role is the badge
-		if (request.role() != Role.BUYER) {
+		if (!request.role().isBadgeOnly()) {
 			this.users.removeRole(request.userId(), request.role());
 			this.sessions.endAll(request.userId(), Instant.now());
 		}

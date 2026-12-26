@@ -6,7 +6,8 @@ package lk.agritech.connect.accounts.internal.web.dto;
  *
  * @param fullName the name of the person
  * @param profile the saved details; the phone number starts with {@code +94}
+ * @param verification whether the farmer is verified (ATC-091)
  */
-public record FarmerProfileResponse(String fullName, FarmerDetails profile) {
+public record FarmerProfileResponse(String fullName, FarmerDetails profile, VerificationResponse verification) {
 
 }

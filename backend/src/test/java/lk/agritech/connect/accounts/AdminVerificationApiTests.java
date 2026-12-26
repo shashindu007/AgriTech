@@ -166,6 +166,53 @@ class AdminVerificationApiTests {
 		assertThat(get(PATH + "?type=BUYER&status=APPROVED")).bodyJson().extractingPath("$.items").asArray().isEmpty();
 	}
 
+	@Test
+	void aFarmerWaitsInTheirOwnQueueAndKeepsTheRoleWhenTheBadgeIsRemoved() {
+		long farmer = registerFarmerWhoAsks();
+		long request = requestOf(farmer);
+		this.jdbc.update(
+				"""
+								insert into sessions (user_id, family_id, token_hash, created_at, expires_at, family_expires_at)
+						values (?, gen_random_uuid(), repeat('a', 64), now(), now() + interval '1 day', now() + interval '2 days')
+								""",
+				farmer);
+
+		MvcTestResult queue = get(PATH + "?type=FARMER");
+		assertThat(queue).bodyJson().extractingPath("$.totalItems").isEqualTo(1);
+		assertThat(queue).bodyJson().extractingPath("$.items[0].role").isEqualTo("FARMER");
+		assertThat(queue).bodyJson().extractingPath("$.items[0].districtId").isEqualTo(4);
+		assertThat(queue).bodyJson().extractingPath("$.items[0].phone").isEqualTo("+94771234567");
+		assertThat(queue).bodyJson().extractingPath("$.items[0].village").isEqualTo("Test Village");
+		assertThat(queue).bodyJson().extractingPath("$.items[0].farmingSince").isEqualTo(2010);
+		assertThat(get(PATH + "/counts")).bodyJson().extractingPath("$.farmers").isEqualTo(1);
+
+		assertThat(decide(request, "approve", null)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(decide(request, "remove", REASON)).hasStatus(HttpStatus.NO_CONTENT);
+
+		assertThat(roles(farmer)).isOne();
+		assertThat(this.jdbc.queryForObject("select count(*) from sessions where user_id = ? and ended_at is null",
+				Integer.class, farmer))
+			.isOne();
+		assertThat(this.client.send(HttpMethod.GET, "/api/accounts/farmer-profile", null, farmer, "FARMER")).bodyJson()
+			.extractingPath("$.verification.reason")
+			.isEqualTo("Number not found");
+	}
+
+	private long registerFarmerWhoAsks() {
+		long farmer = AccountsTestClient.idOf(this.client.post("/api/accounts/register", """
+				{"fullName": "Test Farmer", "email": "farmer@example.com", "password": "paddy2026field",
+				 "districtId": 4}
+				"""));
+		this.client.send(HttpMethod.PUT, "/api/accounts/farmer-profile", """
+				{"fullName": "Test Farmer",
+				 "profile": {"districtId": 4, "village": "Test Village", "phone": "0771234567", "farmingSince": 2010}}
+				""", farmer, "FARMER");
+		assertThat(this.client.send(HttpMethod.POST, "/api/accounts/farmer-profile/verification-request", null, farmer,
+				"FARMER"))
+			.hasStatus(HttpStatus.CREATED);
+		return farmer;
+	}
+
 	private long registerDealer() {
 		return AccountsTestClient.idOf(this.client.post("/api/accounts/register/dealer", """
 				{"account": {"fullName": "Test Person", "email": "person@example.com", "password": "market2026day"},

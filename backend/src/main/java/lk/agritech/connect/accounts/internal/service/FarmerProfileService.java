@@ -5,8 +5,10 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import lk.agritech.connect.accounts.internal.domain.PhoneNumber;
+import lk.agritech.connect.accounts.internal.domain.Role;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries.FarmerRow;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries.FarmerValues;
@@ -14,6 +16,7 @@ import lk.agritech.connect.accounts.internal.repository.UserQueries;
 import lk.agritech.connect.accounts.internal.web.dto.FarmerDetails;
 import lk.agritech.connect.accounts.internal.web.dto.FarmerProfileResponse;
 import lk.agritech.connect.accounts.internal.web.dto.SaveFarmerProfileRequest;
+import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.InvalidField;
 import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
@@ -23,8 +26,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The signed-in farmer's own profile (ATC-004). Only the farmer reads it here; what
- * others may see is decided by the privacy controls (ATC-006).
+ * The signed-in farmer's own profile (ATC-004) and verification (ATC-091). Only the
+ * farmer reads it here; what others may see is decided by the privacy controls (ATC-006).
  */
 @Service
 public class FarmerProfileService {
@@ -35,19 +38,20 @@ public class FarmerProfileService {
 
 	private final UserQueries users;
 
-	private final BuyerProfileService buyers;
+	private final ProfileVerificationService verification;
 
 	private final Clock clock;
 
 	@Autowired
-	FarmerProfileService(FarmerQueries farmers, UserQueries users, BuyerProfileService buyers) {
-		this(farmers, users, buyers, Clock.system(SRI_LANKA));
+	FarmerProfileService(FarmerQueries farmers, UserQueries users, ProfileVerificationService verification) {
+		this(farmers, users, verification, Clock.system(SRI_LANKA));
 	}
 
-	FarmerProfileService(FarmerQueries farmers, UserQueries users, BuyerProfileService buyers, Clock clock) {
+	FarmerProfileService(FarmerQueries farmers, UserQueries users, ProfileVerificationService verification,
+			Clock clock) {
 		this.farmers = farmers;
 		this.users = users;
-		this.buyers = buyers;
+		this.verification = verification;
 		this.clock = clock;
 	}
 
@@ -57,17 +61,18 @@ public class FarmerProfileService {
 	 */
 	@Transactional(readOnly = true)
 	public FarmerProfileResponse get(long userId) {
-		FarmerRow farmer = this.farmers.find(userId).orElseThrow(() -> new NotFoundException("Farmer profile"));
+		FarmerRow farmer = this.farmers.find(userId).orElseThrow(FarmerProfileService::notFound);
 		FarmerValues values = farmer.values();
 		return new FarmerProfileResponse(farmer.fullName(), new FarmerDetails(values.districtId(), values.village(),
-				values.phone(), values.farmingSince(), values.about()));
+				values.phone(), values.farmingSince(), values.about()), this.verification.status(userId, Role.FARMER));
 	}
 
 	/**
-	 * Saves the name and the details. A farmer who is also a verified buyer and changes
-	 * the name is not a verified buyer any more (ATC-091).
+	 * Saves the name and the details. An administrator checked the name and the phone
+	 * number, so a verified farmer who changes one is not verified any more (ATC-091).
 	 * @throws InvalidInputException when the district is not offered or the year is in
 	 * the future (400)
+	 * @throws ConflictException when the name was approved for a dealer or officer (409)
 	 */
 	@Transactional
 	public FarmerProfileResponse save(long userId, SaveFarmerProfileRequest request) {
@@ -89,20 +94,35 @@ public class FarmerProfileService {
 
 		FarmerValues values = new FarmerValues(details.districtId(), details.village(),
 				PhoneNumber.normalize(details.phone()), details.farmingSince(), details.about());
-		boolean renamed = this.users.findById(userId)
-			.filter((user) -> !user.fullName().equals(request.fullName()))
-			.isPresent();
-		this.users.setFullName(userId, request.fullName());
-		if (renamed) {
-			this.buyers.verifiedNameChanged(userId);
-		}
+		boolean renamed = this.verification.rename(userId, request.fullName());
 		if (before == null) {
 			this.farmers.insert(userId, values);
 		}
 		else {
 			this.farmers.update(userId, values);
+			if (!renamed && !Objects.equals(before.values().phone(), values.phone())) {
+				this.verification.checkedDetailsChanged(userId, Role.FARMER);
+			}
 		}
 		return get(userId);
+	}
+
+	/**
+	 * Asks an administrator to verify the farmer (ATC-091).
+	 * @throws NotFoundException when there is no profile to verify (404)
+	 * @throws InvalidInputException when the profile has no phone number (400)
+	 * @throws ConflictException when a request is open or approved already (409)
+	 */
+	@Transactional
+	public FarmerProfileResponse requestVerification(long userId) {
+		this.users.lock(userId);
+		FarmerRow farmer = this.farmers.find(userId).orElseThrow(FarmerProfileService::notFound);
+		this.verification.ask(userId, Role.FARMER, farmer.values().phone());
+		return get(userId);
+	}
+
+	private static NotFoundException notFound() {
+		return new NotFoundException("Farmer profile");
 	}
 
 }

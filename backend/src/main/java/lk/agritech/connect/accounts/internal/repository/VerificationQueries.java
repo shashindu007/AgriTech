@@ -68,12 +68,13 @@ public class VerificationQueries {
 	private static final String DETAILS = """
 			select v.id, v.user_id, r.code, u.full_name, u.email, v.requested_at,
 			       coalesce(d.business_name, b.business_name) as business_name, d.registration_number,
-			       o.officer_number, o.service_area,
-			       coalesce(d.district_id, o.district_id, b.district_id) as district_id,
-			       coalesce(d.contact_phone, o.contact_phone, b.contact_phone) as contact_phone
+			       o.officer_number, o.service_area, f.village, f.farming_since,
+			       coalesce(d.district_id, o.district_id, b.district_id, f.district_id) as district_id,
+			       coalesce(d.contact_phone, o.contact_phone, b.contact_phone, f.contact_phone) as contact_phone
 			from verification_requests v
 			join roles r on r.id = v.role_id
 			join users u on u.id = v.user_id
+			left join farmer_profiles f on r.code = 'FARMER' and f.user_id = v.user_id
 			left join buyer_profiles b on r.code = 'BUYER' and b.user_id = v.user_id
 			left join dealer_profiles d on r.code = 'DEALER' and d.user_id = v.user_id
 			left join officer_profiles o on r.code = 'OFFICER' and o.user_id = v.user_id
@@ -221,6 +222,7 @@ public class VerificationQueries {
 					row.getString("code"), row.getString("full_name"), row.getString("email"),
 					instant(row, "requested_at"), row.getString("business_name"), row.getString("registration_number"),
 					row.getString("officer_number"), row.getInt("district_id"), row.getString("service_area"),
+					row.getString("village"), row.getObject("farming_since", Integer.class),
 					row.getString("contact_phone"), files(row.getLong("id"))))
 			.list();
 	}

@@ -199,6 +199,7 @@
     "typeLabel": "Who to check",
     "type": {
       "DEALER_OFFICER": "Dealers and officers",
+      "FARMER": "Farmers",
       "BUYER": "Buyers"
     },
     "statusLabel": "Which requests",
@@ -216,6 +217,7 @@
     "list": "Requests",
     "pages": "Pages of requests",
     "role": {
+      "FARMER": "Farmer",
       "BUYER": "Buyer",
       "DEALER": "Agro-dealer",
       "OFFICER": "Agricultural officer"
@@ -224,6 +226,8 @@
       "email": "Email address",
       "phone": "Phone number",
       "district": "District",
+      "village": "Village or town",
+      "farmingSince": "Farming since",
       "businessName": "Business name",
       "registrationNumber": "Business registration number",
       "officerNumber": "Officer ID",
@@ -236,7 +240,7 @@
     "documents": "Photos of documents",
     "document": "Document {{number}} of {{name}}",
     "noDocuments": "No photo of a document. Reject and ask for one.",
-    "noPhone": "No phone number. By the rules, do not verify this buyer.",
+    "noPhone": "No phone number. By the rules, do not verify this person.",
     "own": "This is your own request. Another administrator has to decide it.",
     "approve": "Approve",
     "reject": "Reject",

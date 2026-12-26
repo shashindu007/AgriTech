@@ -27,8 +27,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Administrators verify dealers, officers and buyers (ATC-090, ATC-091). Only they may
- * call these: the accounts module does not check who is asking.
+ * Administrators verify dealers, officers, farmers and buyers (ATC-090, ATC-091). Only
+ * they may call these: the accounts module does not check who is asking.
  */
 @RestController
 @RequestMapping("/api/admin/verifications")

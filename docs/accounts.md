@@ -90,12 +90,20 @@ SharedContact contact = accountsApi.findSharedContact(otherUserId); // null fiel
 
 ## Verification
 
-A buyer can use the market without being verified. `POST
-/api/accounts/buyer-profile/verification-request` asks for it. The table `verification_requests`
-keeps every request; the newest one of a user and role is the state now, and only `APPROVED` counts
-as verified. A verified buyer who changes the name or the business name becomes `REMOVED` and asks
-again, because an administrator checked the old name. This also happens when a buyer who is a farmer
-too changes the name on the farmer profile.
+Farmers and buyers have their role from the sign-up and can use the market without being verified;
+the verification only adds a badge (`Role.isBadgeOnly()`). They ask with
+`POST /api/accounts/farmer-profile/verification-request` or
+`POST /api/accounts/buyer-profile/verification-request`. The table `verification_requests` keeps every
+request; the newest one of a user and role is the state now, and only `APPROVED` counts as verified.
+
+`ProfileVerificationService` has the rules for both:
+
+- Asking needs a saved phone number (400), because an administrator contacts it.
+- A new name or phone number (for a buyer also the business name) makes an approved request `REMOVED`
+  and an open request new, because an administrator checked the old one. The district, the village and
+  the rest change nothing.
+- The name belongs to the account, so a new name takes both badges, whichever profile it was changed on.
+- A dealer or officer who was approved cannot change the name on a farmer or buyer profile (409).
 
 ### Dealers and officers
 
@@ -122,10 +130,10 @@ accountsApi.findVerified(userIds, "BUYER"); // who gets a badge on a screen
 
 - An administrator opens a document with `GET /api/shared/files/{id}`.
 - Nobody can decide their own request (409); another administrator has to.
-- Removing a dealer or officer also takes the role and ends the sessions. A buyer keeps the role.
+- Removing a dealer or officer also takes the role and ends the sessions. A farmer or
+  buyer keeps both.
 - A decision publishes `VerificationDecided`, a removal `VerificationRemoved`, in the same transaction.
 - The rules that users read are in the `verificationRules` texts (`common.json`).
-- Farmers cannot ask to be verified yet, so a listing always shows "Not verified".
 
 ## Roles
 

@@ -41,7 +41,7 @@ beforeEach(() => {
         ],
       })
     }
-    if (path !== URL) return json(404, { status: 404 })
+    if (!path.startsWith(URL)) return json(404, { status: 404 })
     if (method === 'GET') {
       return profile ? json(200, profile) : json(404, { status: 404, code: 'NOT_FOUND' })
     }
@@ -159,6 +159,60 @@ describe('Farmer profile (ATC-004)', () => {
 
     expect(await screen.findByText('Check this field.')).toBeVisible()
     expect(screen.queryByText(/could not be saved/)).not.toBeInTheDocument()
+  })
+
+  it('asks to be verified and then waits', async () => {
+    changeAnswer = () => json(201, { ...saved, verification: { status: 'PENDING' } })
+    renderPage()
+
+    expect(await screen.findByText(/You can sell without it/)).toBeVisible()
+    expect(screen.getByText('How we verify')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Ask to be verified' }))
+
+    expect(await screen.findByText(/An administrator has not decided yet/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Ask to be verified' })).not.toBeInTheDocument()
+    expect(requests).toEqual([
+      { method: 'POST', path: `${URL}/verification-request`, body: undefined },
+    ])
+  })
+
+  it('needs a phone number before asking, and opens the form for it', async () => {
+    profile = { ...saved, profile: { districtId: 4 } }
+    renderPage()
+
+    expect(await screen.findByText(/Add your phone number first/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Ask to be verified' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Add phone number' }))
+
+    expect(screen.getByLabelText('Phone number (optional)')).toBeVisible()
+  })
+
+  it('shows why the badge was removed, and lets the farmer ask again', async () => {
+    profile = { ...saved, verification: { status: 'REMOVED', reason: 'Test reason' } }
+    renderPage()
+
+    expect(await screen.findByText('Test reason')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Ask to be verified' })).toBeEnabled()
+  })
+
+  it('warns a verified farmer before a checked detail is changed', async () => {
+    profile = { ...saved, verification: { status: 'APPROVED' } }
+    renderPage()
+
+    expect(await screen.findByText('Verified')).toBeVisible()
+    await openForm()
+
+    expect(screen.getByText(/If you change your name or phone number/)).toBeVisible()
+  })
+
+  it('says why an approved dealer cannot change the name here', async () => {
+    changeAnswer = () => json(409, { status: 409, code: 'CONFLICT' })
+    renderPage()
+
+    await openForm()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(/approved your dealer or officer account/)).toBeVisible()
   })
 
   it('opens the form at once when nothing is saved yet', async () => {

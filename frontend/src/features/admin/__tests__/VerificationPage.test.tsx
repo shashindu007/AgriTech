@@ -42,7 +42,8 @@ beforeEach(() => {
   answers = {
     [WAITING]: () => json(200, pageOf([dealer])),
     [VERIFIED]: () => json(200, pageOf([dealer])),
-    '/api/admin/verifications/counts': () => json(200, { dealersAndOfficers: 1, buyers: 0 }),
+    '/api/admin/verifications/counts': () =>
+      json(200, { dealersAndOfficers: 1, farmers: 2, buyers: 0 }),
     '/api/admin/master-lists/districts': () =>
       json(200, [{ id: 1, nameEn: 'Test District', nameSi: null, nameTa: null }]),
   }
@@ -138,6 +139,37 @@ describe('VerificationPage', () => {
     expect(posts).toEqual([
       { path: '/api/admin/verifications/7/remove', body: { reason: 'Test reason' } },
     ])
+  })
+
+  it('shows farmers in their own tab, checked by phone and not with documents', async () => {
+    const farmer: VerificationItem = {
+      id: 8,
+      role: 'FARMER',
+      fullName: 'Test Farmer',
+      requestedAt: '2026-12-22T03:40:00Z',
+      districtId: 1,
+      village: 'Test Village',
+      farmingSince: 2010,
+      fileIds: [],
+      own: false,
+    }
+    answers['/api/admin/verifications?type=FARMER&status=PENDING&page=0'] = () =>
+      json(200, pageOf([farmer]))
+    answers['/api/admin/verifications?type=FARMER&status=APPROVED&page=0'] = () =>
+      json(200, pageOf([farmer]))
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Farmers (2)' }))
+    expect(await screen.findByText('Test Farmer')).toBeInTheDocument()
+    const requests = await list()
+    expect(within(requests).getByText('Test Village')).toBeInTheDocument()
+    expect(within(requests).getByText('2010')).toBeInTheDocument()
+    expect(requests).toHaveTextContent('No phone number')
+    expect(requests).not.toHaveTextContent('No photo of a document')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Verified' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove badge' }))
+    expect(await list()).not.toHaveTextContent('Their tools are locked')
   })
 
   it('has no buttons on my own request', async () => {

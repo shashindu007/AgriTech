@@ -51,14 +51,15 @@ public class VerificationQueueService {
 	public VerificationCountsResponse countWaiting() {
 		return new VerificationCountsResponse(
 				this.accounts.countOpenVerifications(VerificationGroup.DEALER_OFFICER.roles()),
+				this.accounts.countOpenVerifications(VerificationGroup.FARMER.roles()),
 				this.accounts.countOpenVerifications(VerificationGroup.BUYER.roles()));
 	}
 
 	private static VerificationItemResponse toItem(VerificationRequest request, long adminId) {
 		return new VerificationItemResponse(request.id(), request.role(), request.fullName(), request.email(),
 				request.phone(), request.requestedAt(), request.businessName(), request.registrationNumber(),
-				request.officerNumber(), request.districtId(), request.serviceArea(), request.fileIds(),
-				request.userId() == adminId);
+				request.officerNumber(), request.districtId(), request.serviceArea(), request.village(),
+				request.farmingSince(), request.fileIds(), request.userId() == adminId);
 	}
 
 }
