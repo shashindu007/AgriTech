@@ -40,8 +40,8 @@ class ReceivedOfferController {
 
 	@GetMapping("/listings/{id}/offers")
 	@Operation(summary = "The open offers on my listing",
-			description = "With the listing, the highest total first. It does not say who the buyers are. 404 when the "
-					+ "listing is not mine.")
+			description = "With the listing, the highest total first. It does not say who the buyers are, only "
+					+ "whether each one is verified. 404 when the listing is not mine.")
 	ReceivedOffersResponse findOpen(@PathVariable long id, @AuthenticationPrincipal Jwt user) {
 		return this.service.findOpen(id, userId(user));
 	}

@@ -10,6 +10,7 @@ import java.util.Set;
 import com.jayway.jsonpath.JsonPath;
 import lk.agritech.connect.IntegrationTest;
 import lk.agritech.connect.accounts.events.VerificationDecided;
+import lk.agritech.connect.accounts.events.VerificationRemoved;
 import lk.agritech.connect.crops.internal.job.DueReminderJob;
 import lk.agritech.connect.farms.FarmsTestData;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
@@ -188,7 +189,7 @@ class NotificationsApiTests {
 	void theResultOfAVerificationArrivesWithTheReason() {
 		new TransactionTemplate(this.transactionManager).executeWithoutResult((status) -> {
 			this.events.publishEvent(new VerificationDecided(5, this.me, "DEALER", false, "Number not found"));
-			this.events.publishEvent(new VerificationDecided(6, this.someoneElse, "BUYER", true, null));
+			this.events.publishEvent(new VerificationDecided(6, this.someoneElse, "FARMER", true, null));
 		});
 
 		await().atMost(Duration.ofSeconds(10))
@@ -203,6 +204,24 @@ class NotificationsApiTests {
 		assertThat(this.jdbc.queryForObject("select link from notifications where user_id = ?", String.class,
 				this.someoneElse))
 			.isEqualTo("/profile");
+	}
+
+	@Test
+	void aRemovedVerificationIsToldWithTheReasonAlsoAfterTheApproval() {
+		// The same request was approved before, so both messages must arrive
+		new TransactionTemplate(this.transactionManager).executeWithoutResult(
+				(status) -> this.events.publishEvent(new VerificationDecided(7, this.me, "DEALER", true, null)));
+		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(unread(get("/unread-count"))).isOne());
+
+		new TransactionTemplate(this.transactionManager).executeWithoutResult((status) -> this.events
+			.publishEvent(new VerificationRemoved(7, this.me, "DEALER", "Details are not true")));
+
+		await().atMost(Duration.ofSeconds(10))
+			.untilAsserted(() -> assertThat(unread(get("/unread-count"))).isEqualTo(2));
+		MvcTestResult list = get("");
+		assertThat(list).bodyJson().extractingPath("$.items[0].params.result").isEqualTo("REMOVED");
+		assertThat(list).bodyJson().extractingPath("$.items[0].params.reason").isEqualTo("Details are not true");
+		assertThat(list).bodyJson().extractingPath("$.items[0].link").isEqualTo("/application");
 	}
 
 	@Test

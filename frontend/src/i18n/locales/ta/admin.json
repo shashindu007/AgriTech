@@ -7,7 +7,10 @@
     "announcements": "Announcements",
     "weather": "Weather warnings",
     "dataStatus": "Data status",
-    "auditLog": "Audit history"
+    "auditLog": "Audit history",
+    "verification": "Verification",
+    "waiting_one": "{{count}} waiting",
+    "waiting_other": "{{count}} waiting"
   },
   "masterLists": {
     "title": "Master lists",
@@ -189,5 +192,85 @@
       "WEATHER_WARNING_CORRECTED": "Weather warning corrected",
       "WEATHER_WARNING_ENDED": "Weather warning ended"
     }
+  },
+  "verification": {
+    "title": "Verification",
+    "intro": "Check who people are before they get a badge. Dealer and officer tools stay locked until you approve.",
+    "typeLabel": "Who to check",
+    "type": {
+      "DEALER_OFFICER": "Dealers and officers",
+      "FARMER": "Farmers",
+      "BUYER": "Buyers"
+    },
+    "statusLabel": "Which requests",
+    "status": {
+      "PENDING": "Waiting",
+      "APPROVED": "Verified"
+    },
+    "loading": "Loading requests…",
+    "loadError": "The requests could not be loaded.",
+    "tryAgain": "Try again",
+    "empty": {
+      "PENDING": "Nobody is waiting",
+      "APPROVED": "Nobody is verified yet"
+    },
+    "list": "Requests",
+    "pages": "Pages of requests",
+    "role": {
+      "FARMER": "Farmer",
+      "BUYER": "Buyer",
+      "DEALER": "Agro-dealer",
+      "OFFICER": "Agricultural officer"
+    },
+    "field": {
+      "email": "Email address",
+      "phone": "Phone number",
+      "district": "District",
+      "village": "Village or town",
+      "farmingSince": "Farming since",
+      "businessName": "Business name",
+      "registrationNumber": "Business registration number",
+      "officerNumber": "Officer ID",
+      "serviceArea": "Service area"
+    },
+    "asked": "Asked on {{date}}",
+    "today": "today",
+    "waiting_one": "waiting {{count}} day",
+    "waiting_other": "waiting {{count}} days",
+    "documents": "Photos of documents",
+    "document": "Document {{number}} of {{name}}",
+    "noDocuments": "No photo of a document. Reject and ask for one.",
+    "noPhone": "No phone number, so this person cannot be approved.",
+    "own": "This is your own request. Another administrator has to decide it.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "remove": "Remove badge",
+    "confirmApprove": "Approve {{name}}?",
+    "approveYes": "Yes, approve",
+    "rejectTitle": "Reject {{name}}?",
+    "removeTitle": "Remove the badge of {{name}}?",
+    "removeRoleHint": "Their tools are locked and they have to sign in again.",
+    "reason": "Reason",
+    "reasonHint": "The user reads this.",
+    "reasonRequired": "Write the reason.",
+    "quickReasons": "Common reasons",
+    "quickReason": {
+      "photo": "The photo of the document is not clear.",
+      "number": "The number does not match the document.",
+      "missing": "Some details are missing.",
+      "untrue": "The details are not true.",
+      "abuse": "We confirmed a report of abuse."
+    },
+    "rejectYes": "Reject {{name}}",
+    "removeYes": "Remove the badge",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "done": {
+      "approve": "{{name}} is approved.",
+      "reject": "{{name}} is rejected.",
+      "remove": "The badge of {{name}} is removed."
+    },
+    "stale": "This request changed or was decided already. The list is up to date now.",
+    "failed": "The decision could not be saved. Check your internet connection and try again."
   }
 }

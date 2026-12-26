@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Optional;
 
+import lk.agritech.connect.accounts.internal.domain.Role;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries.FarmerRow;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries.FarmerValues;
@@ -36,7 +37,9 @@ class FarmerProfileServiceTests {
 
 	private final UserQueries users = mock();
 
-	private final FarmerProfileService service = new FarmerProfileService(this.farmers, this.users,
+	private final ProfileVerificationService verification = mock();
+
+	private final FarmerProfileService service = new FarmerProfileService(this.farmers, this.users, this.verification,
 			Clock.fixed(NEW_YEAR_IN_SRI_LANKA, ZoneId.of("Asia/Colombo")));
 
 	@Test
@@ -60,7 +63,7 @@ class FarmerProfileServiceTests {
 			.satisfies((ex) -> assertThat(ex.errors()).extracting(InvalidField::field)
 				.containsExactly("profile.farmingSince"));
 
-		verify(this.users, never()).setFullName(anyLong(), anyString());
+		verify(this.verification, never()).rename(anyLong(), anyString());
 		verify(this.farmers, never()).insert(anyLong(), any());
 	}
 
@@ -73,6 +76,29 @@ class FarmerProfileServiceTests {
 		this.service.save(7L, request(null, null));
 
 		verify(this.farmers).update(7L, new FarmerValues(4, null, null, null, null));
+	}
+
+	@Test
+	void anotherPhoneNumberHasToBeCheckedAgain() {
+		givenAFarmerWithPhone("+94771234567");
+
+		this.service.save(7L, request(null, "071 222 3333"));
+
+		verify(this.verification).checkedDetailsChanged(7L, Role.FARMER);
+	}
+
+	@Test
+	void theSameNumberInAnotherFormAndNewDetailsKeepTheBadge() {
+		givenAFarmerWithPhone("+94771234567");
+
+		this.service.save(7L, request(2010, "077 123-4567"));
+
+		verify(this.verification, never()).checkedDetailsChanged(anyLong(), any());
+	}
+
+	private void givenAFarmerWithPhone(String phone) {
+		given(this.farmers.find(7L))
+			.willReturn(Optional.of(new FarmerRow("Test Farmer", new FarmerValues(4, null, phone, null, null))));
 	}
 
 	private static SaveFarmerProfileRequest request(Integer farmingSince, String phone) {

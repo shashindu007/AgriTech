@@ -89,6 +89,14 @@ const rowOf = async (number: string) => {
 }
 
 describe('CompareOffersPage', () => {
+  it('marks only a buyer whom the server says is verified', async () => {
+    answer = { listing, offers: [{ ...offers[0], buyerVerified: true }, offers[1]] }
+    showPage()
+
+    expect(within(await rowOf('1')).getByText('Verified')).toBeInTheDocument()
+    expect(within(await rowOf('3')).getByText('Not verified')).toBeInTheDocument()
+  })
+
   it('shows the terms of every offer in the unit of the listing', async () => {
     showPage()
 

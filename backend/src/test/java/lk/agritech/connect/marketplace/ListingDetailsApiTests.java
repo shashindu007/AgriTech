@@ -74,6 +74,7 @@ class ListingDetailsApiTests {
 
 	@AfterEach
 	void deleteAll() {
+		this.jdbc.update("delete from verification_requests");
 		this.jdbc.update("delete from produce_listings");
 		this.jdbc.update("delete from crop_cycles");
 		this.jdbc.update("delete from crop_varieties");
@@ -139,6 +140,21 @@ class ListingDetailsApiTests {
 		assertThat(json(open(this.listing, "BUYER"))).containsEntry("minOrderQuantity", 5.0);
 	}
 
+	/** Only an approved request of the farmer role counts (ATC-060). */
+	@ParameterizedTest
+	@CsvSource({ "FARMER, APPROVED, true", "FARMER, PENDING, false", "FARMER, REJECTED, false",
+			"FARMER, REMOVED, false", "BUYER, APPROVED, false" })
+	void saysWhetherTheSellerIsVerified(String role, String status, boolean verified) {
+		assertThat(json(open(this.listing, "BUYER"))).containsEntry("sellerVerified", false);
+		this.jdbc.update("""
+				insert into verification_requests (user_id, role_id, status, reason, decided_at)
+				select ?, id, ?, 'Test reason', case when ? = 'PENDING' then null else now() end
+				from roles where code = ?
+				""", this.farmer, status, status, role);
+
+		assertThat(json(open(this.listing, "BUYER"))).containsEntry("sellerVerified", verified);
+	}
+
 	@Test
 	void doesNotSayWhoseItIs() {
 		MvcTestResult result = open(this.listing, "BUYER");
@@ -146,7 +162,7 @@ class ListingDetailsApiTests {
 		// A new field here must be safe for every buyer to see
 		assertThat(json(result)).containsOnlyKeys("id", "listingKind", "crop", "variety", "gradeCode",
 				"quantityAvailable", "minOrderQuantity", "unit", "unitKind", "readyDate", "district",
-				"askingPricePerUnit", "deliveryOption");
+				"askingPricePerUnit", "deliveryOption", "sellerVerified");
 		assertThat(result).bodyText().doesNotContain("Secret");
 	}
 

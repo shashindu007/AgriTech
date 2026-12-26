@@ -17,6 +17,7 @@ public record ReceivedOfferResponse(long id,
 		@Schema(description = "Price × quantity in rupees, calculated by the server.") BigDecimal totalValue,
 		@Schema(description = "The end of the last day in Sri Lanka.") Instant expiresAt,
 		@Schema(nullable = true) String notes,
-		@Schema(description = "Send it back with the answer to the offer.") int revisionNo) {
+		@Schema(description = "Send it back with the answer to the offer.") int revisionNo,
+		@Schema(description = "Whether an administrator has verified this buyer (ATC-091).") boolean buyerVerified) {
 
 }

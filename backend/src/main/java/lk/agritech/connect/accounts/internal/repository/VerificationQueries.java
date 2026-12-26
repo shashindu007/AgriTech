@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import lk.agritech.connect.accounts.VerificationRequest;
 import lk.agritech.connect.accounts.internal.domain.Role;
@@ -64,21 +65,49 @@ public class VerificationQueries {
 			select file_id from verification_request_files where request_id = :requestId order by file_id
 			""";
 
-	private static final String OPEN = """
+	private static final String DETAILS = """
 			select v.id, v.user_id, r.code, u.full_name, u.email, v.requested_at,
 			       coalesce(d.business_name, b.business_name) as business_name, d.registration_number,
-			       o.officer_number, o.service_area,
-			       coalesce(d.district_id, o.district_id, b.district_id) as district_id,
-			       coalesce(d.contact_phone, o.contact_phone, b.contact_phone) as contact_phone
+			       o.officer_number, o.service_area, f.village, f.farming_since,
+			       coalesce(d.district_id, o.district_id, b.district_id, f.district_id) as district_id,
+			       coalesce(d.contact_phone, o.contact_phone, b.contact_phone, f.contact_phone) as contact_phone
 			from verification_requests v
 			join roles r on r.id = v.role_id
 			join users u on u.id = v.user_id
+			left join farmer_profiles f on r.code = 'FARMER' and f.user_id = v.user_id
 			left join buyer_profiles b on r.code = 'BUYER' and b.user_id = v.user_id
 			left join dealer_profiles d on r.code = 'DEALER' and d.user_id = v.user_id
 			left join officer_profiles o on r.code = 'OFFICER' and o.user_id = v.user_id
+			""";
+
+	private static final String HAS_PHONE = "select contact_phone is not null from (" + DETAILS + ") where id = :id";
+
+	private static final String OPEN = DETAILS + """
 			where v.status = 'PENDING' and r.code in (:roles)
 			order by v.id
 			limit :limit offset :offset
+			""";
+
+	private static final String APPROVED = DETAILS + """
+			where v.status = 'APPROVED' and r.code in (:roles)
+			order by v.decided_at desc, v.id desc
+			limit :limit offset :offset
+			""";
+
+	private static final String COUNT_APPROVED = """
+			select count(*) from verification_requests v join roles r on r.id = v.role_id
+			where v.status = 'APPROVED' and r.code in (:roles)
+			""";
+
+	private static final String APPROVED_AMONG = """
+			select v.user_id from verification_requests v join roles r on r.id = v.role_id
+			where v.status = 'APPROVED' and r.code = :role and v.user_id in (:userIds)
+			""";
+
+	private static final String REMOVE = """
+			update verification_requests
+			set status = 'REMOVED', reason = :reason, decided_at = now(), decided_by = :removedBy
+			where id = :id and status = 'APPROVED'
 			""";
 
 	private static final String COUNT_OPEN = """
@@ -103,6 +132,11 @@ public class VerificationQueries {
 
 	public Optional<RequestRow> find(long requestId) {
 		return this.jdbc.sql(FIND).param("id", requestId).query(VerificationQueries::toRequest).optional();
+	}
+
+	/** Whether the user saved a phone number that an administrator can call. */
+	public boolean hasPhone(long requestId) {
+		return this.jdbc.sql(HAS_PHONE).param("id", requestId).query(Boolean.class).single();
 	}
 
 	/**
@@ -159,7 +193,35 @@ public class VerificationQueries {
 
 	/** Open requests with the details of the user, the longest waiting first. */
 	public List<VerificationRequest> open(Collection<String> roles, int limit, long offset) {
-		return this.jdbc.sql(OPEN)
+		return details(OPEN, roles, limit, offset);
+	}
+
+	/** Approved requests with the details of the user, the newest decision first. */
+	public List<VerificationRequest> approved(Collection<String> roles, int limit, long offset) {
+		return details(APPROVED, roles, limit, offset);
+	}
+
+	public long countApproved(Collection<String> roles) {
+		return this.jdbc.sql(COUNT_APPROVED).param("roles", roles).query(Long.class).single();
+	}
+
+	public Set<Long> approvedAmong(Collection<Long> userIds, String role) {
+		return this.jdbc.sql(APPROVED_AMONG).param("userIds", userIds).param("role", role).query(Long.class).set();
+	}
+
+	/**
+	 * @return {@code false} when the request is not approved
+	 */
+	public boolean remove(long requestId, String reason, long removedBy) {
+		return this.jdbc.sql(REMOVE)
+			.param("id", requestId)
+			.param("reason", reason)
+			.param("removedBy", removedBy)
+			.update() > 0;
+	}
+
+	private List<VerificationRequest> details(String sql, Collection<String> roles, int limit, long offset) {
+		return this.jdbc.sql(sql)
 			.param("roles", roles)
 			.param("limit", limit)
 			.param("offset", offset)
@@ -167,6 +229,7 @@ public class VerificationQueries {
 					row.getString("code"), row.getString("full_name"), row.getString("email"),
 					instant(row, "requested_at"), row.getString("business_name"), row.getString("registration_number"),
 					row.getString("officer_number"), row.getInt("district_id"), row.getString("service_area"),
+					row.getString("village"), row.getObject("farming_since", Integer.class),
 					row.getString("contact_phone"), files(row.getLong("id"))))
 			.list();
 	}

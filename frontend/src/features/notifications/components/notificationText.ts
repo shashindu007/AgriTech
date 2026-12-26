@@ -6,7 +6,7 @@ import type { Notification } from '../api/notifications'
 type NotificationText = { title: string; text?: string }
 
 const WORK = ['PLANTING', 'WATERING', 'FERTILIZER', 'HARVEST', 'OTHER'] as const
-const VERIFIED_ROLES = ['BUYER', 'DEALER', 'OFFICER'] as const
+const VERIFIED_ROLES = ['FARMER', 'BUYER', 'DEALER', 'OFFICER'] as const
 const OFFER_NEWS = [
   'SUBMITTED',
   'UPDATED',
@@ -53,7 +53,10 @@ export function notificationText(
         return { title: t(`VERIFICATION_RESULT.approved.${role}`) }
       }
       return {
-        title: t('VERIFICATION_RESULT.rejected'),
+        title:
+          params.result === 'REMOVED'
+            ? t(`VERIFICATION_RESULT.removed.${role}`)
+            : t('VERIFICATION_RESULT.rejected'),
         text: params.reason && t('VERIFICATION_RESULT.reason', { reason: params.reason }),
       }
     }
