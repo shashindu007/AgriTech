@@ -5,10 +5,10 @@ import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { OfferAnswer } from '../api/mutations'
 import type { Listing, ReceivedOffer } from '../api/queries'
-import { BuyerBadge } from './BuyerBadge'
 import { isOver } from './offerTime'
 import styles from './OfferTable.module.css'
 import { OpenUntil } from './OpenUntil'
+import { VerifiedBadge } from './VerifiedBadge'
 
 type OfferTableProps = {
   listing: Listing
@@ -74,7 +74,7 @@ export function OfferTable({ listing, offers, now, onAnswer, focused }: Readonly
     },
     {
       header: t('compare.column.buyer'),
-      cell: (offer) => <BuyerBadge verified={offer.buyerVerified} />,
+      cell: (offer) => <VerifiedBadge verified={offer.buyerVerified} />,
     },
     {
       header: t('compare.column.notes'),

@@ -105,6 +105,9 @@ request; the newest one of a user and role is the state now, and only `APPROVED`
 - The name belongs to the account, so a new name takes both badges, whichever profile it was changed on.
 - A dealer or officer who was approved cannot change the name on a farmer or buyer profile (409).
 
+A listing shows whether the seller is verified (`sellerVerified`, ATC-060) and an offer whether the
+buyer is (`buyerVerified`). A badge says who the person is; it promises nothing about the produce.
+
 ### Dealers and officers
 
 A dealer or officer has **no role** until an administrator approves the account, so the normal role
