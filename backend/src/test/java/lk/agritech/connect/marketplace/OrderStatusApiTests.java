@@ -259,7 +259,8 @@ class OrderStatusApiTests {
 		assertThat(lastStep()).containsEntry("from_status", "OFFER_ACCEPTED")
 			.containsEntry("to_status", "AWAITING_CONFIRMATION")
 			.containsEntry("changed_by", this.farmer);
-		assertHeard(new OrderStatusChanged(this.order, this.farmer, this.buyer, this.farmer, "AWAITING_CONFIRMATION"));
+		assertHeard(new OrderStatusChanged(this.order, this.listing, this.farmer, this.buyer, this.farmer,
+				"AWAITING_CONFIRMATION", null));
 	}
 
 	@Test
@@ -276,7 +277,8 @@ class OrderStatusApiTests {
 		assertThat(lastStep()).containsEntry("from_status", "AWAITING_CONFIRMATION")
 			.containsEntry("to_status", "READY_FOR_COLLECTION")
 			.containsEntry("changed_by", this.buyer);
-		assertHeard(new OrderStatusChanged(this.order, this.farmer, this.buyer, this.buyer, "READY_FOR_COLLECTION"));
+		assertHeard(new OrderStatusChanged(this.order, this.listing, this.farmer, this.buyer, this.buyer,
+				"READY_FOR_COLLECTION", null));
 	}
 
 	@Test
@@ -398,7 +400,9 @@ class OrderStatusApiTests {
 	}
 
 	private void assertHeard(OrderStatusChanged event) {
-		assertThat(this.events.stream(OrderStatusChanged.class)).containsExactly(event);
+		assertThat(this.events.stream(OrderStatusChanged.class))
+			.usingRecursiveFieldByFieldElementComparatorIgnoringFields("changedAt")
+			.containsExactly(event);
 	}
 
 	private static void assertNotFound(MvcTestResult result) {
