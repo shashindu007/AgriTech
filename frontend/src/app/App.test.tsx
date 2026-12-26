@@ -87,6 +87,7 @@ describe('Who may see what (ATC-009)', () => {
     ['/farm', ['FARMER']],
     ['/farm/crops', ['FARMER']],
     ['/farm/reminders', ['FARMER']],
+    ['/farm/costs', ['FARMER']],
     ['/market', ['FARMER', 'BUYER', 'ADMIN']],
     ['/market/listings', ['FARMER']],
     ['/market/listings/7', ['FARMER', 'BUYER', 'ADMIN']],
@@ -102,6 +103,8 @@ describe('Who may see what (ATC-009)', () => {
     ['/admin/weather', ['ADMIN']],
     ['/admin/guidance', ['ADMIN']],
     ['/admin/guidance/new', ['ADMIN']],
+    ['/admin/announcements', ['ADMIN']],
+    ['/announcements', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/profile', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/notifications', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/application', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
@@ -164,6 +167,10 @@ describe('Who may see what (ATC-009)', () => {
     expect(screen.getByRole('link', { name: 'Master lists' })).toHaveAttribute(
       'href',
       '/admin/master-lists',
+    )
+    expect(screen.getByRole('link', { name: 'Announcements' })).toHaveAttribute(
+      'href',
+      '/admin/announcements',
     )
   })
 })

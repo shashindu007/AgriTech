@@ -74,6 +74,8 @@
 @media (min-width: 600px) {
   .plot {
     flex-direction: row;
+    /* The history (ATC-015) takes a row of its own under the name and buttons */
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
   }

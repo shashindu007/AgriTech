@@ -3,6 +3,9 @@ package lk.agritech.connect.marketplace.internal.service;
 import java.math.BigDecimal;
 import java.util.List;
 
+import lk.agritech.connect.crops.HarvestsApi;
+import lk.agritech.connect.marketplace.internal.domain.ListingKind;
+import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries.ListingRow;
 import lk.agritech.connect.shared.error.ConflictException;
@@ -16,8 +19,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Takes sold produce from a listing, so the same produce is never sold twice (ATC-061).
- * Accepting an offer (ATC-066) must use this and never change the quantity itself.
+ * Takes sold produce from a listing, so the same produce is never sold twice (ATC-061),
+ * and puts it back when the order is cancelled (ATC-074). Accepting an offer (ATC-066)
+ * and cancelling must use this and never change the quantity themselves.
  */
 @Service
 public class ListingStockService {
@@ -27,8 +31,11 @@ public class ListingStockService {
 
 	private final ListingQueries listings;
 
-	ListingStockService(ListingQueries listings) {
+	private final HarvestsApi harvests;
+
+	ListingStockService(ListingQueries listings, HarvestsApi harvests) {
 		this.listings = listings;
+		this.harvests = harvests;
 	}
 
 	/**
@@ -62,6 +69,37 @@ public class ListingStockService {
 					+ listing.unit().nameEn() + " of this listing is left.");
 		}
 		this.listings.sell(listingId, quantity);
+	}
+
+	/**
+	 * Gives back what a cancelled order had taken with {@link #sell}. A sold out listing
+	 * is for sale again. An ended one stays ended, and its harvest gets the quantity, as
+	 * when a listing is closed, so the farmer can list it again.
+	 * <p>
+	 * It only works inside the transaction that cancels the order (MANDATORY).
+	 * @param quantity the whole quantity of the order
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void putBack(long listingId, long farmerId, BigDecimal quantity) {
+		ListingRow listing = this.listings.findForUpdate(listingId, farmerId)
+			.orElseThrow(() -> new NotFoundException("Listing"));
+		ListingStatus status = listing.status();
+		if (status == ListingStatus.SOLD_OUT) {
+			status = canBeForSale(listing, farmerId) ? ListingStatus.ACTIVE : ListingStatus.PAUSED;
+		}
+		else if (!status.isOpen() && listing.kind() == ListingKind.HARVESTED) {
+			this.harvests.release(listing.harvestId(), quantity);
+		}
+		this.listings.putBack(listingId, quantity, status);
+	}
+
+	/**
+	 * The farmer cannot publish planned produce after its ready date or its crop is over
+	 * (ATC-056), so it does not go on sale by itself either. They decide first.
+	 */
+	private boolean canBeForSale(ListingRow listing, long farmerId) {
+		return listing.kind() == ListingKind.HARVESTED || (!ListingService.isPast(listing.readyDate())
+				&& this.harvests.findGrowingCrop(listing.cropCycleId(), farmerId).isPresent());
 	}
 
 	private static void checkFitsUnit(BigDecimal quantity, String unitKind) {

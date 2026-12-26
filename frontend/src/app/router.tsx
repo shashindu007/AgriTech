@@ -3,8 +3,15 @@ import { accountsRoutes, ownAccountRoutes } from '../features/accounts'
 import { adminRoutes } from '../features/admin'
 import { cropsRoutes } from '../features/crops'
 import { farmsRoutes } from '../features/farms'
-import { adminGuidanceRoutes, guidanceRoutes } from '../features/guidance'
+import { financeRoutes } from '../features/finance'
 import {
+  adminAnnouncementRoutes,
+  adminGuidanceRoutes,
+  announcementRoutes,
+  guidanceRoutes,
+} from '../features/guidance'
+import {
+  buyerRoutes,
   marketplaceRoutes,
   marketplaceTermsRoutes,
   orderRoutes,
@@ -15,6 +22,7 @@ import { adminPricesRoutes, pricesRoutes } from '../features/prices'
 import { adminWeatherRoutes, CropAlerts, TaskWeather, weatherRoutes } from '../features/weather'
 import {
   ADMIN_ROLES,
+  BUY_ROLES,
   FARM_ROLES,
   GUIDANCE_ROLES,
   MARKET_ROLES,
@@ -50,7 +58,11 @@ export const routes: RouteObject[] = [
             children: [
               {
                 path: 'farm',
-                children: [...farmsRoutes, ...cropsRoutes(<CropAlerts />, TaskWeather)],
+                children: [
+                  ...farmsRoutes,
+                  ...cropsRoutes(<CropAlerts />, TaskWeather),
+                  ...financeRoutes,
+                ],
               },
             ],
           },
@@ -59,6 +71,7 @@ export const routes: RouteObject[] = [
             children: [
               { element: <RequireRole roles={MARKET_ROLES} />, children: marketplaceRoutes },
               { element: <RequireRole roles={SELL_ROLES} />, children: sellerRoutes },
+              { element: <RequireRole roles={BUY_ROLES} />, children: buyerRoutes },
               { element: <RequireRole roles={ORDER_ROLES} />, children: orderRoutes },
               ...marketplaceTermsRoutes,
             ],
@@ -83,10 +96,19 @@ export const routes: RouteObject[] = [
               { path: 'prices', children: adminPricesRoutes },
               { path: 'weather', children: adminWeatherRoutes },
               { path: 'guidance', children: adminGuidanceRoutes },
+              { path: 'announcements', children: adminAnnouncementRoutes },
             ],
           },
           ...accountsRoutes,
-          { element: <RequireRole />, children: [...ownAccountRoutes, ...notificationsRoutes] },
+          {
+            // Announcements are for every signed-in user (ATC-095)
+            element: <RequireRole />,
+            children: [
+              ...ownAccountRoutes,
+              ...notificationsRoutes,
+              { path: 'announcements', children: announcementRoutes },
+            ],
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

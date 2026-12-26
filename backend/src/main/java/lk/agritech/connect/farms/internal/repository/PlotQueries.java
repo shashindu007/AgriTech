@@ -13,7 +13,11 @@ import java.util.Optional;
 import lk.agritech.connect.farms.OwnedPlot;
 import lk.agritech.connect.farms.PlotLocation;
 import lk.agritech.connect.farms.internal.domain.AreaMethod;
+import lk.agritech.connect.farms.internal.domain.Irrigation;
 import lk.agritech.connect.farms.internal.domain.LengthUnit;
+import lk.agritech.connect.farms.internal.domain.PlotConditions;
+import lk.agritech.connect.farms.internal.domain.SoilType;
+import lk.agritech.connect.farms.internal.domain.WaterSource;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -29,7 +33,7 @@ public class PlotQueries {
 
 	private static final String SELECT_PLOTS = """
 			select p.id, p.farm_id, p.name, p.area_value, u.code as area_unit_code, p.area_sq_m, f.district_id,
-			       p.length_value, p.width_value, p.length_unit,
+			       p.length_value, p.width_value, p.length_unit, p.soil_type, p.irrigation, p.water_source,
 			       st_y(p.location::geometry) as latitude, st_x(p.location::geometry) as longitude
 			from plots p
 			    join farms f on f.id = p.farm_id
@@ -76,9 +80,11 @@ public class PlotQueries {
 	/** A second plot with the same name on the farm is skipped (409 in the caller). */
 	private static final String INSERT = """
 			insert into plots (farm_id, name, area_value, area_unit_id, area_sq_m,
-			                   area_method, length_value, width_value, length_unit, location)
+			                   area_method, length_value, width_value, length_unit, location,
+			                   soil_type, irrigation, water_source)
 			values (:farmId, :name, :areaValue, :unitId, :areaSqM,
-			        :areaMethod, :lengthValue, :widthValue, :lengthUnit, %s)
+			        :areaMethod, :lengthValue, :widthValue, :lengthUnit, %s,
+			        :soilType, :irrigation, :waterSource)
 			on conflict (farm_id, (lower(name))) where archived_at is null do nothing
 			returning id
 			""".formatted(POINT);
@@ -87,7 +93,8 @@ public class PlotQueries {
 			update plots p
 			set name = :name, area_value = :areaValue, area_unit_id = :unitId, area_sq_m = :areaSqM,
 			    area_method = :areaMethod, length_value = :lengthValue, width_value = :widthValue,
-			    length_unit = :lengthUnit, location = %s, updated_at = now()
+			    length_unit = :lengthUnit, location = %s, soil_type = :soilType, irrigation = :irrigation,
+			    water_source = :waterSource, updated_at = now()
 			from farms f
 			where p.id = :id and f.id = p.farm_id and f.farmer_id = :ownerId and p.archived_at is null
 			""".formatted(POINT);
@@ -190,7 +197,14 @@ public class PlotQueries {
 			.param("widthValue", (rectangle != null) ? rectangle.width() : null, Types.NUMERIC)
 			.param("lengthUnit", (rectangle != null) ? rectangle.unit().name() : null, Types.VARCHAR)
 			.param("latitude", (location != null) ? location.latitude() : null, Types.NUMERIC)
-			.param("longitude", (location != null) ? location.longitude() : null, Types.NUMERIC);
+			.param("longitude", (location != null) ? location.longitude() : null, Types.NUMERIC)
+			.param("soilType", name(values.conditions().soilType()), Types.VARCHAR)
+			.param("irrigation", name(values.conditions().irrigation()), Types.VARCHAR)
+			.param("waterSource", name(values.conditions().waterSource()), Types.VARCHAR);
+	}
+
+	private static String name(Enum<?> code) {
+		return (code != null) ? code.name() : null;
 	}
 
 	/**
@@ -203,7 +217,16 @@ public class PlotQueries {
 	private static PlotRow row(ResultSet row, int number) throws SQLException {
 		return new PlotRow(row.getLong("id"), row.getLong("farm_id"), row.getString("name"),
 				row.getBigDecimal("area_value"), row.getString("area_unit_code"), row.getBigDecimal("area_sq_m"),
-				row.getShort("district_id"), rectangle(row), location(row));
+				row.getShort("district_id"), rectangle(row), location(row), conditions(row));
+	}
+
+	private static PlotConditions conditions(ResultSet row) throws SQLException {
+		String soil = row.getString("soil_type");
+		String irrigation = row.getString("irrigation");
+		String source = row.getString("water_source");
+		return new PlotConditions((soil != null) ? SoilType.valueOf(soil) : null,
+				(irrigation != null) ? Irrigation.valueOf(irrigation) : null,
+				(source != null) ? WaterSource.valueOf(source) : null);
 	}
 
 	private static Rectangle rectangle(ResultSet row) throws SQLException {
@@ -223,9 +246,10 @@ public class PlotQueries {
 	 * @param rectangle the length and width the area was calculated from, or null when it
 	 * was entered
 	 * @param location the place, or null
+	 * @param conditions the soil and water; never null, but each part may be
 	 */
 	public record PlotValues(String name, BigDecimal areaValue, short unitId, BigDecimal areaSqM, Rectangle rectangle,
-			PlotLocation location) {
+			PlotLocation location, PlotConditions conditions) {
 
 	}
 
@@ -239,7 +263,8 @@ public class PlotQueries {
 	 * location, are null when not given.
 	 */
 	public record PlotRow(long id, long farmId, String name, BigDecimal areaValue, String areaUnitCode,
-			BigDecimal areaSqM, short districtId, Rectangle rectangle, PlotLocation location) {
+			BigDecimal areaSqM, short districtId, Rectangle rectangle, PlotLocation location,
+			PlotConditions conditions) {
 
 	}
 

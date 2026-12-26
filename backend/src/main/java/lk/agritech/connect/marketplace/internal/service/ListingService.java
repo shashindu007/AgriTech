@@ -297,7 +297,7 @@ public class ListingService {
 		}
 	}
 
-	private static boolean isPast(LocalDate date) {
+	static boolean isPast(LocalDate date) {
 		return date.isBefore(LocalDate.now(SRI_LANKA));
 	}
 

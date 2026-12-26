@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lk.agritech.connect.farms.internal.service.PlotService;
 import lk.agritech.connect.farms.internal.web.dto.CreatePlotRequest;
+import lk.agritech.connect.farms.internal.web.dto.PlotChangeResponse;
 import lk.agritech.connect.farms.internal.web.dto.PlotResponse;
 import lk.agritech.connect.farms.internal.web.dto.UpdatePlotRequest;
 
@@ -52,6 +53,15 @@ class PlotController {
 	@Operation(summary = "One of my plots", description = "404 when there is no such plot, it is archived or not mine.")
 	PlotResponse get(@PathVariable long id, @AuthenticationPrincipal Jwt user) {
 		return this.service.get(id, FarmController.userId(user));
+	}
+
+	@GetMapping("/{id}/changes")
+	@Operation(summary = "The history of one of my plots",
+			description = "When it was added and each change to its name, area, place, soil and water, newest first "
+					+ "(at most 200). The place is only said to be saved, moved or removed, never where. 404 when "
+					+ "the plot is not mine or is archived.")
+	List<PlotChangeResponse> changes(@PathVariable long id, @AuthenticationPrincipal Jwt user) {
+		return this.service.changes(id, FarmController.userId(user));
 	}
 
 	@PostMapping

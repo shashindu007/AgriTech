@@ -9,6 +9,8 @@ import { plotSchema, type PlotFormValues } from '../schemas/farmSchemas'
 import { errorText, saveProblem } from './farmText'
 import styles from './FarmForms.module.css'
 import { PlotAreaFields } from './PlotAreaFields'
+import { PlotConditionFields } from './PlotConditionFields'
+import { conditionsFrom } from './plotConditions'
 import { PlotLocationFields } from './PlotLocationFields'
 
 /** Which form field shows a problem the server found */
@@ -21,6 +23,9 @@ const FIELDS: Record<string, keyof PlotFormValues> = {
   'measurements.unit': 'lengthUnit',
   'location.latitude': 'latitude',
   'location.longitude': 'longitude',
+  'conditions.soilType': 'soilType',
+  'conditions.irrigation': 'irrigation',
+  'conditions.waterSource': 'waterSource',
 }
 
 type PlotFormProps = {
@@ -33,7 +38,10 @@ type PlotFormProps = {
   onDone: () => void
 }
 
-/** Add a plot to a farm, or change its name, area (ATC-010, ATC-012) and place (ATC-011). */
+/**
+ * Add a plot to a farm, or change its name, area (ATC-010, ATC-012), place (ATC-011) and its soil
+ * and water (ATC-014).
+ */
 export function PlotForm({
   farmId,
   plot,
@@ -65,6 +73,9 @@ export function PlotForm({
       areaUnitCode: plot?.areaUnitCode ?? 'ACRE',
       latitude: String(plot?.location?.latitude ?? ''),
       longitude: String(plot?.location?.longitude ?? ''),
+      soilType: plot?.conditions?.soilType ?? '',
+      irrigation: plot?.conditions?.irrigation ?? '',
+      waterSource: plot?.conditions?.waterSource ?? '',
     },
   })
   const [latitude, longitude] = useWatch({ control, name: ['latitude', 'longitude'] })
@@ -89,6 +100,7 @@ export function PlotForm({
         values.latitude.trim() === ''
           ? undefined
           : { latitude: Number(values.latitude), longitude: Number(values.longitude) },
+      conditions: conditionsFrom(values),
     }
     savePlot.mutate(plot?.id === undefined ? { farmId, ...details } : { id: plot.id, ...details }, {
       onSuccess: onDone,
@@ -138,6 +150,7 @@ export function PlotForm({
           trigger={trigger}
           errors={errors}
         />
+        <PlotConditionFields register={register} errors={errors} />
         {problem && <Alert tone="error">{t(`errors.${problem}`)}</Alert>}
         <div className={styles.buttons}>
           <Button type="submit" disabled={listsUnavailable || savePlot.isPending}>
