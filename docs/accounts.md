@@ -102,7 +102,8 @@ request; the newest one of a user and role is the state now, and only `APPROVED`
 - A new name or phone number (for a buyer also the business name) makes an approved request `REMOVED`
   and an open request new, because an administrator checked the old one. The district, the village and
   the rest change nothing.
-- The name belongs to the account, so a new name takes both badges, whichever profile it was changed on.
+- The name belongs to the account, so a new name takes both badges, whichever profile or
+  application it was changed on.
 - A dealer or officer who was approved cannot change the name on a farmer or buyer profile (409).
 
 A listing shows whether the seller is verified (`sellerVerified`, ATC-060) and an offer whether the
@@ -132,6 +133,7 @@ accountsApi.findVerified(userIds, "BUYER"); // who gets a badge on a screen
 ```
 
 - An administrator opens a document with `GET /api/shared/files/{id}`.
+- A farmer or buyer without a phone number cannot be approved (409).
 - Nobody can decide their own request (409); another administrator has to.
 - Removing a dealer or officer also takes the role and ends the sessions. A farmer or
   buyer keeps both.

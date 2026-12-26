@@ -240,7 +240,7 @@
     "documents": "Photos of documents",
     "document": "Document {{number}} of {{name}}",
     "noDocuments": "No photo of a document. Reject and ask for one.",
-    "noPhone": "No phone number. By the rules, do not verify this person.",
+    "noPhone": "No phone number, so this person cannot be approved.",
     "own": "This is your own request. Another administrator has to decide it.",
     "approve": "Approve",
     "reject": "Reject",

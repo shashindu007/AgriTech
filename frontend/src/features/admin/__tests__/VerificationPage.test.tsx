@@ -60,12 +60,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderPage() {
+function renderPage(address = '/admin/verifications') {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter initialEntries={['/admin/verifications']}>
+      <MemoryRouter initialEntries={[address]}>
         <VerificationPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -170,6 +170,36 @@ describe('VerificationPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Verified' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Remove badge' }))
     expect(await list()).not.toHaveTextContent('Their tools are locked')
+  })
+
+  it('cannot approve a buyer without a phone number', async () => {
+    answers['/api/admin/verifications?type=BUYER&status=PENDING&page=0'] = () =>
+      json(200, pageOf([{ ...dealer, role: 'BUYER', phone: undefined }]))
+    renderPage('/admin/verifications?type=BUYER')
+    const requests = await list()
+
+    expect(requests).toHaveTextContent('No phone number')
+    expect(within(requests).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+    expect(within(requests).getByRole('button', { name: 'Reject' })).toBeInTheDocument()
+  })
+
+  it('does not show the old list under another tab', async () => {
+    renderPage()
+    await list()
+    vi.stubGlobal('fetch', () => new Promise(() => {}))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Verified' }))
+
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    expect(screen.queryByText('Test Dealer')).not.toBeInTheDocument()
+  })
+
+  it('goes to the last page when the page in the address is gone', async () => {
+    answers['/api/admin/verifications?type=DEALER_OFFICER&status=PENDING&page=1'] = () =>
+      json(200, { items: [], page: 1, size: 10, totalItems: 1, totalPages: 1 })
+    renderPage('/admin/verifications?page=2')
+
+    expect(within(await list()).getByText('Test Dealer')).toBeInTheDocument()
   })
 
   it('has no buttons on my own request', async () => {

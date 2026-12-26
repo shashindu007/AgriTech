@@ -213,6 +213,15 @@ class AdminVerificationApiTests {
 		return farmer;
 	}
 
+	@Test
+	void aBuyerWithoutAPhoneNumberCannotBeApproved() {
+		long buyer = registerBuyerWhoAsks();
+		this.jdbc.update("update buyer_profiles set contact_phone = null where user_id = ?", buyer);
+
+		assertThat(decide(requestOf(buyer), "approve", null)).hasStatus(HttpStatus.CONFLICT);
+		assertThat(decide(requestOf(buyer), "reject", REASON)).hasStatus(HttpStatus.NO_CONTENT);
+	}
+
 	private long registerDealer() {
 		return AccountsTestClient.idOf(this.client.post("/api/accounts/register/dealer", """
 				{"account": {"fullName": "Test Person", "email": "person@example.com", "password": "market2026day"},
