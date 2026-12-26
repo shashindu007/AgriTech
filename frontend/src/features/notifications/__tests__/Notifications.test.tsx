@@ -181,6 +181,7 @@ describe('Notifications page (ATC-085)', () => {
 
   it.each([
     ['VERIFICATION_RESULT', { role: 'OFFICER', result: 'APPROVED' }, 'officer account is approved'],
+    ['VERIFICATION_RESULT', { role: 'DEALER', result: 'REMOVED' }, 'approval was removed'],
     ['WEATHER_ALERT', {}, 'Weather alert for your crop'],
     ['OFFER_UPDATE', {}, 'News about an offer'],
     ['ORDER_STATUS', {}, 'An order has a new status'],

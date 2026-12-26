@@ -46,17 +46,25 @@ refusal, and a form to correct the details and add up to 3 photos of documents
 - Each change makes a new request, so an administrator never approves details they did not see.
 - When an administrator takes the role away, the state becomes `REMOVED` and the user can ask again.
 
-For the administrator screens (ATC-090, ATC-091), use `AccountsApi` from the admin module:
+### Administrators decide (ATC-090, ATC-091)
+
+The page `/admin/verifications` shows who waits and who is verified. Its endpoints are in the admin
+module (`/api/admin/verifications`) and use `AccountsApi`:
 
 ```java
 accountsApi.findOpenVerifications(List.of("DEALER", "OFFICER"), 20, 0);
 accountsApi.approveVerification(requestId, adminId);
 accountsApi.rejectVerification(requestId, adminId, reason); // the user sees the reason
+accountsApi.removeVerification(requestId, adminId, reason); // takes an approved badge back
+accountsApi.findVerified(userIds, "BUYER"); // who gets a badge on a screen
 ```
 
 - An administrator opens a document with `GET /api/shared/files/{id}`.
-- Each decision publishes `VerificationDecided` in the same transaction.
-- **Until ATC-090 is on `main`, nobody can approve an account on the website.**
+- Nobody can decide their own request (409); another administrator has to.
+- Removing a dealer or officer also takes the role and ends the sessions. A buyer keeps the role.
+- A decision publishes `VerificationDecided`, a removal `VerificationRemoved`, in the same transaction.
+- The rules that users read are in the `verificationRules` texts (`common.json`).
+- Farmers cannot ask to be verified yet, so a listing always shows "Not verified".
 
 ## Roles
 

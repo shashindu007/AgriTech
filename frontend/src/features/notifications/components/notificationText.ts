@@ -35,7 +35,10 @@ export function notificationText(
         return { title: t(`VERIFICATION_RESULT.approved.${role}`) }
       }
       return {
-        title: t('VERIFICATION_RESULT.rejected'),
+        title:
+          params.result === 'REMOVED'
+            ? t(`VERIFICATION_RESULT.removed.${role}`)
+            : t('VERIFICATION_RESULT.rejected'),
         text: params.reason && t('VERIFICATION_RESULT.reason', { reason: params.reason }),
       }
     }

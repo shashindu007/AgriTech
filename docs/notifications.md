@@ -24,7 +24,7 @@ type and params, in the user's language, with the texts of `notifications.json` 
 | Type | Sent by | State |
 |------|---------|-------|
 | `CROP_REMINDER` | crops, `DueReminderJob`, every 15 minutes | works |
-| `VERIFICATION_RESULT` | notifications, listens to `VerificationDecided` of accounts | works |
+| `VERIFICATION_RESULT` | notifications, listens to `VerificationDecided` and `VerificationRemoved` of accounts | works |
 | `WEATHER_ALERT` | weather | to connect in ATC-038 |
 | `OFFER_UPDATE`, `ORDER_STATUS` | marketplace | to connect with offers and orders (ATC-069) |
 | `PRICE_ALERT` | prices | to connect with price alerts |

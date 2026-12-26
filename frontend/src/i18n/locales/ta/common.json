@@ -70,5 +70,12 @@
     "unreadable": "This photo is damaged. Choose another one.",
     "tooMany": "You uploaded many photos today. Try again tomorrow.",
     "failed": "The photo could not be uploaded. Check your internet connection and try again."
+  },
+  "verificationRules": {
+    "title": "How we verify",
+    "BUYER": "Buyer: an administrator contacts your phone number and checks your name. Without a phone number you cannot be verified.",
+    "DEALER": "Agro-dealer: the business registration number must match a clear photo of the registration document.",
+    "OFFICER": "Agricultural officer: the officer ID must match a clear photo of the ID.",
+    "removal": "A badge is removed for false details or confirmed abuse. It does not promise quality or payment."
   }
 }
