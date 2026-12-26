@@ -38,6 +38,8 @@ class VerificationService implements AccountsApi {
 
 	static final String OWN_REQUEST = "This is your own request. Another administrator has to decide it.";
 
+	static final String NO_PHONE = "There is no phone number to check, so this request cannot be approved.";
+
 	static final String NOT_APPROVED = "This request is not approved, so there is nothing to remove.";
 
 	private static final int MAX_REASON = 500;
@@ -156,6 +158,11 @@ class VerificationService implements AccountsApi {
 		this.users.lock(request.userId());
 		if (this.verifications.find(requestId).isEmpty()) {
 			throw notFound();
+		}
+		// Dealers and officers are checked with their documents, a buyer only by phone
+		if (status == VerificationStatus.APPROVED && request.role() == Role.BUYER
+				&& !this.verifications.hasPhone(requestId)) {
+			throw new ConflictException(NO_PHONE);
 		}
 		if (!this.verifications.decide(requestId, status, reason, adminId)) {
 			throw new ConflictException(DECIDED);

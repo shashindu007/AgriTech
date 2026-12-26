@@ -79,6 +79,8 @@ public class VerificationQueries {
 			left join officer_profiles o on r.code = 'OFFICER' and o.user_id = v.user_id
 			""";
 
+	private static final String HAS_PHONE = "select contact_phone is not null from (" + DETAILS + ") where id = :id";
+
 	private static final String OPEN = DETAILS + """
 			where v.status = 'PENDING' and r.code in (:roles)
 			order by v.id
@@ -129,6 +131,11 @@ public class VerificationQueries {
 
 	public Optional<RequestRow> find(long requestId) {
 		return this.jdbc.sql(FIND).param("id", requestId).query(VerificationQueries::toRequest).optional();
+	}
+
+	/** Whether the user saved a phone number that an administrator can call. */
+	public boolean hasPhone(long requestId) {
+		return this.jdbc.sql(HAS_PHONE).param("id", requestId).query(Boolean.class).single();
 	}
 
 	/**

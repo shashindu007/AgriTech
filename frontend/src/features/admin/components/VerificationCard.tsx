@@ -32,6 +32,8 @@ export function VerificationCard({
   const role = (item.role ?? 'BUYER') as 'BUYER' | 'DEALER' | 'OFFICER'
   const requested = item.requestedAt ?? ''
   const fileIds = item.fileIds ?? []
+  // A buyer is checked by phone only; the server refuses the approval too
+  const noPhone = role === 'BUYER' && !item.phone
 
   const details = [
     { label: t('verification.field.email'), value: item.email },
@@ -67,9 +69,7 @@ export function VerificationCard({
         ))}
       </dl>
       {role !== 'BUYER' && <Documents fileIds={fileIds} name={name} />}
-      {role === 'BUYER' && !item.phone && status === 'PENDING' && (
-        <Alert tone="warning">{t('verification.noPhone')}</Alert>
-      )}
+      {noPhone && status === 'PENDING' && <Alert tone="warning">{t('verification.noPhone')}</Alert>}
 
       {item.own && status === 'PENDING' && <Alert tone="warning">{t('verification.own')}</Alert>}
 
@@ -77,7 +77,9 @@ export function VerificationCard({
         <div className={styles.buttons}>
           {status === 'PENDING' ? (
             <>
-              <Button onClick={() => setStep('approve')}>{t('verification.approve')}</Button>
+              {!noPhone && (
+                <Button onClick={() => setStep('approve')}>{t('verification.approve')}</Button>
+              )}
               <Button variant="secondary" onClick={() => setStep('reject')}>
                 {t('verification.reject')}
               </Button>

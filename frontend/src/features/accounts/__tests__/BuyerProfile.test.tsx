@@ -168,7 +168,7 @@ describe('Buyer profile (ATC-007)', () => {
 
     expect(
       screen.getByText(
-        'If you change your name or business name, you have to ask to be verified again.',
+        'If you change your name, business name or phone number, you have to ask to be verified again.',
       ),
     ).toBeInTheDocument()
   })

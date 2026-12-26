@@ -94,7 +94,7 @@ public class FarmerProfileService {
 			.isPresent();
 		this.users.setFullName(userId, request.fullName());
 		if (renamed) {
-			this.buyers.verifiedNameChanged(userId);
+			this.buyers.verifiedDetailsChanged(userId);
 		}
 		if (before == null) {
 			this.farmers.insert(userId, values);

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, Chip, EmptyState, PageHeader, Pager } from '../../../components/ui'
 import {
@@ -47,11 +47,13 @@ export function VerificationPage() {
   const decide = useDecideVerification()
   const [notice, setNotice] = useState<Notice | null>(null)
 
-  const show = (nextType: VerificationType, nextStatus: VerificationStatus, nextPage = 0) => {
+  const address = (nextType: VerificationType, nextStatus: VerificationStatus, nextPage = 0) => {
     const next = new URLSearchParams({ type: nextType, status: nextStatus })
     if (nextPage > 0) next.set('page', String(nextPage + 1))
-    setParams(next)
+    return next
   }
+  const show = (nextType: VerificationType, nextStatus: VerificationStatus, nextPage = 0) =>
+    setParams(address(nextType, nextStatus, nextPage))
   const open = (nextType: VerificationType, nextStatus: VerificationStatus) => {
     setNotice(null)
     show(nextType, nextStatus)
@@ -75,8 +77,6 @@ export function VerificationPage() {
     decide.mutate(decision, {
       onSuccess: () => {
         setNotice({ tone: 'success', text: t(`verification.done.${decision.action}`, { name }) })
-        // The last request of a later page is gone: go back one page
-        if (items.length === 1 && page > 0) show(type, status, page - 1)
       },
       onError: (error) => {
         const changed = error instanceof ApiError && [404, 409].includes(error.status)
@@ -90,7 +90,9 @@ export function VerificationPage() {
   }
 
   const results = () => {
-    if (list.isPending) return <p role="status">{t('verification.loading')}</p>
+    // The earlier answer is about another tab or page
+    if (list.isPending || list.isPlaceholderData)
+      return <p role="status">{t('verification.loading')}</p>
     if (list.isError) {
       return (
         <Alert tone="error">
@@ -100,6 +102,11 @@ export function VerificationPage() {
           </Button>
         </Alert>
       )
+    }
+    // This page is gone, for example after its last request was decided: show the last one there is
+    if (items.length === 0 && page > 0) {
+      const lastPage = Math.max(Math.min(totalPages, page) - 1, 0)
+      return <Navigate replace to={{ search: `?${address(type, status, lastPage)}` }} />
     }
     if (items.length === 0) return <EmptyState title={t(`verification.empty.${status}`)} />
 

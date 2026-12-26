@@ -84,7 +84,7 @@ class FarmerProfileServiceTests {
 
 		this.service.save(7L, request(null, null));
 
-		verify(this.buyers).verifiedNameChanged(7L);
+		verify(this.buyers).verifiedDetailsChanged(7L);
 	}
 
 	@Test
@@ -93,7 +93,7 @@ class FarmerProfileServiceTests {
 
 		this.service.save(7L, request(null, null));
 
-		verify(this.buyers, never()).verifiedNameChanged(anyLong());
+		verify(this.buyers, never()).verifiedDetailsChanged(anyLong());
 	}
 
 	private void givenAFarmerNamed(String name) {

@@ -93,9 +93,9 @@ SharedContact contact = accountsApi.findSharedContact(otherUserId); // null fiel
 A buyer can use the market without being verified. `POST
 /api/accounts/buyer-profile/verification-request` asks for it. The table `verification_requests`
 keeps every request; the newest one of a user and role is the state now, and only `APPROVED` counts
-as verified. A verified buyer who changes the name or the business name becomes `REMOVED` and asks
-again, because an administrator checked the old name. This also happens when a buyer who is a farmer
-too changes the name on the farmer profile.
+as verified. A verified buyer who changes the name, the business name or the phone number becomes
+`REMOVED` and asks again, because an administrator checked the old one. This also happens when the
+name changes on the farmer profile or on a dealer or officer application.
 
 ### Dealers and officers
 
@@ -121,6 +121,7 @@ accountsApi.findVerified(userIds, "BUYER"); // who gets a badge on a screen
 ```
 
 - An administrator opens a document with `GET /api/shared/files/{id}`.
+- A buyer without a phone number cannot be approved (409).
 - Nobody can decide their own request (409); another administrator has to.
 - Removing a dealer or officer also takes the role and ends the sessions. A buyer keeps the role.
 - A decision publishes `VerificationDecided`, a removal `VerificationRemoved`, in the same transaction.
