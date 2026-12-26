@@ -1,0 +1,28 @@
+package lk.agritech.connect.marketplace;
+
+import java.math.BigDecimal;
+
+import lk.agritech.connect.shared.masterdata.TranslatedNames;
+
+/**
+ * A listing for an administrator screen. It says who sells it, so never show it to
+ * buyers.
+ *
+ * @param variety may be null
+ * @param askingPricePerUnit may be null
+ * @param status for example {@code ACTIVE} or {@code HIDDEN}
+ */
+public record ModeratedListing(long id, long sellerId, TranslatedNames crop, TranslatedNames variety,
+		TranslatedNames district, BigDecimal quantityAvailable, TranslatedNames unit, BigDecimal askingPricePerUnit,
+		String status) {
+
+	/** Whether an administrator can hide it now. */
+	public boolean canBeHidden() {
+		return "ACTIVE".equals(this.status) || "PAUSED".equals(this.status);
+	}
+
+	public boolean isHidden() {
+		return "HIDDEN".equals(this.status);
+	}
+
+}

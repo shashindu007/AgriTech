@@ -96,8 +96,19 @@ class SignInApiTests {
 	void everyKindOfWrongDetailsGetsTheSameAnswer() {
 		assertWrongDetails(signIn(EMAIL, "wrong-password1"));
 		assertWrongDetails(signIn("nobody@example.com", PASSWORD));
+		assertThat(this.jdbc.queryForObject("select count(*) from sessions", Integer.class)).isZero();
+	}
+
+	/** Someone who guesses must not learn that the account exists. */
+	@Test
+	void onlyTheRightPasswordTellsThatTheAccountIsSuspended() {
 		this.jdbc.update("update users set status = 'SUSPENDED'");
-		assertWrongDetails(signIn(EMAIL, PASSWORD));
+
+		assertWrongDetails(signIn(EMAIL, "wrong-password1"));
+		MvcTestResult result = signIn(EMAIL, PASSWORD);
+
+		assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("ACCOUNT_SUSPENDED");
 		assertThat(this.jdbc.queryForObject("select count(*) from sessions", Integer.class)).isZero();
 	}
 

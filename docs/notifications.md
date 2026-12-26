@@ -28,6 +28,7 @@ type and params, in the user's language, with the texts of `notifications.json` 
 | `WEATHER_ALERT` | weather | to connect in ATC-038 |
 | `OFFER_UPDATE` | marketplace, `MarketplaceNotificationListener` | works (ATC-069) |
 | `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener` | works (ATC-070) |
+| `MODERATION` | admin, `ModerationNotifier` | works (ATC-092) |
 | `PRICE_ALERT` | prices | to connect with price alerts |
 
 `WEATHER_ALERT` and `PRICE_ALERT` have a general text now. Add a better one, with your params, when you
@@ -47,6 +48,7 @@ the notifications, inside the transaction of the change. `params.result` says wh
 | `SUBMITTED`, `UPDATED`, `WITHDRAWN` | Farmer | The offers on the listing |
 | `ACCEPTED` | Buyer | The new order |
 | `REJECTED` | Buyer | My offers, rejected |
+| `ENDED` | Buyer: the seller was suspended, we only say it is not for sale | My offers, rejected |
 | `ENDS_TODAY_FARMER`, `ENDS_TODAY_BUYER` | Both, in the morning of the last day | The offers on the listing, or My offers |
 | `AWAITING_CONFIRMATION` | Buyer: the farmer suggested a collection date | The order |
 | `READY_FOR_COLLECTION` | Farmer: the buyer confirmed the date | The order |

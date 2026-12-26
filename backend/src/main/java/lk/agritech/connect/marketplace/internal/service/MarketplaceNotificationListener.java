@@ -6,6 +6,7 @@ import java.util.Map;
 
 import lk.agritech.connect.marketplace.events.FinalQuantityEntered;
 import lk.agritech.connect.marketplace.events.OfferAccepted;
+import lk.agritech.connect.marketplace.events.OfferEnded;
 import lk.agritech.connect.marketplace.events.OfferExpiring;
 import lk.agritech.connect.marketplace.events.OfferRejected;
 import lk.agritech.connect.marketplace.events.OfferSubmitted;
@@ -72,6 +73,12 @@ class MarketplaceNotificationListener {
 	void on(OfferRejected event) {
 		aboutOffer(event.buyerId(), "REJECTED", event.listingId(), "/market/offers?status=REJECTED",
 				key(event.offerId(), "rejected"));
+	}
+
+	@EventListener
+	void on(OfferEnded event) {
+		aboutOffer(event.buyerId(), "ENDED", event.listingId(), "/market/offers?status=REJECTED",
+				key(event.offerId(), "ended"));
 	}
 
 	/** The farmer can still answer, and the buyer can still choose a later last day. */

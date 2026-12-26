@@ -110,6 +110,20 @@ public class OfferQueries {
 			where id = :id and status = 'PENDING' and expires_at >= now()
 			""";
 
+	private static final String END_ON_LISTINGS_OF = """
+			update offers o set status = 'REJECTED', updated_at = now()
+			from produce_listings l
+			where l.id = o.listing_id and l.farmer_id = :userId and o.status = 'PENDING' and o.expires_at >= now()
+			returning o.id, o.listing_id, l.farmer_id, o.buyer_id
+			""";
+
+	private static final String WITHDRAW_ALL = """
+			update offers o set status = 'WITHDRAWN', updated_at = now()
+			from produce_listings l
+			where l.id = o.listing_id and o.buyer_id = :userId and o.status = 'PENDING' and o.expires_at >= now()
+			returning o.id, o.listing_id, l.farmer_id, o.buyer_id
+			""";
+
 	/**
 	 * An offer whose time is over is expired for the buyer, also before the job for
 	 * expired offers has run (ATC-067). The list and the counts both use this.
@@ -298,6 +312,24 @@ public class OfferQueries {
 		return this.jdbc.sql(WITHDRAW).param("id", offerId).update() == 1;
 	}
 
+	/** Ends the open offers on every listing of this farmer (ATC-092). */
+	public List<EndedOffer> endOnListingsOf(long farmerId) {
+		return end(END_ON_LISTINGS_OF, farmerId);
+	}
+
+	/** Takes back every open offer of this buyer (ATC-092). */
+	public List<EndedOffer> withdrawAll(long buyerId) {
+		return end(WITHDRAW_ALL, buyerId);
+	}
+
+	private List<EndedOffer> end(String sql, long userId) {
+		return this.jdbc.sql(sql)
+			.param("userId", userId)
+			.query((row, number) -> new EndedOffer(row.getLong("id"), row.getLong("listing_id"),
+					row.getLong("farmer_id"), row.getLong("buyer_id")))
+			.list();
+	}
+
 	/** An offer on one of this farmer's listings, open or closed. */
 	public Optional<OfferRow> findOnListingOf(long farmerId, long offerId) {
 		return onListingOf(FIND_ON_LISTING_OF, farmerId, offerId);
@@ -409,6 +441,11 @@ public class OfferQueries {
 	/** An offer to save. The notes may be null. */
 	public record NewOffer(long listingId, long buyerId, BigDecimal pricePerUnit, BigDecimal quantity,
 			BigDecimal totalValue, Instant expiresAt, String notes) {
+
+	}
+
+	/** An open offer that was just ended, and who takes part in it. */
+	public record EndedOffer(long id, long listingId, long farmerId, long buyerId) {
 
 	}
 
