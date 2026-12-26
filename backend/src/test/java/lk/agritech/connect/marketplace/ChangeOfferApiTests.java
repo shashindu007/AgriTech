@@ -205,7 +205,7 @@ class ChangeOfferApiTests {
 		assertThat(change(this.buyer, "BUYER", body("160", "20", this.today))).hasStatusOk();
 
 		assertThat(this.events.stream(OfferUpdated.class))
-			.containsExactly(new OfferUpdated(this.offer, this.listing, this.farmer, this.buyer));
+			.containsExactly(new OfferUpdated(this.offer, this.listing, this.farmer, this.buyer, 2));
 	}
 
 	@Test

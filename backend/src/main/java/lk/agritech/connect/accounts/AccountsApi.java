@@ -75,4 +75,12 @@ public interface AccountsApi {
 	 */
 	Set<Long> findVerified(Collection<Long> userIds, String role);
 
+	/**
+	 * What this user lets the people they trade with see (ATC-006), for example the other
+	 * side of an order. Everything is private until the user shares it, so call it only
+	 * for someone who really trades with this user.
+	 * @return {@link SharedContact#NOTHING} for an unknown or blocked account
+	 */
+	SharedContact findSharedContact(long userId);
+
 }
