@@ -44,7 +44,7 @@ class CostSummaryServiceTests {
 			byCategory.put(category, new BigDecimal(amounts.getOrDefault(category, "0")));
 		}
 		return new SummaryRow(1, 2, 3, "ACTIVE", LocalDate.of(2026, 12, 1), amounts.size(), BigDecimal.ZERO, byCategory,
-				null, null);
+				null, null, 0, BigDecimal.ZERO);
 	}
 
 }

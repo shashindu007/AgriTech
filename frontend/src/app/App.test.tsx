@@ -88,6 +88,7 @@ describe('Who may see what (ATC-009)', () => {
     ['/farm/crops', ['FARMER']],
     ['/farm/reminders', ['FARMER']],
     ['/farm/costs', ['FARMER']],
+    ['/farm/income', ['FARMER']],
     ['/market', ['FARMER', 'BUYER', 'ADMIN']],
     ['/market/listings', ['FARMER']],
     ['/market/listings/7', ['FARMER', 'BUYER', 'ADMIN']],

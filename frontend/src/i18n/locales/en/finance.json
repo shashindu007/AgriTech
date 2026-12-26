@@ -24,7 +24,9 @@
     "between": "From {{first}} to {{last}}",
     "noCosts": "No costs saved yet.",
     "byKind": "Costs by kind",
-    "share": "{{percent}}% of the total"
+    "share": "{{percent}}% of the total",
+    "income": "Income saved: {{amount}}",
+    "noIncome": "No income saved yet."
   },
   "status": {
     "ACTIVE": "Growing",
@@ -40,5 +42,48 @@
     "TRANSPORT": "Transport",
     "WATER": "Water",
     "OTHER": "Other"
+  },
+  "income": {
+    "title": "My income",
+    "intro": "Money from your produce sales and other farm income. Only you can see it.",
+    "loading": "Loading your income…",
+    "loadErrorTitle": "Your income could not be loaded",
+    "noAccessText": "Only farmers can see and save farm income.",
+    "emptyTitle": "No income saved yet",
+    "emptyText": "Add the money you receive from selling produce or from other farm work.",
+    "add": "Add income",
+    "listTitle": "Saved income",
+    "total": "Total income saved",
+    "source": "Income type",
+    "SALE": "Produce sale",
+    "OTHER": "Other income",
+    "saleHint": "Add only sales made outside this app. Sales completed in the app are added for you.",
+    "date": "Date received",
+    "amount": "Amount (Rs)",
+    "crop": "Crop (optional)",
+    "cropHint": "Choose the crop, and the money is counted in its summary.",
+    "cropsFailed": "Your crops could not be loaded. You can still save the income without a crop.",
+    "noCrop": "No crop, or not sure",
+    "cropOption": "{{crop}}, {{plot}}, planted {{date}}",
+    "cropOnPlot": "{{crop}} on {{plot}}",
+    "description": "Details (optional)",
+    "descriptionHint": "For example, who paid you or what it was for.",
+    "save": "Save income",
+    "saving": "Saving…",
+    "close": "Close",
+    "saved": "The income is saved.",
+    "problem": {
+      "checkFields": "Some details are not correct. Check the fields and try again.",
+      "cropNotFound": "This crop was not found. Choose another crop, or save without a crop.",
+      "saveFailed": "The income could not be saved. Check your internet connection and try again."
+    },
+    "errors": {
+      "sourceRequired": "Choose the income type.",
+      "dateRequired": "Enter the date.",
+      "dateInFuture": "The date cannot be in the future. Choose today or earlier.",
+      "amountRequired": "Enter the amount in Rs.",
+      "amountInvalid": "Enter an amount above 0, with up to 2 decimals.",
+      "descriptionTooLong": "Keep the details to 200 characters or fewer."
+    }
   }
 }

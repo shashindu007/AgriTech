@@ -133,6 +133,11 @@ export function MyFarmPage() {
           {t('page.openCosts')}
         </Link>
       )}
+      {!noAccess && (
+        <Link to="/farm/income" className={styles.crops}>
+          {t('page.openIncome')}
+        </Link>
+      )}
       {(plots.data?.length ?? 0) > 0 && lists.data && (
         <div className={styles.areaUnit}>
           <AreaUnitSelect lists={lists.data} />
