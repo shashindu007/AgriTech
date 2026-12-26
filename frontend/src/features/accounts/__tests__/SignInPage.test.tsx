@@ -107,27 +107,39 @@ describe('Sign-in page', () => {
 })
 
 describe('Profile page', () => {
-  beforeEach(() => useSessionStore.getState().signIn('token-1', user))
+  // The cards of the page load their own data, so only sign-out gets a real answer here
+  let signOutAnswer: () => Promise<Response>
+  beforeEach(() => {
+    useSessionStore.getState().signIn('token-1', user)
+    fetchMock.mockImplementation((path) =>
+      String(path) === '/api/accounts/auth/sign-out'
+        ? signOutAnswer()
+        : Promise.resolve(json(404, { status: 404 })),
+    )
+  })
+
+  const signOutCalls = () =>
+    fetchMock.mock.calls.filter(([path]) => String(path) === '/api/accounts/auth/sign-out')
 
   it('shows the own account and signs out', async () => {
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    signOutAnswer = () => Promise.resolve(new Response(null, { status: 204 }))
     const { client } = renderAt('/profile')
     expect(screen.getByText('Test Farmer')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
     await waitFor(() => expect(useSessionStore.getState().status).toBe('signedOut'))
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/accounts/auth/sign-out')
+    expect(signOutCalls()).toHaveLength(1)
     expect(client.getQueryData(['farms', 'plots'])).toBeUndefined()
   })
 
   it('says so when signing out does not reach the server', async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    signOutAnswer = () => Promise.reject(new TypeError('Failed to fetch'))
     renderAt('/profile')
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('You are still signed in.')
+    expect(await screen.findByText(/You are still signed in\./)).toBeInTheDocument()
     expect(useSessionStore.getState().status).toBe('signedIn')
   })
 })
