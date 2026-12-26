@@ -10,6 +10,7 @@ export function AdminHomePage() {
     { to: '/admin/master-lists', label: t('home.masterLists') },
     { to: '/admin/prices', label: t('home.prices') },
     { to: '/admin/guidance', label: t('home.guidance') },
+    { to: '/admin/announcements', label: t('home.announcements') },
     { to: '/admin/weather', label: t('home.weather') },
     { to: '/admin/data-status', label: t('home.dataStatus') },
     { to: '/admin/audit-logs', label: t('home.auditLog') },

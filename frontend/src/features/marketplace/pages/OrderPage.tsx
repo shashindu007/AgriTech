@@ -6,6 +6,8 @@ import { Alert, Card, PageHeader } from '../../../components/ui'
 import { readId } from '../../../lib/addressValues'
 import { nameIn } from '../../../lib/names'
 import { useOrder } from '../api/queries'
+import { CancelOrder } from '../components/CancelOrder'
+import { FinalQuantity } from '../components/FinalQuantity'
 import cardStyles from '../components/ListingCard.module.css'
 import { isNoAccess } from '../components/noAccess'
 import { OrderActions } from '../components/OrderActions'
@@ -15,7 +17,7 @@ import { OrdersError } from '../components/OrdersError'
 import styles from './MyOrdersPage.module.css'
 
 /**
- * One order (ATC-070): the terms, what happened, and the next step. The server shows it only to its
+ * One order (ATC-070, ATC-071, ATC-074): the terms, what happened, and the next step. The server shows it only to its
  * farmer and its buyer, and never says who the other one is.
  */
 export function OrderPage() {
@@ -70,7 +72,9 @@ function Details({ id }: Readonly<{ id: number | undefined }>) {
       >
         <OrderFacts order={order} withTerms />
       </Card>
-      <OrderActions key={order.id} order={order} />
+      <OrderActions key={`date ${String(order.id)}`} order={order} />
+      <FinalQuantity key={`quantity ${String(order.id)}`} order={order} />
+      <CancelOrder key={`cancel ${String(order.id)}`} order={order} />
       <OrderHistory history={history} side={order.side} />
     </>
   )
