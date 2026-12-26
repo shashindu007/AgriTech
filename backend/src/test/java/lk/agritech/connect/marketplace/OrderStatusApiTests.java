@@ -330,7 +330,8 @@ class OrderStatusApiTests {
 	@ValueSource(strings = { "READY_FOR_COLLECTION", "COMPLETED", "CANCELLED" })
 	void noStepIsPossibleAfterThat(String status) {
 		this.jdbc.update("""
-				update orders set status = ?, collection_date = ?,
+				update orders set status = ?, collection_date = ?, final_quantity = quantity,
+				                  final_quantity_by = farmer_id,
 				                  completed_at = case when ? = 'COMPLETED' then now() end
 				""", status, DATE, status);
 

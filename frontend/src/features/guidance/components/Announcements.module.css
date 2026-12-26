@@ -1,0 +1,101 @@
+/* Announcements (ATC-095). Phone first; only design tokens (docs/rules/ui-design.md). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 960px;
+}
+
+.form,
+.list,
+.failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.form > button,
+.failed > button {
+  align-self: flex-start;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* Who will see it, before it is published */
+.audience {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Stretch: a tile centres its content, but the forms in a row need its full width */
+.row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.row p {
+  margin: 0;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* Plain text that keeps its own lines */
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.texts summary {
+  min-height: var(--tap-min);
+  align-content: center;
+  color: var(--color-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.texts .text + .text {
+  margin-top: var(--space-4);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@media (min-width: 700px) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
