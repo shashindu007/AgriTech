@@ -22,9 +22,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Expense totals of a farmer's crop cycles (ATC-026), from the {@code crop_cycle_summary}
- * view. Only cycles on the farmer's own plots, also removed ones, because an old crop's
- * costs still count. A cycle of someone else is "not found" (404).
+ * Expense and income totals of a farmer's crop cycles (ATC-026, ATC-027), from the
+ * {@code crop_cycle_summary} view. Only cycles on the farmer's own plots, also removed
+ * ones, because an old crop's costs still count. A cycle of someone else is "not found"
+ * (404).
  */
 @Service
 public class CostSummaryService {
@@ -87,7 +88,7 @@ public class CostSummaryService {
 	static CycleCostsResponse toResponse(SummaryRow row, OwnedPlot plot, Map<Integer, TranslatedNames> cropNames) {
 		return new CycleCostsResponse(row.cropCycleId(), cropNames.get(row.cropId()), row.plotId(), plot.name(),
 				plot.removed(), row.status(), row.plantingDate(), row.totalLkr(), row.expenseCount(), categories(row),
-				row.firstExpenseDate(), row.lastExpenseDate());
+				row.firstExpenseDate(), row.lastExpenseDate(), row.incomeTotalLkr(), row.incomeCount());
 	}
 
 	/** Only the kinds of cost with money spent, the largest first. */

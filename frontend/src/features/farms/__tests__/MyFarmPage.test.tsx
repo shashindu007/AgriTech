@@ -135,6 +135,15 @@ describe('My farm page', () => {
     )
   })
 
+  it('links to the income, also before there is a farm', async () => {
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: 'My income' })).toHaveAttribute(
+      'href',
+      '/farm/income',
+    )
+  })
+
   it('shows each farm with its district, village and plots', async () => {
     farms = [hillFarm]
     plots = [northField]

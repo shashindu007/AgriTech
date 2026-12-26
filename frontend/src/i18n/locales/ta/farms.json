@@ -9,7 +9,8 @@
     "openCrops": "See my crops",
     "areaUnit": "Show areas in",
     "areaAsEntered": "As entered",
-    "openCosts": "See what my crops cost"
+    "openCosts": "See what my crops cost",
+    "openIncome": "My income"
   },
   "empty": {
     "title": "No farms yet",

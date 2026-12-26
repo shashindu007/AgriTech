@@ -17,9 +17,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Reads the {@code crop_cycle_summary} view (ATC-026), with plain SQL. It does not know
- * who owns a cycle: the caller asks {@code FarmsApi} for the farmer's plots first and
- * passes them in.
+ * Reads the {@code crop_cycle_summary} view (ATC-026, ATC-027), with plain SQL. It does
+ * not know who owns a cycle: the caller asks {@code FarmsApi} for the farmer's plots
+ * first and passes them in.
  */
 @Repository
 public class CycleSummaryQueries {
@@ -27,7 +27,7 @@ public class CycleSummaryQueries {
 	private static final String SELECT = """
 			select crop_cycle_id, plot_id, crop_id, status, planting_date, expense_count, expense_total_lkr,
 			       seed_lkr, fertilizer_lkr, pesticide_lkr, labour_lkr, machinery_lkr, transport_lkr, water_lkr,
-			       other_lkr, first_expense_date, last_expense_date
+			       other_lkr, first_expense_date, last_expense_date, income_count, income_total_lkr
 			from crop_cycle_summary
 			where plot_id in (:plotIds)
 			""";
@@ -71,7 +71,7 @@ public class CycleSummaryQueries {
 		return new SummaryRow(rs.getLong("crop_cycle_id"), rs.getLong("plot_id"), rs.getInt("crop_id"),
 				rs.getString("status"), date(rs, "planting_date"), rs.getInt("expense_count"),
 				rs.getBigDecimal("expense_total_lkr"), byCategory, date(rs, "first_expense_date"),
-				date(rs, "last_expense_date"));
+				date(rs, "last_expense_date"), rs.getInt("income_count"), rs.getBigDecimal("income_total_lkr"));
 	}
 
 	private static LocalDate date(ResultSet rs, String column) throws SQLException {
@@ -87,7 +87,7 @@ public class CycleSummaryQueries {
 	 */
 	public record SummaryRow(long cropCycleId, long plotId, int cropId, String status, LocalDate plantingDate,
 			int expenseCount, BigDecimal totalLkr, Map<CostCategory, BigDecimal> byCategory, LocalDate firstExpenseDate,
-			LocalDate lastExpenseDate) {
+			LocalDate lastExpenseDate, int incomeCount, BigDecimal incomeTotalLkr) {
 
 	}
 

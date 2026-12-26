@@ -81,3 +81,8 @@
   border-radius: inherit;
   background: var(--color-primary);
 }
+
+.income {
+  margin: var(--space-2) 0 0;
+  font-weight: 700;
+}

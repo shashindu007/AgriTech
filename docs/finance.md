@@ -15,6 +15,7 @@ is added or corrected is in the total at once and nothing can drift.
 | `expense_count`, `expense_total_lkr` | All costs of the cycle; 0 when there is none |
 | `seed_lkr` … `other_lkr` | One column for each category of `expenses_category_check` |
 | `first_expense_date`, `last_expense_date` | Null when there is no cost |
+| `income_count`, `income_total_lkr` | All income saved for the cycle (ATC-027); 0 when there is none |
 
 The view has one row for every cycle, also one without costs. It does not know the owner: the
 service asks `FarmsApi.findOwnedPlotsWithRemoved` for the farmer's plots and reads only their rows,
@@ -22,7 +23,7 @@ so a crop of someone else is "not found" (404). Crops on a removed plot still co
 
 - A new expense category needs a new migration that changes both the check on `expenses` and this
   view, and a new value in `CostCategory`.
-- Income (ATC-027) adds its columns at the end with `CREATE OR REPLACE VIEW`.
+- New columns go at the end of the view, with `CREATE OR REPLACE VIEW`.
 
 | Endpoint | What it gives |
 |---|---|
@@ -31,4 +32,22 @@ so a crop of someone else is "not found" (404). Crops on a removed plot still co
 
 The page is **What my crops cost** (`/farm/costs`), linked from My farm. Each crop shows its
 total, how many costs were saved and a bar for each kind of cost with its share. The total of the
-growing crops is at the top.
+growing crops is at the top. The income saved for the crop is below its costs.
+
+## Income (ATC-027)
+
+Money a farmer received is a row in **`farm_income`**, the only place income is saved.
+
+- `source` is `SALE` (produce that was sold) or `OTHER` (any other farm income).
+- `crop_cycle_id` is optional. With a crop, the money is in that crop's summary at once. Without one
+  it is only in the farmer's own list and its total.
+- A finished crop, also one on a removed plot, still takes income: produce is often sold later.
+- `order_id` is only for sales completed in the app (ATC-072). It is unique, so one sale can never be
+  added twice. The form tells the farmer to add only sales made outside the app.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/finance/income` | All my income, the latest first |
+| `POST /api/finance/income` | Saves income; 404 when the crop is not mine, 400 when a field breaks a rule |
+
+The page is **My income** (`/farm/income`), linked from My farm.
