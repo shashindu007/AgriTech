@@ -1,5 +1,7 @@
 package lk.agritech.connect.farms.internal.web.dto;
 
+import lk.agritech.connect.farms.internal.domain.PlotConditions;
+
 import java.math.BigDecimal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,6 +27,8 @@ import jakarta.validation.constraints.Size;
  * null when {@code areaValue} is given
  * @param location where the plot is, or null for no place. Leaving it out of a change
  * removes the saved place.
+ * @param conditions the soil and water (ATC-014), or null when not known. Like the place,
+ * leaving it out of a change removes what was saved.
  */
 public record UpdatePlotRequest(
 		@NotNull(message = NAME_SIZE) @Size(min = 1, max = 100, message = NAME_SIZE) @Pattern(
@@ -32,7 +36,7 @@ public record UpdatePlotRequest(
 		@Schema(nullable = true) @Positive(message = AREA_NEEDED) @DecimalMax(value = MAX_AREA,
 				message = AREA_TOO_LARGE) @Digits(integer = 9, fraction = 3, message = DECIMALS) BigDecimal areaValue,
 		@NotBlank(message = UNIT_NEEDED) String areaUnitCode, @Schema(nullable = true) @Valid Measurements measurements,
-		@Schema(nullable = true) @Valid SaveLocation location) {
+		@Schema(nullable = true) @Valid SaveLocation location, @Schema(nullable = true) PlotConditions conditions) {
 
 	static final String NAME_SIZE = "Enter a plot name with up to 100 characters.";
 

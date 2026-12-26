@@ -431,6 +431,59 @@ describe('My farm page', () => {
     expect(requests).toEqual([])
   })
 
+  it('saves the soil, watering and water source that were chosen', async () => {
+    const form = await openNewPlot()
+
+    await userEvent.selectOptions(within(form).getByLabelText('Soil type'), 'Red earth')
+    await userEvent.selectOptions(within(form).getByLabelText('Where the water comes from'), 'Well')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0].body).toMatchObject({
+      conditions: { soilType: 'RED_EARTH', waterSource: 'WELL' },
+    })
+    // "Not sure" is not sent as a value
+    expect((requests[0].body as { conditions: object }).conditions).not.toHaveProperty('irrigation')
+  })
+
+  it('shows the soil and water of a plot, and clears them when the farmer is not sure', async () => {
+    farms = [hillFarm]
+    plots = [
+      {
+        ...northField,
+        conditions: { soilType: 'LOAMY', irrigation: 'DRIP', waterSource: 'TANK' },
+      },
+    ]
+    renderPage()
+
+    expect(await screen.findByText('Soil: Loamy')).toBeInTheDocument()
+    expect(screen.getByText('Watering: Drip')).toBeInTheDocument()
+    expect(screen.getByText('Water from: Tank (wewa)')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    const form = card('Edit plot')
+    expect(within(form).getByLabelText('Soil type')).toHaveValue('LOAMY')
+    expect(within(form).getByLabelText('How the plot is watered')).toHaveValue('DRIP')
+    for (const label of ['Soil type', 'How the plot is watered', 'Where the water comes from']) {
+      await userEvent.selectOptions(within(form).getByLabelText(label), 'Not sure')
+    }
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0]).toMatchObject({ method: 'PUT', path: '/api/farms/plots/11' })
+    expect(requests[0].body).not.toHaveProperty('conditions')
+  })
+
+  it('shows no soil or water line for a plot without them', async () => {
+    farms = [hillFarm]
+    plots = [northField]
+    renderPage()
+
+    expect(await screen.findByText('North Field')).toBeInTheDocument()
+    expect(screen.queryByText(/^Soil:/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Water from:/)).not.toBeInTheDocument()
+  })
+
   it('shows how the area of each plot was found', async () => {
     farms = [hillFarm]
     plots = [

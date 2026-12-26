@@ -1,5 +1,7 @@
 package lk.agritech.connect.farms.internal.web.dto;
 
+import lk.agritech.connect.farms.internal.domain.PlotConditions;
+
 import java.math.BigDecimal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,6 +27,7 @@ import jakarta.validation.constraints.Size;
  * @param measurements length and width, to let the server calculate the area (ATC-012);
  * null when {@code areaValue} is given
  * @param location where the plot is, or null
+ * @param conditions the soil and water (ATC-014), or null when not known
  */
 public record CreatePlotRequest(@NotNull(message = "Choose the farm of the plot.") Long farmId,
 		@NotNull(message = UpdatePlotRequest.NAME_SIZE) @Size(min = 1, max = 100,
@@ -35,7 +38,7 @@ public record CreatePlotRequest(@NotNull(message = "Choose the farm of the plot.
 						fraction = 3, message = UpdatePlotRequest.DECIMALS) BigDecimal areaValue,
 		@NotBlank(message = UpdatePlotRequest.UNIT_NEEDED) String areaUnitCode,
 		@Schema(nullable = true) @Valid Measurements measurements,
-		@Schema(nullable = true) @Valid SaveLocation location) {
+		@Schema(nullable = true) @Valid SaveLocation location, @Schema(nullable = true) PlotConditions conditions) {
 
 	public CreatePlotRequest {
 		name = (name != null) ? name.strip() : null;
@@ -43,7 +46,8 @@ public record CreatePlotRequest(@NotNull(message = "Choose the farm of the plot.
 
 	/** The plot details without the farm, checked the same way. */
 	public UpdatePlotRequest details() {
-		return new UpdatePlotRequest(this.name, this.areaValue, this.areaUnitCode, this.measurements, this.location);
+		return new UpdatePlotRequest(this.name, this.areaValue, this.areaUnitCode, this.measurements, this.location,
+				this.conditions);
 	}
 
 }

@@ -6,6 +6,7 @@ import java.util.List;
 import lk.agritech.connect.farms.PlotLocation;
 import lk.agritech.connect.farms.internal.domain.AreaMethod;
 import lk.agritech.connect.farms.internal.domain.AreaRules;
+import lk.agritech.connect.farms.internal.domain.PlotConditions;
 import lk.agritech.connect.farms.internal.repository.FarmQueries;
 import lk.agritech.connect.farms.internal.repository.PlotQueries;
 import lk.agritech.connect.farms.internal.web.dto.CreatePlotRequest;
@@ -125,13 +126,14 @@ public class PlotService {
 	private static PlotQueries.PlotValues values(UpdatePlotRequest request, PlotQueries.Unit unit) {
 		SaveLocation place = request.location();
 		PlotLocation location = (place != null) ? PlotLocation.of(place.latitude(), place.longitude()) : null;
+		PlotConditions conditions = (request.conditions() != null) ? request.conditions() : PlotConditions.UNKNOWN;
 		Measurements measured = request.measurements();
 		if (measured == null) {
 			if (request.areaValue() == null) {
 				throw invalid("areaValue", UpdatePlotRequest.AREA_NEEDED);
 			}
 			return new PlotQueries.PlotValues(request.name(), request.areaValue(), unit.id(),
-					squareMetres(request, unit), null, location);
+					squareMetres(request, unit), null, location, conditions);
 		}
 		if (request.areaValue() != null) {
 			throw invalid("areaValue", "Give the area, or the length and width, not both.");
@@ -145,7 +147,7 @@ public class PlotService {
 			throw invalid("areaUnitCode", "This area is too large for the unit. Choose a larger unit.");
 		}
 		return new PlotQueries.PlotValues(request.name(), area, unit.id(), squareMetres,
-				new PlotQueries.Rectangle(measured.length(), measured.width(), measured.unit()), location);
+				new PlotQueries.Rectangle(measured.length(), measured.width(), measured.unit()), location, conditions);
 	}
 
 	private static InvalidInputException invalid(String field, String message) {
@@ -180,7 +182,7 @@ public class PlotService {
 		Measurements measurements = (rectangle != null)
 				? new Measurements(rectangle.length(), rectangle.width(), rectangle.unit()) : null;
 		return new PlotResponse(row.id(), row.farmId(), row.name(), row.areaValue(), row.areaUnitCode(), row.areaSqM(),
-				method, measurements, row.location());
+				method, measurements, row.location(), row.conditions());
 	}
 
 	private static NotFoundException notFound() {
