@@ -55,7 +55,10 @@
     "estimatedMetres": "Estimated area, from {{length}} × {{width}} m",
     "estimatedFeet": "Estimated area, from {{length}} × {{width}} ft",
     "entered": "Area entered by you",
-    "enteredAs": "You entered {{area}}"
+    "enteredAs": "You entered {{area}}",
+    "soilType": "Soil: {{value}}",
+    "irrigation": "Watering: {{value}}",
+    "waterSource": "Water from: {{value}}"
   },
   "plotForm": {
     "newTitle": "New plot",
@@ -88,7 +91,67 @@
     "foot": "Feet",
     "showIn": "Show the area in",
     "estimate": "Estimated area: {{area}}",
-    "estimateHint": "Enter the length and width to see the estimated area. This suits a plot with four straight sides."
+    "estimateHint": "Enter the length and width to see the estimated area. This suits a plot with four straight sides.",
+    "conditions": "Soil and water (optional)",
+    "conditionsHint": "Choose “Not sure” if you do not know. You can add these later.",
+    "soilType": "Soil type",
+    "irrigation": "How the plot is watered",
+    "waterSource": "Where the water comes from",
+    "notSure": "Not sure"
+  },
+  "soilType": {
+    "SANDY": "Sandy",
+    "LOAMY": "Loamy",
+    "CLAY": "Clay",
+    "RED_EARTH": "Red earth",
+    "ALLUVIAL": "Alluvial (river soil)",
+    "PEATY": "Peaty",
+    "OTHER": "Other"
+  },
+  "irrigation": {
+    "RAIN_FED": "Rain only",
+    "FLOOD": "Flooding the field",
+    "SPRINKLER": "Sprinkler",
+    "DRIP": "Drip",
+    "BY_HAND": "By hand",
+    "OTHER": "Other"
+  },
+  "waterSource": {
+    "RAIN": "Rain",
+    "TANK": "Tank (wewa)",
+    "CANAL": "Canal",
+    "RIVER": "River or stream",
+    "WELL": "Well",
+    "TUBE_WELL": "Tube well",
+    "PIPE": "Pipe-borne water",
+    "OTHER": "Other"
+  },
+  "history": {
+    "show": "History",
+    "hide": "Hide history",
+    "title": "Changes to {{name}}",
+    "loading": "Loading the history…",
+    "failed": "The history could not be loaded. Check your internet connection.",
+    "retry": "Try again",
+    "empty": "No changes yet.",
+    "added": "Plot added",
+    "removed": "Plot removed",
+    "changed": "Changed",
+    "change": "{{field}}: {{from}} → {{to}}",
+    "notSet": "Not set",
+    "fields": {
+      "NAME": "Name",
+      "AREA": "Area",
+      "SOIL_TYPE": "Soil",
+      "IRRIGATION": "Watering",
+      "WATER_SOURCE": "Water from"
+    },
+    "methodEntered": "Area now entered by you",
+    "methodLengthWidth": "Area now worked out from the length and width",
+    "placeSaved": "Place saved",
+    "placeMoved": "Place moved",
+    "placeRemoved": "Place removed",
+    "private": "Only you can see this history. It never shows where the plot is."
   },
   "errors": {
     "nameRequired": "Enter a name.",

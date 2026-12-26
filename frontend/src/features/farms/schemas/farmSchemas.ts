@@ -117,6 +117,10 @@ export const plotSchema = z
     areaUnitCode: z.string().min(1, message('unitRequired')),
     latitude: z.string(),
     longitude: z.string(),
+    // '' when the farmer is not sure (ATC-014); the lists only offer the server's choices
+    soilType: z.string(),
+    irrigation: z.string(),
+    waterSource: z.string(),
   })
   .superRefine(({ areaMethod, areaValue, length, width, latitude, longitude }, context) => {
     const problems = {
