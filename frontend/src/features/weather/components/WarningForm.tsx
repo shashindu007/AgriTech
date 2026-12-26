@@ -3,9 +3,8 @@ import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
-import type { District } from '../../../components/form/masterDataQueries'
+import { DistrictChecks, type District } from '../../../components/form'
 import { Button, Input, Select, Textarea } from '../../../components/ui'
-import { nameIn } from '../../../lib/names'
 import type { AdminWeatherWarning } from '../api/queries'
 import {
   SEVERITIES,
@@ -61,7 +60,7 @@ export function WarningForm({
   pending,
   onSave,
 }: Readonly<WarningFormProps>) {
-  const { t, i18n } = useTranslation('weather')
+  const { t } = useTranslation('weather')
   const correcting = warning !== undefined
   const schema = useMemo(() => warningSchema(correcting), [correcting])
   const {
@@ -96,18 +95,6 @@ export function WarningForm({
   }
   const field = (name: (typeof FIELDS)[number]) => ({ error: errorOf(name), ...register(name) })
 
-  // A warning keeps a district that was deactivated later, so it needs its checkbox too
-  const deactivated = (warning?.districtIds ?? []).filter(
-    (id) => !districts.some((district) => district.id === id),
-  )
-  const choices = [
-    ...districts.map((district) => ({
-      id: String(district.id),
-      name: nameIn(district, i18n.language),
-    })),
-    ...deactivated.map((id) => ({ id: String(id), name: t('admin.deactivated', { id }) })),
-  ]
-
   return (
     <form className={styles.form} onSubmit={(event) => void submit(event)} noValidate>
       <div className={styles.fields}>
@@ -137,34 +124,18 @@ export function WarningForm({
         <Textarea lang="si" rows={5} label={t('admin.field.messageSi')} {...field('messageSi')} />
         <Textarea lang="en" rows={5} label={t('admin.field.messageEn')} {...field('messageEn')} />
       </div>
-      <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>{t('admin.field.districts')}</legend>
-        <Button
-          variant="secondary"
-          onClick={() =>
-            setValue(
-              'districtIds',
-              choices.map(({ id }) => id),
-              { shouldValidate: true },
-            )
-          }
-        >
-          {t('admin.field.allDistricts')}
-        </Button>
-        <div className={styles.checks}>
-          {choices.map(({ id, name }) => (
-            <label key={id} className={styles.check}>
-              <input type="checkbox" value={id} {...register('districtIds')} />
-              {name}
-            </label>
-          ))}
-        </div>
-        {errors.districtIds && (
-          <p role="alert" className={styles.error}>
-            {errorOf('districtIds')}
-          </p>
-        )}
-      </fieldset>
+      <DistrictChecks
+        legend={t('admin.field.districts')}
+        districts={districts}
+        saved={warning?.districtIds}
+        deactivatedName={(id) => t('admin.deactivated', { id })}
+        button={{
+          label: t('admin.field.allDistricts'),
+          onClick: (ids) => setValue('districtIds', ids, { shouldValidate: true }),
+        }}
+        field={register('districtIds')}
+        error={errorOf('districtIds')}
+      />
       {correcting && <Textarea rows={2} label={t('admin.field.reason')} {...field('reason')} />}
       <Button type="submit" disabled={pending}>
         {submitLabel}

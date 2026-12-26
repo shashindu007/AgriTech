@@ -2,6 +2,7 @@
   "search": {
     "title": "Market",
     "intro": "Find produce that farmers have for sale.",
+    "myOffers": "See my offers",
     "myOrders": "See my orders",
     "myListings": "See my listings",
     "label": "Search by crop or variety",
@@ -141,6 +142,58 @@
       "changeFailed": "Your offer could not be changed. Check your internet connection and try again.",
       "withdrawFailed": "Your offer could not be withdrawn. Check your internet connection and try again."
     }
+  },
+  "offers": {
+    "title": "My offers",
+    "intro": "Every offer you sent to a farmer, and what happened to it.",
+    "statusLabel": "Show offers by status",
+    "statusCount": "{{status}} · {{count}}",
+    "status": {
+      "PENDING": "Pending",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected",
+      "EXPIRED": "Expired",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "about": {
+      "PENDING": "This is not a sale yet: the farmer can accept or reject it.",
+      "ACCEPTED": "The farmer accepted your offer. Order details will be shown here later.",
+      "REJECTED": "The farmer did not accept this offer.",
+      "EXPIRED": "The time of this offer ended before the farmer answered.",
+      "WITHDRAWN": "You took this offer back."
+    },
+    "none": {
+      "PENDING": "You have no pending offers",
+      "ACCEPTED": "You have no accepted offers",
+      "REJECTED": "You have no rejected offers",
+      "EXPIRED": "You have no expired offers",
+      "WITHDRAWN": "You have no withdrawn offers"
+    },
+    "endsSoon": "Ends soon",
+    "endedAt": "Ended",
+    "notForSale": "This produce is not for sale now.",
+    "notForSaleOpen": "This produce is not for sale now, so you cannot change your offer. You can still withdraw it.",
+    "withdrawFor": "Withdraw offer: {{crop}}",
+    "link": {
+      "change": "Change offer",
+      "changeFor": "Change offer: {{crop}}",
+      "again": "Make a new offer",
+      "againFor": "Make a new offer: {{crop}}",
+      "see": "See the listing",
+      "seeFor": "See the listing: {{crop}}"
+    },
+    "news": {
+      "withdrawn": "Your offer was withdrawn. You can find it under Withdrawn.",
+      "closed": "This offer is not open any more. The farmer may have answered it, or its time is over."
+    },
+    "emptyTitle": "No offers yet",
+    "emptyText": "When you make an offer on a listing, you can follow it here.",
+    "findProduce": "Find produce in Market",
+    "noAccessTitle": "Sign in as a buyer",
+    "noAccessText": "Only buyers have offers here. Sign in with your buyer account.",
+    "errorTitle": "Your offers could not be loaded",
+    "reloadError": "The latest offers could not be loaded. This list may be old.",
+    "pages": "Pages of offers"
   },
   "time": {
     "today": "Ends today",
@@ -293,7 +346,54 @@
     "reloadError": "The latest orders could not be loaded. This list may be old.",
     "reloadOneError": "The latest details could not be loaded. This order may be old.",
     "notFoundTitle": "This order was not found",
-    "notFoundText": "It does not exist, or it is not yours. Go back to My orders."
+    "notFoundText": "It does not exist, or it is not yours. Go back to My orders.",
+    "completedOn": "Completed on",
+    "final": {
+      "title": "Final quantity",
+      "intro": "After the collection, enter how much was really handed over. The other side has to confirm it.",
+      "label": "Final quantity ({{unit}})",
+      "hint": "You agreed on {{amount}}. Enter the same or less.",
+      "tooMuch": "This is more than you agreed. Enter {{amount}} or less.",
+      "total": "Final total",
+      "noTotal": "Enter the quantity to see the total.",
+      "agreed": "Agreed quantity",
+      "send": "Send this quantity",
+      "change": "Change the quantity",
+      "another": "Enter another quantity",
+      "confirm": "Confirm and complete",
+      "confirmText": "Check the quantity and the total. After you confirm, the order is completed and cannot be changed.",
+      "next": {
+        "FARMER": {
+          "mine": "The buyer has to confirm the final quantity that you entered.",
+          "theirs": "The buyer entered the final quantity. Confirm it, or enter another one."
+        },
+        "BUYER": {
+          "mine": "The farmer has to confirm the final quantity that you entered.",
+          "theirs": "The farmer entered the final quantity. Confirm it, or enter another one."
+        }
+      },
+      "news": {
+        "suggested": "The final quantity was saved. The other side has to confirm it.",
+        "completed": "The sale is completed. The order cannot be changed any more.",
+        "sameAsTheirs": "The other side already entered this quantity. Confirm it to complete the order."
+      },
+      "saveFailed": "The final quantity could not be saved. Check your internet connection and try again."
+    },
+    "cancel": {
+      "open": "Cancel this order",
+      "warning": "This cannot be undone. The sale will not go ahead, and the quantity goes back to the farmer.",
+      "reason": "Why do you cancel?",
+      "reasonHint": "The other side can read it. Do not write phone numbers or addresses.",
+      "send": "Cancel the order now",
+      "keep": "Keep the order",
+      "done": "You cancelled this order.",
+      "error": {
+        "required": "Enter a reason.",
+        "tooLong": "Keep the reason to {{max}} characters or fewer.",
+        "notAccepted": "The server did not accept this. Check it and try again."
+      },
+      "saveFailed": "The order could not be cancelled. Check your internet connection and try again."
+    }
   },
   "page": {
     "title": "My listings",

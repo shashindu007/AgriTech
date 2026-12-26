@@ -26,6 +26,7 @@ export function MarketPage() {
   const { text, filters, sort, page } = address
   const search = useListingSearch(text, filters, sort, page)
   const isFarmer = useSessionStore((state) => hasAnyRole(state.user, ['FARMER']))
+  const isBuyer = useSessionStore((state) => hasAnyRole(state.user, ['BUYER']))
   const hasOrders = useSessionStore((state) => hasAnyRole(state.user, ['FARMER', 'BUYER']))
 
   const [report, setReport] = useState<{ listing: FoundListing; sent: boolean }>()
@@ -47,6 +48,11 @@ export function MarketPage() {
       <PageHeader title={t('search.title')} subtitle={t('search.intro')} />
       {hasOrders && (
         <div className={styles.links}>
+          {isBuyer && (
+            <Link to="/market/offers" className={styles.link}>
+              {t('search.myOffers')}
+            </Link>
+          )}
           <Link to="/market/orders" className={styles.link}>
             {t('search.myOrders')}
           </Link>
