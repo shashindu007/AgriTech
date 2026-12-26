@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 import { useSessionStore } from '../../../stores/session'
+import { PRIVACY_KEY } from './privacy'
 
 export type FarmerProfile = components['schemas']['FarmerProfileResponse']
 export type SaveFarmerProfile = components['schemas']['SaveFarmerProfileRequest']
@@ -31,6 +32,8 @@ export function useSaveFarmerProfile() {
     mutationFn: (values: SaveFarmerProfile) => api.put<FarmerProfile>(URL, values),
     onSuccess: (profile) => {
       queryClient.setQueryData(KEY, profile)
+      // What others may see shows the new details
+      void queryClient.invalidateQueries({ queryKey: PRIVACY_KEY })
       // The same name is shown for the signed-in user
       useSessionStore.setState(({ user }) => ({
         user: user && { ...user, fullName: profile.fullName },

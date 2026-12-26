@@ -5,11 +5,12 @@ import { hasAnyRole, hasNoRole, useSessionStore } from '../../../stores/session'
 import { useSignOut } from '../api/session'
 import { BuyerProfileCard } from '../components/BuyerProfileCard'
 import { FarmerProfileCard } from '../components/FarmerProfileCard'
+import { PrivacyCard } from '../components/PrivacyCard'
 import styles from './AccountPages.module.css'
 
 /**
- * The user's own account, the way to sign out (ATC-002) and the profile of a farmer (ATC-004) or a
- * buyer (ATC-007).
+ * The user's own account, the way to sign out (ATC-002), the profile of a farmer (ATC-004) or a
+ * buyer (ATC-007), and what others may see (ATC-006).
  */
 export function ProfilePage() {
   const { t } = useTranslation('accounts')
@@ -38,6 +39,7 @@ export function ProfilePage() {
       )}
       {hasAnyRole(user, ['FARMER']) && <FarmerProfileCard accountName={user?.fullName ?? ''} />}
       {hasAnyRole(user, ['BUYER']) && <BuyerProfileCard accountName={user?.fullName ?? ''} />}
+      <PrivacyCard />
     </div>
   )
 }

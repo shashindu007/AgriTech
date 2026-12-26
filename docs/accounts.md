@@ -1,6 +1,6 @@
 # Accounts, sessions and roles
 
-Owner: Winuka. Stories ATC-001 to ATC-004, ATC-007, ATC-008 and ATC-009.
+Owner: Winuka. Stories ATC-001 to ATC-004, ATC-006 to ATC-009.
 
 ## Sign-in
 
@@ -63,6 +63,23 @@ is `/api/accounts/me`. The phone and the village are private.
 
 A buyer sees and changes the details with `/api/accounts/buyer-profile`. Phone numbers are saved as
 `+94` and 9 digits, however they were typed.
+
+## What others see (privacy controls)
+
+Everything is private until the user shares it (ATC-006). On the profile page each user chooses
+whether the people they trade with see their name, phone, email and, for farmers, village
+(`GET/PUT /api/accounts/me/privacy`). The page shows exactly what they see now. The table is
+`privacy_settings`; no row means nothing is shared.
+
+Another module that shows the other side of a trade, for example an order, asks:
+
+```java
+SharedContact contact = accountsApi.findSharedContact(otherUserId); // null fields are hidden
+```
+
+- Call it only for someone who really trades with this user: the module checks that first.
+- A blocked account shares nothing. Never read the contact details any other way.
+- The exact place of a plot has its own switch (`plots.share_exact_location`, ATC-011).
 
 ## Verification
 
