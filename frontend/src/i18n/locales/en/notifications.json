@@ -40,7 +40,12 @@
       "OFFICER": "Your officer account is approved"
     },
     "rejected": "Your request was not approved",
-    "reason": "Reason: {{reason}}"
+    "reason": "Reason: {{reason}}",
+    "removed": {
+      "BUYER": "You are not a verified buyer any more",
+      "DEALER": "Your agro-dealer approval was removed",
+      "OFFICER": "Your officer approval was removed"
+    }
   },
   "WEATHER_ALERT": {
     "title": "Weather alert for your crop"

@@ -80,7 +80,7 @@ export function BuyerProfileForm({
     <form className={styles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
       {lists.isError && <Alert tone="error">{t('errors.listsError')}</Alert>}
       {profile?.verification?.status === 'APPROVED' && (
-        <Alert tone="warning">{t('buyer.nameChangeWarning')}</Alert>
+        <Alert tone="warning">{t('buyer.changeWarning')}</Alert>
       )}
       <Input
         label={t('register.fullName')}

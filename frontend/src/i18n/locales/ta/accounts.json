@@ -119,7 +119,7 @@
     "cancel": "Cancel",
     "loading": "Loading your details…",
     "tryAgain": "Try again",
-    "nameChangeWarning": "If you change your name or business name, you have to ask to be verified again."
+    "changeWarning": "If you change your name, business name or phone number, you have to ask to be verified again."
   },
   "verification": {
     "title": "Verification",

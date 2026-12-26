@@ -142,6 +142,17 @@ class BuyerApiTests {
 	}
 
 	@Test
+	void anotherPhoneNumberTakesTheBadge() {
+		long buyer = AccountsTestClient.idOf(register(GOOD));
+		ask(buyer);
+		decide("APPROVED");
+
+		assertThat(save(buyer, "Test Buyer", "Test Traders", 4, "071 222 3333")).bodyJson()
+			.extractingPath("$.verification.status")
+			.isEqualTo("REMOVED");
+	}
+
+	@Test
 	void aNewNameWhileWaitingMakesANewRequest() {
 		long buyer = AccountsTestClient.idOf(register(GOOD));
 		ask(buyer);
@@ -187,9 +198,13 @@ class BuyerApiTests {
 	}
 
 	private MvcTestResult save(long buyer, String name, String businessName, int districtId) {
+		return save(buyer, name, businessName, districtId, "077 123 4567");
+	}
+
+	private MvcTestResult save(long buyer, String name, String businessName, int districtId, String phone) {
 		return this.client.send(HttpMethod.PUT, PROFILE, """
-				{"fullName": "%s", "profile": {"businessName": "%s", "districtId": %d}}
-				""".formatted(name, businessName, districtId), buyer, "BUYER");
+				{"fullName": "%s", "profile": {"businessName": "%s", "districtId": %d, "phone": "%s"}}
+				""".formatted(name, businessName, districtId, phone), buyer, "BUYER");
 	}
 
 	private MvcTestResult ask(long buyer) {

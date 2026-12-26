@@ -3,6 +3,7 @@ package lk.agritech.connect.accounts;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * What other modules may ask the accounts module. The verification methods are for the
@@ -34,7 +35,7 @@ public interface AccountsApi {
 	 * request, also when the user changed the details meanwhile: that makes a new request
 	 * (404)
 	 * @throws lk.agritech.connect.shared.error.ConflictException when it was decided
-	 * already (409)
+	 * already, or when it is the administrator's own request (409)
 	 */
 	void approveVerification(long requestId, long adminId);
 
@@ -47,6 +48,32 @@ public interface AccountsApi {
 	 * @throws lk.agritech.connect.shared.error.ConflictException as for approving (409)
 	 */
 	void rejectVerification(long requestId, long adminId, String reason);
+
+	/** The approved requests of these roles, the newest decision first (ATC-091). */
+	List<VerificationRequest> findApprovedVerifications(Collection<String> roles, int limit, long offset);
+
+	/** How many requests {@link #findApprovedVerifications} has in total. */
+	long countApprovedVerifications(Collection<String> roles);
+
+	/**
+	 * Takes a verification back. A dealer or officer also loses the role and has to sign
+	 * in again. A buyer keeps the role and only loses the badge.
+	 * @param reason 1 to 500 characters, the user sees it
+	 * @throws lk.agritech.connect.shared.error.InvalidInputException when the reason is
+	 * missing or too long (400, field {@code reason})
+	 * @throws lk.agritech.connect.shared.error.NotFoundException when there is no such
+	 * request (404)
+	 * @throws lk.agritech.connect.shared.error.ConflictException when it is not approved
+	 * (409)
+	 */
+	void removeVerification(long requestId, long adminId, String reason);
+
+	/**
+	 * Which of these users are verified in this role now. Only this says whether a badge
+	 * is shown.
+	 * @param role a role name, for example {@code BUYER}
+	 */
+	Set<Long> findVerified(Collection<Long> userIds, String role);
 
 	/**
 	 * What this user lets the people they trade with see (ATC-006), for example the other

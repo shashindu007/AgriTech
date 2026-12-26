@@ -52,7 +52,11 @@ class AccountsAuditTrail {
 	 * @param actorId the administrator, or the user when a verified name was changed
 	 */
 	void verificationRemoved(long requestId, long userId, Role role, long actorId) {
-		this.audit.record(new AuditEntry(actorId, VERIFICATION_REMOVED, REQUESTS, requestId, null,
+		verificationRemoved(requestId, userId, role, actorId, null);
+	}
+
+	void verificationRemoved(long requestId, long userId, Role role, long actorId, String reason) {
+		this.audit.record(new AuditEntry(actorId, VERIFICATION_REMOVED, REQUESTS, requestId, reason,
 				state(userId, role, VerificationStatus.APPROVED), state(userId, role, VerificationStatus.REMOVED)));
 	}
 

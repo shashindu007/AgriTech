@@ -5,6 +5,7 @@ import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { OfferAnswer } from '../api/mutations'
 import type { Listing, ReceivedOffer } from '../api/queries'
+import { BuyerBadge } from './BuyerBadge'
 import { isOver } from './offerTime'
 import styles from './OfferTable.module.css'
 import { OpenUntil } from './OpenUntil'
@@ -73,8 +74,7 @@ export function OfferTable({ listing, offers, now, onAnswer, focused }: Readonly
     },
     {
       header: t('compare.column.buyer'),
-      // Nobody can be verified yet. The real status from the server comes with ATC-091
-      cell: () => <Badge>{t('details.notVerified')}</Badge>,
+      cell: (offer) => <BuyerBadge verified={offer.buyerVerified} />,
     },
     {
       header: t('compare.column.notes'),
