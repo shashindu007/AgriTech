@@ -13,7 +13,8 @@ import lk.agritech.connect.shared.error.NotFoundException;
  * reading the harvests or crop_cycles tables.
  * <p>
  * Every method answers only for the given owner, so produce of another farmer is "not
- * found" (404), never "forbidden". Only {@link #release} has no owner to check.
+ * found" (404), never "forbidden". Only {@link #release} and {@link #findCropCycleId}
+ * have no owner to check.
  */
 public interface HarvestsApi {
 
@@ -47,5 +48,13 @@ public interface HarvestsApi {
 	 * @param quantity above 0, and not more than was kept
 	 */
 	void release(long harvestId, BigDecimal quantity);
+
+	/**
+	 * The crop cycle a harvest came from (ATC-072), also when the crop is finished or the
+	 * farmer has removed the plot. This does not check the owner: the caller knows that
+	 * the harvest is the farmer's own.
+	 * @return the crop cycle ID, or empty when there is no such harvest
+	 */
+	Optional<Long> findCropCycleId(long harvestId);
 
 }

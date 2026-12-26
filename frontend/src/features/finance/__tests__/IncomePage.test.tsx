@@ -101,6 +101,17 @@ describe('My income', () => {
     expect(screen.getByText('Rs 13,300.50')).toBeInTheDocument()
   })
 
+  it('marks only the sales that the app added', async () => {
+    income = [{ ...sale, id: 4, orderId: 7, description: null }, sale, other]
+    renderPage()
+
+    const rows = within(await screen.findByRole('list', { name: 'Saved income' })).getAllByRole(
+      'listitem',
+    )
+    expect(within(rows[0]).getByText('Sold in the app')).toBeInTheDocument()
+    expect(screen.getAllByText('Sold in the app')).toHaveLength(1)
+  })
+
   it('saves a sale of a finished crop', async () => {
     renderPage()
     await openForm()
