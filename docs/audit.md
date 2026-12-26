@@ -23,13 +23,15 @@ auditLog.record(new AuditEntry(adminId, "LISTING_HIDDEN", "produce_listings", li
 
 | Module | Actions |
 |--------|---------|
-| accounts | `USER_ROLES_CHANGED`, `VERIFICATION_APPROVED`, `VERIFICATION_REJECTED`, `VERIFICATION_REMOVED` |
+| accounts | `USER_ROLES_CHANGED`, `VERIFICATION_APPROVED`, `VERIFICATION_REJECTED`, `VERIFICATION_REMOVED`, `USER_SUSPENDED`, `USER_SUSPENSION_LIFTED` |
+| admin | `USER_WARNED`, `REPORTS_DISMISSED` |
 | farms | `PLOT_CHANGED`, `PLOT_ARCHIVED` |
 | guidance | `GUIDANCE_PUBLISHED`, `GUIDANCE_SENT_BACK`, `GUIDANCE_CORRECTED`, `GUIDANCE_ARCHIVED`, `ANNOUNCEMENT_PUBLISHED`, `ANNOUNCEMENT_CORRECTED`, `ANNOUNCEMENT_ENDED` |
+| marketplace | `LISTING_HIDDEN`, `LISTING_SHOWN_AGAIN` |
 | prices | `PRICE_CORRECTED` |
 | weather | `WEATHER_WARNING_ADDED`, `WEATHER_WARNING_CORRECTED`, `WEATHER_WARNING_ENDED` |
 
-Still to connect by their stories: moderation, offers and orders.
+Still to connect by their stories: offers and orders.
 
 ## Read the history
 

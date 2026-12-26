@@ -87,6 +87,15 @@ describe('Sign-in page', () => {
     expect(useSessionStore.getState().status).toBe('signedOut')
   })
 
+  it('tells a suspended user where to find the reason', async () => {
+    fetchMock.mockResolvedValueOnce(json(403, { status: 403, code: 'ACCOUNT_SUSPENDED' }))
+    renderAt('/sign-in')
+
+    await fillInAndSend()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your account is suspended')
+  })
+
   it('asks for both fields before sending anything', async () => {
     renderAt('/sign-in')
 

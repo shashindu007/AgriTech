@@ -445,11 +445,14 @@ describe('Changing a listing (ATC-056)', () => {
     expect(screen.getByText(/create a new listing/)).toBeInTheDocument()
   })
 
-  it.each(['SOLD_OUT', 'CLOSED', 'REMOVED'] as const)('has no buttons when %s', async (status) => {
-    await openCard({ ...harvested, status })
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
-  })
+  it.each(['SOLD_OUT', 'CLOSED', 'HIDDEN', 'REMOVED'] as const)(
+    'has no buttons when %s',
+    async (status) => {
+      await openCard({ ...harvested, status })
+      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+    },
+  )
 
   it('changes the quantity of a harvest listing', async () => {
     await openCard(harvested)

@@ -84,7 +84,8 @@
     "farmingSinceHint": "The year you started farming, for example 2010.",
     "about": "About your farm (optional)",
     "aboutHint": "For example what you grow. At most 500 characters.",
-    "loading": "Loading your farmer details…"
+    "loading": "Loading your farmer details…",
+    "changeWarning": "If you change your name or phone number, you have to ask to be verified again."
   },
   "privacy": {
     "title": "What others see",
@@ -119,7 +120,7 @@
     "cancel": "Cancel",
     "loading": "Loading your details…",
     "tryAgain": "Try again",
-    "nameChangeWarning": "If you change your name or business name, you have to ask to be verified again."
+    "changeWarning": "If you change your name, business name or phone number, you have to ask to be verified again."
   },
   "verification": {
     "title": "Verification",
@@ -128,8 +129,13 @@
     "reason": "Reason",
     "ask": "Ask to be verified",
     "asking": "Sending…",
-    "buyer": {
-      "NONE": "An administrator can check who you are. You can use the market without it.",
+    "phoneNeeded": "Add your phone number first. An administrator contacts you on it.",
+    "addPhone": "Add phone number",
+    "none": {
+      "FARMER": "An administrator can check who you are. You can sell without it.",
+      "BUYER": "An administrator can check who you are. You can use the market without it."
+    },
+    "state": {
       "PENDING": "You asked to be verified. An administrator has not decided yet.",
       "APPROVED": "An administrator has checked who you are.",
       "REJECTED": "An administrator did not verify you. Correct your details and ask again.",
@@ -190,6 +196,7 @@
     "saveFailed": "Your account could not be created. Check your internet connection and try again.",
     "passwordRequired": "Enter your password.",
     "wrongDetails": "The email address or password is wrong. Check both and try again.",
+    "accountSuspended": "Your account is suspended, so you cannot sign in. The reason is in the email we sent you.",
     "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
     "signInFailed": "You could not be signed in. Check your internet connection and try again.",
     "signOutFailed": "You are still signed in. Check your internet connection and try again.",
@@ -198,6 +205,7 @@
     "phoneFormat": "Enter a phone number like 077 123 4567.",
     "profileNotSaved": "Your details could not be saved. Check your internet connection and try again.",
     "profileNotLoaded": "Your details could not be loaded. Check your internet connection and try again.",
+    "nameLocked": "An administrator approved your dealer or officer account with this name, so you cannot change it here.",
     "requestFailed": "Your request could not be sent. Check your internet connection and try again.",
     "businessDistrictRequired": "Choose the district of the business.",
     "workDistrictRequired": "Choose the district you work in.",

@@ -10,7 +10,9 @@ import { PasswordField } from './PasswordField'
 
 /** What went wrong, without saying whether the email address has an account. */
 function problemKey(error: unknown) {
-  const status = error instanceof ApiError ? error.status : 0
+  const { status = 0, code } = error instanceof ApiError ? error : {}
+  // The server says this only after the right password
+  if (code === 'ACCOUNT_SUSPENDED') return 'errors.accountSuspended'
   if (status === 401) return 'errors.wrongDetails'
   if (status === 429) return 'errors.tooManyAttempts'
   return 'errors.signInFailed'

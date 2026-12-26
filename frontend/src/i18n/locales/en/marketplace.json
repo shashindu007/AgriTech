@@ -67,7 +67,9 @@
     "notVerifiedText": "We have not verified this seller.",
     "notForSaleTitle": "This listing is not for sale now",
     "notForSaleText": "It may be sold out, or the farmer took it down. Go back to Market to find other produce.",
-    "reloadError": "The latest details could not be loaded. These details may be old."
+    "reloadError": "The latest details could not be loaded. These details may be old.",
+    "verified": "Verified",
+    "verifiedText": "An administrator checked who this seller is. This does not promise quality."
   },
   "offer": {
     "make": "Make an offer",
@@ -474,6 +476,7 @@
     "PAUSED": "Paused",
     "SOLD_OUT": "Sold out",
     "CLOSED": "Closed",
+    "HIDDEN": "Hidden by an administrator",
     "REMOVED": "Removed"
   },
   "reportForm": {

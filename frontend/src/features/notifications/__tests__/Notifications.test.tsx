@@ -181,6 +181,8 @@ describe('Notifications page (ATC-085)', () => {
 
   it.each([
     ['VERIFICATION_RESULT', { role: 'OFFICER', result: 'APPROVED' }, 'officer account is approved'],
+    ['VERIFICATION_RESULT', { role: 'FARMER', result: 'APPROVED' }, 'verified farmer now'],
+    ['VERIFICATION_RESULT', { role: 'DEALER', result: 'REMOVED' }, 'approval was removed'],
     ['WEATHER_ALERT', {}, 'Weather alert for your crop'],
     ['OFFER_UPDATE', {}, 'News about an offer'],
     ['OFFER_UPDATE', { result: 'SOMETHING_NEWER' }, 'News about an offer'],
@@ -191,6 +193,12 @@ describe('Notifications page (ATC-085)', () => {
     ['OFFER_UPDATE', { result: 'REJECTED' }, 'Your offer was not accepted'],
     ['OFFER_UPDATE', { result: 'ENDS_TODAY_FARMER' }, 'An offer ends today'],
     ['OFFER_UPDATE', { result: 'ENDS_TODAY_BUYER' }, 'Your offer ends today'],
+    ['OFFER_UPDATE', { result: 'ENDED' }, 'Your offer has ended'],
+    ['MODERATION', {}, 'There is news for you'],
+    ['MODERATION', { result: 'REPORT_REVIEWED' }, 'Your report was reviewed'],
+    ['MODERATION', { result: 'WARNED', reason: 'Use a real photo' }, 'Use a real photo'],
+    ['MODERATION', { result: 'LISTING_HIDDEN' }, 'hid your listing'],
+    ['MODERATION', { result: 'LISTING_SHOWN_AGAIN' }, 'not hidden any more'],
     ['ORDER_STATUS', {}, 'An order has a new status'],
     ['ORDER_STATUS', { result: 'SOMETHING_NEWER' }, 'An order has a new status'],
     ['ORDER_STATUS', { result: 'AWAITING_CONFIRMATION' }, 'suggested a collection date'],

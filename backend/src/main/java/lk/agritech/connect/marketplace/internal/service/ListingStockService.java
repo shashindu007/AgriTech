@@ -13,6 +13,7 @@ import lk.agritech.connect.shared.error.InvalidField;
 import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
 import lk.agritech.connect.shared.masterdata.UnitRules;
+import lk.agritech.connect.shared.security.BlockedAccounts;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -33,9 +34,12 @@ public class ListingStockService {
 
 	private final HarvestsApi harvests;
 
-	ListingStockService(ListingQueries listings, HarvestsApi harvests) {
+	private final BlockedAccounts accounts;
+
+	ListingStockService(ListingQueries listings, HarvestsApi harvests, BlockedAccounts accounts) {
 		this.listings = listings;
 		this.harvests = harvests;
+		this.accounts = accounts;
 	}
 
 	/**
@@ -87,7 +91,7 @@ public class ListingStockService {
 		if (status == ListingStatus.SOLD_OUT) {
 			status = canBeForSale(listing, farmerId) ? ListingStatus.ACTIVE : ListingStatus.PAUSED;
 		}
-		else if (!status.isOpen() && listing.kind() == ListingKind.HARVESTED) {
+		else if (status.isEnded() && listing.kind() == ListingKind.HARVESTED) {
 			this.harvests.release(listing.harvestId(), quantity);
 		}
 		this.listings.putBack(listingId, quantity, status);
@@ -95,9 +99,13 @@ public class ListingStockService {
 
 	/**
 	 * The farmer cannot publish planned produce after its ready date or its crop is over
-	 * (ATC-056), so it does not go on sale by itself either. They decide first.
+	 * (ATC-056), so it does not go on sale by itself either. They decide first. Nothing
+	 * of a suspended farmer goes on sale (ATC-092).
 	 */
 	private boolean canBeForSale(ListingRow listing, long farmerId) {
+		if (this.accounts.isBlocked(farmerId)) {
+			return false;
+		}
 		return listing.kind() == ListingKind.HARVESTED || (!ListingService.isPast(listing.readyDate())
 				&& this.harvests.findGrowingCrop(listing.cropCycleId(), farmerId).isPresent());
 	}

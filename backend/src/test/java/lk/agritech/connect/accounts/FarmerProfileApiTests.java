@@ -101,7 +101,7 @@ class FarmerProfileApiTests {
 	void theResponseHoldsNoAccountSecrets() throws Exception {
 		String body = get().getResponse().getContentAsString();
 
-		assertThat(body).doesNotContain("password", "email", "status", "roles", "test.farmer@example.com");
+		assertThat(body).doesNotContain("password", "email", "active", "roles", "test.farmer@example.com");
 	}
 
 	@Test
@@ -138,6 +138,57 @@ class FarmerProfileApiTests {
 	}
 
 	@Test
+	void aFarmerAsksForVerificationOnceAndNeedsAPhoneNumber() {
+		assertThat(get()).bodyJson().extractingPath("$.verification.status").isEqualTo("NONE");
+		MvcTestResult noPhone = ask();
+		assertThat(noPhone).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(noPhone).bodyJson().extractingPath("$.errors[0].field").isEqualTo("profile.phone");
+
+		save(FULL);
+
+		MvcTestResult asked = ask();
+		assertThat(asked).hasStatus(HttpStatus.CREATED);
+		assertThat(asked).bodyJson().extractingPath("$.verification.status").isEqualTo("PENDING");
+		assertThat(ask()).hasStatus(HttpStatus.CONFLICT);
+	}
+
+	@Test
+	void onlyACheckedDetailTakesTheBadge() {
+		save(FULL);
+		ask();
+		approve();
+
+		assertThat(
+				save(FULL.replace("\"districtId\": 7", "\"districtId\": 4").replace("Test Village", "Other Village")))
+			.bodyJson()
+			.extractingPath("$.verification.status")
+			.isEqualTo("APPROVED");
+		assertThat(save(FULL.replace("077 123-4567", "071 222 3333"))).bodyJson()
+			.extractingPath("$.verification.status")
+			.isEqualTo("REMOVED");
+
+		ask();
+		approve();
+		assertThat(save(FULL.replace("Test Farmer Two", "New Name").replace("077 123-4567", "071 222 3333"))).bodyJson()
+			.extractingPath("$.verification.status")
+			.isEqualTo("REMOVED");
+	}
+
+	/** An administrator can give an approved dealer the farmer role too. */
+	@Test
+	void anApprovedDealerCannotChangeTheNameHere() {
+		save(FULL);
+		this.jdbc.update("""
+				insert into verification_requests (user_id, role_id, status, decided_at)
+				select ?, id, 'APPROVED', now() from roles where code = 'DEALER'
+				""", this.farmer);
+
+		assertThat(save(FULL)).hasStatusOk();
+		assertThat(save(FULL.replace("Test Farmer Two", "New Name"))).hasStatus(HttpStatus.CONFLICT);
+		assertThat(get()).bodyJson().extractingPath("$.fullName").isEqualTo("Test Farmer Two");
+	}
+
+	@Test
 	void onlyAFarmerUsesIt() {
 		assertThat(this.client.send(HttpMethod.GET, PROFILE, null, this.farmer, "BUYER"))
 			.hasStatus(HttpStatus.FORBIDDEN);
@@ -146,6 +197,15 @@ class FarmerProfileApiTests {
 
 	private MvcTestResult get() {
 		return this.client.send(HttpMethod.GET, PROFILE, null, this.farmer, "FARMER");
+	}
+
+	private MvcTestResult ask() {
+		return this.client.send(HttpMethod.POST, PROFILE + "/verification-request", null, this.farmer, "FARMER");
+	}
+
+	private void approve() {
+		this.jdbc.update(
+				"update verification_requests set status = 'APPROVED', decided_at = now() where status = 'PENDING'");
 	}
 
 	private MvcTestResult save(String body) {

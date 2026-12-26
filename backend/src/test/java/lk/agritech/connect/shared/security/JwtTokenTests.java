@@ -1,15 +1,19 @@
 package lk.agritech.connect.shared.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import java.time.Duration;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidationException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 /** Access tokens without Spring: settings, issuing, reading back and role mapping. */
@@ -26,7 +30,9 @@ class JwtTokenTests {
 	private final AccessTokenIssuer issuer = new AccessTokenIssuer(this.config.jwtEncoder(this.properties),
 			this.properties);
 
-	private final JwtDecoder decoder = this.config.jwtDecoder(this.properties);
+	private final JwtDecoder decoder = this.config.jwtDecoder(this.properties,
+			new StaticListableBeanFactory(Map.of("blocked", (BlockedAccounts) (userId) -> userId == 8))
+				.getBeanProvider(BlockedAccounts.class));
 
 	@Test
 	void secretMustBeAtLeast32Bytes() {
@@ -53,6 +59,13 @@ class JwtTokenTests {
 		assertThat(jwt.getClaimAsString("iss")).isEqualTo("agritech-connect");
 		assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(TTL);
 		assertThat(jwt.getExpiresAt()).isEqualTo(token.expiresAt());
+	}
+
+	@Test
+	void theTokenOfABlockedAccountIsRefused() {
+		String token = this.issuer.issue(8, Set.of("FARMER")).value();
+
+		assertThatExceptionOfType(JwtValidationException.class).isThrownBy(() -> this.decoder.decode(token));
 	}
 
 	@Test

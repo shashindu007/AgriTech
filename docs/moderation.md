@@ -1,0 +1,47 @@
+# Reports and moderation
+
+Owner: Kalshan. Stories ATC-062 (send a report) and ATC-092 (handle reports).
+
+Every signed-in user can report a listing or its seller (`POST /api/admin/reports`). Administrators
+handle the reports on the page **Reports** (`/admin/reports`).
+
+## How it works
+
+- All open reports about the same listing or user are one **case**. One decision answers the case.
+- The decision is sent for the newest report the administrator saw. A report that came later stays
+  open.
+- Every decision needs a reason and makes one row in `moderation_actions`. The closed reports point
+  to it with `reports.action_id`.
+- Nobody decides about themselves (409). An administrator cannot be suspended; take the role away
+  first.
+
+| Decision | What happens | Who hears it |
+|----------|--------------|--------------|
+| `DISMISS` | Nothing changes | Only the reporters |
+| `WARN` | The warning counts for the next time | The user, with the reason |
+| `HIDE_LISTING` | The listing becomes `HIDDEN`: buyers do not see it, the farmer cannot publish it and nobody can accept its offers | The farmer, with the reason |
+| `SUSPEND_USER` | See below | The user, by email, with the reason |
+
+The reporter only hears that the report was reviewed. The reported user never hears who sent it.
+
+An administrator can take back the last two: `POST /api/admin/moderation/listings/{id}/show-again` and
+`POST /api/admin/moderation/users/{id}/lift-suspension`. Listings come back **paused**, so the farmer
+decides when they are for sale.
+
+## A suspended account
+
+- All sessions end, and an access token that is still valid is refused with the next request
+  (`BlockedAccountValidator`, one lookup by primary key per request).
+- Signing in with the right password answers 403 `ACCOUNT_SUSPENDED`. With a wrong password the answer
+  is the same as always, so nobody can find out who has an account.
+- Active listings are paused. Open offers on them end (`OfferEnded`) and the user's own offers are
+  taken back (`OfferWithdrawn`). Orders stay: the other side can still cancel.
+
+## Which module does what
+
+The admin module decides and writes `moderation_actions`. It calls `AccountModerationApi` (accounts)
+and `ListingModerationApi` (marketplace). These interfaces **do not check who is asking**. Accounts
+publishes `UserSuspended` inside the transaction, and `SuspendedTraderListener` in the marketplace
+stops the trading, so all of it is saved together or not at all.
+
+Still to come with ATC-093: removing a listing for good and cancelling its offers.

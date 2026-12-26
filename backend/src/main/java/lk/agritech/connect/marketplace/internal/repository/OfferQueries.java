@@ -110,6 +110,20 @@ public class OfferQueries {
 			where id = :id and status = 'PENDING' and expires_at >= now()
 			""";
 
+	private static final String END_ON_LISTINGS_OF = """
+			update offers o set status = 'REJECTED', updated_at = now()
+			from produce_listings l
+			where l.id = o.listing_id and l.farmer_id = :userId and o.status = 'PENDING' and o.expires_at >= now()
+			returning o.id, o.listing_id, l.farmer_id, o.buyer_id
+			""";
+
+	private static final String WITHDRAW_ALL = """
+			update offers o set status = 'WITHDRAWN', updated_at = now()
+			from produce_listings l
+			where l.id = o.listing_id and o.buyer_id = :userId and o.status = 'PENDING' and o.expires_at >= now()
+			returning o.id, o.listing_id, l.farmer_id, o.buyer_id
+			""";
+
 	/**
 	 * An offer whose time is over is expired for the buyer, also before the job for
 	 * expired offers has run (ATC-067). The list and the counts both use this.
@@ -154,7 +168,7 @@ public class OfferQueries {
 
 	/** Closed offers are counted too, so an offer keeps its number when others close. */
 	private static final String FIND_RECEIVED = """
-			select id, number, price_per_unit, quantity, total_value, expires_at, notes, revision_no
+			select id, number, price_per_unit, quantity, total_value, expires_at, notes, revision_no, buyer_id
 			from (select o.*, row_number() over (order by o.id) as number from offers o where o.listing_id = :listingId)
 			where status = 'PENDING' and expires_at >= now()
 			order by total_value desc, id
@@ -298,6 +312,24 @@ public class OfferQueries {
 		return this.jdbc.sql(WITHDRAW).param("id", offerId).update() == 1;
 	}
 
+	/** Ends the open offers on every listing of this farmer (ATC-092). */
+	public List<EndedOffer> endOnListingsOf(long farmerId) {
+		return end(END_ON_LISTINGS_OF, farmerId);
+	}
+
+	/** Takes back every open offer of this buyer (ATC-092). */
+	public List<EndedOffer> withdrawAll(long buyerId) {
+		return end(WITHDRAW_ALL, buyerId);
+	}
+
+	private List<EndedOffer> end(String sql, long userId) {
+		return this.jdbc.sql(sql)
+			.param("userId", userId)
+			.query((row, number) -> new EndedOffer(row.getLong("id"), row.getLong("listing_id"),
+					row.getLong("farmer_id"), row.getLong("buyer_id")))
+			.list();
+	}
+
 	/** An offer on one of this farmer's listings, open or closed. */
 	public Optional<OfferRow> findOnListingOf(long farmerId, long offerId) {
 		return onListingOf(FIND_ON_LISTING_OF, farmerId, offerId);
@@ -349,7 +381,7 @@ public class OfferQueries {
 		return new ReceivedOffer(row.getLong("id"), row.getInt("number"), row.getBigDecimal("price_per_unit"),
 				row.getBigDecimal("quantity"), row.getBigDecimal("total_value"),
 				row.getObject("expires_at", OffsetDateTime.class).toInstant(), row.getString("notes"),
-				row.getInt("revision_no"));
+				row.getInt("revision_no"), row.getLong("buyer_id"));
 	}
 
 	private static TranslatedNames unit(ResultSet row) throws SQLException {
@@ -402,13 +434,18 @@ public class OfferQueries {
 	 * @param number 1 for the first offer on the listing, also when that one is closed
 	 */
 	public record ReceivedOffer(long id, int number, BigDecimal pricePerUnit, BigDecimal quantity,
-			BigDecimal totalValue, Instant expiresAt, String notes, int revisionNo) {
+			BigDecimal totalValue, Instant expiresAt, String notes, int revisionNo, long buyerId) {
 
 	}
 
 	/** An offer to save. The notes may be null. */
 	public record NewOffer(long listingId, long buyerId, BigDecimal pricePerUnit, BigDecimal quantity,
 			BigDecimal totalValue, Instant expiresAt, String notes) {
+
+	}
+
+	/** An open offer that was just ended, and who takes part in it. */
+	public record EndedOffer(long id, long listingId, long farmerId, long buyerId) {
 
 	}
 

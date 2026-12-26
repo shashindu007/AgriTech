@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router'
 import { ApiError } from '../../../api/client'
-import { Alert, Badge, Card, PageHeader } from '../../../components/ui'
+import { Alert, Card, PageHeader } from '../../../components/ui'
 import { readId } from '../../../lib/addressValues'
 import { nameIn } from '../../../lib/names'
 import { useListingDetails } from '../api/queries'
@@ -11,6 +11,7 @@ import { ListingFacts } from '../components/ListingFacts'
 import { ListingOffer } from '../components/ListingOffer'
 import { MarketError } from '../components/MarketError'
 import { isNoAccess } from '../components/noAccess'
+import { VerifiedBadge } from '../components/VerifiedBadge'
 import styles from './ListingDetailPage.module.css'
 
 /**
@@ -68,10 +69,11 @@ function Details({ id }: Readonly<{ id: number | undefined }>) {
         <ListingOffer listing={listing} />
       </Card>
       <Card title={t('details.seller')} className={cardStyles.card}>
-        {/* Nobody can be verified yet. ATC-060 shows the real status from the server here */}
         <p className={cardStyles.details}>
-          <Badge>{t('details.notVerified')}</Badge>
-          <span>{t('details.notVerifiedText')}</span>
+          <VerifiedBadge verified={listing.sellerVerified} />
+          <span>
+            {t(listing.sellerVerified ? 'details.verifiedText' : 'details.notVerifiedText')}
+          </span>
         </p>
       </Card>
     </>

@@ -179,6 +179,20 @@ class ApplicationApiTests {
 	}
 
 	@Test
+	void aNewNameOnTheApplicationTakesTheBuyerBadge() {
+		long dealer = AccountsTestClient.idOf(register("dealer", DEALER));
+		this.accounts.rejectVerification(openRequest().id(), this.admin, "Number not found");
+		this.jdbc.update("""
+				insert into verification_requests (user_id, role_id, status, decided_at)
+				select ?, id, 'APPROVED', now() from roles where code = 'BUYER'
+				""", dealer);
+
+		save(dealer, "dealer", DEALER);
+
+		assertThat(this.accounts.findVerified(List.of(dealer), "BUYER")).isEmpty();
+	}
+
+	@Test
 	void anAdministratorCannotApproveDetailsThatChangedMeanwhile() {
 		long dealer = AccountsTestClient.idOf(register("dealer", DEALER));
 		long seen = openRequest().id();

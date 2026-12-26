@@ -5,9 +5,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import lk.agritech.connect.marketplace.ModeratedListing;
 import lk.agritech.connect.marketplace.internal.domain.DeliveryOption;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
 import lk.agritech.connect.marketplace.internal.domain.ListingOptions;
@@ -56,6 +58,29 @@ public class ListingQueries {
 
 	private static final String FIND_SELLER = """
 			select farmer_id from produce_listings where id = :id and status = 'ACTIVE'
+			""";
+
+	private static final String FIND_FOR_MODERATION = """
+			select l.id, l.farmer_id, l.quantity_available, l.asking_price_per_unit, l.status,
+			       c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta,
+			       v.name as variety_en, v.name_si as variety_si, v.name_ta as variety_ta,
+			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
+			       d.name_en as district_en, d.name_si as district_si, d.name_ta as district_ta
+			from produce_listings l
+			    join crops c on c.id = l.crop_id
+			    left join crop_varieties v on v.id = l.variety_id
+			    join units u on u.id = l.unit_id
+			    join districts d on d.id = l.district_id
+			where l.id in (:ids)
+			""";
+
+	private static final String LOCK_STATUS = """
+			select status from produce_listings where id = :id for update
+			""";
+
+	private static final String PAUSE_ALL = """
+			update produce_listings set status = 'PAUSED', version = version + 1, updated_at = now()
+			where farmer_id = :farmerId and status = 'ACTIVE'
 			""";
 
 	private static final String UPDATE = """
@@ -154,7 +179,34 @@ public class ListingQueries {
 			.update();
 	}
 
-	/** Call {@link #findForUpdate} first: it checks the farmer and locks the listing. */
+	/** Listings of any farmer, for administrators. The caller gives at least one ID. */
+	public List<ModeratedListing> findForModeration(Collection<Long> ids) {
+		return this.jdbc.sql(FIND_FOR_MODERATION)
+			.param("ids", ids)
+			.query((row, number) -> new ModeratedListing(row.getLong("id"), row.getLong("farmer_id"),
+					names(row, "crop"), names(row, "variety"), names(row, "district"),
+					row.getBigDecimal("quantity_available"), names(row, "unit"),
+					row.getBigDecimal("asking_price_per_unit"), row.getString("status")))
+			.list();
+	}
+
+	/** The status of any listing, which is locked until the end of the transaction. */
+	public Optional<ListingStatus> lockStatus(long listingId) {
+		return this.jdbc.sql(LOCK_STATUS)
+			.param("id", listingId)
+			.query(String.class)
+			.optional()
+			.map(ListingStatus::valueOf);
+	}
+
+	/**
+	 * Takes everything of this farmer off the market; the farmer can publish it again.
+	 */
+	public void pauseAll(long farmerId) {
+		this.jdbc.sql(PAUSE_ALL).param("farmerId", farmerId).update();
+	}
+
+	/** Lock the listing first. */
 	public void updateStatus(long listingId, ListingStatus status) {
 		this.jdbc.sql(UPDATE_STATUS).param("id", listingId).param("status", status.name()).update();
 	}

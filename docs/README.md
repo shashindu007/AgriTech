@@ -11,6 +11,7 @@
 | `ai-prompts.md`        | Shared AI prompt template (Work Plan 8.2)                                       |
 | `accounts.md`           | Sign-in, sessions, roles, who may open what, and how to make the first administrator |
 | `notifications.md`      | How a module tells a user something, and what is connected |
+| `moderation.md`         | Reports of users, and how administrators warn, hide a listing or suspend an account  |
 | `audit.md`              | Audit history: how a module records a change, and which changes are recorded |
 | `finance.md`            | Farm finance: expense totals from the `crop_cycle_summary` view, the finance endpoints |
 | `testing.md`           | How to write backend tests: `@IntegrationTest`, `@ModuleTest`, coverage report |

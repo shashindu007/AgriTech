@@ -90,11 +90,24 @@ SharedContact contact = accountsApi.findSharedContact(otherUserId); // null fiel
 
 ## Verification
 
-A buyer can use the market without being verified. `POST
-/api/accounts/buyer-profile/verification-request` asks for it. The table `verification_requests`
-keeps every request; the newest one of a user and role is the state now, and only `APPROVED` counts
-as verified. A verified buyer who changes the name or the business name becomes `REMOVED` and asks
-again, because an administrator checked the old name.
+Farmers and buyers have their role from the sign-up and can use the market without being verified;
+the verification only adds a badge (`Role.isBadgeOnly()`). They ask with
+`POST /api/accounts/farmer-profile/verification-request` or
+`POST /api/accounts/buyer-profile/verification-request`. The table `verification_requests` keeps every
+request; the newest one of a user and role is the state now, and only `APPROVED` counts as verified.
+
+`ProfileVerificationService` has the rules for both:
+
+- Asking needs a saved phone number (400), because an administrator contacts it.
+- A new name or phone number (for a buyer also the business name) makes an approved request `REMOVED`
+  and an open request new, because an administrator checked the old one. The district, the village and
+  the rest change nothing.
+- The name belongs to the account, so a new name takes both badges, whichever profile or
+  application it was changed on.
+- A dealer or officer who was approved cannot change the name on a farmer or buyer profile (409).
+
+A listing shows whether the seller is verified (`sellerVerified`, ATC-060) and an offer whether the
+buyer is (`buyerVerified`). A badge says who the person is; it promises nothing about the produce.
 
 ### Dealers and officers
 
@@ -106,17 +119,26 @@ refusal, and a form to correct the details and add up to 3 photos of documents
 - Each change makes a new request, so an administrator never approves details they did not see.
 - When an administrator takes the role away, the state becomes `REMOVED` and the user can ask again.
 
-For the administrator screens (ATC-090, ATC-091), use `AccountsApi` from the admin module:
+### Administrators decide (ATC-090, ATC-091)
+
+The page `/admin/verifications` shows who waits and who is verified. Its endpoints are in the admin
+module (`/api/admin/verifications`) and use `AccountsApi`:
 
 ```java
 accountsApi.findOpenVerifications(List.of("DEALER", "OFFICER"), 20, 0);
 accountsApi.approveVerification(requestId, adminId);
 accountsApi.rejectVerification(requestId, adminId, reason); // the user sees the reason
+accountsApi.removeVerification(requestId, adminId, reason); // takes an approved badge back
+accountsApi.findVerified(userIds, "BUYER"); // who gets a badge on a screen
 ```
 
 - An administrator opens a document with `GET /api/shared/files/{id}`.
-- Each decision publishes `VerificationDecided` in the same transaction.
-- **Until ATC-090 is on `main`, nobody can approve an account on the website.**
+- A farmer or buyer without a phone number cannot be approved (409).
+- Nobody can decide their own request (409); another administrator has to.
+- Removing a dealer or officer also takes the role and ends the sessions. A farmer or
+  buyer keeps both.
+- A decision publishes `VerificationDecided`, a removal `VerificationRemoved`, in the same transaction.
+- The rules that users read are in the `verificationRules` texts (`common.json`).
 
 ## Roles
 
@@ -136,7 +158,8 @@ An administrator changes roles with `PUT /api/admin/users/{id}/roles`:
 ```
 
 The list replaces the old roles and the user has to sign in again. An access token that was already
-given keeps the old roles for up to 15 minutes. The last administrator cannot be removed.
+given keeps the old roles for up to 15 minutes; only a suspended account is refused at once (see
+`moderation.md`). The last administrator cannot be removed.
 
 ## The first administrator
 

@@ -6,15 +6,22 @@ import type { Notification } from '../api/notifications'
 type NotificationText = { title: string; text?: string }
 
 const WORK = ['PLANTING', 'WATERING', 'FERTILIZER', 'HARVEST', 'OTHER'] as const
-const VERIFIED_ROLES = ['BUYER', 'DEALER', 'OFFICER'] as const
+const VERIFIED_ROLES = ['FARMER', 'BUYER', 'DEALER', 'OFFICER'] as const
 const OFFER_NEWS = [
   'SUBMITTED',
   'UPDATED',
   'WITHDRAWN',
   'ACCEPTED',
   'REJECTED',
+  'ENDED',
   'ENDS_TODAY_FARMER',
   'ENDS_TODAY_BUYER',
+] as const
+const MODERATION_NEWS = [
+  'REPORT_REVIEWED',
+  'WARNED',
+  'LISTING_HIDDEN',
+  'LISTING_SHOWN_AGAIN',
 ] as const
 const ORDER_NEWS = [
   'AWAITING_CONFIRMATION',
@@ -53,7 +60,10 @@ export function notificationText(
         return { title: t(`VERIFICATION_RESULT.approved.${role}`) }
       }
       return {
-        title: t('VERIFICATION_RESULT.rejected'),
+        title:
+          params.result === 'REMOVED'
+            ? t(`VERIFICATION_RESULT.removed.${role}`)
+            : t('VERIFICATION_RESULT.rejected'),
         text: params.reason && t('VERIFICATION_RESULT.reason', { reason: params.reason }),
       }
     }
@@ -71,6 +81,14 @@ export function notificationText(
       return {
         title: t(`ORDER_STATUS.news.${news}.title`),
         text: withCrop(t(`ORDER_STATUS.news.${news}.text`)),
+      }
+    }
+    case 'MODERATION': {
+      const news = MODERATION_NEWS.find((known) => known === params.result)
+      if (!news) return { title: t('other'), text: t('open') }
+      return {
+        title: t(`MODERATION.${news}.title`),
+        text: withCrop(params.reason ?? t(`MODERATION.${news}.text`)),
       }
     }
     case 'WEATHER_ALERT':
