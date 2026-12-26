@@ -7,6 +7,22 @@ type NotificationText = { title: string; text?: string }
 
 const WORK = ['PLANTING', 'WATERING', 'FERTILIZER', 'HARVEST', 'OTHER'] as const
 const VERIFIED_ROLES = ['BUYER', 'DEALER', 'OFFICER'] as const
+const OFFER_NEWS = [
+  'SUBMITTED',
+  'UPDATED',
+  'WITHDRAWN',
+  'ACCEPTED',
+  'REJECTED',
+  'ENDS_TODAY_FARMER',
+  'ENDS_TODAY_BUYER',
+] as const
+const ORDER_NEWS = [
+  'AWAITING_CONFIRMATION',
+  'READY_FOR_COLLECTION',
+  'FINAL_QUANTITY',
+  'COMPLETED',
+  'CANCELLED',
+] as const
 
 /**
  * The text of a notification in the user's language, made from its type and params (ATC-085). A
@@ -17,13 +33,15 @@ export function notificationText(
   t: TFunction<'notifications'>,
   language: string,
 ): NotificationText {
+  const crop = nameIn(
+    { nameEn: params.cropEn, nameSi: params.cropSi, nameTa: params.cropTa },
+    language,
+  )
+  const withCrop = (text: string) => [crop, text].filter(Boolean).join(' · ')
+
   switch (type) {
     case 'CROP_REMINDER': {
       const kind = WORK.find((known) => known === params.work) ?? 'OTHER'
-      const crop = nameIn(
-        { nameEn: params.cropEn, nameSi: params.cropSi, nameTa: params.cropTa },
-        language,
-      )
       return {
         title: t('CROP_REMINDER.title', { work: params.title ?? t(`CROP_REMINDER.work.${kind}`) }),
         text: [crop, params.dueAt && formatUpdatedAt(params.dueAt)].filter(Boolean).join(' · '),
@@ -39,9 +57,23 @@ export function notificationText(
         text: params.reason && t('VERIFICATION_RESULT.reason', { reason: params.reason }),
       }
     }
+    case 'OFFER_UPDATE': {
+      const news = OFFER_NEWS.find((known) => known === params.result)
+      if (!news) return { title: t('OFFER_UPDATE.title'), text: t('open') }
+      return {
+        title: t(`OFFER_UPDATE.news.${news}.title`),
+        text: withCrop(t(`OFFER_UPDATE.news.${news}.text`)),
+      }
+    }
+    case 'ORDER_STATUS': {
+      const news = ORDER_NEWS.find((known) => known === params.result)
+      if (!news) return { title: t('ORDER_STATUS.title'), text: t('open') }
+      return {
+        title: t(`ORDER_STATUS.news.${news}.title`),
+        text: withCrop(t(`ORDER_STATUS.news.${news}.text`)),
+      }
+    }
     case 'WEATHER_ALERT':
-    case 'OFFER_UPDATE':
-    case 'ORDER_STATUS':
     case 'PRICE_ALERT':
       return { title: t(`${type}.title`), text: t('open') }
     default:

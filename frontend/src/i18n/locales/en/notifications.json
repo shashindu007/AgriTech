@@ -12,7 +12,7 @@
     "loadErrorText": "Check your internet connection and try again.",
     "retry": "Try again",
     "emptyTitle": "No notifications yet",
-    "emptyText": "We tell you here when farm work is due or something about your account changes.",
+    "emptyText": "We tell you here when farm work is due, or when an offer, an order or your account changes.",
     "new": "New"
   },
   "pager": {
@@ -46,10 +46,62 @@
     "title": "Weather alert for your crop"
   },
   "OFFER_UPDATE": {
-    "title": "News about an offer"
+    "title": "News about an offer",
+    "news": {
+      "SUBMITTED": {
+        "title": "You have a new offer",
+        "text": "Look at it, then accept or reject it."
+      },
+      "UPDATED": {
+        "title": "A buyer changed an offer",
+        "text": "Look at the new price and quantity before you answer."
+      },
+      "WITHDRAWN": {
+        "title": "A buyer took back an offer",
+        "text": "You cannot accept it any more."
+      },
+      "ACCEPTED": {
+        "title": "Your offer was accepted",
+        "text": "Open the order to see what comes next."
+      },
+      "REJECTED": {
+        "title": "Your offer was not accepted",
+        "text": "You can make a new offer while the produce is for sale."
+      },
+      "ENDS_TODAY_FARMER": {
+        "title": "An offer ends today",
+        "text": "Accept or reject it before the end of the day."
+      },
+      "ENDS_TODAY_BUYER": {
+        "title": "Your offer ends today",
+        "text": "Choose a later last day if you want to give the farmer more time."
+      }
+    }
   },
   "ORDER_STATUS": {
-    "title": "An order has a new status"
+    "title": "An order has a new status",
+    "news": {
+      "AWAITING_CONFIRMATION": {
+        "title": "The farmer suggested a collection date",
+        "text": "Confirm it if you can collect the produce on this day."
+      },
+      "READY_FOR_COLLECTION": {
+        "title": "The buyer confirmed the collection date",
+        "text": "Have the produce ready on this day."
+      },
+      "FINAL_QUANTITY": {
+        "title": "The other side entered the final quantity",
+        "text": "Check it, then confirm it or enter another one."
+      },
+      "COMPLETED": {
+        "title": "The sale is completed",
+        "text": "The other side confirmed the final quantity."
+      },
+      "CANCELLED": {
+        "title": "An order was cancelled",
+        "text": "The reason is in the history of the order."
+      }
+    }
   },
   "PRICE_ALERT": {
     "title": "Price alert"

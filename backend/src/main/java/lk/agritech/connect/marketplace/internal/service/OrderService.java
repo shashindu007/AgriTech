@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import lk.agritech.connect.marketplace.events.FinalQuantityEntered;
 import lk.agritech.connect.marketplace.events.OrderCompleted;
 import lk.agritech.connect.marketplace.events.OrderStatusChanged;
 import lk.agritech.connect.marketplace.internal.domain.CollectionDate;
@@ -153,6 +154,8 @@ public class OrderService {
 		}
 		if (!isFinalQuantity(quantity, order)) {
 			this.orders.saveFinalQuantity(order, quantity, userId);
+			this.events.publishEvent(new FinalQuantityEntered(order.id(), order.listingId(), order.farmerId(),
+					order.buyerId(), userId, Instant.now()));
 		}
 		return find(orderId, userId);
 	}
@@ -244,8 +247,8 @@ public class OrderService {
 	}
 
 	private void publishStatus(OrderStep step, OrderRow order, long userId) {
-		this.events.publishEvent(
-				new OrderStatusChanged(order.id(), order.farmerId(), order.buyerId(), userId, step.to().name()));
+		this.events.publishEvent(new OrderStatusChanged(order.id(), order.listingId(), order.farmerId(),
+				order.buyerId(), userId, step.to().name(), Instant.now()));
 	}
 
 	private static OrderResponse toResponse(OrderRow order) {

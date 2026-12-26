@@ -183,7 +183,21 @@ describe('Notifications page (ATC-085)', () => {
     ['VERIFICATION_RESULT', { role: 'OFFICER', result: 'APPROVED' }, 'officer account is approved'],
     ['WEATHER_ALERT', {}, 'Weather alert for your crop'],
     ['OFFER_UPDATE', {}, 'News about an offer'],
+    ['OFFER_UPDATE', { result: 'SOMETHING_NEWER' }, 'News about an offer'],
+    ['OFFER_UPDATE', { result: 'SUBMITTED' }, 'You have a new offer'],
+    ['OFFER_UPDATE', { result: 'UPDATED' }, 'A buyer changed an offer'],
+    ['OFFER_UPDATE', { result: 'WITHDRAWN' }, 'A buyer took back an offer'],
+    ['OFFER_UPDATE', { result: 'ACCEPTED' }, 'Your offer was accepted'],
+    ['OFFER_UPDATE', { result: 'REJECTED' }, 'Your offer was not accepted'],
+    ['OFFER_UPDATE', { result: 'ENDS_TODAY_FARMER' }, 'An offer ends today'],
+    ['OFFER_UPDATE', { result: 'ENDS_TODAY_BUYER' }, 'Your offer ends today'],
     ['ORDER_STATUS', {}, 'An order has a new status'],
+    ['ORDER_STATUS', { result: 'SOMETHING_NEWER' }, 'An order has a new status'],
+    ['ORDER_STATUS', { result: 'AWAITING_CONFIRMATION' }, 'suggested a collection date'],
+    ['ORDER_STATUS', { result: 'READY_FOR_COLLECTION' }, 'confirmed the collection date'],
+    ['ORDER_STATUS', { result: 'FINAL_QUANTITY' }, 'entered the final quantity'],
+    ['ORDER_STATUS', { result: 'COMPLETED' }, 'The sale is completed'],
+    ['ORDER_STATUS', { result: 'CANCELLED' }, 'An order was cancelled'],
     ['PRICE_ALERT', {}, 'Price alert'],
     ['SOMETHING_NEWER', {}, 'There is news for you'],
   ])('has a text for %s', async (type, params, text) => {
@@ -191,6 +205,23 @@ describe('Notifications page (ATC-085)', () => {
     renderAt('/notifications')
 
     expect(await screen.findByText(new RegExp(text))).toBeInTheDocument()
+  })
+
+  it('names the crop of an offer or order in the language of the user', async () => {
+    const params = { cropEn: 'Beans', cropSi: 'බෝංචි' }
+    items = [
+      { ...reminder, type: 'OFFER_UPDATE', params: { ...params, result: 'SUBMITTED' } },
+      { ...refusal, type: 'ORDER_STATUS', params: { ...params, result: 'CANCELLED' } },
+    ]
+    renderAt('/notifications')
+
+    const rows = await screen.findAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('Beans · Look at it, then accept or reject it.')
+    expect(rows[1]).toHaveTextContent('Beans · The reason is in the history of the order.')
+
+    act(() => usePreferencesStore.setState({ language: 'si' }))
+    expect(rows[0]).toHaveTextContent('බෝංචි')
+    expect(rows[1]).toHaveTextContent('බෝංචි')
   })
 
   it('says so when there is nothing yet, or when it could not be loaded', async () => {

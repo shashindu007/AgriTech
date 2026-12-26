@@ -141,7 +141,8 @@ public class OfferService {
 				total, expiresAt, request.notes()))) {
 			throw closed();
 		}
-		this.events.publishEvent(new OfferUpdated(offerId, listingId, offer.farmerId(), buyerId));
+		this.events
+			.publishEvent(new OfferUpdated(offerId, listingId, offer.farmerId(), buyerId, offer.revisionNo() + 1));
 		return new OfferResponse(offerId, listingId, request.pricePerUnit(), request.quantity(), offer.unit(), total,
 				expiresAt, request.notes(), OfferStatus.PENDING, offer.revisionNo() + 1);
 	}

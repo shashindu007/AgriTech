@@ -26,11 +26,30 @@ type and params, in the user's language, with the texts of `notifications.json` 
 | `CROP_REMINDER` | crops, `DueReminderJob`, every 15 minutes | works |
 | `VERIFICATION_RESULT` | notifications, listens to `VerificationDecided` of accounts | works |
 | `WEATHER_ALERT` | weather | to connect in ATC-038 |
-| `OFFER_UPDATE`, `ORDER_STATUS` | marketplace | to connect with offers and orders (ATC-069) |
+| `OFFER_UPDATE` | marketplace, `MarketplaceNotificationListener` | works (ATC-069) |
+| `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener` | works (ATC-070) |
 | `PRICE_ALERT` | prices | to connect with price alerts |
 
-The last four types have a general text now. Add a better one, with your params, when you connect
-them. The reminder job runs only where `JOBS_ENABLED=true`.
+`WEATHER_ALERT` and `PRICE_ALERT` have a general text now. Add a better one, with your params, when you
+connect them. The reminder job runs only where `JOBS_ENABLED=true`.
 
 Accounts cannot call `NotificationsApi`, because notifications depends on accounts. That is why it
 publishes an event instead.
+
+## Offers and orders
+
+The marketplace services publish events, and `MarketplaceNotificationListener` in the same module sends
+the notifications, inside the transaction of the change. `params.result` says what happened, and
+`cropEn`, `cropSi` and `cropTa` name the crop. We never say who the other side is.
+
+| `result` | Who hears it | Opens |
+|----------|--------------|-------|
+| `SUBMITTED`, `UPDATED`, `WITHDRAWN` | Farmer | The offers on the listing |
+| `ACCEPTED` | Buyer | The new order |
+| `REJECTED` | Buyer | My offers, rejected |
+| `ENDS_TODAY_FARMER`, `ENDS_TODAY_BUYER` | Both, in the morning of the last day | The offers on the listing, or My offers |
+| `AWAITING_CONFIRMATION` | Buyer: the farmer suggested a collection date | The order |
+| `READY_FOR_COLLECTION` | Farmer: the buyer confirmed the date | The order |
+| `FINAL_QUANTITY`, `COMPLETED`, `CANCELLED` | The side that did not do it | The order |
+
+A new `result` also needs a text in `notificationText.ts` and `notifications.json`.

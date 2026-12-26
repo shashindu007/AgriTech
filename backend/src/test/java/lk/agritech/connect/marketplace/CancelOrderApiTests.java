@@ -171,7 +171,9 @@ class CancelOrderApiTests {
 		cancel(BUYER);
 
 		assertThat(this.events.stream(OrderStatusChanged.class))
-			.containsExactly(new OrderStatusChanged(this.order, this.farmer, this.buyer, this.buyer, "CANCELLED"));
+			.usingRecursiveFieldByFieldElementComparatorIgnoringFields("changedAt")
+			.containsExactly(new OrderStatusChanged(this.order, this.listing, this.farmer, this.buyer, this.buyer,
+					"CANCELLED", null));
 		assertThat(this.events.stream(OrderCompleted.class)).isEmpty();
 	}
 
