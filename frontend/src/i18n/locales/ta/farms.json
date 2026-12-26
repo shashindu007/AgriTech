@@ -125,6 +125,33 @@
     "PIPE": "Pipe-borne water",
     "OTHER": "Other"
   },
+  "history": {
+    "show": "History",
+    "hide": "Hide history",
+    "title": "Changes to {{name}}",
+    "loading": "Loading the history…",
+    "failed": "The history could not be loaded. Check your internet connection.",
+    "retry": "Try again",
+    "empty": "No changes yet.",
+    "added": "Plot added",
+    "removed": "Plot removed",
+    "changed": "Changed",
+    "change": "{{field}}: {{from}} → {{to}}",
+    "notSet": "Not set",
+    "fields": {
+      "NAME": "Name",
+      "AREA": "Area",
+      "SOIL_TYPE": "Soil",
+      "IRRIGATION": "Watering",
+      "WATER_SOURCE": "Water from"
+    },
+    "methodEntered": "Area now entered by you",
+    "methodLengthWidth": "Area now worked out from the length and width",
+    "placeSaved": "Place saved",
+    "placeMoved": "Place moved",
+    "placeRemoved": "Place removed",
+    "private": "Only you can see this history. It never shows where the plot is."
+  },
   "errors": {
     "nameRequired": "Enter a name.",
     "nameTooLong": "Use at most 100 characters.",

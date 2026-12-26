@@ -7,11 +7,14 @@ import type { components } from '../../../api/generated/schema'
 export type Farm = components['schemas']['FarmResponse']
 export type Plot = components['schemas']['PlotResponse']
 export type FarmFormOptions = components['schemas']['FarmFormOptionsResponse']
+export type PlotChange = components['schemas']['PlotChangeResponse']
 
 export const farmKeys = {
   farms: ['farms', 'farms'] as const,
   plots: ['farms', 'plots'] as const,
   formOptions: ['farms', 'form-options'] as const,
+  // Under plots, so every plot change also asks for the history again
+  plotChanges: (plotId: number) => ['farms', 'plots', plotId, 'changes'] as const,
 }
 
 /** My farms, by name, each with the number of plots in use. */
@@ -36,5 +39,13 @@ export function useFarmFormOptions() {
     queryKey: farmKeys.formOptions,
     queryFn: ({ signal }) => api.get<FarmFormOptions>('/api/farms/form-options', signal),
     staleTime: 24 * 60 * 60 * 1000,
+  })
+}
+
+/** The history of one plot (ATC-015), newest first. Asked for when the farmer opens it. */
+export function usePlotChanges(plotId: number) {
+  return useQuery({
+    queryKey: farmKeys.plotChanges(plotId),
+    queryFn: ({ signal }) => api.get<PlotChange[]>(`/api/farms/plots/${plotId}/changes`, signal),
   })
 }
