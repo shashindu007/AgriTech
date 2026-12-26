@@ -25,6 +25,8 @@ const beans: CycleCosts = {
   ],
   firstExpenseDate: '2026-12-02',
   lastExpenseDate: '2026-12-10',
+  incomeTotalLkr: 9000,
+  incomeCount: 2,
 }
 
 const oldChilli: CycleCosts = {
@@ -99,6 +101,14 @@ describe('What my crops cost', () => {
       'SeedsRs 2,000 · 32% of the total',
       'WaterRs 250 · 4% of the total',
     ])
+  })
+
+  it('shows the income saved for each crop', async () => {
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Test Beans' })
+    expect(within(card('Test Beans')).getByText('Income saved: Rs 9,000')).toBeInTheDocument()
+    expect(within(card('Test Chilli')).getByText('No income saved yet.')).toBeInTheDocument()
   })
 
   it('adds up only the growing crops at the top', async () => {
