@@ -3,6 +3,7 @@ import { Outlet } from 'react-router'
 import { AccountLink } from '../components/layout/AccountLink'
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher'
 import { AppLayout } from '../components/ui'
+import { TamilFallbackNote, useLanguageChoice } from '../features/accounts'
 import { NotificationBell } from '../features/notifications'
 import { useSessionStore } from '../stores/session'
 import { pcMenu, phoneMenu } from './navigation'
@@ -12,6 +13,7 @@ export function RootLayout() {
   const { t } = useTranslation()
   const status = useSessionStore((state) => state.status)
   const user = useSessionStore((state) => state.user)
+  const chooseLanguage = useLanguageChoice()
 
   return (
     <AppLayout
@@ -29,12 +31,13 @@ export function RootLayout() {
       }))}
       headerEnd={
         <>
-          <LanguageSwitcher />
+          <LanguageSwitcher onChoose={chooseLanguage} />
           <NotificationBell />
           <AccountLink />
         </>
       }
     >
+      <TamilFallbackNote />
       <Outlet />
     </AppLayout>
   )

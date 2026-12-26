@@ -1,6 +1,6 @@
 # Accounts, sessions and roles
 
-Owner: Winuka. Stories ATC-001 to ATC-004, ATC-006 to ATC-009.
+Owner: Winuka. Stories ATC-001 to ATC-009.
 
 ## Sign-in
 
@@ -63,6 +63,13 @@ is `/api/accounts/me`. The phone and the village are private.
 
 A buyer sees and changes the details with `/api/accounts/buyer-profile`. Phone numbers are saved as
 `+94` and 9 digits, however they were typed.
+
+## Language
+
+`users.preferred_language` (SI, EN or TA) is the user's language (ATC-005). Sign-up saves the
+language of the page; `PUT /api/accounts/me/language` changes it, and the sign-in answer and `/me`
+return it. Emails use it too. The website has no Tamil text yet, so a Tamil user sees English with a
+label, and the choice of Tamil stays saved.
 
 ## What others see (privacy controls)
 
