@@ -2,6 +2,7 @@ package lk.agritech.connect.accounts.internal.service;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 import lk.agritech.connect.accounts.AccountsApi;
 import lk.agritech.connect.accounts.SharedContact;
@@ -60,6 +61,12 @@ class VerificationService implements AccountsApi {
 	@Transactional(readOnly = true)
 	public List<VerificationRequest> findOpenVerifications(Collection<String> roles, int limit, long offset) {
 		return roles.isEmpty() ? List.of() : this.verifications.open(roles, limit, offset);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Long, String> findNames(Collection<Long> userIds) {
+		return userIds.isEmpty() ? Map.of() : this.users.names(userIds);
 	}
 
 	@Override

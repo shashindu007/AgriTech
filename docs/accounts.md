@@ -43,7 +43,9 @@ server. Settings come from `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASS
   real mailbox.
 - **Without `MAIL_HOST`** no email leaves the app; the log says so. Tests always run this way.
 - **On a server**, set the email server from the password manager and `WEBSITE_URL` to the public
-  address. The email server is not part of `/health`.
+  address, in the server `.env`. `compose.staging.yaml` and `compose.prod.yaml` pass all seven
+  settings to the backend and do not start without `MAIL_HOST` and `WEBSITE_URL`. The email server
+  is not part of `/health`.
 
 ## Sign-up
 

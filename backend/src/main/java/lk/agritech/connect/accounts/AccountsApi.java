@@ -2,6 +2,7 @@ package lk.agritech.connect.accounts;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What other modules may ask the accounts module. The verification methods are for the
@@ -18,6 +19,12 @@ public interface AccountsApi {
 
 	/** How many requests {@link #findOpenVerifications} has in total. */
 	long countOpenVerifications(Collection<String> roles);
+
+	/**
+	 * The names of these users, for an administrator screen such as the audit history
+	 * (ATC-097). Never show them to other users. An ID without an account is left out.
+	 */
+	Map<Long, String> findNames(Collection<Long> userIds);
 
 	/**
 	 * Approves a request and gives the role, so the tools of that role open. The user

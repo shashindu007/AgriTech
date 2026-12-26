@@ -1,0 +1,44 @@
+{
+  "page": {
+    "title": "What my crops cost",
+    "intro": "The money you saved as costs, added up for each crop. Only you can see it.",
+    "back": "Back to my farm",
+    "loading": "Adding up your costs…",
+    "loadErrorTitle": "Your costs could not be loaded",
+    "loadErrorText": "Check your internet connection and try again.",
+    "retry": "Try again",
+    "emptyTitle": "No crops yet",
+    "emptyText": "Plan a crop on one of your plots and save what you spend on it. The totals show here.",
+    "openCrops": "Open my crops",
+    "noAccessTitle": "Sign in as a farmer",
+    "noAccessText": "Only farmers can see what their crops cost.",
+    "growingTotal": "Growing crops so far: {{amount}}"
+  },
+  "cycle": {
+    "plot": "On {{plot}}",
+    "plotRemoved": "On {{plot}} (plot removed)",
+    "planted": "Planted {{date}}",
+    "total": "Total spent",
+    "count_one": "{{count}} cost saved",
+    "count_other": "{{count}} costs saved",
+    "between": "From {{first}} to {{last}}",
+    "noCosts": "No costs saved yet.",
+    "byKind": "Costs by kind",
+    "share": "{{percent}}% of the total"
+  },
+  "status": {
+    "ACTIVE": "Growing",
+    "COMPLETED": "Finished",
+    "ABANDONED": "Stopped"
+  },
+  "category": {
+    "SEED": "Seeds",
+    "FERTILIZER": "Fertilizer",
+    "PESTICIDE": "Pesticide",
+    "LABOUR": "Labour",
+    "MACHINERY": "Machinery",
+    "TRANSPORT": "Transport",
+    "WATER": "Water",
+    "OTHER": "Other"
+  }
+}

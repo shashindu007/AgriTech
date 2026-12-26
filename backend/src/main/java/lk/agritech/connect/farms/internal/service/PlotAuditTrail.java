@@ -13,8 +13,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * The one place where the farms module records changes for the audit history (ATC-097): a
- * plot's name, area and unit, and that it was removed. <strong>The place of a plot is
- * private</strong>, so only the fact that it changed is recorded, never the coordinates.
+ * plot's name, area, unit, soil and water (ATC-014), and that it was removed. <strong>The
+ * place of a plot is private</strong>, so only the fact that it changed is recorded,
+ * never the coordinates.
  */
 @Component
 class PlotAuditTrail {
@@ -47,15 +48,23 @@ class PlotAuditTrail {
 		this.audit.record(new AuditEntry(actorId, ARCHIVED, ENTITY, plot.id(), null, PlotValues.of(plot), null));
 	}
 
-	/** The length and width are null for an area that the farmer entered. */
+	/**
+	 * The length and width are null for an area that the farmer entered; the soil and
+	 * water are null when not known.
+	 */
 	record PlotValues(String name, BigDecimal areaValue, String areaUnitCode, BigDecimal areaSqM, BigDecimal length,
-			BigDecimal width, String lengthUnit) {
+			BigDecimal width, String lengthUnit, String soilType, String irrigation, String waterSource) {
 
 		static PlotValues of(PlotResponse plot) {
 			Measurements measured = plot.measurements();
 			return new PlotValues(plot.name(), plot.areaValue(), plot.areaUnitCode(), plot.areaSqM(),
 					(measured != null) ? measured.length() : null, (measured != null) ? measured.width() : null,
-					(measured != null) ? measured.unit().name() : null);
+					(measured != null) ? measured.unit().name() : null, name(plot.conditions().soilType()),
+					name(plot.conditions().irrigation()), name(plot.conditions().waterSource()));
+		}
+
+		private static String name(Enum<?> code) {
+			return (code != null) ? code.name() : null;
 		}
 
 	}

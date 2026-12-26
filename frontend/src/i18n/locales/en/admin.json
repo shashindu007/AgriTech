@@ -6,7 +6,8 @@
     "guidance": "Guidance articles",
     "announcements": "Announcements",
     "weather": "Weather warnings",
-    "dataStatus": "Data status"
+    "dataStatus": "Data status",
+    "auditLog": "Audit history"
   },
   "masterLists": {
     "title": "Master lists",
@@ -133,6 +134,60 @@
       "nameTaken": "Another row already has this name. Use another name.",
       "unitInactive": "Choose a unit from the list.",
       "saveFailed": "The changes were not saved. Check your connection and try again."
+    }
+  },
+  "auditLog": {
+    "title": "Audit history",
+    "intro": "Who changed what, when and why. Nobody can change or remove these rows.",
+    "noAccessTitle": "Only administrators can see the audit history",
+    "noAccessText": "Sign in with an administrator account.",
+    "searchTitle": "Search",
+    "action": "What happened",
+    "entity": "Table",
+    "any": "Any",
+    "entityId": "Record ID",
+    "entityIdHint": "The number of the changed record, for example a plot ID.",
+    "actorId": "User ID",
+    "actorIdHint": "Only the changes of this user.",
+    "from": "From",
+    "to": "Until",
+    "search": "Search",
+    "clear": "Clear the search",
+    "results": "Changes",
+    "loading": "Loading the changes…",
+    "loadError": "The changes could not be loaded. Reload the page to try again.",
+    "empty": "No change matches this search.",
+    "found_one": "{{count}} change found",
+    "found_other": "{{count}} changes found",
+    "record": "{{entity}} #{{id}}",
+    "by": "By {{name}} (user {{id}})",
+    "bySystem": "By the system",
+    "removedUser": "a removed account",
+    "reason": "Reason:",
+    "showValues": "Show before and after",
+    "field": "Field",
+    "before": "Before",
+    "after": "After",
+    "pages": "Pages of changes",
+    "error": {
+      "number": "Enter a whole number above 0, or leave it empty.",
+      "daysReversed": "Choose a last day on or after the first day."
+    },
+    "actions": {
+      "USER_ROLES_CHANGED": "Roles changed",
+      "VERIFICATION_APPROVED": "Verification approved",
+      "VERIFICATION_REJECTED": "Verification refused",
+      "VERIFICATION_REMOVED": "Verification removed",
+      "PLOT_CHANGED": "Plot changed",
+      "PLOT_ARCHIVED": "Plot removed",
+      "GUIDANCE_PUBLISHED": "Guidance published",
+      "GUIDANCE_SENT_BACK": "Guidance sent back",
+      "GUIDANCE_CORRECTED": "Guidance corrected",
+      "GUIDANCE_ARCHIVED": "Guidance archived",
+      "PRICE_CORRECTED": "Price corrected",
+      "WEATHER_WARNING_ADDED": "Weather warning added",
+      "WEATHER_WARNING_CORRECTED": "Weather warning corrected",
+      "WEATHER_WARNING_ENDED": "Weather warning ended"
     }
   }
 }
