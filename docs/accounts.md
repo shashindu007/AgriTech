@@ -1,6 +1,6 @@
 # Accounts, sessions and roles
 
-Owner: Winuka. Stories ATC-001, ATC-002, ATC-007, ATC-008 and ATC-009.
+Owner: Winuka. Stories ATC-001 to ATC-009.
 
 ## Sign-in
 
@@ -16,6 +16,37 @@ Owner: Winuka. Stories ATC-001, ATC-002, ATC-007, ATC-008 and ATC-009.
   account (30, then one more every 2 minutes). The counts are in Valkey.
 - The times are in `application.properties` (`agritech.accounts.session.*`).
 
+## Forgotten password
+
+1. "Forgot your password?" on the sign-in page sends `POST /api/accounts/password-reset/request`
+   with the email. The answer is always 202, so nobody can find out who has an account.
+2. An active account gets an email in its language (Tamil in English for now) with a link to
+   `/reset-password#token=...`. The code is after `#`, so the browser never sends it to a server,
+   not even in a `Referer` header. The page removes it from the address at once.
+3. The page sends the code and the new password to `POST /api/accounts/password-reset/confirm`.
+
+| Rule | Value |
+|------|-------|
+| A link works | once, for 30 minutes |
+| Links per account | 3 an hour; more requests get the same 202 but no email |
+| Stored | only the SHA-256 hash of the code (table `verification_codes`) |
+| A new password | follows the sign-up rules, ends every session and every other link |
+
+### Emails
+
+`EmailSender` in `shared.mail` sends in the background, so a request never waits for the email
+server. Settings come from `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`,
+`MAIL_STARTTLS`, `MAIL_FROM` and `WEBSITE_URL` (the start of every link).
+
+- **On a laptop**, `docker compose -f infra/docker/compose.local.yaml up -d` starts Mailpit too.
+  With the values of `.env.example`, every email shows at http://localhost:8025 and none reaches a
+  real mailbox.
+- **Without `MAIL_HOST`** no email leaves the app; the log says so. Tests always run this way.
+- **On a server**, set the email server from the password manager and `WEBSITE_URL` to the public
+  address, in the server `.env`. `compose.staging.yaml` and `compose.prod.yaml` pass all seven
+  settings to the backend and do not start without `MAIL_HOST` and `WEBSITE_URL`. The email server
+  is not part of `/health`.
+
 ## Sign-up
 
 | Who | Endpoint | Role | Own details |
@@ -25,8 +56,37 @@ Owner: Winuka. Stories ATC-001, ATC-002, ATC-007, ATC-008 and ATC-009.
 | Agro-dealer | `POST /api/accounts/register/dealer` | DEALER after approval | `dealer_profiles` |
 | Agricultural officer | `POST /api/accounts/register/officer` | OFFICER after approval | `officer_profiles` |
 
+A farmer sees and changes the details with `/api/accounts/farmer-profile` (ATC-004): district,
+village, phone, the year they started farming and a few words about the farm. Only the district is
+needed. The answer holds the profile only, never the account (email, password, status, roles); that
+is `/api/accounts/me`. The phone and the village are private.
+
 A buyer sees and changes the details with `/api/accounts/buyer-profile`. Phone numbers are saved as
 `+94` and 9 digits, however they were typed.
+
+## Language
+
+`users.preferred_language` (SI, EN or TA) is the user's language (ATC-005). Sign-up saves the
+language of the page; `PUT /api/accounts/me/language` changes it, and the sign-in answer and `/me`
+return it. Emails use it too. The website has no Tamil text yet, so a Tamil user sees English with a
+label, and the choice of Tamil stays saved.
+
+## What others see (privacy controls)
+
+Everything is private until the user shares it (ATC-006). On the profile page each user chooses
+whether the people they trade with see their name, phone, email and, for farmers, village
+(`GET/PUT /api/accounts/me/privacy`). The page shows exactly what they see now. The table is
+`privacy_settings`; no row means nothing is shared.
+
+Another module that shows the other side of a trade, for example an order, asks:
+
+```java
+SharedContact contact = accountsApi.findSharedContact(otherUserId); // null fields are hidden
+```
+
+- Call it only for someone who really trades with this user: the module checks that first.
+- A blocked account shares nothing. Never read the contact details any other way.
+- The exact place of a plot has its own switch (`plots.share_exact_location`, ATC-011).
 
 ## Verification
 

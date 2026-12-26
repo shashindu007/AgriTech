@@ -50,6 +50,15 @@ services:
     environment:
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
 
+  # Catches every email of the app, such as password reset links (ATC-003): nothing reaches a
+  # real mailbox. Read them at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
   # --- The app itself: only started with "--profile app" ----------------------------------
 
   backend:
@@ -71,6 +80,11 @@ services:
       VALKEY_PORT: "6379"
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      # Every email goes to Mailpit; the links point to the website on WEB_PORT
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_STARTTLS: "false"
+      WEBSITE_URL: http://localhost:${WEB_PORT:-3000}
       # Background jobs, such as the weather alerts (docs/weather.md)
       JOBS_ENABLED: ${JOBS_ENABLED:-true}
       # Uploaded photos (docs/uploads.md): a folder the app may write to, gone with the container

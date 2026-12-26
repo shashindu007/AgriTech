@@ -45,8 +45,10 @@ class EndpointPermissionTests {
 		RULES.put("POST /api/admin/reports", ALL_ROLES);
 		RULES.put("/api/admin/**", Set.of("ADMIN"));
 		RULES.put("/api/accounts/me", ALL_ROLES);
+		RULES.put("/api/accounts/me/**", ALL_ROLES);
 		RULES.put("/api/accounts/application/**", ALL_ROLES);
 		RULES.put("/api/accounts/buyer-profile/**", Set.of("BUYER"));
+		RULES.put("/api/accounts/farmer-profile/**", Set.of("FARMER"));
 		RULES.put("/api/shared/districts", ALL_ROLES);
 		RULES.put("/api/shared/units", ALL_ROLES);
 		RULES.put("/api/shared/files/**", ALL_ROLES);
@@ -54,6 +56,7 @@ class EndpointPermissionTests {
 		RULES.put("/api/farms/**", Set.of("FARMER"));
 		RULES.put("/api/crops/crops/**", ALL_ROLES);
 		RULES.put("/api/crops/**", Set.of("FARMER"));
+		RULES.put("/api/finance/**", Set.of("FARMER"));
 		RULES.put("/api/guidance/announcements", ALL_ROLES);
 		RULES.put("/api/guidance/**", Set.of("FARMER", "OFFICER", "ADMIN"));
 		RULES.put("/api/prices/**", Set.of("FARMER", "BUYER", "ADMIN"));

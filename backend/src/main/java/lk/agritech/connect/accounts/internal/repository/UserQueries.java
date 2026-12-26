@@ -106,6 +106,14 @@ public class UserQueries {
 			update users set full_name = :fullName, updated_at = now() where id = :id
 			""";
 
+	private static final String SET_LANGUAGE = """
+			update users set preferred_language = :language, updated_at = now() where id = :id
+			""";
+
+	private static final String SET_PASSWORD_HASH = """
+			update users set password_hash = :passwordHash, updated_at = now() where id = :id
+			""";
+
 	private static final String SET_LAST_LOGIN = """
 			update users set last_login_at = :now where id = :id
 			""";
@@ -219,6 +227,20 @@ public class UserQueries {
 
 	public void removeRole(long userId, Role role) {
 		this.jdbc.sql(REMOVE_ROLE).param("userId", userId).param("roleId", role.id()).update();
+	}
+
+	/**
+	 * @param language SI, EN or TA
+	 */
+	public void setLanguage(long id, String language) {
+		this.jdbc.sql(SET_LANGUAGE).param("id", id).param("language", language).update();
+	}
+
+	/**
+	 * @param passwordHash the BCrypt hash of the new password, never the password
+	 */
+	public void setPasswordHash(long id, String passwordHash) {
+		this.jdbc.sql(SET_PASSWORD_HASH).param("id", id).param("passwordHash", passwordHash).update();
 	}
 
 	public void setLastLogin(long id, Instant now) {

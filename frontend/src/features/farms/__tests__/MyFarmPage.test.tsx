@@ -124,6 +124,17 @@ describe('My farm page', () => {
     expect(screen.getByRole('button', { name: 'Add a farm' })).toBeInTheDocument()
   })
 
+  it('links to what the crops cost once there is a plot', async () => {
+    farms = [hillFarm]
+    plots = [northField]
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: 'See what my crops cost' })).toHaveAttribute(
+      'href',
+      '/farm/costs',
+    )
+  })
+
   it('shows each farm with its district, village and plots', async () => {
     farms = [hillFarm]
     plots = [northField]

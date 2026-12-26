@@ -1,0 +1,171 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSessionStore } from '../../../stores/session'
+import type { FarmerProfile } from '../api/farmerProfile'
+import { ProfilePage } from '../pages/ProfilePage'
+
+const URL = '/api/accounts/farmer-profile'
+
+// Made-up people only (docs/rules/README.md)
+const saved: FarmerProfile = {
+  fullName: 'Test Farmer',
+  profile: {
+    districtId: 4,
+    village: 'Test Village',
+    phone: '+94771234567',
+    farmingSince: 2010,
+    about: 'Paddy and vegetables.',
+  },
+}
+
+let profile: FarmerProfile | null
+let requests: { method: string; path: string; body?: unknown }[]
+let changeAnswer: (body: unknown) => Response
+
+const json = (status: number, body: unknown) => Response.json(body, { status })
+
+beforeEach(() => {
+  profile = saved
+  requests = []
+  changeAnswer = () => json(500, {})
+  signIn('FARMER')
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET'
+    if (path === '/api/accounts/register/form-options') {
+      return json(200, {
+        districts: [
+          { id: 4, nameEn: 'Kandy', nameSi: 'මහනුවර' },
+          { id: 7, nameEn: 'Galle', nameSi: 'ගාල්ල' },
+        ],
+      })
+    }
+    if (path !== URL) return json(404, { status: 404 })
+    if (method === 'GET') {
+      return profile ? json(200, profile) : json(404, { status: 404, code: 'NOT_FOUND' })
+    }
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined
+    requests.push({ method, path, body })
+    return changeAnswer(body)
+  })
+  // Fri 25 Dec 2026 in Sri Lanka. Only Date is faked, so timers still run.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-25T04:30:00Z'))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+function signIn(role: string) {
+  useSessionStore
+    .getState()
+    .signIn('token-1', { id: 1, fullName: 'Test Farmer', email: 'f@example.com', roles: [role] })
+}
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <ProfilePage />
+    </QueryClientProvider>,
+  )
+}
+
+async function openForm() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Change details' }))
+  await waitFor(() => expect(screen.getByLabelText('District of your farm')).toHaveValue('4'))
+}
+
+describe('Farmer profile (ATC-004)', () => {
+  it('shows the saved details and says that they are private', async () => {
+    renderPage()
+
+    expect(await screen.findByText('Test Village')).toBeVisible()
+    expect(await screen.findByText('Kandy')).toBeVisible()
+    expect(screen.getByText('+94771234567')).toBeVisible()
+    expect(screen.getByText('2010')).toBeVisible()
+    expect(screen.getByText('Paddy and vegetables.')).toBeVisible()
+    expect(screen.getByText(/Only you see your phone number and village/)).toBeVisible()
+  })
+
+  it('is only for farmers', () => {
+    signIn('BUYER')
+    renderPage()
+
+    expect(screen.queryByText('Loading your farmer details…')).not.toBeInTheDocument()
+    expect(screen.queryByText('Farmer details')).not.toBeInTheDocument()
+  })
+
+  it('saves changed details and leaves empty fields out', async () => {
+    changeAnswer = (body) => json(200, { ...saved, ...(body as object) })
+    renderPage()
+
+    await openForm()
+    const name = screen.getByLabelText('Your name')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'New Name')
+    await userEvent.selectOptions(screen.getByLabelText('District of your farm'), 'Galle')
+    await userEvent.clear(screen.getByLabelText('Village or town (optional)'))
+    await userEvent.clear(screen.getByLabelText('Phone number (optional)'))
+    await userEvent.type(screen.getByLabelText('Phone number (optional)'), '071 222 3333')
+    await userEvent.clear(screen.getByLabelText('About your farm (optional)'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Galle')).toBeVisible()
+    expect(requests).toEqual([
+      {
+        method: 'PUT',
+        path: URL,
+        body: {
+          fullName: 'New Name',
+          profile: { districtId: 7, phone: '071 222 3333', farmingSince: 2010 },
+        },
+      },
+    ])
+    expect(useSessionStore.getState().user?.fullName).toBe('New Name')
+  })
+
+  it('refuses a year in the future and a wrong phone number before sending', async () => {
+    renderPage()
+
+    await openForm()
+    const year = screen.getByLabelText('Farming since (optional)')
+    await userEvent.clear(year)
+    await userEvent.type(year, '2027')
+    const phone = screen.getByLabelText('Phone number (optional)')
+    await userEvent.clear(phone)
+    await userEvent.type(phone, '12345')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Enter a year from 1940 until 2026.')).toBeVisible()
+    expect(screen.getByText('Enter a phone number like 077 123 4567.')).toBeVisible()
+    expect(requests).toEqual([])
+  })
+
+  it('shows the field the server refused', async () => {
+    changeAnswer = () =>
+      json(400, {
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        errors: [{ field: 'profile.districtId', message: 'Choose a district from the list.' }],
+      })
+    renderPage()
+
+    await openForm()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Check this field.')).toBeVisible()
+    expect(screen.queryByText(/could not be saved/)).not.toBeInTheDocument()
+  })
+
+  it('opens the form at once when nothing is saved yet', async () => {
+    profile = null
+    renderPage()
+
+    expect(await screen.findByLabelText('Your name')).toHaveValue('Test Farmer')
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
+  })
+})
