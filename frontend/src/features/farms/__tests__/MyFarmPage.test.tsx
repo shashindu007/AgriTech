@@ -497,6 +497,17 @@ describe('My farm page', () => {
     )
   })
 
+  it('links to what the crops cost once there is a plot', async () => {
+    farms = [hillFarm]
+    plots = [northField]
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: 'See what my crops cost' })).toHaveAttribute(
+      'href',
+      '/farm/costs',
+    )
+  })
+
   it('tells someone who is not signed in as a farmer to sign in', async () => {
     vi.stubGlobal('fetch', async () => json(401, { status: 401, code: 'UNAUTHORIZED' }))
     renderPage()

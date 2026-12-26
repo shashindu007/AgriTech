@@ -1,0 +1,160 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { usePreferencesStore } from '../../../stores/preferences'
+import type { CycleCosts } from '../api/queries'
+import { CropCostsPage } from '../pages/CropCostsPage'
+
+// Made-up crops and costs only (docs/rules/README.md)
+const beans: CycleCosts = {
+  cropCycleId: 21,
+  crop: { nameEn: 'Test Beans', nameSi: 'බෝංචි', nameTa: '' },
+  plotId: 11,
+  plotName: 'North Field',
+  plotRemoved: false,
+  status: 'ACTIVE',
+  plantingDate: '2026-12-01',
+  totalLkr: 6250,
+  expenseCount: 4,
+  categories: [
+    { category: 'LABOUR', amountLkr: 4000 },
+    { category: 'SEED', amountLkr: 2000 },
+    { category: 'WATER', amountLkr: 250 },
+  ],
+  firstExpenseDate: '2026-12-02',
+  lastExpenseDate: '2026-12-10',
+}
+
+const oldChilli: CycleCosts = {
+  cropCycleId: 7,
+  crop: { nameEn: 'Test Chilli', nameSi: 'මිරිස්', nameTa: '' },
+  plotId: 12,
+  plotName: 'Old Field',
+  plotRemoved: true,
+  status: 'COMPLETED',
+  plantingDate: '2026-05-01',
+  totalLkr: 0,
+  expenseCount: 0,
+  categories: [],
+}
+
+function json(status: number, body?: unknown): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': status < 400 ? 'application/json' : 'application/problem+json' },
+  })
+}
+
+/** What the server answers next; a function so a test can change it before a retry */
+let answer: () => Response
+
+beforeEach(() => {
+  answer = () => json(200, [beans, oldChilli])
+  vi.stubGlobal('fetch', async (path: string) =>
+    String(path) === '/api/finance/cycles' ? answer() : json(404, { status: 404 }),
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  usePreferencesStore.getState().setLanguage('en')
+})
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter([{ path: '/farm/costs', element: <CropCostsPage /> }], {
+    initialEntries: ['/farm/costs'],
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+}
+
+function card(crop: string): HTMLElement {
+  const section = screen.getByRole('heading', { name: crop }).closest('section')
+  if (!section) throw new Error(`No card for ${crop}`)
+  return section
+}
+
+describe('What my crops cost', () => {
+  it('shows the total of each crop and its kinds of cost, the largest first', async () => {
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'Test Beans' })).toBeInTheDocument()
+    const beansCard = card('Test Beans')
+    expect(within(beansCard).getByText('Growing')).toBeInTheDocument()
+    expect(within(beansCard).getByText('On North Field')).toBeInTheDocument()
+    expect(within(beansCard).getByText('Rs 6,250')).toBeInTheDocument()
+    expect(within(beansCard).getByText(/4 costs saved/)).toBeInTheDocument()
+
+    const kinds = within(
+      within(beansCard).getByRole('list', { name: 'Costs by kind' }),
+    ).getAllByRole('listitem')
+    expect(kinds.map((kind) => kind.textContent)).toEqual([
+      'LabourRs 4,000 · 64% of the total',
+      'SeedsRs 2,000 · 32% of the total',
+      'WaterRs 250 · 4% of the total',
+    ])
+  })
+
+  it('adds up only the growing crops at the top', async () => {
+    renderPage()
+
+    expect(await screen.findByText('Growing crops so far: Rs 6,250')).toBeInTheDocument()
+  })
+
+  it('says when a crop has no costs, and when its plot was removed', async () => {
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Test Chilli' })
+    const chilli = card('Test Chilli')
+    expect(within(chilli).getByText('Finished')).toBeInTheDocument()
+    expect(within(chilli).getByText('On Old Field (plot removed)')).toBeInTheDocument()
+    expect(within(chilli).getByText('Rs 0')).toBeInTheDocument()
+    expect(within(chilli).getByText('No costs saved yet.')).toBeInTheDocument()
+    expect(within(chilli).queryByRole('list')).not.toBeInTheDocument()
+  })
+
+  it('shows the crop and kinds of cost in Sinhala', async () => {
+    usePreferencesStore.getState().setLanguage('si')
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'බෝංචි' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'මගේ බෝගවලට ගිය වියදම' }),
+    ).toBeInTheDocument()
+  })
+
+  it('invites a farmer without crops to plan one', async () => {
+    answer = () => json(200, [])
+    renderPage()
+
+    expect(await screen.findByText('No crops yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open my crops' })).toHaveAttribute(
+      'href',
+      '/farm/crops',
+    )
+  })
+
+  it('offers to try again when the costs cannot be loaded', async () => {
+    answer = () => json(500, { status: 500, code: 'INTERNAL_ERROR' })
+    renderPage()
+
+    expect(await screen.findByText('Your costs could not be loaded')).toBeInTheDocument()
+    answer = () => json(200, [beans])
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('heading', { name: 'Test Beans' })).toBeInTheDocument()
+  })
+
+  it('tells someone who is not signed in as a farmer to sign in', async () => {
+    answer = () => json(403, { status: 403, code: 'FORBIDDEN' })
+    renderPage()
+
+    expect(await screen.findByText('Sign in as a farmer')).toBeInTheDocument()
+  })
+})

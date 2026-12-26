@@ -1,0 +1,196 @@
+package lk.agritech.connect.finance;
+
+import java.util.Set;
+
+import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.farms.FarmsTestData;
+import lk.agritech.connect.shared.security.AccessTokenIssuer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Expense totals of a crop cycle (ATC-026). Made-up farmers, crops and costs only. */
+@IntegrationTest
+@AutoConfigureMockMvc
+class CostSummaryApiTests {
+
+	private static final String CYCLES = "/api/finance/cycles";
+
+	@Autowired
+	private MockMvcTester mvc;
+
+	@Autowired
+	private AccessTokenIssuer issuer;
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	private FarmsTestData farms;
+
+	private long me;
+
+	private int beans;
+
+	private long myPlot;
+
+	@BeforeEach
+	void createTestData() {
+		this.farms = new FarmsTestData(this.jdbc);
+		deleteAll();
+		this.beans = this.jdbc.queryForObject(
+				"insert into crops (name_en, name_si, category) values ('Test Beans', 'බෝංචි', 'VEGETABLE') returning id",
+				Integer.class);
+		this.me = this.farms.farmer();
+		this.myPlot = this.farms.plot(this.farms.farm(this.me, "Hill Farm"), "North Field");
+	}
+
+	@AfterEach
+	void deleteAll() {
+		this.jdbc.update("delete from input_usages");
+		this.jdbc.update("delete from expenses");
+		this.jdbc.update("delete from farm_activities");
+		this.jdbc.update("delete from crop_stage_changes");
+		this.jdbc.update("delete from crop_cycles");
+		this.jdbc.update("delete from crops");
+		this.farms.deleteAll();
+	}
+
+	@Test
+	void addsUpTheCostsByKindLargestFirst() {
+		long cycle = cycle(this.myPlot, "2026-12-01", "ACTIVE");
+		cost(cycle, "SEED", "1500.50", "2026-12-02");
+		cost(cycle, "LABOUR", "4000", "2026-12-05");
+		cost(cycle, "SEED", "499.50", "2026-12-10");
+		cost(cycle, "WATER", "250", "2026-12-08");
+
+		MvcTestResult summary = get(CYCLES + "/" + cycle + "/summary");
+
+		assertThat(summary).hasStatusOk();
+		assertThat(summary).bodyJson().extractingPath("$.cropCycleId").isEqualTo((int) cycle);
+		assertThat(summary).bodyJson().extractingPath("$.crop.nameEn").isEqualTo("Test Beans");
+		assertThat(summary).bodyJson().extractingPath("$.crop.nameSi").isEqualTo("බෝංචි");
+		assertThat(summary).bodyJson().extractingPath("$.plotName").isEqualTo("North Field");
+		assertThat(summary).bodyJson().extractingPath("$.totalLkr").isEqualTo(6250.0);
+		assertThat(summary).bodyJson().extractingPath("$.expenseCount").isEqualTo(4);
+		assertThat(summary).bodyJson().extractingPath("$.categories.length()").isEqualTo(3);
+		assertThat(summary).bodyJson().extractingPath("$.categories[0].category").isEqualTo("LABOUR");
+		assertThat(summary).bodyJson().extractingPath("$.categories[0].amountLkr").isEqualTo(4000.0);
+		assertThat(summary).bodyJson().extractingPath("$.categories[1].category").isEqualTo("SEED");
+		assertThat(summary).bodyJson().extractingPath("$.categories[1].amountLkr").isEqualTo(2000.0);
+		assertThat(summary).bodyJson().extractingPath("$.categories[2].category").isEqualTo("WATER");
+		assertThat(summary).bodyJson().extractingPath("$.firstExpenseDate").isEqualTo("2026-12-02");
+		assertThat(summary).bodyJson().extractingPath("$.lastExpenseDate").isEqualTo("2026-12-10");
+	}
+
+	@Test
+	void aNewCostIsInTheTotalAtOnce() {
+		long cycle = cycle(this.myPlot, "2026-12-01", "ACTIVE");
+		cost(cycle, "SEED", "100", "2026-12-02");
+		assertThat(get(CYCLES + "/" + cycle + "/summary")).bodyJson().extractingPath("$.totalLkr").isEqualTo(100.0);
+
+		cost(cycle, "FERTILIZER", "50.25", "2026-12-03");
+
+		assertThat(get(CYCLES + "/" + cycle + "/summary")).bodyJson().extractingPath("$.totalLkr").isEqualTo(150.25);
+	}
+
+	@Test
+	void aCropWithoutCostsHasZero() {
+		long cycle = cycle(this.myPlot, "2026-12-01", "ACTIVE");
+
+		MvcTestResult summary = get(CYCLES + "/" + cycle + "/summary");
+
+		assertThat(summary).bodyJson().extractingPath("$.totalLkr").isEqualTo(0.0);
+		assertThat(summary).bodyJson().extractingPath("$.expenseCount").isEqualTo(0);
+		assertThat(summary).bodyJson().extractingPath("$.categories").asArray().isEmpty();
+		assertThat(summary).bodyJson().extractingPath("$.lastExpenseDate").isNull();
+	}
+
+	@Test
+	void listsMyCropsGrowingFirstThenTheNewest() {
+		long old = cycle(this.myPlot, "2026-06-01", "COMPLETED");
+		long newer = cycle(this.myPlot, "2026-09-01", "ABANDONED");
+		long growing = cycle(this.myPlot, "2026-01-01", "ACTIVE");
+		cost(old, "SEED", "300", "2026-06-02");
+
+		MvcTestResult list = get(CYCLES);
+
+		assertThat(list).hasStatusOk();
+		assertThat(list).bodyJson()
+			.extractingPath("$[*].cropCycleId")
+			.asArray()
+			.containsExactly((int) growing, (int) newer, (int) old);
+		assertThat(list).bodyJson().extractingPath("$[2].totalLkr").isEqualTo(300.0);
+	}
+
+	@Test
+	void anOldCropOnARemovedPlotStillCounts() {
+		long cycle = cycle(this.myPlot, "2026-06-01", "COMPLETED");
+		cost(cycle, "TRANSPORT", "800", "2026-06-20");
+		this.jdbc.update("update plots set archived_at = now() where id = ?", this.myPlot);
+
+		MvcTestResult summary = get(CYCLES + "/" + cycle + "/summary");
+
+		assertThat(summary).hasStatusOk();
+		assertThat(summary).bodyJson().extractingPath("$.plotRemoved").isEqualTo(true);
+		assertThat(summary).bodyJson().extractingPath("$.totalLkr").isEqualTo(800.0);
+	}
+
+	@Test
+	void theCropsOfAnotherFarmerAreNotFoundAndNotListed() {
+		long someoneElse = this.farms.farmer();
+		long theirPlot = this.farms.plot(this.farms.farm(someoneElse, "Their Farm"), "Their Field");
+		long theirCycle = cycle(theirPlot, "2026-12-01", "ACTIVE");
+		cost(theirCycle, "SEED", "999", "2026-12-02");
+
+		assertThat(get(CYCLES + "/" + theirCycle + "/summary")).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(get(CYCLES + "/999999/summary")).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(get(CYCLES)).bodyJson().extractingPath("$").asArray().isEmpty();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "BUYER", "DEALER", "OFFICER", "ADMIN" })
+	void onlyFarmersSeeCosts(String role) {
+		long cycle = cycle(this.myPlot, "2026-12-01", "ACTIVE");
+		String token = this.issuer.issue(this.me, Set.of(role)).value();
+
+		assertThat(this.mvc.get().uri(CYCLES).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange())
+			.hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(this.mvc.get()
+			.uri(CYCLES + "/" + cycle + "/summary")
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.exchange()).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(this.mvc.get().uri(CYCLES).exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
+	}
+
+	private long cycle(long plotId, String plantingDate, String status) {
+		return this.jdbc.queryForObject("""
+				insert into crop_cycles (plot_id, crop_id, planting_date, expected_harvest_date, status)
+				values (?, ?, cast(? as date), cast(? as date) + 90, ?) returning id
+				""", Long.class, plotId, this.beans, plantingDate, plantingDate, status);
+	}
+
+	private void cost(long cycleId, String category, String amount, String date) {
+		this.jdbc.update("""
+				insert into expenses (crop_cycle_id, category, amount_lkr, expense_date)
+				values (?, ?, cast(? as numeric), cast(? as date))
+				""", cycleId, category, amount, date);
+	}
+
+	private MvcTestResult get(String uri) {
+		String token = this.issuer.issue(this.me, Set.of("FARMER")).value();
+		return this.mvc.get().uri(uri).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
+	}
+
+}
