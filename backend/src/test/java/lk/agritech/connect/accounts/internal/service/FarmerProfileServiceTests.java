@@ -9,6 +9,7 @@ import lk.agritech.connect.accounts.internal.repository.FarmerQueries;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries.FarmerRow;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries.FarmerValues;
 import lk.agritech.connect.accounts.internal.repository.UserQueries;
+import lk.agritech.connect.accounts.internal.repository.UserQueries.UserRow;
 import lk.agritech.connect.accounts.internal.web.dto.FarmerDetails;
 import lk.agritech.connect.accounts.internal.web.dto.SaveFarmerProfileRequest;
 import lk.agritech.connect.shared.error.InvalidField;
@@ -36,7 +37,9 @@ class FarmerProfileServiceTests {
 
 	private final UserQueries users = mock();
 
-	private final FarmerProfileService service = new FarmerProfileService(this.farmers, this.users,
+	private final BuyerProfileService buyers = mock();
+
+	private final FarmerProfileService service = new FarmerProfileService(this.farmers, this.users, this.buyers,
 			Clock.fixed(NEW_YEAR_IN_SRI_LANKA, ZoneId.of("Asia/Colombo")));
 
 	@Test
@@ -73,6 +76,31 @@ class FarmerProfileServiceTests {
 		this.service.save(7L, request(null, null));
 
 		verify(this.farmers).update(7L, new FarmerValues(4, null, null, null, null));
+	}
+
+	@Test
+	void aNewNameIsCheckedAgainForAFarmerWhoAlsoBuys() {
+		givenAFarmerNamed("Old Name");
+
+		this.service.save(7L, request(null, null));
+
+		verify(this.buyers).verifiedNameChanged(7L);
+	}
+
+	@Test
+	void theSameNameKeepsTheBuyerBadge() {
+		givenAFarmerNamed("Test Farmer");
+
+		this.service.save(7L, request(null, null));
+
+		verify(this.buyers, never()).verifiedNameChanged(anyLong());
+	}
+
+	private void givenAFarmerNamed(String name) {
+		given(this.users.findById(7L))
+			.willReturn(Optional.of(new UserRow(7L, name, "test.farmer@example.com", "en", true, "hash")));
+		given(this.farmers.find(7L))
+			.willReturn(Optional.of(new FarmerRow(name, new FarmerValues(4, null, null, null, null))));
 	}
 
 	private static SaveFarmerProfileRequest request(Integer farmingSince, String phone) {

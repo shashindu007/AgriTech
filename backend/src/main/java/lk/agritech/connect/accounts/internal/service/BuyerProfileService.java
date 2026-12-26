@@ -85,15 +85,24 @@ public class BuyerProfileService {
 			this.buyers.update(userId, details.businessName(), details.districtId(), phone);
 			if (!before.fullName().equals(request.fullName())
 					|| !Objects.equals(before.businessName(), details.businessName())) {
-				this.verifications.removeApproval(userId, Role.BUYER, null)
-					.ifPresent((requestId) -> this.audit.verificationRemoved(requestId, userId, Role.BUYER, userId));
-				// An administrator must see the new name before deciding
-				if (this.verifications.deleteOpen(userId, Role.BUYER)) {
-					this.verifications.insert(userId, Role.BUYER);
-				}
+				verifiedNameChanged(userId);
 			}
 		}
 		return get(userId);
+	}
+
+	/**
+	 * A name an administrator checked, or is about to check, has changed: an approval is
+	 * taken back and an open request is made new. Also for a buyer who changes the name
+	 * on another profile. Call it inside the transaction that changes the name.
+	 */
+	void verifiedNameChanged(long userId) {
+		this.verifications.removeApproval(userId, Role.BUYER, null)
+			.ifPresent((requestId) -> this.audit.verificationRemoved(requestId, userId, Role.BUYER, userId));
+		// An administrator must see the new name before deciding
+		if (this.verifications.deleteOpen(userId, Role.BUYER)) {
+			this.verifications.insert(userId, Role.BUYER);
+		}
 	}
 
 	/**

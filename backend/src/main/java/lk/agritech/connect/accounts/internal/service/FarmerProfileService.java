@@ -35,16 +35,19 @@ public class FarmerProfileService {
 
 	private final UserQueries users;
 
+	private final BuyerProfileService buyers;
+
 	private final Clock clock;
 
 	@Autowired
-	FarmerProfileService(FarmerQueries farmers, UserQueries users) {
-		this(farmers, users, Clock.system(SRI_LANKA));
+	FarmerProfileService(FarmerQueries farmers, UserQueries users, BuyerProfileService buyers) {
+		this(farmers, users, buyers, Clock.system(SRI_LANKA));
 	}
 
-	FarmerProfileService(FarmerQueries farmers, UserQueries users, Clock clock) {
+	FarmerProfileService(FarmerQueries farmers, UserQueries users, BuyerProfileService buyers, Clock clock) {
 		this.farmers = farmers;
 		this.users = users;
+		this.buyers = buyers;
 		this.clock = clock;
 	}
 
@@ -61,7 +64,8 @@ public class FarmerProfileService {
 	}
 
 	/**
-	 * Saves the name and the details.
+	 * Saves the name and the details. A farmer who is also a verified buyer and changes
+	 * the name is not a verified buyer any more (ATC-091).
 	 * @throws InvalidInputException when the district is not offered or the year is in
 	 * the future (400)
 	 */
@@ -85,7 +89,13 @@ public class FarmerProfileService {
 
 		FarmerValues values = new FarmerValues(details.districtId(), details.village(),
 				PhoneNumber.normalize(details.phone()), details.farmingSince(), details.about());
+		boolean renamed = this.users.findById(userId)
+			.filter((user) -> !user.fullName().equals(request.fullName()))
+			.isPresent();
 		this.users.setFullName(userId, request.fullName());
+		if (renamed) {
+			this.buyers.verifiedNameChanged(userId);
+		}
 		if (before == null) {
 			this.farmers.insert(userId, values);
 		}

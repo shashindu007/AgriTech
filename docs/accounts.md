@@ -94,7 +94,8 @@ A buyer can use the market without being verified. `POST
 /api/accounts/buyer-profile/verification-request` asks for it. The table `verification_requests`
 keeps every request; the newest one of a user and role is the state now, and only `APPROVED` counts
 as verified. A verified buyer who changes the name or the business name becomes `REMOVED` and asks
-again, because an administrator checked the old name.
+again, because an administrator checked the old name. This also happens when a buyer who is a farmer
+too changes the name on the farmer profile.
 
 ### Dealers and officers
 
