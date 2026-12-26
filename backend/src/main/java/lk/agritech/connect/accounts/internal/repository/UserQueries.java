@@ -4,7 +4,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import lk.agritech.connect.accounts.internal.domain.Role;
@@ -57,6 +60,10 @@ public class UserQueries {
 
 	private static final String FIND_BY_ID = """
 			select id, full_name, email, preferred_language, status, password_hash from users where id = :id
+			""";
+
+	private static final String NAMES = """
+			select id, full_name from users where id in (:ids)
 			""";
 
 	/**
@@ -164,6 +171,15 @@ public class UserQueries {
 
 	public Optional<UserRow> findById(long id) {
 		return this.jdbc.sql(FIND_BY_ID).param("id", id).query(UserQueries::toUser).optional();
+	}
+
+	/** The name of each user that exists; the caller gives at least one ID. */
+	public Map<Long, String> names(Collection<Long> ids) {
+		Map<Long, String> names = new HashMap<>();
+		this.jdbc.sql(NAMES).param("ids", ids).query((row) -> {
+			names.put(row.getLong("id"), row.getString("full_name"));
+		});
+		return names;
 	}
 
 	/**

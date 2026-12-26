@@ -40,6 +40,7 @@ export function useSavePlot() {
             areaUnitCode: plot.areaUnitCode,
             measurements: plot.measurements,
             location: plot.location,
+            conditions: plot.conditions,
           } satisfies PlotValues)
         : api.post<Plot>('/api/farms/plots', plot),
     onSettled: () => refresh(),

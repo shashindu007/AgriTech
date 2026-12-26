@@ -71,6 +71,16 @@ services:
       FILES_R2_ENDPOINT: ${FILES_R2_ENDPOINT:?set FILES_R2_ENDPOINT in .env (docs/uploads.md)}
       FILES_R2_ACCESS_KEY_ID: ${FILES_R2_ACCESS_KEY_ID:?set FILES_R2_ACCESS_KEY_ID in .env (docs/uploads.md)}
       FILES_R2_SECRET_ACCESS_KEY: ${FILES_R2_SECRET_ACCESS_KEY:?set FILES_R2_SECRET_ACCESS_KEY in .env (docs/uploads.md)}
+      # Emails such as password reset links (docs/accounts.md), from the password manager
+      # Required: without MAIL_HOST the app says a link was sent but no email leaves it
+      MAIL_HOST: ${MAIL_HOST:?set MAIL_HOST in .env (docs/accounts.md)}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@agritech.lk}
+      # The public address of the production website: every link in an email starts with it
+      WEBSITE_URL: ${WEBSITE_URL:?set WEBSITE_URL in .env, the public address of the website}
       # JSON log lines for Loki (docs/monitoring/logs.md)
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       # Error tracking (docs/monitoring/sentry.md). Empty DSN = Sentry off.

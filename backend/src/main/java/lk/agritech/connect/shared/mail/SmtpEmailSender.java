@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.util.StringUtils;
 
@@ -25,28 +26,41 @@ class SmtpEmailSender implements EmailSender, DisposableBean {
 	/** How long to wait for the server, so a thread never hangs. */
 	private static final String TIMEOUT_MS = "10000";
 
-	private final JavaMailSenderImpl mail = new JavaMailSenderImpl();
+	private final JavaMailSender mail;
 
 	private final String from;
 
 	private final ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor();
 
 	SmtpEmailSender(MailProperties properties) {
-		this.mail.setHost(properties.host());
-		this.mail.setPort(properties.port());
-		if (StringUtils.hasText(properties.username())) {
-			this.mail.setUsername(properties.username());
-			this.mail.setPassword(properties.password());
+		this(mailClient(properties), properties.from());
+	}
+
+	/** Tests pass in a mail client that never connects. */
+	SmtpEmailSender(JavaMailSender mail, String from) {
+		this.mail = mail;
+		this.from = from;
+	}
+
+	/** The SMTP client for the settings, with timeouts so a thread never hangs. */
+	static JavaMailSenderImpl mailClient(MailProperties properties) {
+		JavaMailSenderImpl mail = new JavaMailSenderImpl();
+		mail.setHost(properties.host());
+		mail.setPort(properties.port());
+		boolean signIn = StringUtils.hasText(properties.username());
+		if (signIn) {
+			mail.setUsername(properties.username());
+			mail.setPassword(properties.password());
 		}
-		this.mail.setDefaultEncoding("UTF-8");
-		Properties smtp = this.mail.getJavaMailProperties();
-		smtp.setProperty("mail.smtp.auth", String.valueOf(StringUtils.hasText(properties.username())));
+		mail.setDefaultEncoding("UTF-8");
+		Properties smtp = mail.getJavaMailProperties();
+		smtp.setProperty("mail.smtp.auth", String.valueOf(signIn));
 		smtp.setProperty("mail.smtp.starttls.enable", String.valueOf(properties.startTls()));
 		smtp.setProperty("mail.smtp.starttls.required", String.valueOf(properties.startTls()));
 		smtp.setProperty("mail.smtp.connectiontimeout", TIMEOUT_MS);
 		smtp.setProperty("mail.smtp.timeout", TIMEOUT_MS);
 		smtp.setProperty("mail.smtp.writetimeout", TIMEOUT_MS);
-		this.from = properties.from();
+		return mail;
 	}
 
 	@Override

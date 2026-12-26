@@ -12,3 +12,11 @@ useDefault = true
 description = "change-me- placeholder values (.env.example)"
 regexTarget = "match"
 regexes = ['''change-me-[A-Za-z0-9-]*''']
+
+# The new password that the password reset tests type in (ATC-003: PasswordResetApiTests.java,
+# PasswordReset.test.tsx). It only exists in throwaway test databases. Match this exact value: a
+# real password in the same files is still found.
+[[allowlists]]
+description = "password reset test password"
+regexTarget = "match"
+regexes = ['''chilli2027garden''']

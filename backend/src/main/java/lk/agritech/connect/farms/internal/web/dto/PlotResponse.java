@@ -1,5 +1,7 @@
 package lk.agritech.connect.farms.internal.web.dto;
 
+import lk.agritech.connect.farms.internal.domain.PlotConditions;
+
 import java.math.BigDecimal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -19,9 +21,10 @@ import lk.agritech.connect.farms.internal.domain.AreaMethod;
  * {@code measurements} and so is an estimate (ATC-012)
  * @param measurements the length and width as entered, or null
  * @param location the exact place, or null when none is saved. Only the owner gets this.
+ * @param conditions the soil and water (ATC-014); each one null when not known
  */
 public record PlotResponse(long id, long farmId, String name, BigDecimal areaValue, String areaUnitCode,
 		BigDecimal areaSqM, AreaMethod areaMethod, @Schema(nullable = true) Measurements measurements,
-		@Schema(nullable = true) PlotLocation location) {
+		@Schema(nullable = true) PlotLocation location, PlotConditions conditions) {
 
 }

@@ -128,6 +128,11 @@ export function MyFarmPage() {
           {t('page.openReminders')}
         </Link>
       )}
+      {(plots.data?.length ?? 0) > 0 && (
+        <Link to="/farm/costs" className={styles.crops}>
+          {t('page.openCosts')}
+        </Link>
+      )}
       {(plots.data?.length ?? 0) > 0 && lists.data && (
         <div className={styles.areaUnit}>
           <AreaUnitSelect lists={lists.data} />
