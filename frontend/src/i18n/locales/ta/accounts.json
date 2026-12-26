@@ -196,6 +196,7 @@
     "saveFailed": "Your account could not be created. Check your internet connection and try again.",
     "passwordRequired": "Enter your password.",
     "wrongDetails": "The email address or password is wrong. Check both and try again.",
+    "accountSuspended": "Your account is suspended, so you cannot sign in. The reason is in the email we sent you.",
     "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
     "signInFailed": "You could not be signed in. Check your internet connection and try again.",
     "signOutFailed": "You are still signed in. Check your internet connection and try again.",

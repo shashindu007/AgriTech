@@ -476,6 +476,7 @@
     "PAUSED": "Paused",
     "SOLD_OUT": "Sold out",
     "CLOSED": "Closed",
+    "HIDDEN": "Hidden by an administrator",
     "REMOVED": "Removed"
   },
   "reportForm": {

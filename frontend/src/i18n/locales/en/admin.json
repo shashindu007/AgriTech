@@ -9,6 +9,7 @@
     "dataStatus": "Data status",
     "auditLog": "Audit history",
     "verification": "Verification",
+    "reports": "Reports",
     "waiting_one": "{{count}} waiting",
     "waiting_other": "{{count}} waiting"
   },
@@ -190,7 +191,13 @@
       "PRICE_CORRECTED": "Price corrected",
       "WEATHER_WARNING_ADDED": "Weather warning added",
       "WEATHER_WARNING_CORRECTED": "Weather warning corrected",
-      "WEATHER_WARNING_ENDED": "Weather warning ended"
+      "WEATHER_WARNING_ENDED": "Weather warning ended",
+      "USER_SUSPENDED": "Account suspended",
+      "USER_SUSPENSION_LIFTED": "Suspension lifted",
+      "USER_WARNED": "User warned",
+      "REPORTS_DISMISSED": "Reports dismissed",
+      "LISTING_HIDDEN": "Listing hidden",
+      "LISTING_SHOWN_AGAIN": "Listing shown again"
     }
   },
   "verification": {
@@ -272,5 +279,106 @@
     },
     "stale": "This request changed or was decided already. The list is up to date now.",
     "failed": "The decision could not be saved. Check your internet connection and try again."
+  },
+  "moderation": {
+    "title": "Reports",
+    "intro": "Review reported listings and users. All reports about the same one are together, and one decision answers them.",
+    "tabLabel": "Which reports",
+    "tab": {
+      "OPEN": "Waiting",
+      "HANDLED": "Handled",
+      "SUSPENDED": "Suspended accounts"
+    },
+    "empty": {
+      "OPEN": "No reports are waiting",
+      "HANDLED": "Nothing was decided yet",
+      "SUSPENDED": "No account is suspended"
+    },
+    "loading": "Loading…",
+    "loadError": "The list could not be loaded.",
+    "tryAgain": "Try again",
+    "list": "Results",
+    "pages": "Pages",
+    "aListing": "Listing",
+    "aUser": "User",
+    "reports_one": "{{count}} report",
+    "reports_other": "{{count}} reports",
+    "since": "first on {{date}}",
+    "reportList": "What was reported",
+    "reportedBy": "{{name}}, {{date}}",
+    "olderReports_one": "and {{count}} older report",
+    "olderReports_other": "and {{count}} older reports",
+    "field": {
+      "listing": "Listing",
+      "left": "Quantity left",
+      "price": "Asking price",
+      "status": "Status",
+      "user": "User",
+      "email": "Email",
+      "roles": "Roles",
+      "warnings": "Warnings so far",
+      "openOrders": "Orders not finished"
+    },
+    "role": {
+      "FARMER": "Farmer",
+      "BUYER": "Buyer",
+      "DEALER": "Dealer",
+      "OFFICER": "Officer",
+      "ADMIN": "Administrator"
+    },
+    "alreadySuspended": "This account is suspended already.",
+    "own": "This report is about you. Another administrator has to decide it.",
+    "openOrdersWarning_one": "This user has {{count}} order that is not finished. It stays open, and the other side can cancel it.",
+    "openOrdersWarning_other": "This user has {{count}} orders that are not finished. They stay open, and the other side can cancel them.",
+    "action": {
+      "DISMISS": "Nothing wrong",
+      "WARN": "Warn the user",
+      "HIDE_LISTING": "Hide the listing",
+      "SUSPEND_USER": "Suspend the account",
+      "SHOW_AGAIN": "Show again",
+      "LIFT_SUSPENSION": "Lift the suspension"
+    },
+    "effect": {
+      "DISMISS": "The reports are closed. The reported user hears nothing.",
+      "WARN": "The user gets a notification with your reason.",
+      "HIDE_LISTING": "Buyers cannot see the listing any more, and the farmer cannot publish it again.",
+      "SUSPEND_USER": "The user is signed out and cannot sign in. Their listings are paused and their open offers end. They get an email with your reason.",
+      "SHOW_AGAIN": "The listing is paused then. The farmer decides when to publish it.",
+      "LIFT_SUSPENSION": "The user can sign in again and gets an email. Their listings stay paused until they publish them."
+    },
+    "reason": "Reason",
+    "reasonForUser": "The user reads this. Do not say who sent the report.",
+    "reasonForAdmins": "Only administrators read this.",
+    "reasonRequired": "Write the reason.",
+    "confirm": {
+      "DISMISS": "Close the reports",
+      "WARN": "Send the warning",
+      "HIDE_LISTING": "Yes, hide it",
+      "SUSPEND_USER": "Yes, suspend",
+      "SHOW_AGAIN": "Yes, show again",
+      "LIFT_SUSPENSION": "Yes, lift it"
+    },
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "saved": {
+      "DISMISS": "The reports are closed.",
+      "WARN": "The user is warned.",
+      "HIDE_LISTING": "The listing is hidden.",
+      "SUSPEND_USER": "The account is suspended.",
+      "SHOW_AGAIN": "The listing is not hidden any more.",
+      "LIFT_SUSPENSION": "The user can sign in again."
+    },
+    "stale": "This was handled already or changed in the meantime. The list is up to date now.",
+    "failed": "The decision could not be saved. Check your internet connection and try again.",
+    "done": {
+      "DISMISS": "Nothing wrong",
+      "WARN": "Warned",
+      "HIDE": "Hidden",
+      "SUSPEND_USER": "Suspended",
+      "RESTORE": "Taken back"
+    },
+    "handledBy": "By {{name}}, {{date}}",
+    "reasonWas": "Reason: {{reason}}",
+    "suspendedSince": "Suspended on {{date}}"
   }
 }
