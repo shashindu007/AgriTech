@@ -1,5 +1,6 @@
 // Changes to the signed-in farmer's listings (ATC-054, ATC-056), a buyer's offers (ATC-063, ATC-064),
-// the farmer's answers to them (ATC-066), and the collection date of an order (ATC-070).
+// the farmer's answers to them (ATC-066), the collection date (ATC-070) and the
+// final quantity (ATC-071) of an order.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
@@ -24,6 +25,8 @@ type OfferChange = components['schemas']['ChangeOfferRequest']
 type AnswerInput = components['schemas']['AnswerOfferRequest']
 type AnsweredOffer = components['schemas']['AnsweredOfferResponse']
 type CollectionDateInput = components['schemas']['CollectionDateRequest']
+type CancelOrderInput = components['schemas']['CancelOrderRequest']
+type FinalQuantityInput = components['schemas']['FinalQuantityRequest']
 export type OfferAnswer = 'accept' | 'reject'
 export type StatusChange = components['schemas']['ChangeListingStatusRequest']
 
@@ -168,5 +171,46 @@ export function useAgreeOnDate(orderId: number) {
     },
     networkMode: 'always',
     ...result,
+  })
+}
+
+type QuantityStep = FinalQuantityInput & { step: 'suggest' | 'confirm' }
+
+/**
+ * One side enters the final quantity, or the other side confirms the one on the screen, and the order
+ * is completed (ATC-071). The server refuses the confirmation when the quantity was changed since. It
+ * must not go out later.
+ */
+export function useAgreeOnQuantity(orderId: number) {
+  const result = useOrderResult(orderId)
+  return useMutation({
+    mutationFn: ({ step, finalQuantity }: QuantityStep) => {
+      const address = `/api/marketplace/orders/${String(orderId)}`
+      const input: FinalQuantityInput = { finalQuantity }
+      return step === 'suggest'
+        ? api.put<OrderDetails>(`${address}/final-quantity`, input)
+        : api.post<OrderDetails>(`${address}/complete`, input)
+    },
+    networkMode: 'always',
+    ...result,
+  })
+}
+
+/**
+ * The farmer or the buyer cancels their order (ATC-074). The quantity goes back to the listing, so the
+ * listings are loaded again too. It must not go out later.
+ */
+export function useCancelOrder(orderId: number) {
+  const queryClient = useQueryClient()
+  const result = useOrderResult(orderId)
+  return useMutation({
+    mutationFn: (input: CancelOrderInput) =>
+      api.post<OrderDetails>(`/api/marketplace/orders/${String(orderId)}/cancel`, input),
+    networkMode: 'always',
+    ...result,
+    onSuccess: async (details) => {
+      void queryClient.invalidateQueries({ queryKey: listingKeys.all })
+      await result.onSuccess(details)
+    },
   })
 }

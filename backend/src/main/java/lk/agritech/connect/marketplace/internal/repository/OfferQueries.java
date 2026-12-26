@@ -7,7 +7,9 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import lk.agritech.connect.marketplace.internal.domain.OfferStatus;
@@ -16,7 +18,9 @@ import lk.agritech.connect.shared.masterdata.TranslatedNames;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Database work for the offers of buyers (ATC-063 to ATC-067), with plain SQL. */
+/**
+ * Database work for the offers of buyers (ATC-063 to ATC-067, ATC-073), with plain SQL.
+ */
 @Repository
 public class OfferQueries {
 
@@ -104,6 +108,46 @@ public class OfferQueries {
 	private static final String WITHDRAW = """
 			update offers set status = 'WITHDRAWN', updated_at = now()
 			where id = :id and status = 'PENDING' and expires_at >= now()
+			""";
+
+	/**
+	 * An offer whose time is over is expired for the buyer, also before the job for
+	 * expired offers has run (ATC-067). The list and the counts both use this.
+	 */
+	private static final String STATUS_NOW = """
+			case when o.status = 'PENDING' and o.expires_at < now() then 'EXPIRED' else o.status end
+			""";
+
+	private static final String COUNT_MINE = "select " + STATUS_NOW + """
+			    as status_now, count(*) as offers
+			from offers o
+			where o.buyer_id = :buyerId
+			group by status_now
+			""";
+
+	/** Offers on every listing, also when it is not for sale any more. */
+	private static final String FIND_MINE = """
+			select o.id, o.listing_id, o.price_per_unit, o.quantity, o.total_value, o.expires_at, o.notes,
+			       o.status = 'PENDING' and o.expires_at >= now()
+			           and o.expires_at < now() + interval '24 hours' as ends_soon,
+			       l.status = 'ACTIVE' and l.quantity_available > 0 as for_sale,
+			       exists (select 1 from offers p
+			               where p.listing_id = o.listing_id and p.buyer_id = o.buyer_id
+			                 and p.status = 'PENDING' and p.expires_at >= now()) as has_open,
+			       c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta,
+			       v.name as variety_en, v.name_si as variety_si, v.name_ta as variety_ta,
+			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
+			       d.name_en as district_en, d.name_si as district_si, d.name_ta as district_ta
+			from offers o
+			    join produce_listings l on l.id = o.listing_id
+			    join crops c on c.id = l.crop_id
+			    left join crop_varieties v on v.id = l.variety_id
+			    join units u on u.id = l.unit_id
+			    join districts d on d.id = l.district_id
+			where o.buyer_id = :buyerId and :status =
+			""" + STATUS_NOW + """
+			order by o.created_at desc, o.id desc
+			limit :size offset :offset
 			""";
 
 	private static final String ANSWER = "update offers set status = :status, updated_at = now() where id = :id";
@@ -202,6 +246,32 @@ public class OfferQueries {
 	}
 
 	/**
+	 * How many offers this buyer has in each status. A status without offers is left out.
+	 */
+	public Map<OfferStatus, Long> countMine(long buyerId) {
+		Map<OfferStatus, Long> counts = new EnumMap<>(OfferStatus.class);
+		this.jdbc.sql(COUNT_MINE).param("buyerId", buyerId).query((row) -> {
+			counts.put(OfferStatus.valueOf(row.getString("status_now")), row.getLong("offers"));
+		});
+		return counts;
+	}
+
+	/** One page of this buyer's offers in a status, the newest first. */
+	public List<MyOfferRow> findMine(long buyerId, OfferStatus status, int size, long offset) {
+		return this.jdbc.sql(FIND_MINE)
+			.param("buyerId", buyerId)
+			.param("status", status.name())
+			.param("size", size)
+			.param("offset", offset)
+			.query((row, number) -> new MyOfferRow(row.getLong("id"), row.getLong("listing_id"), names(row, "crop"),
+					names(row, "variety"), names(row, "district"), row.getBigDecimal("price_per_unit"),
+					row.getBigDecimal("quantity"), names(row, "unit"), row.getBigDecimal("total_value"),
+					row.getObject("expires_at", OffsetDateTime.class).toInstant(), row.getString("notes"), status,
+					row.getBoolean("ends_soon"), row.getBoolean("for_sale"), row.getBoolean("has_open")))
+			.list();
+	}
+
+	/**
 	 * Saves new values and keeps them as the next version.
 	 * @return false when the offer is not open any more; then nothing is saved
 	 */
@@ -286,6 +356,13 @@ public class OfferQueries {
 		return new TranslatedNames(row.getString("name_en"), row.getString("name_si"), row.getString("name_ta"));
 	}
 
+	/** The names of a joined list item, or null when the listing has none. */
+	private static TranslatedNames names(ResultSet row, String item) throws SQLException {
+		String english = row.getString(item + "_en");
+		return (english != null)
+				? new TranslatedNames(english, row.getString(item + "_si"), row.getString(item + "_ta")) : null;
+	}
+
 	/** What the checks of an offer need. The minimum quantity may be null. */
 	public record ListingForOffer(long farmerId, BigDecimal quantityAvailable, BigDecimal minOrderQuantity,
 			String unitKind, TranslatedNames unit) {
@@ -300,6 +377,22 @@ public class OfferQueries {
 	public record OfferRow(long id, long listingId, long farmerId, long buyerId, BigDecimal pricePerUnit,
 			BigDecimal quantity, TranslatedNames unit, BigDecimal totalValue, Instant expiresAt, String notes,
 			OfferStatus status, int revisionNo, boolean open) {
+
+	}
+
+	/**
+	 * An offer in the buyer's own list, with what it is about. The variety and the notes
+	 * may be null.
+	 *
+	 * @param endsSoon whether it is open and its time is over in less than 24 hours
+	 * @param listingForSale whether buyers can still see the listing
+	 * @param hasOpenOffer whether the buyer has an open offer on the listing, this one or
+	 * a newer one
+	 */
+	public record MyOfferRow(long id, long listingId, TranslatedNames crop, TranslatedNames variety,
+			TranslatedNames district, BigDecimal pricePerUnit, BigDecimal quantity, TranslatedNames unit,
+			BigDecimal totalValue, Instant expiresAt, String notes, OfferStatus status, boolean endsSoon,
+			boolean listingForSale, boolean hasOpenOffer) {
 
 	}
 

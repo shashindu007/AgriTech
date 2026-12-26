@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 public class AccessTokenIssuer {
 
 	/** Claim with the role names, for example {@code ["FARMER"]}. */
-	static final String ROLES_CLAIM = "roles";
+	public static final String ROLES_CLAIM = "roles";
 
 	private final JwtEncoder encoder;
 
