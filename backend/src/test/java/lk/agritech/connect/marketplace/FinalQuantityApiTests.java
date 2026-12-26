@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 
 import lk.agritech.connect.IntegrationTest;
 import lk.agritech.connect.farms.FarmsTestData;
+import lk.agritech.connect.finance.SaleIncomeTestData;
 import lk.agritech.connect.marketplace.events.OrderCompleted;
 import lk.agritech.connect.marketplace.events.OrderStatusChanged;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
@@ -105,6 +106,7 @@ class FinalQuantityApiTests {
 
 	@AfterEach
 	void deleteAll() {
+		SaleIncomeTestData.deleteAll(this.jdbc);
 		this.jdbc.update("delete from order_status_history");
 		this.jdbc.update("delete from orders");
 		this.jdbc.update("delete from offer_revisions");
