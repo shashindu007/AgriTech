@@ -2,13 +2,14 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
 import { PriceKindLabel } from '../../../components/price/PriceKindLabel'
-import { Alert, Badge, Button, Card, Tile } from '../../../components/ui'
+import { Alert, Button, Card, Tile } from '../../../components/ui'
 import { formatRupees, formatUpdatedAt } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import { useAnswerOffer, type OfferAnswer } from '../api/mutations'
 import type { Listing, ReceivedOffer } from '../api/queries'
 import styles from './AnswerOffer.module.css'
+import { BuyerBadge } from './BuyerBadge'
 import cardStyles from './ListingCard.module.css'
 import { MarketplaceTermsNotice } from './MarketplaceTermsNotice'
 import offerStyles from './OfferForm.module.css'
@@ -56,7 +57,7 @@ export function AnswerOffer({
     { label: t('compare.column.openUntil'), value: formatUpdatedAt(offer.expiresAt ?? '') },
     {
       label: t('compare.column.buyer'),
-      value: <Badge>{t('details.notVerified')}</Badge>,
+      value: <BuyerBadge verified={offer.buyerVerified} />,
     },
   ]
 
