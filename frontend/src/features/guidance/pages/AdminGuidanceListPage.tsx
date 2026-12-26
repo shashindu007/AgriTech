@@ -75,6 +75,9 @@ export function AdminGuidanceListPage() {
   return (
     <div className={styles.page}>
       {header}
+      <Link to="/admin/announcements" className={styles.back}>
+        {t('admin.list.announcements')}
+      </Link>
       <div className={styles.chips} role="group" aria-label={t('admin.list.statusFilter')}>
         <Chip selected={!status} onClick={() => choose(undefined)}>
           {t('admin.list.all')}

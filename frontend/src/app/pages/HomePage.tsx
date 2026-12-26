@@ -20,11 +20,19 @@ export function HomePage() {
     if (status === 'signedOut') {
       return <Link to="/sign-in">{t('nav.signIn')}</Link>
     }
-    // The phone menu has no place for Weather, so phones open it from here until the real Home
-    // page with its weather card exists
-    if (hasAnyRole(user, WEATHER_ROLES)) {
-      return <Link to="/weather">{t('page.openWeather')}</Link>
-    }
-    return undefined
+    // The phone menu has no place for Weather or Announcements, so phones open them from here until
+    // the real Home page with its cards exists
+    return (
+      <>
+        {hasAnyRole(user, WEATHER_ROLES) && (
+          <p>
+            <Link to="/weather">{t('page.openWeather')}</Link>
+          </p>
+        )}
+        <p>
+          <Link to="/announcements">{t('page.openAnnouncements')}</Link>
+        </p>
+      </>
+    )
   }
 }
