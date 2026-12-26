@@ -48,6 +48,12 @@ public class ListingQueries {
 	/** Two changes to one listing wait for each other. */
 	private static final String FIND_FOR_UPDATE = FIND + " for update of l";
 
+	private static final String FIND_CROP = """
+			select c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta
+			from produce_listings l join crops c on c.id = l.crop_id
+			where l.id = :id
+			""";
+
 	private static final String FIND_SELLER = """
 			select farmer_id from produce_listings where id = :id and status = 'ACTIVE'
 			""";
@@ -131,6 +137,11 @@ public class ListingQueries {
 	 */
 	public Optional<Long> findSellerOfActive(long listingId) {
 		return this.jdbc.sql(FIND_SELLER).param("id", listingId).query(Long.class).optional();
+	}
+
+	/** The crop of a listing, also when buyers cannot see the listing now. */
+	public TranslatedNames findCrop(long listingId) {
+		return this.jdbc.sql(FIND_CROP).param("id", listingId).query((row, number) -> names(row, "crop")).single();
 	}
 
 	/** Call {@link #findForUpdate} first: it checks the farmer and locks the listing. */
