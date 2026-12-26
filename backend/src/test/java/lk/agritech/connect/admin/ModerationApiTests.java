@@ -86,7 +86,9 @@ class ModerationApiTests {
 		for (String path : List.of("/counts", "/cases", "/actions", "/suspended-users")) {
 			assertThat(send(HttpMethod.GET, PATH + path, null, this.buyer, role)).hasStatus(HttpStatus.FORBIDDEN);
 		}
-		for (String path : List.of("/reports/1/decision", "/listings/1/show-again", "/users/1/lift-suspension")) {
+		assertThat(send(HttpMethod.POST, PATH + "/reports/1/decision", decision("WARN"), this.buyer, role))
+			.hasStatus(HttpStatus.FORBIDDEN);
+		for (String path : List.of("/listings/1/show-again", "/users/1/lift-suspension")) {
 			assertThat(send(HttpMethod.POST, PATH + path, REASON, this.buyer, role)).hasStatus(HttpStatus.FORBIDDEN);
 		}
 	}
