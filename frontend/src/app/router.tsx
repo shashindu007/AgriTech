@@ -3,6 +3,7 @@ import { accountsRoutes, ownAccountRoutes } from '../features/accounts'
 import { adminRoutes } from '../features/admin'
 import { cropsRoutes } from '../features/crops'
 import { farmsRoutes } from '../features/farms'
+import { financeRoutes } from '../features/finance'
 import {
   adminAnnouncementRoutes,
   adminGuidanceRoutes,
@@ -57,7 +58,11 @@ export const routes: RouteObject[] = [
             children: [
               {
                 path: 'farm',
-                children: [...farmsRoutes, ...cropsRoutes(<CropAlerts />, TaskWeather)],
+                children: [
+                  ...farmsRoutes,
+                  ...cropsRoutes(<CropAlerts />, TaskWeather),
+                  ...financeRoutes,
+                ],
               },
             ],
           },

@@ -18,8 +18,11 @@ public class FarmsTestData {
 		this.jdbc = jdbc;
 	}
 
-	/** Deletes in foreign-key order: plots, farms, then the accounts rows. */
+	/**
+	 * Deletes in foreign-key order: plot history, plots, farms, then the accounts rows.
+	 */
 	public void deleteAll() {
+		this.jdbc.update("delete from plot_changes");
 		this.jdbc.update("delete from plots");
 		this.jdbc.update("delete from farms");
 		this.jdbc.update("delete from farmer_profiles");

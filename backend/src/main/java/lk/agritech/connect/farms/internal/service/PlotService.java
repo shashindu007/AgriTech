@@ -6,10 +6,12 @@ import java.util.List;
 import lk.agritech.connect.farms.PlotLocation;
 import lk.agritech.connect.farms.internal.domain.AreaMethod;
 import lk.agritech.connect.farms.internal.domain.AreaRules;
+import lk.agritech.connect.farms.internal.domain.PlotConditions;
 import lk.agritech.connect.farms.internal.repository.FarmQueries;
 import lk.agritech.connect.farms.internal.repository.PlotQueries;
 import lk.agritech.connect.farms.internal.web.dto.CreatePlotRequest;
 import lk.agritech.connect.farms.internal.web.dto.Measurements;
+import lk.agritech.connect.farms.internal.web.dto.PlotChangeResponse;
 import lk.agritech.connect.farms.internal.web.dto.PlotResponse;
 import lk.agritech.connect.farms.internal.web.dto.SaveLocation;
 import lk.agritech.connect.farms.internal.web.dto.UpdatePlotRequest;
@@ -37,10 +39,13 @@ public class PlotService {
 
 	private final PlotAuditTrail audit;
 
-	PlotService(PlotQueries plots, FarmQueries farms, PlotAuditTrail audit) {
+	private final PlotHistory history;
+
+	PlotService(PlotQueries plots, FarmQueries farms, PlotAuditTrail audit, PlotHistory history) {
 		this.plots = plots;
 		this.farms = farms;
 		this.audit = audit;
+		this.history = history;
 	}
 
 	/**
@@ -77,6 +82,7 @@ public class PlotService {
 		PlotQueries.Unit unit = areaUnit(details.areaUnitCode(), null);
 		long plotId = this.plots.insert(request.farmId(), values(details, unit))
 			.orElseThrow(() -> nameTaken(details.name()));
+		this.history.added(plotId, ownerId);
 		return get(plotId, ownerId);
 	}
 
@@ -102,6 +108,7 @@ public class PlotService {
 		}
 		PlotResponse after = get(plotId, ownerId);
 		this.audit.changed(before, after, ownerId);
+		this.history.changed(before, after, ownerId);
 		return after;
 	}
 
@@ -115,6 +122,17 @@ public class PlotService {
 			throw notFound();
 		}
 		this.audit.archived(plot, ownerId);
+		this.history.removed(plotId, ownerId);
+	}
+
+	/**
+	 * The history of one plot (ATC-015), newest first.
+	 * @throws NotFoundException when the plot is not this owner's or is archived (404)
+	 */
+	@Transactional(readOnly = true)
+	public List<PlotChangeResponse> changes(long plotId, long ownerId) {
+		get(plotId, ownerId);
+		return this.history.list(plotId);
 	}
 
 	/**
@@ -125,13 +143,14 @@ public class PlotService {
 	private static PlotQueries.PlotValues values(UpdatePlotRequest request, PlotQueries.Unit unit) {
 		SaveLocation place = request.location();
 		PlotLocation location = (place != null) ? PlotLocation.of(place.latitude(), place.longitude()) : null;
+		PlotConditions conditions = (request.conditions() != null) ? request.conditions() : PlotConditions.UNKNOWN;
 		Measurements measured = request.measurements();
 		if (measured == null) {
 			if (request.areaValue() == null) {
 				throw invalid("areaValue", UpdatePlotRequest.AREA_NEEDED);
 			}
 			return new PlotQueries.PlotValues(request.name(), request.areaValue(), unit.id(),
-					squareMetres(request, unit), null, location);
+					squareMetres(request, unit), null, location, conditions);
 		}
 		if (request.areaValue() != null) {
 			throw invalid("areaValue", "Give the area, or the length and width, not both.");
@@ -145,7 +164,7 @@ public class PlotService {
 			throw invalid("areaUnitCode", "This area is too large for the unit. Choose a larger unit.");
 		}
 		return new PlotQueries.PlotValues(request.name(), area, unit.id(), squareMetres,
-				new PlotQueries.Rectangle(measured.length(), measured.width(), measured.unit()), location);
+				new PlotQueries.Rectangle(measured.length(), measured.width(), measured.unit()), location, conditions);
 	}
 
 	private static InvalidInputException invalid(String field, String message) {
@@ -180,7 +199,7 @@ public class PlotService {
 		Measurements measurements = (rectangle != null)
 				? new Measurements(rectangle.length(), rectangle.width(), rectangle.unit()) : null;
 		return new PlotResponse(row.id(), row.farmId(), row.name(), row.areaValue(), row.areaUnitCode(), row.areaSqM(),
-				method, measurements, row.location());
+				method, measurements, row.location(), row.conditions());
 	}
 
 	private static NotFoundException notFound() {

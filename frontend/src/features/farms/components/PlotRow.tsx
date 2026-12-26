@@ -6,6 +6,7 @@ import type { FarmFormOptions, Plot } from '../api/queries'
 import { areaInUnit, formatArea } from '../../../lib/area'
 import { usePreferencesStore } from '../../../stores/preferences'
 import { messageKey, unitName } from './farmText'
+import { PlotHistory } from './PlotHistory'
 import styles from './FarmCard.module.css'
 
 type PlotRowProps = {
@@ -15,9 +16,10 @@ type PlotRowProps = {
 }
 
 /**
- * One plot: its name, its area in the chosen unit (ATC-013) and in square metres, how the area was found (ATC-012)
- * and whether its place is saved. Removing asks first, on the row itself, because the plot then
- * leaves every list.
+ * One plot: its name, its area in the chosen unit (ATC-013) and in square metres, how the area
+ * was found (ATC-012), whether its place is saved, and its soil and water (ATC-014). Removing asks
+ * first, on the row itself, because the plot then leaves every list. Its history (ATC-015) opens
+ * under it.
  */
 export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
   const { t, i18n } = useTranslation('farms')
@@ -28,8 +30,16 @@ export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
       value: formatArea(value),
       unit: unitName(lists, unitCode, i18n.language),
     })
+  // Only what the farmer chose (ATC-014); "not sure" shows nothing
+  const { soilType, irrigation, waterSource } = plot.conditions ?? {}
+  const conditions = [
+    soilType && t('plot.soilType', { value: t(`soilType.${soilType}`) }),
+    irrigation && t('plot.irrigation', { value: t(`irrigation.${irrigation}`) }),
+    waterSource && t('plot.waterSource', { value: t(`waterSource.${waterSource}`) }),
+  ].filter((text) => !!text)
   const archive = useArchivePlot()
   const [confirming, setConfirming] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
 
   return (
     <Tile className={styles.plot}>
@@ -52,6 +62,13 @@ export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
               : t('plot.entered')}
         </p>
         {plot.location && <p className={styles.plotArea}>{t('plot.locationSaved')}</p>}
+        {conditions.length > 0 && (
+          <p className={styles.plotArea}>
+            {conditions.map((text) => (
+              <span key={text}>{text}</span>
+            ))}
+          </p>
+        )}
       </div>
       {confirming ? (
         <div className={styles.confirm}>
@@ -82,10 +99,20 @@ export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
           <Button variant="secondary" onClick={onEdit}>
             {t('plot.edit')}
           </Button>
+          <Button
+            variant="secondary"
+            aria-expanded={showHistory}
+            onClick={() => setShowHistory((open) => !open)}
+          >
+            {showHistory ? t('history.hide') : t('history.show')}
+          </Button>
           <Button variant="secondary" onClick={() => setConfirming(true)}>
             {t('plot.remove')}
           </Button>
         </div>
+      )}
+      {showHistory && plot.id !== undefined && (
+        <PlotHistory plotId={plot.id} plotName={plot.name ?? ''} lists={lists} />
       )}
     </Tile>
   )
