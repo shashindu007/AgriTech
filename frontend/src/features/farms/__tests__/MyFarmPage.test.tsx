@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
-import type { Farm, FarmFormOptions, Plot } from '../api/queries'
+import type { Farm, FarmFormOptions, Plot, PlotChange } from '../api/queries'
 import { MyFarmPage } from '../pages/MyFarmPage'
 
 // Made-up farms and plots only (docs/rules/README.md)
@@ -47,7 +47,11 @@ type Request = { method: string; path: string; body: unknown }
 
 let farms: Farm[]
 let plots: Plot[]
+/** The history of plot 11 (ATC-015); undefined makes the server fail */
+let history: PlotChange[] | undefined
 let requests: Request[]
+/** Every address asked for with GET */
+let reads: string[]
 /** The answer to the next change (POST, PUT, DELETE); a success when not set */
 let changeAnswer: (() => Response) | undefined
 /** When set, the plot list answers only after this promise ends (a slow plot list) */
@@ -56,18 +60,24 @@ let plotsWait: Promise<void> | undefined
 beforeEach(() => {
   farms = []
   plots = []
+  history = []
   requests = []
+  reads = []
   changeAnswer = undefined
   plotsWait = undefined
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     const address = String(path)
     if (method === 'GET') {
+      reads.push(address)
       if (address === '/api/farms/form-options') return json(200, formOptions)
       if (address === '/api/farms/farms') return json(200, farms)
       if (address === '/api/farms/plots') {
         await plotsWait
         return json(200, plots)
+      }
+      if (address === '/api/farms/plots/11/changes') {
+        return history ? json(200, history) : json(500, { status: 500, code: 'INTERNAL_ERROR' })
       }
       return json(404, { status: 404, code: 'NOT_FOUND' })
     }
@@ -548,6 +558,140 @@ describe('My farm page', () => {
         { method: 'DELETE', path: '/api/farms/plots/11', body: undefined },
       ]),
     )
+  })
+
+  describe('plot history', () => {
+    // 10:30 am and 9:00 am in Sri Lanka
+    const lastSave = '2026-12-20T05:00:00Z'
+    const firstSave = '2026-12-18T03:30:00Z'
+
+    it('shows each save with its changes in words, newest first', async () => {
+      farms = [hillFarm]
+      plots = [northField]
+      history = [
+        {
+          changedAt: lastSave,
+          kind: 'CHANGED',
+          field: 'NAME',
+          oldValue: 'North',
+          newValue: 'North Field',
+        },
+        {
+          changedAt: lastSave,
+          kind: 'CHANGED',
+          field: 'AREA',
+          oldValue: '400 PERCH',
+          newValue: '2.5 ACRE',
+        },
+        {
+          changedAt: lastSave,
+          kind: 'CHANGED',
+          field: 'SOIL_TYPE',
+          oldValue: null,
+          newValue: 'CLAY',
+        },
+        { changedAt: firstSave, kind: 'ADDED', field: null, oldValue: null, newValue: null },
+      ]
+      renderPage()
+
+      const button = await screen.findByRole('button', { name: 'History' })
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      await userEvent.click(button)
+
+      const panel = await screen.findByRole('region', { name: 'Changes to North Field' })
+      const saves = within(panel).getAllByRole('time')
+      expect(saves.map((time) => time.getAttribute('dateTime'))).toEqual([lastSave, firstSave])
+      expect(saves[0]).toHaveTextContent('20 Dec')
+      expect(saves[0]).toHaveTextContent('10:30 am')
+      expect(within(panel).getByText('Name: North → North Field')).toBeInTheDocument()
+      expect(within(panel).getByText('Area: 400 Perch → 2.5 Acre')).toBeInTheDocument()
+      expect(within(panel).getByText('Soil: Not sure → Clay')).toBeInTheDocument()
+      expect(within(panel).getByText('Plot added')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Hide history' })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      )
+    })
+
+    it('says the place was saved, moved or removed, and nothing more', async () => {
+      farms = [hillFarm]
+      plots = [northField]
+      history = [
+        {
+          changedAt: lastSave,
+          kind: 'CHANGED',
+          field: 'LOCATION',
+          oldValue: 'SET',
+          newValue: null,
+        },
+        {
+          changedAt: '2026-12-19T05:00:00Z',
+          kind: 'CHANGED',
+          field: 'LOCATION',
+          oldValue: 'SET',
+          newValue: 'SET',
+        },
+        {
+          changedAt: firstSave,
+          kind: 'CHANGED',
+          field: 'LOCATION',
+          oldValue: null,
+          newValue: 'SET',
+        },
+      ]
+      renderPage()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'History' }))
+
+      const panel = await screen.findByRole('region', { name: 'Changes to North Field' })
+      expect(within(panel).getByText('Place removed')).toBeInTheDocument()
+      expect(within(panel).getByText('Place moved')).toBeInTheDocument()
+      expect(within(panel).getByText('Place saved')).toBeInTheDocument()
+      expect(within(panel).getByText(/never shows where the plot is/)).toBeInTheDocument()
+    })
+
+    it('says when there are no changes yet', async () => {
+      farms = [hillFarm]
+      plots = [northField]
+      renderPage()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'History' }))
+
+      expect(await screen.findByText('No changes yet.')).toBeInTheDocument()
+    })
+
+    it('offers to try again when the history cannot be loaded', async () => {
+      farms = [hillFarm]
+      plots = [northField]
+      history = undefined
+      renderPage()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'History' }))
+      expect(await screen.findByText(/The history could not be loaded/)).toBeInTheDocument()
+
+      history = [
+        { changedAt: firstSave, kind: 'ADDED', field: null, oldValue: null, newValue: null },
+      ]
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+      expect(await screen.findByText('Plot added')).toBeInTheDocument()
+    })
+
+    it('closes again, and the plot list does not ask for any history', async () => {
+      farms = [hillFarm]
+      plots = [northField]
+      renderPage()
+
+      const button = await screen.findByRole('button', { name: 'History' })
+      expect(reads.filter((path) => path.endsWith('/changes'))).toEqual([])
+      await userEvent.click(button)
+      await screen.findByRole('region', { name: 'Changes to North Field' })
+      await userEvent.click(screen.getByRole('button', { name: 'Hide history' }))
+
+      expect(
+        screen.queryByRole('region', { name: 'Changes to North Field' }),
+      ).not.toBeInTheDocument()
+    })
   })
 
   it('tells someone who is not signed in as a farmer to sign in', async () => {

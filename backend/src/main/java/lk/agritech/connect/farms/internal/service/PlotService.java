@@ -11,6 +11,7 @@ import lk.agritech.connect.farms.internal.repository.FarmQueries;
 import lk.agritech.connect.farms.internal.repository.PlotQueries;
 import lk.agritech.connect.farms.internal.web.dto.CreatePlotRequest;
 import lk.agritech.connect.farms.internal.web.dto.Measurements;
+import lk.agritech.connect.farms.internal.web.dto.PlotChangeResponse;
 import lk.agritech.connect.farms.internal.web.dto.PlotResponse;
 import lk.agritech.connect.farms.internal.web.dto.SaveLocation;
 import lk.agritech.connect.farms.internal.web.dto.UpdatePlotRequest;
@@ -38,10 +39,13 @@ public class PlotService {
 
 	private final PlotAuditTrail audit;
 
-	PlotService(PlotQueries plots, FarmQueries farms, PlotAuditTrail audit) {
+	private final PlotHistory history;
+
+	PlotService(PlotQueries plots, FarmQueries farms, PlotAuditTrail audit, PlotHistory history) {
 		this.plots = plots;
 		this.farms = farms;
 		this.audit = audit;
+		this.history = history;
 	}
 
 	/**
@@ -78,6 +82,7 @@ public class PlotService {
 		PlotQueries.Unit unit = areaUnit(details.areaUnitCode(), null);
 		long plotId = this.plots.insert(request.farmId(), values(details, unit))
 			.orElseThrow(() -> nameTaken(details.name()));
+		this.history.added(plotId, ownerId);
 		return get(plotId, ownerId);
 	}
 
@@ -103,6 +108,7 @@ public class PlotService {
 		}
 		PlotResponse after = get(plotId, ownerId);
 		this.audit.changed(before, after, ownerId);
+		this.history.changed(before, after, ownerId);
 		return after;
 	}
 
@@ -116,6 +122,17 @@ public class PlotService {
 			throw notFound();
 		}
 		this.audit.archived(plot, ownerId);
+		this.history.removed(plotId, ownerId);
+	}
+
+	/**
+	 * The history of one plot (ATC-015), newest first.
+	 * @throws NotFoundException when the plot is not this owner's or is archived (404)
+	 */
+	@Transactional(readOnly = true)
+	public List<PlotChangeResponse> changes(long plotId, long ownerId) {
+		get(plotId, ownerId);
+		return this.history.list(plotId);
 	}
 
 	/**

@@ -1,0 +1,47 @@
+/* The history of a plot (ATC-015), under the plot's name and buttons. */
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* A whole row of the plot tile, also when the tile puts its parts side by side */
+  flex-basis: 100%;
+  width: 100%;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.saves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.save {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.when {
+  font-weight: 700;
+}
+
+.changes {
+  margin: 0;
+  padding-left: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-soft);
+}
