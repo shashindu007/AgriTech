@@ -28,6 +28,19 @@
     "income": "Income saved: {{amount}}",
     "noIncome": "No income saved yet."
   },
+  "result": {
+    "title": "Estimated result",
+    "estimate": "Estimate",
+    "more": "{{amount}} more than you spent",
+    "less": "{{amount}} less than you spent",
+    "same": "The same as you spent",
+    "note": "Saved income minus saved costs. Anything you did not save is not counted, so the real result can be different.",
+    "missing": {
+      "both": "Not known yet. Save the costs and the income of this crop to see an estimate.",
+      "costs": "Not known yet. Save the costs of this crop to see an estimate.",
+      "income": "Not known yet. Save the income of this crop to see an estimate."
+    }
+  },
   "status": {
     "ACTIVE": "Growing",
     "COMPLETED": "Finished",

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,10 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Expense totals of a crop cycle (ATC-026). Made-up farmers, crops and costs only. */
+/**
+ * Expense totals and the estimated result of a crop cycle (ATC-026, ATC-028). Made-up
+ * farmers, crops and costs only.
+ */
 @IntegrationTest
 @AutoConfigureMockMvc
 class CostSummaryApiTests {
@@ -58,6 +62,7 @@ class CostSummaryApiTests {
 
 	@AfterEach
 	void deleteAll() {
+		this.jdbc.update("delete from farm_income");
 		this.jdbc.update("delete from input_usages");
 		this.jdbc.update("delete from expenses");
 		this.jdbc.update("delete from farm_activities");
@@ -115,6 +120,45 @@ class CostSummaryApiTests {
 		assertThat(summary).bodyJson().extractingPath("$.expenseCount").isEqualTo(0);
 		assertThat(summary).bodyJson().extractingPath("$.categories").asArray().isEmpty();
 		assertThat(summary).bodyJson().extractingPath("$.lastExpenseDate").isNull();
+	}
+
+	/**
+	 * Two costs and two incomes, so a join that repeats rows would give a wrong number.
+	 */
+	@ParameterizedTest
+	@CsvSource({ "5000.50, 4000.50", "500, -500", "1000, 0" })
+	void theResultIsIncomeMinusCosts(String secondIncome, double result) {
+		long cycle = cycle(this.myPlot, "2026-06-01", "COMPLETED");
+		cost(cycle, "SEED", "1500", "2026-06-02");
+		cost(cycle, "LABOUR", "500", "2026-06-05");
+		income(cycle, "1000");
+		income(cycle, secondIncome);
+
+		assertThat(get(CYCLES + "/" + cycle + "/summary")).bodyJson().extractingPath("$.resultLkr").isEqualTo(result);
+		assertThat(get(CYCLES)).bodyJson().extractingPath("$[0].resultLkr").isEqualTo(result);
+	}
+
+	@Test
+	void thereIsNoResultWhileCostsOrIncomeAreMissing() {
+		long nothing = cycle(this.myPlot, "2026-01-01", "COMPLETED");
+		long onlyCosts = cycle(this.myPlot, "2026-03-01", "COMPLETED");
+		cost(onlyCosts, "SEED", "300", "2026-03-02");
+		long onlyIncome = cycle(this.myPlot, "2026-06-01", "COMPLETED");
+		income(onlyIncome, "900");
+
+		for (long cycle : new long[] { nothing, onlyCosts, onlyIncome }) {
+			assertThat(get(CYCLES + "/" + cycle + "/summary")).bodyJson().extractingPath("$.resultLkr").isNull();
+		}
+	}
+
+	@Test
+	void incomeWithoutACropIsInNoResult() {
+		long cycle = cycle(this.myPlot, "2026-06-01", "COMPLETED");
+		cost(cycle, "SEED", "300", "2026-06-02");
+		income(cycle, "900");
+		income(null, "5000");
+
+		assertThat(get(CYCLES + "/" + cycle + "/summary")).bodyJson().extractingPath("$.resultLkr").isEqualTo(600.0);
 	}
 
 	@Test
@@ -186,6 +230,13 @@ class CostSummaryApiTests {
 				insert into expenses (crop_cycle_id, category, amount_lkr, expense_date)
 				values (?, ?, cast(? as numeric), cast(? as date))
 				""", cycleId, category, amount, date);
+	}
+
+	private void income(Long cycleId, String amount) {
+		this.jdbc.update("""
+				insert into farm_income (farmer_id, crop_cycle_id, source, amount_lkr, income_date)
+				values (?, ?, 'OTHER', cast(? as numeric), date '2026-09-01')
+				""", this.me, cycleId, amount);
 	}
 
 	private MvcTestResult get(String uri) {

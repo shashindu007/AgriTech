@@ -16,6 +16,7 @@ is added or corrected is in the total at once and nothing can drift.
 | `seed_lkr` … `other_lkr` | One column for each category of `expenses_category_check` |
 | `first_expense_date`, `last_expense_date` | Null when there is no cost |
 | `income_count`, `income_total_lkr` | All income saved for the cycle (ATC-027); 0 when there is none |
+| `result_lkr` | Income minus costs (ATC-028); null when the cycle has no cost or no income |
 
 The view has one row for every cycle, also one without costs. It does not know the owner: the
 service asks `FarmsApi.findOwnedPlotsWithRemoved` for the farmer's plots and reads only their rows,
@@ -51,3 +52,14 @@ Money a farmer received is a row in **`farm_income`**, the only place income is 
 | `POST /api/finance/income` | Saves income; 404 when the crop is not mine, 400 when a field breaks a rule |
 
 The page is **My income** (`/farm/income`), linked from My farm.
+
+## Income minus costs (ATC-028)
+
+`result_lkr` in the view is the saved income minus the saved costs of one crop, so a loss is below 0.
+The API sends it as `resultLkr`.
+
+- It is always labelled **Estimate**: it only knows what the farmer saved.
+- With no cost or no income saved it is null, not 0. The page then says which records are missing.
+- Income saved without a crop is in no result.
+
+Each crop on **What my crops cost** shows it below the income, in words ("Rs 500 less than you spent").
