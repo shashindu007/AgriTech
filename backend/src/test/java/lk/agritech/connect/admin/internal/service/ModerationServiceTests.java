@@ -17,6 +17,7 @@ import lk.agritech.connect.admin.internal.repository.ModerationQueries.ReportRow
 import lk.agritech.connect.marketplace.ListingModerationApi;
 import lk.agritech.connect.marketplace.ModeratedListing;
 import lk.agritech.connect.shared.error.ConflictException;
+import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +43,8 @@ class ModerationServiceTests {
 	private static final long SELLER = 2;
 
 	private static final long LISTING = 30;
+
+	private static final long OTHER_LISTING = 31;
 
 	private static final long ACTION = 90;
 
@@ -73,7 +76,7 @@ class ModerationServiceTests {
 	void oneDecisionClosesAllReportsAndTellsEachReporterOnce() {
 		givenReports(aboutListing(5, 11), aboutListing(6, 12), aboutListing(7, 11));
 
-		this.service.decide(7, ReportDecision.HIDE_LISTING, " Not real ", ADMIN);
+		this.service.decide(7, ReportDecision.HIDE_LISTING, null, " Not real ", ADMIN);
 
 		verify(this.listings).hide(LISTING, ADMIN, "Not real");
 		verify(this.queries).insertAction(ADMIN, ModerationAction.HIDE, ReportTarget.LISTING, LISTING, "Not real");
@@ -87,7 +90,7 @@ class ModerationServiceTests {
 	void aReportedListingCanBeRemoved() {
 		givenReports(aboutListing(5, 11));
 
-		this.service.decide(5, ReportDecision.REMOVE_LISTING, "Not real", ADMIN);
+		this.service.decide(5, ReportDecision.REMOVE_LISTING, null, "Not real", ADMIN);
 
 		verify(this.listings).remove(LISTING, ADMIN, "Not real");
 		verify(this.queries).insertAction(ADMIN, ModerationAction.REMOVE, ReportTarget.LISTING, LISTING, "Not real");
@@ -110,16 +113,65 @@ class ModerationServiceTests {
 	}
 
 	@Test
+	void onlyTheReportsAboutTheChosenListingAreAnswered() {
+		// The seller was reported from two listings, the newest report is about the other
+		// one
+		givenReports(aboutSeller(5, 11, LISTING), aboutSeller(6, 12, OTHER_LISTING));
+
+		this.service.decide(6, ReportDecision.HIDE_LISTING, LISTING, "Not real", ADMIN);
+
+		verify(this.listings).hide(LISTING, ADMIN, "Not real");
+		verify(this.queries).close(List.of(5L), false, ADMIN, "Not real", ACTION);
+		verify(this.notifier).reportReviewed(11, ACTION);
+		verify(this.notifier, never()).reportReviewed(12, ACTION);
+	}
+
+	@Test
+	void theAdministratorSaysWhichOfTwoListingsToHide() {
+		givenReports(aboutSeller(5, 11, LISTING), aboutSeller(6, 12, OTHER_LISTING));
+
+		assertThatExceptionOfType(InvalidInputException.class)
+			.isThrownBy(() -> this.service.decide(6, ReportDecision.HIDE_LISTING, null, "Not real", ADMIN));
+		// Not in these reports, or answered already
+		assertThatExceptionOfType(ConflictException.class)
+			.isThrownBy(() -> this.service.decide(6, ReportDecision.HIDE_LISTING, 999L, "Not real", ADMIN));
+
+		verify(this.listings, never()).hide(anyLong(), anyLong(), anyString());
+		verify(this.queries, never()).close(any(), anyBoolean(), anyLong(), anyString(), anyLong());
+	}
+
+	@Test
 	void anUnknownListingIsNotFound() {
 		assertThatExceptionOfType(NotFoundException.class)
 			.isThrownBy(() -> this.service.removeListing(999, "Test", ADMIN));
 	}
 
 	@Test
+	void removingOneOfTwoListingsKeepsTheOtherReportOpen() {
+		givenReports(aboutSeller(5, 11, LISTING), aboutSeller(6, 12, OTHER_LISTING));
+
+		assertThatExceptionOfType(InvalidInputException.class)
+			.isThrownBy(() -> this.service.decide(6, ReportDecision.REMOVE_LISTING, null, "Not real", ADMIN));
+		this.service.decide(6, ReportDecision.REMOVE_LISTING, LISTING, "Not real", ADMIN);
+
+		verify(this.listings, times(1)).remove(LISTING, ADMIN, "Not real");
+		verify(this.queries).close(List.of(5L), false, ADMIN, "Not real", ACTION);
+	}
+
+	@Test
+	void aWarningAnswersTheReportsFromAllListings() {
+		givenReports(aboutSeller(5, 11, LISTING), aboutSeller(6, 12, OTHER_LISTING));
+
+		this.service.decide(6, ReportDecision.WARN, null, "Use real photos", ADMIN);
+
+		verify(this.queries).close(List.of(5L, 6L), false, ADMIN, "Use real photos", ACTION);
+	}
+
+	@Test
 	void aWarningGoesToTheSellerOfTheListing() {
 		givenReports(aboutListing(5, 11));
 
-		this.service.decide(5, ReportDecision.WARN, "Use a real photo", ADMIN);
+		this.service.decide(5, ReportDecision.WARN, null, "Use a real photo", ADMIN);
 
 		verify(this.audit).warned(SELLER, ADMIN, "Use a real photo");
 		verify(this.queries).insertAction(ADMIN, ModerationAction.WARN, ReportTarget.USER, SELLER, "Use a real photo");
@@ -130,7 +182,7 @@ class ModerationServiceTests {
 	void aDismissedCaseChangesNothingForTheSeller() {
 		givenReports(aboutSeller(5, 11));
 
-		this.service.decide(5, ReportDecision.DISMISS, "Nothing wrong", ADMIN);
+		this.service.decide(5, ReportDecision.DISMISS, null, "Nothing wrong", ADMIN);
 
 		verify(this.queries).close(List.of(5L), true, ADMIN, "Nothing wrong", ACTION);
 		verify(this.notifier, never()).warned(anyLong(), anyString(), anyLong());
@@ -141,7 +193,7 @@ class ModerationServiceTests {
 	void aReportedSellerCanBeSuspended() {
 		givenReports(aboutSeller(5, 11));
 
-		this.service.decide(5, ReportDecision.SUSPEND_USER, "Fraud", ADMIN);
+		this.service.decide(5, ReportDecision.SUSPEND_USER, null, "Fraud", ADMIN);
 
 		verify(this.accounts).suspend(SELLER, ADMIN, "Fraud");
 		verify(this.queries).insertAction(ADMIN, ModerationAction.SUSPEND_USER, ReportTarget.USER, SELLER, "Fraud");
@@ -154,7 +206,7 @@ class ModerationServiceTests {
 		given(this.queries.lockOpenUpTo(report)).willReturn(List.of());
 
 		assertThatExceptionOfType(ConflictException.class)
-			.isThrownBy(() -> this.service.decide(5, ReportDecision.WARN, "Late", ADMIN))
+			.isThrownBy(() -> this.service.decide(5, ReportDecision.WARN, null, "Late", ADMIN))
 			.withMessage(ModerationService.HANDLED);
 
 		verifyNoInteractions(this.notifier, this.audit);
@@ -165,7 +217,7 @@ class ModerationServiceTests {
 		givenReports(aboutListing(5, 11));
 
 		assertThatExceptionOfType(ConflictException.class)
-			.isThrownBy(() -> this.service.decide(5, ReportDecision.DISMISS, "I am fine", SELLER))
+			.isThrownBy(() -> this.service.decide(5, ReportDecision.DISMISS, null, "I am fine", SELLER))
 			.withMessage(ModerationService.OWN_CASE);
 		assertThatExceptionOfType(ConflictException.class)
 			.isThrownBy(() -> this.service.showAgain(LISTING, "I am fine", SELLER));
@@ -183,7 +235,7 @@ class ModerationServiceTests {
 		given(this.queries.findReport(5)).willReturn(Optional.empty());
 
 		assertThatExceptionOfType(NotFoundException.class)
-			.isThrownBy(() -> this.service.decide(5, ReportDecision.WARN, "Test", ADMIN));
+			.isThrownBy(() -> this.service.decide(5, ReportDecision.WARN, null, "Test", ADMIN));
 	}
 
 	private void givenReports(ReportRow... reports) {
@@ -197,7 +249,11 @@ class ModerationServiceTests {
 	}
 
 	private static ReportRow aboutSeller(long id, long reporter) {
-		return new ReportRow(id, reporter, ReportTarget.USER, SELLER, LISTING, ReportReason.ABUSE, null, Instant.EPOCH);
+		return aboutSeller(id, reporter, LISTING);
+	}
+
+	private static ReportRow aboutSeller(long id, long reporter, long listing) {
+		return new ReportRow(id, reporter, ReportTarget.USER, SELLER, listing, ReportReason.ABUSE, null, Instant.EPOCH);
 	}
 
 }

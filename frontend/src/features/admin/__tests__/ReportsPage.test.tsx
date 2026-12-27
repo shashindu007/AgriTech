@@ -31,10 +31,8 @@ const reported: ReportCase = {
     { id: 5, reason: 'MISLEADING', reporterName: 'Test Trader', createdAt: '2026-12-22T03:40:00Z' },
   ],
   user: { id: 2, fullName: 'Test Farmer', roles: ['FARMER'], warnings: 1, openOrders: 3 },
-  listing,
+  listings: [{ listing, canHide: true, canRemove: true }],
   own: false,
-  canHideListing: true,
-  canRemoveListing: true,
   canSuspend: true,
 }
 const hiding: HandledAction = {
@@ -127,7 +125,7 @@ describe('ReportsPage', () => {
     expect(posts).toEqual([
       {
         path: `${PATH}/reports/7/decision`,
-        body: { decision: 'HIDE_LISTING', reason: 'Not real' },
+        body: { decision: 'HIDE_LISTING', listingId: 30, reason: 'Not real' },
       },
     ])
   })
@@ -145,9 +143,68 @@ describe('ReportsPage', () => {
     expect(posts).toEqual([
       {
         path: `${PATH}/reports/7/decision`,
-        body: { decision: 'REMOVE_LISTING', reason: 'Not real' },
+        body: { decision: 'REMOVE_LISTING', listingId: 30, reason: 'Not real' },
       },
     ])
+  })
+
+  it('hides the chosen one of two listings and keeps the other report', async () => {
+    const carrots = { ...listing, id: 31, crop: { nameEn: 'Test Carrots' } }
+    const [newest, older] = reported.reports ?? []
+    const seller: ReportCase = {
+      ...reported,
+      targetType: 'USER',
+      reports: [
+        { ...newest, listingId: 31 },
+        { ...older, listingId: 30 },
+      ],
+      listings: [
+        { listing: carrots, canHide: true, canRemove: true },
+        { listing, canHide: true, canRemove: true },
+      ],
+    }
+    answers[`${PATH}/cases?page=0`] = () => json(200, pageOf([seller]))
+    answers[`${PATH}/reports/7/decision`] = () => {
+      answers[`${PATH}/cases?page=0`] = () =>
+        json(
+          200,
+          pageOf([
+            {
+              ...seller,
+              reportCount: 1,
+              reports: seller.reports?.slice(0, 1),
+              listings: seller.listings?.slice(0, 1),
+            },
+          ]),
+        )
+      return new Response(null, { status: 204 })
+    }
+    renderPage()
+    await results()
+
+    const reports = within(screen.getByRole('list', { name: 'What was reported' }))
+    const [first, second] = reports.getAllByRole('listitem')
+    expect(first).toHaveTextContent('Listing 1')
+    expect(second).toHaveTextContent('Listing 2')
+
+    const beans = within(screen.getByRole('group', { name: 'Listing 2' }))
+    expect(beans.getByText('Test Beans (Test District)')).toBeInTheDocument()
+    await userEvent.click(beans.getByRole('button', { name: 'Hide the listing' }))
+    expect(beans.getByText(/Only the reports about this listing/)).toBeInTheDocument()
+    await userEvent.type(beans.getByLabelText('Reason'), 'Not real')
+    await userEvent.click(beans.getByRole('button', { name: 'Yes, hide it' }))
+
+    expect(await screen.findByText('The listing is hidden.')).toBeInTheDocument()
+    expect(posts).toEqual([
+      {
+        path: `${PATH}/reports/7/decision`,
+        body: { decision: 'HIDE_LISTING', listingId: 30, reason: 'Not real' },
+      },
+    ])
+    // The report from the other listing still waits, ready for the next decision
+    expect(await screen.findByRole('button', { name: 'Hide the listing' })).toBeInTheDocument()
+    expect(screen.queryByText('Test Beans (Test District)')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Reason')).not.toBeInTheDocument()
   })
 
   it('warns about open orders before suspending', async () => {
@@ -165,7 +222,11 @@ describe('ReportsPage', () => {
       json(
         200,
         pageOf([
-          { ...reported, canHideListing: false, canRemoveListing: false, canSuspend: false },
+          {
+            ...reported,
+            listings: [{ listing, canHide: false, canRemove: false }],
+            canSuspend: false,
+          },
         ]),
       )
     renderPage()
@@ -178,7 +239,13 @@ describe('ReportsPage', () => {
   })
 
   it('has no buttons on a report about me', async () => {
-    answers[`${PATH}/cases?page=0`] = () => json(200, pageOf([{ ...reported, own: true }]))
+    answers[`${PATH}/cases?page=0`] = () =>
+      json(
+        200,
+        pageOf([
+          { ...reported, listings: [{ listing, canHide: false, canRemove: false }], own: true },
+        ]),
+      )
     renderPage()
 
     expect(await results()).toHaveTextContent('This report is about you')

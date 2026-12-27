@@ -6,6 +6,7 @@ import type { components } from '../../../api/generated/schema'
 
 type Schemas = components['schemas']
 export type ReportCase = Schemas['ReportCaseResponse']
+export type CaseListing = Schemas['CaseListingResponse']
 export type ReportedUser = Schemas['ReportedUserResponse']
 export type ReportedListing = Schemas['ReportedListingResponse']
 export type HandledAction = Schemas['ModerationActionResponse']
@@ -57,7 +58,7 @@ export type ListingAction = 'HIDE_LISTING' | 'REMOVE_LISTING' | 'SHOW_AGAIN'
 
 /** The ID is the one of the report, the listing or the user. */
 export type Moderation = { id: number; reason: string } & (
-  | { about: 'REPORT'; action: ReportDecision }
+  | { about: 'REPORT'; action: ReportDecision; listingId?: number }
   | { about: 'LISTING'; action: ListingAction }
   | { about: 'USER'; action: 'LIFT_SUSPENSION' }
 )
@@ -75,7 +76,11 @@ function send({ id, reason, ...what }: Moderation) {
     case 'USER':
       return api.post<void>(`${PATH}/users/${id}/lift-suspension`, { reason })
     case 'REPORT':
-      return api.post<void>(`${PATH}/reports/${id}/decision`, { decision: what.action, reason })
+      return api.post<void>(`${PATH}/reports/${id}/decision`, {
+        decision: what.action,
+        listingId: what.listingId,
+        reason,
+      })
   }
 }
 

@@ -110,9 +110,11 @@ class ModerationApiTests {
 			.extractingPath("$.items[0].reports[*].reason")
 			.asArray()
 			.containsExactly("MISLEADING", "FAKE");
-		assertThat(cases).bodyJson().extractingPath("$.items[0].listing.crop.nameEn").isEqualTo("Test Beans");
+		assertThat(cases).bodyJson()
+			.extractingPath("$.items[0].listings[0].listing.crop.nameEn")
+			.isEqualTo("Test Beans");
 		assertThat(cases).bodyJson().extractingPath("$.items[0].user.id").isEqualTo((int) this.farmer);
-		assertThat(cases).bodyJson().extractingPath("$.items[0].canHideListing").isEqualTo(true);
+		assertThat(cases).bodyJson().extractingPath("$.items[0].listings[0].canHide").isEqualTo(true);
 		assertThat(cases).bodyJson().extractingPath("$.items[0].canSuspend").isEqualTo(true);
 		assertThat(get("/counts")).bodyJson().extractingPath("$.openCases").isEqualTo(1);
 	}
@@ -180,7 +182,7 @@ class ModerationApiTests {
 		long offer = offer(this.listing, this.buyer);
 		long report = report(this.buyer, "LISTING", "FAKE");
 
-		assertThat(get("/cases")).bodyJson().extractingPath("$.items[0].canRemoveListing").isEqualTo(true);
+		assertThat(get("/cases")).bodyJson().extractingPath("$.items[0].listings[0].canRemove").isEqualTo(true);
 		assertThat(decide(report, "REMOVE_LISTING")).hasStatus(HttpStatus.NO_CONTENT);
 
 		assertThat(statusOf(this.listing)).isEqualTo("REMOVED");
@@ -287,6 +289,34 @@ class ModerationApiTests {
 	}
 
 	@Test
+	void theAdministratorChoosesWhichOfTwoReportedListingsToHide() {
+		long other = addListing(this.farmer, "Test Carrots");
+		report(this.buyer, "SELLER", "FAKE");
+		long newest = reportAbout(other, this.farms.farmer(), "SELLER", "MISLEADING");
+
+		assertThat(get("/cases")).bodyJson()
+			.extractingPath("$.items[0].reports[*].listingId")
+			.asArray()
+			.containsExactly((int) other, (int) this.listing);
+		assertThat(get("/cases")).bodyJson()
+			.extractingPath("$.items[0].listings[*].listing.id")
+			.asArray()
+			.containsExactly((int) other, (int) this.listing);
+		assertThat(decide(newest, "HIDE_LISTING")).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(hide(newest, this.listing)).hasStatus(HttpStatus.NO_CONTENT);
+
+		assertThat(statusOf(this.listing)).isEqualTo("HIDDEN");
+		assertThat(statusOf(other)).isEqualTo("ACTIVE");
+		// The report from the other listing still waits, with the same newest report
+		assertThat(this.jdbc.queryForList("select status from reports order by id", String.class))
+			.containsExactly("RESOLVED", "OPEN");
+		assertThat(hide(newest, this.listing)).hasStatus(HttpStatus.CONFLICT);
+		assertThat(decide(newest, "REMOVE_LISTING", other)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(statusOf(other)).isEqualTo("REMOVED");
+		assertThat(get("/counts")).bodyJson().extractingPath("$.openCases").isEqualTo(0);
+	}
+
+	@Test
 	void aSuspendedFarmerIsOutAtOnceAndNothingStaysForSale() {
 		long offer = offer(this.listing, this.buyer);
 		assertThat(send(HttpMethod.GET, "/api/accounts/me", null, this.farmer, "FARMER")).hasStatusOk();
@@ -349,9 +379,12 @@ class ModerationApiTests {
 	}
 
 	private long addListing(long farmerId) {
+		return addListing(farmerId, (farmerId == this.farmer) ? "Test Beans" : "Test Peas");
+	}
+
+	private long addListing(long farmerId, String cropName) {
 		int crop = this.jdbc.queryForObject(
-				"insert into crops (name_en, category) values (?, 'VEGETABLE') returning id", Integer.class,
-				(farmerId == this.farmer) ? "Test Beans" : "Test Peas");
+				"insert into crops (name_en, category) values (?, 'VEGETABLE') returning id", Integer.class, cropName);
 		long plot = this.farms.plot(this.farms.farm(farmerId, "Test Farm"), "Test Field");
 		long cycle = this.jdbc.queryForObject("""
 				insert into crop_cycles (plot_id, crop_id, planting_date, expected_harvest_date)
@@ -415,6 +448,16 @@ class ModerationApiTests {
 	private MvcTestResult decide(long report, String decision) {
 		return send(HttpMethod.POST, PATH + "/reports/" + report + "/decision", decision(decision), this.admin,
 				"ADMIN");
+	}
+
+	private MvcTestResult hide(long report, long listingId) {
+		return decide(report, "HIDE_LISTING", listingId);
+	}
+
+	private MvcTestResult decide(long report, String decision, long listingId) {
+		return send(HttpMethod.POST, PATH + "/reports/" + report + "/decision", """
+				{ "decision": "%s", "listingId": %d, "reason": "Test reason" }
+				""".formatted(decision, listingId), this.admin, "ADMIN");
 	}
 
 	private MvcTestResult lift(long userId) {

@@ -16,6 +16,7 @@ import lk.agritech.connect.admin.internal.repository.ModerationQueries.ActionRow
 import lk.agritech.connect.admin.internal.repository.ModerationQueries.CaseRow;
 import lk.agritech.connect.admin.internal.repository.ModerationQueries.ReportRow;
 import lk.agritech.connect.admin.internal.repository.ModerationQueries.SuspensionRow;
+import lk.agritech.connect.admin.internal.web.dto.CaseListingResponse;
 import lk.agritech.connect.admin.internal.web.dto.ModerationActionPageResponse;
 import lk.agritech.connect.admin.internal.web.dto.ModerationActionResponse;
 import lk.agritech.connect.admin.internal.web.dto.ModerationCountsResponse;
@@ -150,12 +151,19 @@ public class ModerationQueueService {
 		UserAccount user = find(users, reportedUser(row, listing));
 		List<ReportEntryResponse> entries = reports.stream()
 			.map((report) -> new ReportEntryResponse(report.id(), report.reason(), report.details(),
-					nameOf(users, report.reporterId()), report.createdAt()))
+					nameOf(users, report.reporterId()), report.createdAt(), report.aboutListing()))
 			.toList();
 		boolean own = user != null && user.id() == adminId;
+		List<CaseListingResponse> named = reports.stream()
+			.map(ReportRow::aboutListing)
+			.distinct()
+			.map((id) -> find(listings, id))
+			.filter(Objects::nonNull)
+			.map((each) -> new CaseListingResponse(toListing(each), !own && each.canBeHidden(),
+					!own && each.canBeRemoved()))
+			.toList();
 		return new ReportCaseResponse(newest.id(), row.targetType(), row.firstReportedAt(), row.reportCount(), entries,
-				(user != null) ? toUser(user) : null, toListing(listing), own,
-				!own && listing != null && listing.canBeHidden(), !own && listing != null && listing.canBeRemoved(),
+				(user != null) ? toUser(user) : null, named, own,
 				!own && user != null && !user.suspended() && !user.roles().contains("ADMIN"));
 	}
 

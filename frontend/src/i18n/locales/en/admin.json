@@ -306,6 +306,8 @@
     "reports_one": "{{count}} report",
     "reports_other": "{{count}} reports",
     "since": "first on {{date}}",
+    "fromListing": "Listing {{number}}",
+    "othersStay": "Only the reports about this listing are closed. The other reports stay here.",
     "reportList": "What was reported",
     "reportedBy": "{{name}}, {{date}}",
     "olderReports_one": "and {{count}} older report",

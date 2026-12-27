@@ -11,6 +11,9 @@ handle the reports on the page **Reports** (`/admin/reports`).
 - All open reports about the same listing or user are one **case**. One decision answers the case.
 - The decision is sent for the newest report the administrator saw. A report that came later stays
   open.
+- A seller can be reported from several listings. The case then shows all of them, and each report says
+  which one it is about. `HIDE_LISTING` and `REMOVE_LISTING` need the `listingId` then, and close only the
+  reports about that listing. The other reports stay open.
 - Every decision needs a reason and makes one row in `moderation_actions`. The closed reports point
   to it with `reports.action_id`.
 - Nobody decides about themselves (409). An administrator cannot be suspended; take the role away
