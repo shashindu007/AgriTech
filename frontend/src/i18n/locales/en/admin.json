@@ -10,6 +10,7 @@
     "auditLog": "Audit history",
     "verification": "Verification",
     "reports": "Reports",
+    "listings": "Listings",
     "waiting_one": "{{count}} waiting",
     "waiting_other": "{{count}} waiting"
   },
@@ -197,7 +198,8 @@
       "USER_WARNED": "User warned",
       "REPORTS_DISMISSED": "Reports dismissed",
       "LISTING_HIDDEN": "Listing hidden",
-      "LISTING_SHOWN_AGAIN": "Listing shown again"
+      "LISTING_SHOWN_AGAIN": "Listing shown again",
+      "LISTING_REMOVED": "Listing removed"
     }
   },
   "verification": {
@@ -328,12 +330,14 @@
     },
     "alreadySuspended": "This account is suspended already.",
     "own": "This report is about you. Another administrator has to decide it.",
+    "ownListing": "This is your own listing. Another administrator has to decide it.",
     "openOrdersWarning_one": "This user has {{count}} order that is not finished. It stays open, and the other side can cancel it.",
     "openOrdersWarning_other": "This user has {{count}} orders that are not finished. They stay open, and the other side can cancel them.",
     "action": {
       "DISMISS": "Nothing wrong",
       "WARN": "Warn the user",
       "HIDE_LISTING": "Hide the listing",
+      "REMOVE_LISTING": "Remove the listing",
       "SUSPEND_USER": "Suspend the account",
       "SHOW_AGAIN": "Show again",
       "LIFT_SUSPENSION": "Lift the suspension"
@@ -342,10 +346,12 @@
       "DISMISS": "The reports are closed. The reported user hears nothing.",
       "WARN": "The user gets a notification with your reason.",
       "HIDE_LISTING": "Buyers cannot see the listing any more, and the farmer cannot publish it again.",
+      "REMOVE_LISTING": "The listing is taken off the market for good. Open offers end and the buyers are told. What is not sold goes back to the farmer’s harvest. Orders stay open.",
       "SUSPEND_USER": "The user is signed out and cannot sign in. Their listings are paused and their open offers end. They get an email with your reason.",
       "SHOW_AGAIN": "The listing is paused then. The farmer decides when to publish it.",
       "LIFT_SUSPENSION": "The user can sign in again and gets an email. Their listings stay paused until they publish them."
     },
+    "forGood": "This cannot be undone. To take it off the market only for now, hide it instead.",
     "reason": "Reason",
     "reasonForUser": "The user reads this. Do not say who sent the report.",
     "reasonForAdmins": "Only administrators read this.",
@@ -354,6 +360,7 @@
       "DISMISS": "Close the reports",
       "WARN": "Send the warning",
       "HIDE_LISTING": "Yes, hide it",
+      "REMOVE_LISTING": "Yes, remove it",
       "SUSPEND_USER": "Yes, suspend",
       "SHOW_AGAIN": "Yes, show again",
       "LIFT_SUSPENSION": "Yes, lift it"
@@ -364,6 +371,7 @@
       "DISMISS": "The reports are closed.",
       "WARN": "The user is warned.",
       "HIDE_LISTING": "The listing is hidden.",
+      "REMOVE_LISTING": "The listing is removed.",
       "SUSPEND_USER": "The account is suspended.",
       "SHOW_AGAIN": "The listing is not hidden any more.",
       "LIFT_SUSPENSION": "The user can sign in again."
@@ -374,11 +382,19 @@
       "DISMISS": "Nothing wrong",
       "WARN": "Warned",
       "HIDE": "Hidden",
+      "REMOVE": "Removed",
       "SUSPEND_USER": "Suspended",
       "RESTORE": "Taken back"
     },
     "handledBy": "By {{name}}, {{date}}",
     "reasonWas": "Reason: {{reason}}",
-    "suspendedSince": "Suspended on {{date}}"
+    "suspendedSince": "Suspended on {{date}}",
+    "listings": {
+      "title": "Listings",
+      "intro": "Look through the listings of all farmers. Hide or remove one that does not follow the marketplace rules.",
+      "search": "Search by crop or variety",
+      "searchButton": "Search",
+      "empty": "No listings found"
+    }
   }
 }

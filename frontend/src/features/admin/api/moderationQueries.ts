@@ -1,4 +1,4 @@
-// Reports, decisions and suspended accounts for administrators (ATC-092). Only administrators may
+// Reports, decisions and suspended accounts (ATC-092) and all listings (ATC-093) for administrators. Only administrators may
 // call these (the server checks).
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
@@ -10,6 +10,7 @@ export type ReportedUser = Schemas['ReportedUserResponse']
 export type ReportedListing = Schemas['ReportedListingResponse']
 export type HandledAction = Schemas['ModerationActionResponse']
 export type SuspendedUser = Schemas['SuspendedUserResponse']
+export type ModeratedListing = Schemas['ModerationListingResponse']
 
 /** One page of a list, with only what the screen uses */
 export type PageOf<T> = { items?: T[]; totalPages?: number }
@@ -29,6 +30,20 @@ export const useReportCases = (page: number) => useList<ReportCase>('cases', pag
 export const useHandledActions = (page: number) => useList<HandledAction>('actions', page)
 export const useSuspendedUsers = (page: number) => useList<SuspendedUser>('suspended-users', page)
 
+export const LISTING_STATUSES = ['ACTIVE', 'PAUSED', 'SOLD_OUT', 'HIDDEN', 'REMOVED'] as const
+export type ListingStatus = (typeof LISTING_STATUSES)[number]
+
+/** Listings of all farmers in a status. An empty text finds all of them. */
+export function useModeratedListings(status: ListingStatus, text: string, page: number) {
+  const search = new URLSearchParams({ status, q: text, page: String(page) })
+  return useQuery({
+    queryKey: [...KEY, 'listings', status, text, page],
+    queryFn: ({ signal }) =>
+      api.get<PageOf<ModeratedListing>>(`${PATH}/listings?${search}`, signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
 /** How many cases wait, for the start page of administrators */
 export function useModerationCounts() {
   return useQuery({
@@ -37,19 +52,30 @@ export function useModerationCounts() {
   })
 }
 
-export type ReportDecision = 'DISMISS' | 'WARN' | 'HIDE_LISTING' | 'SUSPEND_USER'
+export type ReportDecision = 'DISMISS' | 'WARN' | 'HIDE_LISTING' | 'REMOVE_LISTING' | 'SUSPEND_USER'
+export type ListingAction = 'HIDE_LISTING' | 'REMOVE_LISTING' | 'SHOW_AGAIN'
+
+/** The ID is the one of the report, the listing or the user. */
 export type Moderation = { id: number; reason: string } & (
-  { action: ReportDecision } | { action: 'SHOW_AGAIN' | 'LIFT_SUSPENSION' }
+  | { about: 'REPORT'; action: ReportDecision }
+  | { about: 'LISTING'; action: ListingAction }
+  | { about: 'USER'; action: 'LIFT_SUSPENSION' }
 )
 
-function send({ id, action, reason }: Moderation) {
-  switch (action) {
-    case 'SHOW_AGAIN':
-      return api.post<void>(`${PATH}/listings/${id}/show-again`, { reason })
-    case 'LIFT_SUSPENSION':
+const LISTING_PATHS = {
+  HIDE_LISTING: 'hide',
+  REMOVE_LISTING: 'remove',
+  SHOW_AGAIN: 'show-again',
+} as const
+
+function send({ id, reason, ...what }: Moderation) {
+  switch (what.about) {
+    case 'LISTING':
+      return api.post<void>(`${PATH}/listings/${id}/${LISTING_PATHS[what.action]}`, { reason })
+    case 'USER':
       return api.post<void>(`${PATH}/users/${id}/lift-suspension`, { reason })
-    default:
-      return api.post<void>(`${PATH}/reports/${id}/decision`, { decision: action, reason })
+    case 'REPORT':
+      return api.post<void>(`${PATH}/reports/${id}/decision`, { decision: what.action, reason })
   }
 }
 

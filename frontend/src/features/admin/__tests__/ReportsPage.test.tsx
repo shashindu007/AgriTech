@@ -34,6 +34,7 @@ const reported: ReportCase = {
   listing,
   own: false,
   canHideListing: true,
+  canRemoveListing: true,
   canSuspend: true,
 }
 const hiding: HandledAction = {
@@ -131,6 +132,24 @@ describe('ReportsPage', () => {
     ])
   })
 
+  it('says that a removal is for good before it is sent', async () => {
+    renderPage()
+    await results()
+
+    await click('Remove the listing')
+    expect(screen.getByText(/cannot be undone/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Reason'), 'Not real')
+    await click('Yes, remove it')
+
+    expect(await screen.findByText('The listing is removed.')).toBeInTheDocument()
+    expect(posts).toEqual([
+      {
+        path: `${PATH}/reports/7/decision`,
+        body: { decision: 'REMOVE_LISTING', reason: 'Not real' },
+      },
+    ])
+  })
+
   it('warns about open orders before suspending', async () => {
     renderPage()
     await results()
@@ -143,12 +162,18 @@ describe('ReportsPage', () => {
 
   it('offers only what is possible', async () => {
     answers[`${PATH}/cases?page=0`] = () =>
-      json(200, pageOf([{ ...reported, canHideListing: false, canSuspend: false }]))
+      json(
+        200,
+        pageOf([
+          { ...reported, canHideListing: false, canRemoveListing: false, canSuspend: false },
+        ]),
+      )
     renderPage()
     await results()
 
     expect(screen.getByRole('button', { name: 'Warn the user' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Hide the listing' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove the listing' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Suspend the account' })).not.toBeInTheDocument()
   })
 

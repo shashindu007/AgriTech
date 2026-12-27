@@ -198,6 +198,7 @@ describe('Notifications page (ATC-085)', () => {
     ['MODERATION', { result: 'REPORT_REVIEWED' }, 'Your report was reviewed'],
     ['MODERATION', { result: 'WARNED', reason: 'Use a real photo' }, 'Use a real photo'],
     ['MODERATION', { result: 'LISTING_HIDDEN' }, 'hid your listing'],
+    ['MODERATION', { result: 'LISTING_REMOVED' }, 'removed your listing'],
     ['MODERATION', { result: 'LISTING_SHOWN_AGAIN' }, 'not hidden any more'],
     ['ORDER_STATUS', {}, 'An order has a new status'],
     ['ORDER_STATUS', { result: 'SOMETHING_NEWER' }, 'An order has a new status'],

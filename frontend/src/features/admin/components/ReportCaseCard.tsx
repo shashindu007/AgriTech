@@ -27,6 +27,7 @@ export function ReportCaseCard({ item, saving, onModerate }: Readonly<ReportCase
     'DISMISS',
     'WARN',
     ...(item.canHideListing ? (['HIDE_LISTING'] as const) : []),
+    ...(item.canRemoveListing ? (['REMOVE_LISTING'] as const) : []),
     ...(item.canSuspend ? (['SUSPEND_USER'] as const) : []),
   ]
 
@@ -83,7 +84,9 @@ export function ReportCaseCard({ item, saving, onModerate }: Readonly<ReportCase
           <ModerationForm
             action={step}
             saving={saving}
-            onSubmit={(reason) => onModerate({ id: item.reportId ?? 0, action: step, reason })}
+            onSubmit={(reason) =>
+              onModerate({ about: 'REPORT', id: item.reportId ?? 0, action: step, reason })
+            }
             onCancel={() => setStep(null)}
           />
         </>
