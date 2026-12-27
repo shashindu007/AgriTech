@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
+import { FileUpload } from '../../../components/files'
 import { useActiveUnits } from '../../../components/form'
 import { Alert, Input } from '../../../components/ui'
 import { todayInSriLanka } from '../../../lib/format'
@@ -34,6 +35,7 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
   // The version the farmer opened. The list may load again while the form is open, and a newer
   // version must not hide that somebody else changed the listing.
   const [version] = useState(listing.version ?? 0)
+  const [photoIds, setPhotoIds] = useState(listing.photoIds ?? [])
   const units = useActiveUnits()
   const counted = units.data?.find((unit) => unit.id === listing.unitId)?.kind === 'COUNT'
   const sold = soldQuantity(listing)
@@ -78,6 +80,7 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
         quantity: Number(values.quantity),
         readyDate: planned ? values.readyDate : null,
         ...optionsToSend(values),
+        photoIds,
         version,
       },
       { onSuccess: onDone },
@@ -100,6 +103,13 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
         )}
         <ListingOptionFields unit={nameIn(listing.unit, i18n.language)} field={field} />
       </div>
+      <FileUpload
+        label={t('photos.label')}
+        purpose="LISTING_PHOTO"
+        value={photoIds}
+        onChange={setPhotoIds}
+        max={3}
+      />
       {save.isError && <Alert tone="error">{t(`problem.${problemKey()}`)}</Alert>}
       <ListingFormButtons
         pending={save.isPending}

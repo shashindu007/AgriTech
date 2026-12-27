@@ -4,9 +4,11 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import lk.agritech.connect.shared.error.ApiException;
 import lk.agritech.connect.shared.error.ConflictException;
@@ -101,6 +103,21 @@ public class FileService {
 	 */
 	public Optional<FileLink> link(long fileId) {
 		return this.files.find(fileId).map((file) -> link(file.storageKey()));
+	}
+
+	/**
+	 * Links for many files at once, such as the photos of a list. Like
+	 * {@link #link(long)}, <strong>it does not check who is asking</strong>.
+	 * @return links by file ID; a file that is not there or not checked yet is left out
+	 */
+	public Map<Long, FileLink> links(Collection<Long> fileIds) {
+		if (fileIds.isEmpty()) {
+			return Map.of();
+		}
+		return this.files.findKeys(fileIds)
+			.entrySet()
+			.stream()
+			.collect(Collectors.toMap(Map.Entry::getKey, (file) -> link(file.getValue())));
 	}
 
 	/**

@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { FileUpload } from '../../../components/files'
 import { UnitSelect, useActiveUnits } from '../../../components/form'
 import { Input, Select } from '../../../components/ui'
 import { todayInSriLanka } from '../../../lib/format'
@@ -38,6 +40,7 @@ export function PlannedListingForm({
   const { t, i18n } = useTranslation('marketplace')
   const language = i18n.language
   const today = todayInSriLanka()
+  const [photoIds, setPhotoIds] = useState<number[]>([])
   const {
     control,
     register,
@@ -77,6 +80,7 @@ export function PlannedListingForm({
       unitId: Number(values.unitId),
       readyDate: values.readyDate,
       ...optionsToSend(values),
+      photoIds,
     })
 
   return (
@@ -105,6 +109,13 @@ export function PlannedListingForm({
         <UnitSelect kind={['WEIGHT', 'COUNT']} label={t('listing.unit')} {...field('unitId')} />
         <ListingOptionFields unit={nameIn(unit, language)} field={field} />
       </div>
+      <FileUpload
+        label={t('photos.label')}
+        purpose="LISTING_PHOTO"
+        value={photoIds}
+        onChange={setPhotoIds}
+        max={3}
+      />
       <ListingFormButtons pending={pending} onCancel={onCancel} />
     </form>
   )

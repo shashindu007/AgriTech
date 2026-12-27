@@ -439,6 +439,10 @@
     "saving": "Saving…",
     "cancel": "Cancel"
   },
+  "photos": {
+    "label": "Photos of the produce (up to 3, optional)",
+    "alt": "Photo {{number}} of {{crop}}"
+  },
   "options": {
     "askingPrice": "Asking price (Rs, optional)",
     "askingPriceFor": "Asking price for 1 {{unit}} (Rs, optional)",

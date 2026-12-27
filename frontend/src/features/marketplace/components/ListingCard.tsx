@@ -7,6 +7,7 @@ import { formatQuantity } from '../../../lib/quantity'
 import type { Listing } from '../api/queries'
 import { useOptionFacts } from '../hooks/useOptionFacts'
 import { AskingPrice } from './AskingPrice'
+import { ListingPhotos } from './ListingPhotos'
 import { soldQuantity } from './soldQuantity'
 import { ListingActions } from './ListingActions'
 import styles from './ListingCard.module.css'
@@ -78,6 +79,7 @@ export function ListingCard({ listing }: Readonly<{ listing: Listing }>) {
         </Badge>
         {details.length > 0 && <span>{details.join(' · ')}</span>}
       </p>
+      <ListingPhotos crop={nameIn(listing.crop, language)} fileIds={listing.photoIds} />
       <Tile>
         <dl className={styles.facts}>
           {facts.map((fact) => (

@@ -2,6 +2,7 @@ package lk.agritech.connect.marketplace.internal.service;
 
 import lk.agritech.connect.marketplace.events.OfferRejected;
 import lk.agritech.connect.marketplace.internal.domain.OfferStatus;
+import lk.agritech.connect.marketplace.internal.repository.ListingPhotoQueries;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries.OfferRow;
@@ -24,11 +25,15 @@ public class ReceivedOfferService {
 
 	private final ListingQueries listings;
 
+	private final ListingPhotoQueries photos;
+
 	private final OfferQueries offers;
 
 	private final ApplicationEventPublisher events;
 
-	ReceivedOfferService(ListingQueries listings, OfferQueries offers, ApplicationEventPublisher events) {
+	ReceivedOfferService(ListingQueries listings, ListingPhotoQueries photos, OfferQueries offers,
+			ApplicationEventPublisher events) {
+		this.photos = photos;
 		this.listings = listings;
 		this.offers = offers;
 		this.events = events;
@@ -41,7 +46,7 @@ public class ReceivedOfferService {
 	@Transactional(readOnly = true)
 	public ReceivedOffersResponse findOpen(long listingId, long farmerId) {
 		ListingResponse listing = this.listings.find(listingId, farmerId)
-			.map(ListingService::toResponse)
+			.map((row) -> ListingService.toResponse(row, this.photos.find(listingId)))
 			.orElseThrow(() -> new NotFoundException("Listing"));
 		return new ReceivedOffersResponse(listing,
 				this.offers.findReceived(listingId).stream().map(ReceivedOfferService::toResponse).toList());

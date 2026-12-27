@@ -146,7 +146,7 @@ class ListingDetailsApiTests {
 		// A new field here must be safe for every buyer to see
 		assertThat(json(result)).containsOnlyKeys("id", "listingKind", "crop", "variety", "gradeCode",
 				"quantityAvailable", "minOrderQuantity", "unit", "unitKind", "readyDate", "district",
-				"askingPricePerUnit", "deliveryOption");
+				"askingPricePerUnit", "deliveryOption", "photoUrls");
 		assertThat(result).bodyText().doesNotContain("Secret");
 	}
 

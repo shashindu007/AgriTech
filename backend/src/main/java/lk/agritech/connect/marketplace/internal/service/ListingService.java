@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -15,6 +16,7 @@ import lk.agritech.connect.farms.FarmsApi;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
 import lk.agritech.connect.marketplace.internal.domain.ListingOptions;
 import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
+import lk.agritech.connect.marketplace.internal.repository.ListingPhotoQueries;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries.ListingRow;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries.NewListing;
@@ -32,6 +34,8 @@ import lk.agritech.connect.shared.error.NotFoundException;
 import lk.agritech.connect.shared.masterdata.MasterDataService;
 import lk.agritech.connect.shared.masterdata.UnitResponse;
 import lk.agritech.connect.shared.masterdata.UnitRules;
+import lk.agritech.connect.shared.storage.FilePurpose;
+import lk.agritech.connect.shared.storage.FileService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,7 +65,16 @@ public class ListingService {
 
 	private final MasterDataService masterData;
 
-	ListingService(ListingQueries listings, HarvestsApi harvests, FarmsApi farms, MasterDataService masterData) {
+	private static final String PHOTOS = "photoIds";
+
+	private final ListingPhotoQueries photos;
+
+	private final FileService files;
+
+	ListingService(ListingQueries listings, HarvestsApi harvests, FarmsApi farms, MasterDataService masterData,
+			ListingPhotoQueries photos, FileService files) {
+		this.photos = photos;
+		this.files = files;
 		this.listings = listings;
 		this.harvests = harvests;
 		this.farms = farms;
@@ -71,7 +84,9 @@ public class ListingService {
 	/** The farmer's own listings in every status, the newest first. */
 	@Transactional(readOnly = true)
 	public List<ListingResponse> listMine(long farmerId) {
-		return this.listings.list(farmerId).stream().map(ListingService::toResponse).toList();
+		List<ListingRow> rows = this.listings.list(farmerId);
+		Map<Long, List<Long>> photoIds = this.photos.find(rows.stream().map(ListingRow::id).toList());
+		return rows.stream().map((row) -> toResponse(row, photoIds.getOrDefault(row.id(), List.of()))).toList();
 	}
 
 	/** What the farmer can make a listing from. */
@@ -92,7 +107,11 @@ public class ListingService {
 	public ListingResponse create(long farmerId, CreateListingRequest request) {
 		NewListing listing = (request.listingKind() == ListingKind.HARVESTED) ? fromHarvest(farmerId, request)
 				: planned(farmerId, request);
-		return toResponse(this.listings.get(this.listings.insert(farmerId, listing), farmerId));
+		long listingId = this.listings.insert(farmerId, listing);
+		if (request.photoIds() != null) {
+			savePhotos(listingId, farmerId, request.photoIds());
+		}
+		return response(listingId, farmerId);
 	}
 
 	/**
@@ -134,7 +153,10 @@ public class ListingService {
 		}
 		this.listings.update(listingId, request.quantity(), request.quantity().subtract(sold),
 				planned ? request.readyDate() : now.readyDate(), request.options());
-		return toResponse(this.listings.get(listingId, farmerId));
+		if (request.photoIds() != null) {
+			savePhotos(listingId, farmerId, request.photoIds());
+		}
+		return response(listingId, farmerId);
 	}
 
 	/**
@@ -168,7 +190,27 @@ public class ListingService {
 			moveStock(now, farmerId, now.quantityAvailable().negate());
 		}
 		this.listings.updateStatus(listingId, next);
-		return toResponse(this.listings.get(listingId, farmerId));
+		return response(listingId, farmerId);
+	}
+
+	private ListingResponse response(long listingId, long farmerId) {
+		return toResponse(this.listings.get(listingId, farmerId), this.photos.find(listingId));
+	}
+
+	/**
+	 * Only the farmer's own photos, uploaded for a listing and not on another listing. An
+	 * error takes back the whole change.
+	 */
+	private void savePhotos(long listingId, long farmerId, List<Long> photoIds) {
+		if (Set.copyOf(photoIds).size() != photoIds.size()) {
+			throw new InvalidInputException(List.of(new InvalidField(PHOTOS, "Add each photo only once.")));
+		}
+		this.files.checkOwned(photoIds, farmerId, FilePurpose.LISTING_PHOTO, PHOTOS);
+		if (!photoIds.isEmpty() && this.photos.usedByAnotherListing(photoIds, listingId)) {
+			throw new InvalidInputException(
+					List.of(new InvalidField(PHOTOS, "A photo is on another listing. Upload it again.")));
+		}
+		this.photos.replace(listingId, photoIds);
 	}
 
 	/** The listing, when nobody changed it since the farmer opened it. */
@@ -313,11 +355,11 @@ public class ListingService {
 		}
 	}
 
-	static ListingResponse toResponse(ListingRow row) {
+	static ListingResponse toResponse(ListingRow row, List<Long> photoIds) {
 		return new ListingResponse(row.id(), row.kind(), row.cropId(), row.crop(), row.variety(), row.gradeCode(),
 				row.quantityTotal(), row.quantityAvailable(), row.unitId(), row.unit(), row.readyDate(), row.district(),
 				row.options().askingPricePerUnit(), row.options().minOrderQuantity(), row.options().deliveryOption(),
-				row.status(), row.version());
+				row.status(), row.version(), photoIds);
 	}
 
 }

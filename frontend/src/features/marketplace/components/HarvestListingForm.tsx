@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { FileUpload } from '../../../components/files'
 import { Input, Select } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
@@ -40,6 +42,7 @@ export function HarvestListingForm({
 }: Readonly<HarvestListingFormProps>) {
   const { t, i18n } = useTranslation('marketplace')
   const language = i18n.language
+  const [photoIds, setPhotoIds] = useState<number[]>([])
   const available = new Map(harvests.map((row) => [String(row.harvestId), row.available ?? 0]))
   const counted = harvests
     .filter((row) => countUnits.includes(String(row.unitId)))
@@ -81,6 +84,7 @@ export function HarvestListingForm({
       harvestId: Number(values.harvestId),
       quantity: Number(values.quantity),
       ...optionsToSend(values),
+      photoIds,
     })
 
   return (
@@ -111,6 +115,13 @@ export function HarvestListingForm({
         />
         <ListingOptionFields unit={nameIn(chosen?.unit, language)} field={field} />
       </div>
+      <FileUpload
+        label={t('photos.label')}
+        purpose="LISTING_PHOTO"
+        value={photoIds}
+        onChange={setPhotoIds}
+        max={3}
+      />
       <ListingFormButtons pending={pending} onCancel={onCancel} />
     </form>
   )
