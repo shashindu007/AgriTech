@@ -271,7 +271,7 @@ class ModerationApiTests {
 	private long addListing(long farmerId, String cropName) {
 		int crop = this.jdbc.queryForObject(
 				"insert into crops (name_en, category) values (?, 'VEGETABLE') returning id", Integer.class, cropName);
-		long plot = this.farms.plot(this.farms.farm(farmerId, "Test Farm"), "Test Field");
+		long plot = this.farms.plot(this.farms.farm(farmerId, cropName + " Farm"), "Test Field");
 		long cycle = this.jdbc.queryForObject("""
 				insert into crop_cycles (plot_id, crop_id, planting_date, expected_harvest_date)
 				values (?, ?, date '2026-12-01', date '2027-03-01') returning id
