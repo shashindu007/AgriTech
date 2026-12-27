@@ -35,6 +35,8 @@ beforeEach(() => {
       sent.push(JSON.parse(String(options.body)))
       return answer()
     }
+    const one = found.find((listing) => pathname === `/api/marketplace/listings/${listing.id}`)
+    if (one) return json(200, one)
     if (pathname !== '/api/marketplace/listings') return json(404, { status: 404 })
     return json(200, { items: found, totalItems: found.length, totalPages: 1 })
   })
@@ -45,16 +47,20 @@ afterEach(() => {
   onlineManager.setOnline(true)
 })
 
-async function openForm() {
+function renderAt(path: string) {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter([{ path: 'market', children: marketplaceRoutes }], {
-    initialEntries: ['/market'],
+    initialEntries: [path],
   })
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+}
+
+async function openForm(path = '/market') {
+  renderAt(path)
   await userEvent.click(await screen.findByRole('button', { name: 'Report: Test beans' }))
 }
 
@@ -208,5 +214,38 @@ describe('report a listing or its seller (ATC-062)', () => {
     await send()
     await waitFor(() => expect(sent).toHaveLength(2))
     expect(sent[1]).toMatchObject({ listingId: 8, reason: 'MISLEADING' })
+  })
+})
+
+describe('report from the page of one listing (ATC-062)', () => {
+  const openOnPage = () => openForm('/market/listings/7')
+
+  it('sends the report, and the focus goes back to the button after closing', async () => {
+    await openOnPage()
+    expect(screen.getByRole('group', { name: 'Report a problem' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: /^Report:/ })).not.toBeInTheDocument()
+    await choose('Reason', 'Fake listing or seller')
+    await send()
+
+    expect(await screen.findByText('We received your report')).toBeInTheDocument()
+    expect(sent).toEqual([{ listingId: 7, subject: 'LISTING', reason: 'FAKE', details: null }])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.getByRole('button', { name: 'Report: Test beans' })).toHaveFocus()
+  })
+
+  it('keeps a half-written report when the listing stops being for sale', async () => {
+    await openOnPage()
+    await choose('Reason', 'Something else')
+    await userEvent.type(screen.getByLabelText('What is wrong?'), 'Not real beans.')
+
+    found = []
+    await act(() => client.invalidateQueries())
+    expect(await screen.findByText('This listing is not for sale now')).toBeInTheDocument()
+    expect(screen.getByLabelText('What is wrong?')).toHaveValue('Not real beans.')
+
+    await send()
+    expect(await screen.findByText('We received your report')).toBeInTheDocument()
+    expect(sent).toHaveLength(1)
   })
 })

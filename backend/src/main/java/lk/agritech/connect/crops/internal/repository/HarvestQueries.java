@@ -38,6 +38,8 @@ public class HarvestQueries {
 			select harvest_date from harvests where crop_cycle_id = :cycleId order by harvest_date limit 1
 			""";
 
+	private static final String FIND_CYCLE_ID = "select crop_cycle_id from harvests where id = :id";
+
 	private static final String LIST_BETWEEN = SELECT_HARVESTS + """
 			where h.crop_cycle_id in (:cycleIds) and h.harvest_date between :from and :to
 			order by h.harvest_date, h.id
@@ -104,6 +106,11 @@ public class HarvestQueries {
 	/** The date of the earliest harvest of a cycle, or empty when it has none. */
 	public Optional<LocalDate> firstDate(long cycleId) {
 		return this.jdbc.sql(FIRST_DATE).param("cycleId", cycleId).query(LocalDate.class).optional();
+	}
+
+	/** The crop cycle of a harvest. */
+	public Optional<Long> findCycleId(long harvestId) {
+		return this.jdbc.sql(FIND_CYCLE_ID).param("id", harvestId).query(Long.class).optional();
 	}
 
 	/**
