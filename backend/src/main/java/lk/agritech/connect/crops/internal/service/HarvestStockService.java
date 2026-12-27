@@ -92,6 +92,11 @@ class HarvestStockService implements HarvestsApi {
 		}
 	}
 
+	@Override
+	public Optional<Long> findCropCycleId(long harvestId) {
+		return this.harvests.findCycleId(harvestId);
+	}
+
 	private StockRow find(long harvestId, Map<Long, CropCycleResponse> mine) {
 		return this.harvests.findStock(harvestId, mine.keySet()).orElseThrow(() -> new NotFoundException("Harvest"));
 	}
