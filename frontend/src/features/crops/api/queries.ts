@@ -12,6 +12,7 @@ export type StageChange = components['schemas']['StageChangeResponse']
 export type FarmActivity = components['schemas']['FarmActivityResponse']
 export type Expense = components['schemas']['ExpenseResponse']
 export type Harvest = components['schemas']['HarvestResponse']
+export type RecordPhoto = components['schemas']['RecordPhotoResponse']
 export type QualityGrade = components['schemas']['QualityGradeResponse']
 export type Plot = components['schemas']['PlotResponse']
 
@@ -25,6 +26,7 @@ export const cropKeys = {
   activities: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'activities'] as const,
   expenses: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'expenses'] as const,
   harvests: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'harvests'] as const,
+  photos: (cycleId: number) => ['crops', 'crop-cycles', cycleId, 'photos'] as const,
   // The same key as the farms feature uses for this address, so a plot added on the My farm page
   // is offered here straight away. A feature may not import from another feature.
   plots: ['farms', 'plots'] as const,
@@ -112,6 +114,15 @@ export function useHarvests(cycleId: number) {
     queryKey: cropKeys.harvests(cycleId),
     queryFn: ({ signal }) =>
       api.get<Harvest[]>(`/api/crops/crop-cycles/${String(cycleId)}/harvests`, signal),
+  })
+}
+
+/** The photos of one of my crops, its work and its harvests, the oldest first (ATC-023). */
+export function useRecordPhotos(cycleId: number) {
+  return useQuery({
+    queryKey: cropKeys.photos(cycleId),
+    queryFn: ({ signal }) =>
+      api.get<RecordPhoto[]>(`/api/crops/crop-cycles/${String(cycleId)}/photos`, signal),
   })
 }
 

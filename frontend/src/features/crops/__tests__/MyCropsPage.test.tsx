@@ -105,6 +105,7 @@ beforeEach(() => {
     }
     if (address === '/api/crops/crop-cycles/21/activities') return json(activityStatus, activities)
     if (address === '/api/crops/crop-cycles/21/expenses') return json(expenseStatus, expenses)
+    if (address.endsWith('/photos')) return json(200, [])
     if (address === '/api/crops/crop-cycles/21/harvests') return json(harvestStatus, harvests)
     if (address === '/api/crops/crops/3/quality-grades') {
       return json(gradeStatus, [
@@ -744,7 +745,8 @@ describe('Fertilizer records (ATC-019)', () => {
 
     const items = await screen.findAllByRole('listitem')
     expect(items[0]).toHaveTextContent('Test fertilizer · 25.5 Kilogram · Rs 1,500.50')
-    expect(items[1]).toHaveTextContent(/Test fertilizer · 25.5 Kilogram$/)
+    expect(items[1]).toHaveTextContent('Test fertilizer · 25.5 Kilogram')
+    expect(items[1]).not.toHaveTextContent('Rs')
   })
 
   it('saves the use with its cost, and empties the form', async () => {
