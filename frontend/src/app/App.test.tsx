@@ -8,14 +8,21 @@ import { useSessionStore } from '../stores/session'
 import { createQueryClient } from './queryClient'
 import { routes } from './router'
 
-// Feature pages load data (for example /prices). The server answers with empty lists: no farms
-// or plots for /farm, an empty page for everything else.
+// Feature pages load data (for example /prices). The server answers with empty lists: no farms,
+// plots, reminders or weather alerts, and an empty page for everything else.
+const LISTS = [
+  '/api/farms/farms',
+  '/api/farms/plots',
+  '/api/crops/reminders',
+  '/api/weather/alerts',
+]
+
 beforeEach(() => {
   signInAs('FARMER')
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string) =>
-      ['/api/farms/farms', '/api/farms/plots'].includes(String(path))
+      LISTS.includes(String(path).split('?')[0])
         ? Response.json([])
         : Response.json({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
     ),
