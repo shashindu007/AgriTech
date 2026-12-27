@@ -42,8 +42,8 @@ Money a farmer received is a row in **`farm_income`**, the only place income is 
 - `crop_cycle_id` is optional. With a crop, the money is in that crop's summary at once. Without one
   it is only in the farmer's own list and its total.
 - A finished crop, also one on a removed plot, still takes income: produce is often sold later.
-- `order_id` is only for sales completed in the app (ATC-072). It is unique, so one sale can never be
-  added twice. The form tells the farmer to add only sales made outside the app.
+- `order_id` is only for sales completed in the app (see below). The form tells the farmer to add
+  only sales made outside the app.
 
 | Endpoint | What it does |
 |---|---|
@@ -51,3 +51,18 @@ Money a farmer received is a row in **`farm_income`**, the only place income is 
 | `POST /api/finance/income` | Saves income; 404 when the crop is not mine, 400 when a field breaks a rule |
 
 The page is **My income** (`/farm/income`), linked from My farm.
+
+### Sales completed in the app (ATC-072)
+
+When an order is completed, marketplace sends `OrderCompleted` and `SaleIncomeListener` adds the
+income: type `SALE`, the final amount, the order, the crop cycle and the day it was completed in Sri
+Lanka. For a harvest, `HarvestsApi.findCropCycleId` gives the crop cycle. The list shows these rows
+with the label "Sold in the app".
+
+- It runs just after the order is saved, so the income can appear a moment later.
+- `order_id` is unique and the insert skips an order that is already there, so the same event twice
+  adds one row.
+- If saving fails, the order stays completed and Spring Modulith keeps the event. It is sent again
+  when the server starts (`republish-outstanding-events-on-restart`). This setting is for every
+  `@ApplicationModuleListener`, so each one must be safe to run twice.
+- The amount is what both sides agreed on. The app does not know if the buyer has paid.

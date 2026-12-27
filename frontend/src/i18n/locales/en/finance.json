@@ -58,6 +58,7 @@
     "SALE": "Produce sale",
     "OTHER": "Other income",
     "saleHint": "Add only sales made outside this app. Sales completed in the app are added for you.",
+    "soldInApp": "Sold in the app",
     "date": "Date received",
     "amount": "Amount (Rs)",
     "crop": "Crop (optional)",
