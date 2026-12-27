@@ -17,6 +17,6 @@ public record ReportCaseResponse(long reportId, ReportTarget targetType, Instant
 		List<ReportEntryResponse> reports, @Schema(nullable = true) ReportedUserResponse user,
 		@Schema(nullable = true) ReportedListingResponse listing,
 		@Schema(description = "It is about me. Another administrator has to decide it.") boolean own,
-		boolean canHideListing, boolean canSuspend) {
+		boolean canHideListing, boolean canRemoveListing, boolean canSuspend) {
 
 }

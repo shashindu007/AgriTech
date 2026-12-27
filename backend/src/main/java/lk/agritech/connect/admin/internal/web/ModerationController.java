@@ -1,18 +1,22 @@
 package lk.agritech.connect.admin.internal.web;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lk.agritech.connect.admin.internal.service.ModerationQueueService;
 import lk.agritech.connect.admin.internal.service.ModerationService;
 import lk.agritech.connect.admin.internal.web.dto.DecideReportRequest;
 import lk.agritech.connect.admin.internal.web.dto.ModerationActionPageResponse;
 import lk.agritech.connect.admin.internal.web.dto.ModerationCountsResponse;
+import lk.agritech.connect.admin.internal.web.dto.ModerationListingPageResponse;
 import lk.agritech.connect.admin.internal.web.dto.ModerationReasonRequest;
 import lk.agritech.connect.admin.internal.web.dto.ReportCasePageResponse;
 import lk.agritech.connect.admin.internal.web.dto.SuspendedUserPageResponse;
+import lk.agritech.connect.marketplace.ModeratedStatus;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -28,9 +32,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Administrators handle reports (ATC-092). Only they may call these: the accounts and
- * marketplace modules do not check who is asking. Users send reports to
- * {@link ReportController}.
+ * Administrators handle reports (ATC-092) and moderate listings (ATC-093). Only they may
+ * call these: the accounts and marketplace modules do not check who is asking. Users send
+ * reports to {@link ReportController}.
  */
 @RestController
 @RequestMapping("/api/admin/moderation")
@@ -75,13 +79,43 @@ class ModerationController {
 
 	@PostMapping("/reports/{id}/decision")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@Operation(summary = "Dismiss, warn, hide the listing or suspend the account",
+	@Operation(summary = "Dismiss, warn, hide or remove the listing, or suspend the account",
 			description = "Send the newest report of the case: it and the older ones are closed. 404 when there is "
 					+ "no such report; 409 when it was handled already, is about me, or the decision is not "
 					+ "possible any more.")
 	void decide(@PathVariable long id, @Valid @RequestBody DecideReportRequest request,
 			@AuthenticationPrincipal Jwt user) {
 		this.moderation.decide(id, request.decision(), request.reason(), userId(user));
+	}
+
+	@GetMapping("/listings")
+	@Operation(summary = "Listings of all farmers in a status",
+			description = "10 per page, the newest first. Drafts are never shown.")
+	ModerationListingPageResponse listings(@RequestParam(defaultValue = "ACTIVE") ModeratedStatus status,
+			@Parameter(description = "Words from a crop or variety name in English, Sinhala or Tamil. Every word "
+					+ "must match.") @RequestParam(required = false) @Size(max = 100,
+							message = "Keep the search to 100 characters or fewer.") String q,
+			@RequestParam(defaultValue = "0") @Min(0) @Max(100_000) int page, @AuthenticationPrincipal Jwt user) {
+		return this.queue.findListings(status, q, page, userId(user));
+	}
+
+	@PostMapping("/listings/{id}/hide")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(summary = "Hide a listing without a report",
+			description = "The farmer reads the reason. 409 when it is not on the market, or is my own.")
+	void hide(@PathVariable long id, @Valid @RequestBody ModerationReasonRequest request,
+			@AuthenticationPrincipal Jwt user) {
+		this.moderation.hideListing(id, request.reason(), userId(user));
+	}
+
+	@PostMapping("/listings/{id}/remove")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(summary = "Remove a listing for good, without a report",
+			description = "The farmer reads the reason. Open offers end and their buyers are told; orders stay. 409 "
+					+ "when it is a draft or over already, or is my own.")
+	void remove(@PathVariable long id, @Valid @RequestBody ModerationReasonRequest request,
+			@AuthenticationPrincipal Jwt user) {
+		this.moderation.removeListing(id, request.reason(), userId(user));
 	}
 
 	@PostMapping("/listings/{id}/show-again")

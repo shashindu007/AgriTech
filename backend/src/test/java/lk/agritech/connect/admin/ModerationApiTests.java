@@ -27,8 +27,9 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Administrators handle reports (ATC-092): real tokens, the whole security filter chain
- * and a real database. Crops, farms and people are made up.
+ * Administrators handle reports (ATC-092) and moderate listings (ATC-093): real tokens,
+ * the whole security filter chain and a real database. Crops, farms and people are made
+ * up.
  */
 @IntegrationTest
 @AutoConfigureMockMvc
@@ -73,8 +74,8 @@ class ModerationApiTests {
 
 	@AfterEach
 	void deleteAll() {
-		for (String table : List.of("reports", "moderation_actions", "notifications", "offer_revisions", "offers",
-				"produce_listings", "crop_cycles", "crops", "sessions")) {
+		for (String table : List.of("reports", "moderation_actions", "notifications", "order_status_history", "orders",
+				"offer_revisions", "offers", "produce_listings", "harvests", "crop_cycles", "crops", "sessions")) {
 			this.jdbc.update("delete from " + table);
 		}
 		this.farms.deleteAll();
@@ -83,12 +84,13 @@ class ModerationApiTests {
 	@ParameterizedTest
 	@ValueSource(strings = { "FARMER", "BUYER", "DEALER", "OFFICER" })
 	void onlyAdministratorsHandleReports(String role) {
-		for (String path : List.of("/counts", "/cases", "/actions", "/suspended-users")) {
+		for (String path : List.of("/counts", "/cases", "/actions", "/suspended-users", "/listings")) {
 			assertThat(send(HttpMethod.GET, PATH + path, null, this.buyer, role)).hasStatus(HttpStatus.FORBIDDEN);
 		}
 		assertThat(send(HttpMethod.POST, PATH + "/reports/1/decision", decision("WARN"), this.buyer, role))
 			.hasStatus(HttpStatus.FORBIDDEN);
-		for (String path : List.of("/listings/1/show-again", "/users/1/lift-suspension")) {
+		for (String path : List.of("/listings/1/show-again", "/listings/1/hide", "/listings/1/remove",
+				"/users/1/lift-suspension")) {
 			assertThat(send(HttpMethod.POST, PATH + path, REASON, this.buyer, role)).hasStatus(HttpStatus.FORBIDDEN);
 		}
 	}
@@ -173,6 +175,118 @@ class ModerationApiTests {
 	}
 
 	@Test
+	void aRemovedListingIsGoneForGoodAndItsOffersEnd() {
+		long harvest = makeHarvested();
+		long offer = offer(this.listing, this.buyer);
+		long report = report(this.buyer, "LISTING", "FAKE");
+
+		assertThat(get("/cases")).bodyJson().extractingPath("$.items[0].canRemoveListing").isEqualTo(true);
+		assertThat(decide(report, "REMOVE_LISTING")).hasStatus(HttpStatus.NO_CONTENT);
+
+		assertThat(statusOf(this.listing)).isEqualTo("REMOVED");
+		assertThat(offerStatus(offer)).isEqualTo("REJECTED");
+		assertThat(committedOf(harvest)).isEqualTo(0);
+		assertThat(newsOf(this.farmer)).containsExactly("LISTING_REMOVED");
+		assertThat(newsOf(this.buyer)).containsExactlyInAnyOrder("ENDED", "REPORT_REVIEWED");
+		assertThat(changeStatus("ACTIVE")).hasStatus(HttpStatus.CONFLICT);
+		assertThat(moderate(this.listing, "show-again")).hasStatus(HttpStatus.CONFLICT);
+		assertThat(moderate(this.listing, "remove")).hasStatus(HttpStatus.CONFLICT);
+		assertThat(get("/actions")).bodyJson().extractingPath("$.items[0].action").isEqualTo("REMOVE");
+		assertThat(new AuditTestRows(this.jdbc).of("produce_listings", this.listing))
+			.extracting(AuditTestRows.Row::action)
+			.containsExactly("LISTING_REMOVED");
+	}
+
+	@Test
+	void onlyTheOffersOnTheRemovedListingEnd() {
+		long other = addListing(this.buyer);
+		long otherOffer = offer(other, this.farmer);
+
+		assertThat(moderate(this.listing, "remove")).hasStatus(HttpStatus.NO_CONTENT);
+
+		assertThat(offerStatus(otherOffer)).isEqualTo("PENDING");
+		assertThat(statusOf(other)).isEqualTo("ACTIVE");
+	}
+
+	@Test
+	void anOrderStaysAndItsQuantityGoesToTheHarvestWhenItIsCancelledLater() {
+		long harvest = makeHarvested();
+		long offer = offer(this.listing, this.buyer);
+		assertThat(send(HttpMethod.POST, "/api/marketplace/offers/" + offer + "/accept", "{\"revisionNo\": 1}",
+				this.farmer, "FARMER"))
+			.hasStatusOk();
+
+		assertThat(moderate(this.listing, "remove")).hasStatus(HttpStatus.NO_CONTENT);
+
+		assertThat(offerStatus(offer)).isEqualTo("ACCEPTED");
+		assertThat(this.jdbc.queryForObject("select status from orders", String.class)).isNotEqualTo("CANCELLED");
+		long order = this.jdbc.queryForObject("select id from orders", Long.class);
+		// The 5 kg of the order are still kept
+		assertThat(committedOf(harvest)).isEqualTo(5);
+
+		assertThat(send(HttpMethod.POST, "/api/marketplace/orders/" + order + "/cancel", REASON, this.farmer, "FARMER"))
+			.hasStatusOk();
+
+		assertThat(statusOf(this.listing)).isEqualTo("REMOVED");
+		assertThat(committedOf(harvest)).isEqualTo(0);
+	}
+
+	@Test
+	void aListingIsHiddenWithoutAReportAndOpenReportsStay() {
+		report(this.buyer, "LISTING", "FAKE");
+
+		assertThat(moderate(this.listing, "hide")).hasStatus(HttpStatus.NO_CONTENT);
+
+		assertThat(statusOf(this.listing)).isEqualTo("HIDDEN");
+		assertThat(newsOf(this.farmer)).containsExactly("LISTING_HIDDEN");
+		assertThat(get("/counts")).bodyJson().extractingPath("$.openCases").isEqualTo(1);
+		// A hidden listing can still be removed
+		assertThat(moderate(this.listing, "remove")).hasStatus(HttpStatus.NO_CONTENT);
+	}
+
+	@Test
+	void nobodyModeratesTheirOwnListingAndAnUnknownOneIsNotFound() {
+		String remove = PATH + "/listings/" + this.listing + "/remove";
+
+		assertThat(send(HttpMethod.POST, remove, REASON, this.farmer, "ADMIN")).hasStatus(HttpStatus.CONFLICT);
+		assertThat(send(HttpMethod.POST, remove, "{\"reason\": \" \"}", this.admin, "ADMIN"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(moderate(999_999_999, "remove")).hasStatus(HttpStatus.NOT_FOUND);
+
+		assertThat(statusOf(this.listing)).isEqualTo("ACTIVE");
+	}
+
+	@Test
+	void administratorsFindListingsByStatusAndCrop() {
+		long peas = addListing(this.buyer);
+
+		MvcTestResult all = get("/listings");
+		assertThat(all).bodyJson().extractingPath("$.totalItems").isEqualTo(2);
+		assertThat(all).bodyJson().extractingPath("$.items[0].listing.id").isEqualTo((int) peas);
+		MvcTestResult beans = get("/listings?status=ACTIVE&q=test bea");
+		assertThat(beans).bodyJson().extractingPath("$.totalItems").isEqualTo(1);
+		assertThat(beans).bodyJson().extractingPath("$.items[0].listing.id").isEqualTo((int) this.listing);
+		assertThat(beans).bodyJson().extractingPath("$.items[0].user.id").isEqualTo((int) this.farmer);
+		assertThat(beans).bodyJson().extractingPath("$.items[0].canHide").isEqualTo(true);
+		assertThat(beans).bodyJson().extractingPath("$.items[0].canRemove").isEqualTo(true);
+		assertThat(beans).bodyJson().extractingPath("$.items[0].canShowAgain").isEqualTo(false);
+		// % is a letter here, not "anything"
+		assertThat(get("/listings?q=%")).bodyJson().extractingPath("$.totalItems").isEqualTo(0);
+
+		moderate(this.listing, "hide");
+		assertThat(get("/listings?status=HIDDEN")).bodyJson().extractingPath("$.items[0].canShowAgain").isEqualTo(true);
+	}
+
+	@Test
+	void aDraftIsPrivate() {
+		this.jdbc.update("update produce_listings set status = 'DRAFT'");
+
+		assertThat(get("/listings")).bodyJson().extractingPath("$.totalItems").isEqualTo(0);
+		assertThat(get("/listings?status=DRAFT")).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(moderate(this.listing, "remove")).hasStatus(HttpStatus.CONFLICT);
+	}
+
+	@Test
 	void aSuspendedFarmerIsOutAtOnceAndNothingStaysForSale() {
 		long offer = offer(this.listing, this.buyer);
 		assertThat(send(HttpMethod.GET, "/api/accounts/me", null, this.farmer, "FARMER")).hasStatusOk();
@@ -248,6 +362,29 @@ class ModerationApiTests {
 				                              quantity_available, unit_id, ready_date, district_id, status)
 				values (?, 'PLANNED', ?, ?, 60, 60, 5, date '2099-03-01', 4, 'ACTIVE') returning id
 				""", Long.class, farmerId, cycle, crop);
+	}
+
+	/** The listing is from a harvest of 100 kg then, and keeps 60 kg of it. */
+	private long makeHarvested() {
+		long harvest = this.jdbc.queryForObject("""
+				insert into harvests (crop_cycle_id, harvest_date, quantity, unit_id, quantity_kg, quantity_committed)
+				select crop_cycle_id, date '2026-12-10', 100, 5, 100, 60 from produce_listings where id = ?
+				returning id
+				""", Long.class, this.listing);
+		this.jdbc.update("""
+				update produce_listings set listing_kind = 'HARVESTED', harvest_id = ?, crop_cycle_id = null
+				where id = ?
+				""", harvest, this.listing);
+		return harvest;
+	}
+
+	private int committedOf(long harvestId) {
+		return this.jdbc.queryForObject("select quantity_committed from harvests where id = ?", Integer.class,
+				harvestId);
+	}
+
+	private MvcTestResult moderate(long listingId, String what) {
+		return send(HttpMethod.POST, PATH + "/listings/" + listingId + "/" + what, REASON, this.admin, "ADMIN");
 	}
 
 	private long offer(long listingId, long buyerId) {

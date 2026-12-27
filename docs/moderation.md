@@ -1,6 +1,7 @@
 # Reports and moderation
 
-Owner: Kalshan. Stories ATC-062 (send a report) and ATC-092 (handle reports).
+Owner: Kalshan. Stories ATC-062 (send a report), ATC-092 (handle reports) and ATC-093 (moderate
+listings).
 
 Every signed-in user can report a listing or its seller (`POST /api/admin/reports`). Administrators
 handle the reports on the page **Reports** (`/admin/reports`).
@@ -20,13 +21,31 @@ handle the reports on the page **Reports** (`/admin/reports`).
 | `DISMISS` | Nothing changes | Only the reporters |
 | `WARN` | The warning counts for the next time | The user, with the reason |
 | `HIDE_LISTING` | The listing becomes `HIDDEN`: buyers do not see it, the farmer cannot publish it and nobody can accept its offers | The farmer, with the reason |
+| `REMOVE_LISTING` | The listing becomes `REMOVED` for good, see below | The farmer, with the reason, and the buyers with an open offer |
 | `SUSPEND_USER` | See below | The user, by email, with the reason |
 
 The reporter only hears that the report was reviewed. The reported user never hears who sent it.
 
-An administrator can take back the last two: `POST /api/admin/moderation/listings/{id}/show-again` and
+An administrator can take back a hiding and a suspension: `POST /api/admin/moderation/listings/{id}/show-again` and
 `POST /api/admin/moderation/users/{id}/lift-suspension`. Listings come back **paused**, so the farmer
 decides when they are for sale.
+
+## Removing a listing
+
+- It is final: nobody can show the listing again. Active, paused, sold out and hidden listings can be
+  removed; a draft was never public, and a closed listing is over.
+- Open offers end (`OfferEnded`), and the buyers get a notification.
+- What is not sold goes back to the harvest, as when the farmer closes the listing.
+- Orders stay. When one is cancelled later, its quantity goes back to the harvest too.
+
+## Listings without a report
+
+The page **Listings** (`/admin/listings`) shows the listings of all farmers by status, with a search by
+crop or variety (`GET /api/admin/moderation/listings`). Drafts are never shown. An administrator can
+hide or remove a listing there with a reason (`POST /api/admin/moderation/listings/{id}/hide` and
+`/remove`), but not their own (409).
+
+Open reports about that listing stay in the queue, so the people who sent them still get an answer.
 
 ## A suspended account
 
@@ -44,4 +63,4 @@ and `ListingModerationApi` (marketplace). These interfaces **do not check who is
 publishes `UserSuspended` inside the transaction, and `SuspendedTraderListener` in the marketplace
 stops the trading, so all of it is saved together or not at all.
 
-Still to come with ATC-093: removing a listing for good and cancelling its offers.
+Still to come with ATC-084: the listings of dealers in the input shop.

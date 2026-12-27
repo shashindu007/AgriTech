@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
@@ -83,6 +84,38 @@ class ModerationServiceTests {
 	}
 
 	@Test
+	void aReportedListingCanBeRemoved() {
+		givenReports(aboutListing(5, 11));
+
+		this.service.decide(5, ReportDecision.REMOVE_LISTING, "Not real", ADMIN);
+
+		verify(this.listings).remove(LISTING, ADMIN, "Not real");
+		verify(this.queries).insertAction(ADMIN, ModerationAction.REMOVE, ReportTarget.LISTING, LISTING, "Not real");
+		verify(this.queries).close(List.of(5L), false, ADMIN, "Not real", ACTION);
+		verify(this.notifier).listingRemoved(BEANS, "Not real", ACTION);
+		verify(this.notifier).reportReviewed(11, ACTION);
+	}
+
+	@Test
+	void aListingIsHiddenOrRemovedWithoutAReport() {
+		this.service.hideListing(LISTING, " Wrong crop ", ADMIN);
+		this.service.removeListing(LISTING, " Not real ", ADMIN);
+
+		verify(this.listings).hide(LISTING, ADMIN, "Wrong crop");
+		verify(this.notifier).listingHidden(BEANS, "Wrong crop", ACTION);
+		verify(this.listings).remove(LISTING, ADMIN, "Not real");
+		verify(this.notifier).listingRemoved(BEANS, "Not real", ACTION);
+		// Open reports stay in the queue
+		verify(this.queries, never()).close(any(), anyBoolean(), anyLong(), anyString(), anyLong());
+	}
+
+	@Test
+	void anUnknownListingIsNotFound() {
+		assertThatExceptionOfType(NotFoundException.class)
+			.isThrownBy(() -> this.service.removeListing(999, "Test", ADMIN));
+	}
+
+	@Test
 	void aWarningGoesToTheSellerOfTheListing() {
 		givenReports(aboutListing(5, 11));
 
@@ -136,6 +169,11 @@ class ModerationServiceTests {
 			.withMessage(ModerationService.OWN_CASE);
 		assertThatExceptionOfType(ConflictException.class)
 			.isThrownBy(() -> this.service.showAgain(LISTING, "I am fine", SELLER));
+		assertThatExceptionOfType(ConflictException.class)
+			.isThrownBy(() -> this.service.hideListing(LISTING, "I am fine", SELLER));
+		assertThatExceptionOfType(ConflictException.class)
+			.isThrownBy(() -> this.service.removeListing(LISTING, "I am fine", SELLER))
+			.withMessage(ModerationService.OWN_LISTING);
 
 		verify(this.queries, never()).insertAction(anyLong(), any(), any(), anyLong(), anyString());
 	}

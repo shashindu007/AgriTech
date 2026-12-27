@@ -18,10 +18,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Administrators act on reports (ATC-092). One decision answers a whole case: every open
- * report about the same listing or user that the administrator could see. The change, the
- * record of the decision, the audit history and the notifications are saved together or
- * not at all.
+ * Administrators act on reports (ATC-092), and on listings without a report (ATC-093).
+ * One decision answers a whole case: every open report about the same listing or user
+ * that the administrator could see. The change, the record of the decision, the audit
+ * history and the notifications are saved together or not at all.
  */
 @Service
 public class ModerationService {
@@ -30,7 +30,9 @@ public class ModerationService {
 
 	static final String OWN_CASE = "This report is about you. Another administrator has to decide it.";
 
-	static final String NO_LISTING = "There is no listing in this report, so nothing can be hidden.";
+	static final String NO_LISTING = "There is no listing in this report, so nothing can be hidden or removed.";
+
+	static final String OWN_LISTING = "This is your own listing. Another administrator has to decide it.";
 
 	private final ModerationQueries moderation;
 
@@ -78,6 +80,7 @@ public class ModerationService {
 			case DISMISS -> dismiss(newest, reports.size(), adminId, text);
 			case WARN -> warn(userId, adminId, text);
 			case HIDE_LISTING -> hide(listing, adminId, text);
+			case REMOVE_LISTING -> remove(listing, adminId, text);
 			case SUSPEND_USER -> suspend(userId, adminId, text);
 		};
 		this.moderation.close(reports.stream().map(ReportRow::id).toList(), decision == ReportDecision.DISMISS, adminId,
@@ -89,6 +92,30 @@ public class ModerationService {
 	}
 
 	/**
+	 * Hides a listing without a report. Open reports about it stay in the queue, so the
+	 * people who sent them still get an answer.
+	 * @throws NotFoundException when there is no such listing (404)
+	 * @throws ConflictException when it is not on the market, or is the administrator's
+	 * own (409)
+	 */
+	@Transactional
+	public void hideListing(long listingId, String reason, long adminId) {
+		hide(findOthersListing(listingId, adminId), adminId, reason.strip());
+	}
+
+	/**
+	 * Removes a listing for good, without a report. Open reports about it stay in the
+	 * queue.
+	 * @throws NotFoundException when there is no such listing (404)
+	 * @throws ConflictException when it is a draft or over already, or is the
+	 * administrator's own (409)
+	 */
+	@Transactional
+	public void removeListing(long listingId, String reason, long adminId) {
+		remove(findOthersListing(listingId, adminId), adminId, reason.strip());
+	}
+
+	/**
 	 * Ends the hiding of a listing. It is paused then, and its farmer hears about it.
 	 * @throws NotFoundException when there is no such listing (404)
 	 * @throws ConflictException when it is not hidden, or is the administrator's own
@@ -96,13 +123,7 @@ public class ModerationService {
 	 */
 	@Transactional
 	public void showAgain(long listingId, String reason, long adminId) {
-		ModeratedListing listing = findListing(listingId);
-		if (listing == null) {
-			throw new NotFoundException("Listing");
-		}
-		if (listing.sellerId() == adminId) {
-			throw new ConflictException(OWN_CASE);
-		}
+		ModeratedListing listing = findOthersListing(listingId, adminId);
 		String text = reason.strip();
 		this.listings.showAgain(listingId, adminId, text);
 		long actionId = this.moderation.insertAction(adminId, ModerationAction.RESTORE, ReportTarget.LISTING, listingId,
@@ -146,9 +167,32 @@ public class ModerationService {
 		return actionId;
 	}
 
+	private long remove(ModeratedListing listing, long adminId, String reason) {
+		if (listing == null) {
+			throw new ConflictException(NO_LISTING);
+		}
+		this.listings.remove(listing.id(), adminId, reason);
+		long actionId = this.moderation.insertAction(adminId, ModerationAction.REMOVE, ReportTarget.LISTING,
+				listing.id(), reason);
+		this.notifier.listingRemoved(listing, reason, actionId);
+		return actionId;
+	}
+
 	private long suspend(long userId, long adminId, String reason) {
 		this.accounts.suspend(userId, adminId, reason);
 		return this.moderation.insertAction(adminId, ModerationAction.SUSPEND_USER, ReportTarget.USER, userId, reason);
+	}
+
+	/** Nobody decides about their own listing. */
+	private ModeratedListing findOthersListing(long listingId, long adminId) {
+		ModeratedListing listing = findListing(listingId);
+		if (listing == null) {
+			throw new NotFoundException("Listing");
+		}
+		if (listing.sellerId() == adminId) {
+			throw new ConflictException(OWN_LISTING);
+		}
+		return listing;
 	}
 
 	private ModeratedListing findListing(Long listingId) {

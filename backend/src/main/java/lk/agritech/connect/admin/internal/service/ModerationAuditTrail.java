@@ -10,8 +10,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Records the decisions that change nothing in another module (ATC-092). The accounts and
- * marketplace modules record a suspension and a hidden listing themselves. The text of a
- * report never comes here: these rows cannot be deleted.
+ * marketplace modules record a suspension and a hidden or removed listing themselves. The
+ * text of a report never comes here: these rows cannot be deleted.
  */
 @Component
 class ModerationAuditTrail {

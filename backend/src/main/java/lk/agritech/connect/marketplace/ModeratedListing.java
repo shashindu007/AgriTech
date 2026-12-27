@@ -21,6 +21,14 @@ public record ModeratedListing(long id, long sellerId, TranslatedNames crop, Tra
 		return "ACTIVE".equals(this.status) || "PAUSED".equals(this.status);
 	}
 
+	/**
+	 * Whether an administrator can remove it now. Also a sold out one: a cancelled order
+	 * would open it again.
+	 */
+	public boolean canBeRemoved() {
+		return canBeHidden() || isHidden() || "SOLD_OUT".equals(this.status);
+	}
+
 	public boolean isHidden() {
 		return "HIDDEN".equals(this.status);
 	}

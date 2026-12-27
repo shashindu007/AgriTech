@@ -3,7 +3,7 @@ package lk.agritech.connect.marketplace.internal.domain;
 /**
  * The status of a listing (ER diagram). A new listing is a draft, which only its farmer
  * can see. The farmer publishes, pauses and closes it (ATC-056). Only an administrator
- * hides it and shows it again (ATC-092).
+ * hides it, shows it again (ATC-092) or removes it (ATC-093).
  */
 public enum ListingStatus {
 
@@ -32,6 +32,14 @@ public enum ListingStatus {
 	 */
 	public boolean canSell() {
 		return this == ACTIVE || this == PAUSED;
+	}
+
+	/**
+	 * An administrator can remove what was public and is not over (ATC-093). Also a sold
+	 * out listing, because a cancelled order would open it again.
+	 */
+	public boolean canBeRemoved() {
+		return canSell() || this == SOLD_OUT || this == HIDDEN;
 	}
 
 	/**
