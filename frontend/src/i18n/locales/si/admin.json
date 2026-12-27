@@ -304,6 +304,8 @@
     "reports_one": "වාර්තා {{count}}",
     "reports_other": "වාර්තා {{count}}",
     "since": "පළමු දිනය {{date}}",
+    "fromListing": "ලැයිස්තුගත කිරීම {{number}}",
+    "othersStay": "මෙම ලැයිස්තුගත කිරීම ගැන වාර්තා පමණක් වසා දමනු ලැබේ. අනෙක් වාර්තා මෙහි පවතී.",
     "reportList": "වාර්තා කළ දේ",
     "reportedBy": "{{name}}, {{date}}",
     "olderReports_one": "සහ පැරණි වාර්තා {{count}}",

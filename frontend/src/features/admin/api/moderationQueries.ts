@@ -39,17 +39,22 @@ export function useModerationCounts() {
 
 export type ReportDecision = 'DISMISS' | 'WARN' | 'HIDE_LISTING' | 'SUSPEND_USER'
 export type Moderation = { id: number; reason: string } & (
-  { action: ReportDecision } | { action: 'SHOW_AGAIN' | 'LIFT_SUSPENSION' }
+  { action: ReportDecision; listingId?: number } | { action: 'SHOW_AGAIN' | 'LIFT_SUSPENSION' }
 )
 
-function send({ id, action, reason }: Moderation) {
+function send(moderation: Moderation) {
+  const { id, action, reason } = moderation
   switch (action) {
     case 'SHOW_AGAIN':
       return api.post<void>(`${PATH}/listings/${id}/show-again`, { reason })
     case 'LIFT_SUSPENSION':
       return api.post<void>(`${PATH}/users/${id}/lift-suspension`, { reason })
     default:
-      return api.post<void>(`${PATH}/reports/${id}/decision`, { decision: action, reason })
+      return api.post<void>(`${PATH}/reports/${id}/decision`, {
+        decision: action,
+        listingId: moderation.listingId,
+        reason,
+      })
   }
 }
 

@@ -1,7 +1,9 @@
 package lk.agritech.connect.admin.internal.service;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import lk.agritech.connect.accounts.AccountModerationApi;
 import lk.agritech.connect.admin.internal.domain.ModerationAction;
@@ -12,6 +14,8 @@ import lk.agritech.connect.admin.internal.repository.ModerationQueries.ReportRow
 import lk.agritech.connect.marketplace.ListingModerationApi;
 import lk.agritech.connect.marketplace.ModeratedListing;
 import lk.agritech.connect.shared.error.ConflictException;
+import lk.agritech.connect.shared.error.InvalidField;
+import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
 
 import org.springframework.stereotype.Service;
@@ -19,9 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Administrators act on reports (ATC-092). One decision answers a whole case: every open
- * report about the same listing or user that the administrator could see. The change, the
- * record of the decision, the audit history and the notifications are saved together or
- * not at all.
+ * report about the same listing or user that the administrator could see. Only a decision
+ * about one listing of a seller leaves the reports from other listings open. The change,
+ * the record of the decision, the audit history and the notifications are saved together
+ * or not at all.
  */
 @Service
 public class ModerationService {
@@ -55,19 +60,28 @@ public class ModerationService {
 	 * Answers the case of a report.
 	 * @param reportId the newest report the administrator saw. A report that came later
 	 * stays open
+	 * @param listingId which listing the decision is about. May be null when the reports
+	 * name only one, and is not used for other decisions
+	 * @throws InvalidInputException when the reports name several listings and none was
+	 * chosen (400)
 	 * @throws NotFoundException when there is no such report (404)
 	 * @throws ConflictException when it was handled already, is about this administrator,
 	 * or the decision is not possible any more (409)
 	 */
 	@Transactional
-	public void decide(long reportId, ReportDecision decision, String reason, long adminId) {
+	public void decide(long reportId, ReportDecision decision, Long listingId, String reason, long adminId) {
 		ReportRow newest = this.moderation.findReport(reportId).orElseThrow(() -> new NotFoundException("Report"));
 		List<ReportRow> reports = this.moderation.lockOpenUpTo(newest);
 		// Another administrator may have been faster
 		if (reports.stream().noneMatch((report) -> report.id() == reportId)) {
 			throw new ConflictException(HANDLED);
 		}
-		ModeratedListing listing = findListing(newest.aboutListing());
+		Long about = newest.aboutListing();
+		if (decision.isAboutOneListing()) {
+			about = chooseListing(reports, listingId);
+			reports = reportsAbout(reports, about);
+		}
+		ModeratedListing listing = findListing(about);
 		long userId = reportedUser(newest, listing);
 		if (userId == adminId) {
 			throw new ConflictException(OWN_CASE);
@@ -153,6 +167,26 @@ public class ModerationService {
 
 	private ModeratedListing findListing(Long listingId) {
 		return (listingId != null) ? this.listings.findListings(Set.of(listingId)).get(listingId) : null;
+	}
+
+	/** The listing the administrator chose, or the only one there is; null for none. */
+	private static Long chooseListing(List<ReportRow> reports, Long chosen) {
+		Set<Long> named = reports.stream()
+			.map(ReportRow::aboutListing)
+			.filter(Objects::nonNull)
+			.collect(Collectors.toSet());
+		if (chosen == null && named.size() > 1) {
+			throw new InvalidInputException(List.of(new InvalidField("listingId", "Choose the listing.")));
+		}
+		if (chosen != null && !named.contains(chosen)) {
+			// Its reports were answered since the administrator opened the page
+			throw new ConflictException(HANDLED);
+		}
+		return (chosen != null) ? chosen : named.stream().findFirst().orElse(null);
+	}
+
+	private static List<ReportRow> reportsAbout(List<ReportRow> reports, Long listingId) {
+		return reports.stream().filter((report) -> Objects.equals(report.aboutListing(), listingId)).toList();
 	}
 
 	/** Reports are only about listings and users so far, and neither is ever deleted. */

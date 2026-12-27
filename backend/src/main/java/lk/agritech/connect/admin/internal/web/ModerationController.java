@@ -76,12 +76,13 @@ class ModerationController {
 	@PostMapping("/reports/{id}/decision")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Dismiss, warn, hide the listing or suspend the account",
-			description = "Send the newest report of the case: it and the older ones are closed. 404 when there is "
+			description = "Send the newest report of the case: it and the older ones are closed. A decision about a "
+					+ "listing closes only the reports that name it; listingId says which one. 404 when there is "
 					+ "no such report; 409 when it was handled already, is about me, or the decision is not "
 					+ "possible any more.")
 	void decide(@PathVariable long id, @Valid @RequestBody DecideReportRequest request,
 			@AuthenticationPrincipal Jwt user) {
-		this.moderation.decide(id, request.decision(), request.reason(), userId(user));
+		this.moderation.decide(id, request.decision(), request.listingId(), request.reason(), userId(user));
 	}
 
 	@PostMapping("/listings/{id}/show-again")
