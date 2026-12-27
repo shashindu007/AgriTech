@@ -21,4 +21,5 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
+  min-width: var(--tap-min);
 }
