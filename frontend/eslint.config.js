@@ -9,7 +9,16 @@ import prettier from 'eslint-config-prettier'
 // override rules set by earlier ones, so `prettier` goes last to turn off
 // any formatting rules that would otherwise fight with Prettier.
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'coverage', 'src/api/generated'] },
+  {
+    ignores: [
+      'dist',
+      'node_modules',
+      'coverage',
+      'playwright-report',
+      'test-results',
+      'src/api/generated',
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],

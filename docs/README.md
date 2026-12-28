@@ -15,6 +15,6 @@
 | `audit.md`              | Audit history: how a module records a change, and which changes are recorded |
 | `crop-photos.md`       | Photos of crops, farm work and harvests: limits, endpoints, who sees them |
 | `finance.md`            | Farm finance: expense totals from the `crop_cycle_summary` view, the finance endpoints |
-| `testing.md`           | How to write backend tests: `@IntegrationTest`, `@ModuleTest`, coverage report |
+| `testing.md`           | How to write backend tests (`@IntegrationTest`, `@ModuleTest`, coverage report) and run the browser tests |
 | `uploads.md`           | Photo uploads: what is checked, how a module uses them, the R2 buckets |
 | `weather.md`           | Weather forecast: caching, what is in Valkey, Open-Meteo terms                 |

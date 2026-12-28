@@ -15,6 +15,9 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
+    "e2e:up": "docker compose -f ../infra/docker/compose.local.yaml -f ../infra/docker/compose.e2e.yaml --env-file ../infra/docker/.env.example --profile app up -d --build --wait",
+    "e2e:down": "docker compose -f ../infra/docker/compose.local.yaml -f ../infra/docker/compose.e2e.yaml --env-file ../infra/docker/.env.example --profile app down -v",
+    "test:e2e": "playwright test",
     "preview": "vite preview",
     "generate:api": "openapi-typescript ../backend/target/openapi.json -o src/api/generated/schema.d.ts"
   },
@@ -37,6 +40,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@sentry/vite-plugin": "^11.28.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
