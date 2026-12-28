@@ -118,6 +118,27 @@ public class UserQueries {
 			update users set last_login_at = :now where id = :id
 			""";
 
+	/** Also for a deleted account. An ID without an account is not blocked. */
+	private static final String IS_BLOCKED = """
+			select exists (select 1 from users where id = :id and status <> 'ACTIVE')
+			""";
+
+	private static final String CHANGE_STATUS = """
+			update users set status = :next, updated_at = now() where id = :id and status = :now
+			""";
+
+	private static final String FIND_ALL = """
+			select id, full_name, email, preferred_language, status, password_hash from users where id in (:ids)
+			""";
+
+	/** A suspended user cannot change anything, so updated_at is when it happened. */
+	private static final String FIND_SUSPENDED = """
+			select id from users where status = 'SUSPENDED' order by updated_at desc, id desc
+			limit :limit offset :offset
+			""";
+
+	private static final String COUNT_SUSPENDED = "select count(*) from users where status = 'SUSPENDED'";
+
 	private final JdbcClient jdbc;
 
 	UserQueries(JdbcClient jdbc) {
@@ -192,6 +213,42 @@ public class UserQueries {
 	 */
 	public void lock(long id) {
 		this.jdbc.sql(LOCK).param("id", id).query(Long.class).optional();
+	}
+
+	public boolean isBlocked(long id) {
+		return this.jdbc.sql(IS_BLOCKED).param("id", id).query(Boolean.class).single();
+	}
+
+	/**
+	 * @return {@code false} when the account is not active
+	 */
+	public boolean suspend(long id) {
+		return changeStatus(id, "ACTIVE", "SUSPENDED");
+	}
+
+	/**
+	 * @return {@code false} when the account is not suspended
+	 */
+	public boolean liftSuspension(long id) {
+		return changeStatus(id, "SUSPENDED", "ACTIVE");
+	}
+
+	private boolean changeStatus(long id, String now, String next) {
+		return this.jdbc.sql(CHANGE_STATUS).param("id", id).param("now", now).param("next", next).update() > 0;
+	}
+
+	/** The accounts that exist; the caller gives at least one ID. */
+	public List<UserRow> findAll(Collection<Long> ids) {
+		return this.jdbc.sql(FIND_ALL).param("ids", ids).query(UserQueries::toUser).list();
+	}
+
+	/** The IDs of suspended accounts, the newest first. */
+	public List<Long> findSuspended(int limit, long offset) {
+		return this.jdbc.sql(FIND_SUSPENDED).param("limit", limit).param("offset", offset).query(Long.class).list();
+	}
+
+	public long countSuspended() {
+		return this.jdbc.sql(COUNT_SUSPENDED).query(Long.class).single();
 	}
 
 	public void setFullName(long id, String fullName) {

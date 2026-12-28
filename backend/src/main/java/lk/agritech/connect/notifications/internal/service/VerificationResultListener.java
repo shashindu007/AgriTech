@@ -45,9 +45,12 @@ class VerificationResultListener {
 				linkFor(event.role()), "verification-removed:" + event.requestId()));
 	}
 
-	/** A buyer sees the verification on the profile page (ATC-007). */
+	/** Farmers and buyers see the verification on the profile page. */
 	private static String linkFor(String role) {
-		return "BUYER".equals(role) ? "/profile" : "/application";
+		return switch (role) {
+			case "FARMER", "BUYER" -> "/profile";
+			default -> "/application";
+		};
 	}
 
 }

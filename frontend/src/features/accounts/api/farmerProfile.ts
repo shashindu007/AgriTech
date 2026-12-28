@@ -1,4 +1,4 @@
-// The signed-in farmer's own profile (ATC-004).
+// The signed-in farmer's own profile (ATC-004) and the request to be verified (ATC-091).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
@@ -39,6 +39,17 @@ export function useSaveFarmerProfile() {
         user: user && { ...user, fullName: profile.fullName },
       }))
     },
+    networkMode: 'always',
+  })
+}
+
+export function useRequestFarmerVerification() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.post<FarmerProfile>(`${URL}/verification-request`),
+    onSuccess: (profile) => queryClient.setQueryData(KEY, profile),
+    // 409: asked on another phone, so show what is true now
+    onError: () => queryClient.invalidateQueries({ queryKey: KEY }),
     networkMode: 'always',
   })
 }

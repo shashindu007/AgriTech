@@ -9,10 +9,10 @@ import { formatQuantity } from '../../../lib/quantity'
 import { useAnswerOffer, type OfferAnswer } from '../api/mutations'
 import type { Listing, ReceivedOffer } from '../api/queries'
 import styles from './AnswerOffer.module.css'
-import { BuyerBadge } from './BuyerBadge'
 import cardStyles from './ListingCard.module.css'
 import { MarketplaceTermsNotice } from './MarketplaceTermsNotice'
 import offerStyles from './OfferForm.module.css'
+import { VerifiedBadge } from './VerifiedBadge'
 
 /** What happened to the offer: the farmer's answer was saved, or the server refused it */
 export type AnswerNews = 'accepted' | 'rejected' | 'closed' | 'changed' | 'cannotSell'
@@ -57,7 +57,7 @@ export function AnswerOffer({
     { label: t('compare.column.openUntil'), value: formatUpdatedAt(offer.expiresAt ?? '') },
     {
       label: t('compare.column.buyer'),
-      value: <BuyerBadge verified={offer.buyerVerified} />,
+      value: <VerifiedBadge verified={offer.buyerVerified} />,
     },
   ]
 

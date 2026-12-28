@@ -13,7 +13,7 @@ import {
 import styles from './AccountForm.module.css'
 import { ProfileFields } from './ProfileFields'
 import { buyerDetails } from './profileValues'
-import { invalidFields } from './serverFields'
+import { invalidFields, isNameLocked } from './serverFields'
 
 const FIELDS = ['fullName', 'businessName', 'districtId', 'phone'] as const
 
@@ -95,7 +95,9 @@ export function BuyerProfileForm({
         error={(name) => errorText(errors[name]?.message)}
       />
       {save.isError && invalidFields(save.error).length === 0 && (
-        <Alert tone="error">{t('errors.profileNotSaved')}</Alert>
+        <Alert tone="error">
+          {t(isNameLocked(save.error) ? 'errors.nameLocked' : 'errors.profileNotSaved')}
+        </Alert>
       )}
       <div className={styles.buttons}>
         <Button type="submit" disabled={save.isPending || !lists.data}>

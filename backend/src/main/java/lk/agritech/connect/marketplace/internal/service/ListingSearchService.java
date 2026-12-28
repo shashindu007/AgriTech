@@ -4,7 +4,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
+import lk.agritech.connect.accounts.AccountsApi;
 import lk.agritech.connect.marketplace.internal.domain.ListingFilter;
 import lk.agritech.connect.marketplace.internal.domain.ListingSort;
 import lk.agritech.connect.marketplace.internal.domain.SearchWords;
@@ -35,10 +37,14 @@ public class ListingSearchService {
 
 	private final FileService files;
 
-	ListingSearchService(ListingSearchQueries listings, ListingPhotoQueries photos, FileService files) {
+	private final AccountsApi accounts;
+
+	ListingSearchService(ListingSearchQueries listings, ListingPhotoQueries photos, FileService files,
+			AccountsApi accounts) {
 		this.listings = listings;
 		this.photos = photos;
 		this.files = files;
+		this.accounts = accounts;
 	}
 
 	/**
@@ -61,6 +67,11 @@ public class ListingSearchService {
 	public FoundListingResponse details(long id) {
 		FoundListing listing = this.listings.findForSale(id).orElseThrow(() -> new NotFoundException("Listing"));
 		return toResponses(List.of(listing), Integer.MAX_VALUE).get(0);
+	}
+
+	/** One question for all listings of a page (ATC-060). */
+	private Set<Long> verifiedSellers(List<FoundListing> found) {
+		return this.accounts.findVerified(found.stream().map(FoundListing::farmerId).distinct().toList(), "FARMER");
 	}
 
 	/** What the filters can offer: only what is for sale now. */
@@ -86,6 +97,7 @@ public class ListingSearchService {
 		Map<Long, List<Long>> photoIds = this.photos.find(rows.stream().map(FoundListing::id).toList());
 		photoIds.replaceAll((id, ids) -> ids.subList(0, Math.min(ids.size(), mostPhotos)));
 		Map<Long, FileLink> links = this.files.links(photoIds.values().stream().flatMap(List::stream).toList());
+		Set<Long> verified = verifiedSellers(rows);
 		return rows.stream()
 			.map((row) -> toResponse(row,
 					photoIds.getOrDefault(row.id(), List.of())
@@ -93,14 +105,15 @@ public class ListingSearchService {
 						.map(links::get)
 						.filter(Objects::nonNull)
 						.map((link) -> link.url())
-						.toList()))
+						.toList(),
+					verified.contains(row.farmerId())))
 			.toList();
 	}
 
-	private static FoundListingResponse toResponse(FoundListing row, List<String> photoUrls) {
+	private static FoundListingResponse toResponse(FoundListing row, List<String> photoUrls, boolean sellerVerified) {
 		return new FoundListingResponse(row.id(), row.kind(), row.crop(), row.variety(), row.gradeCode(),
 				row.quantityAvailable(), row.minOrderQuantity(), row.unit(), row.unitKind(), row.readyDate(),
-				row.district(), row.askingPricePerUnit(), row.deliveryOption(), photoUrls);
+				row.district(), row.askingPricePerUnit(), row.deliveryOption(), photoUrls, sellerVerified);
 	}
 
 }

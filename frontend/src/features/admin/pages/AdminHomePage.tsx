@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Badge, Card, PageHeader, Tile } from '../../../components/ui'
+import { useModerationCounts } from '../api/moderationQueries'
 import { useVerificationCounts } from '../api/verificationQueries'
 import styles from './AdminHomePage.module.css'
 
@@ -8,12 +9,18 @@ import styles from './AdminHomePage.module.css'
 export function AdminHomePage() {
   const { t } = useTranslation('admin')
   const counts = useVerificationCounts().data
-  const waiting = (counts?.dealersAndOfficers ?? 0) + (counts?.buyers ?? 0)
+  const waiting = (counts?.dealersAndOfficers ?? 0) + (counts?.farmers ?? 0) + (counts?.buyers ?? 0)
+  const reports = useModerationCounts().data?.openCases ?? 0
   const pages = [
     {
       to: '/admin/verifications',
       label: t('home.verification'),
       note: waiting > 0 ? t('home.waiting', { count: waiting }) : undefined,
+    },
+    {
+      to: '/admin/reports',
+      label: t('home.reports'),
+      note: reports > 0 ? t('home.waiting', { count: reports }) : undefined,
     },
     { to: '/admin/master-lists', label: t('home.masterLists') },
     { to: '/admin/prices', label: t('home.prices') },

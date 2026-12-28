@@ -18,8 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Checks an email address and password (ATC-002).
  * <p>
- * An unknown email, a wrong password and a blocked account all get the same answer after
- * about the same time, so nobody can find out who has an account.
+ * An unknown email and a wrong password get the same answer after about the same time, so
+ * nobody can find out who has an account. Only someone who knows the password hears that
+ * the account is suspended (ATC-092).
  */
 @Service
 public class SignInService {
@@ -27,6 +28,8 @@ public class SignInService {
 	static final String WRONG_DETAILS = "The email address or password is wrong.";
 
 	static final String TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
+
+	static final String SUSPENDED = "This account is suspended. The reason is in the email we sent you.";
 
 	private final UserQueries users;
 
@@ -51,7 +54,8 @@ public class SignInService {
 	 * Not one transaction: checking a password is slow on purpose and must not hold a
 	 * database connection.
 	 * @param place where the request comes from, only used to limit attempts
-	 * @throws ApiException 401 for wrong details, 429 after too many attempts
+	 * @throws ApiException 401 for wrong details, 403 ACCOUNT_SUSPENDED, 429 after too
+	 * many attempts
 	 */
 	public SignedIn signIn(SignInRequest request, String place) {
 		String email = EmailAddress.normalize(request.email());
@@ -61,8 +65,11 @@ public class SignInService {
 		UserRow user = this.users.findByEmail(email).orElse(null);
 		boolean passwordIsRight = this.passwordEncoder.matches(request.password(),
 				(user != null) ? user.passwordHash() : this.unknownUserHash);
-		if (user == null || !passwordIsRight || !user.active()) {
+		if (user == null || !passwordIsRight) {
 			throw new ApiException(ErrorCode.UNAUTHORIZED, WRONG_DETAILS);
+		}
+		if (!user.active()) {
+			throw new ApiException(ErrorCode.ACCOUNT_SUSPENDED, SUSPENDED);
 		}
 		this.limiter.reset(email, place);
 		return this.sessions.start(user);

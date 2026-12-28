@@ -40,8 +40,9 @@ class BuyerProfileController {
 
 	@PutMapping
 	@Operation(summary = "Save my buyer profile",
-			description = "A verified buyer who changes the name or the business name has to ask for verification "
-					+ "again.")
+			description = "A verified buyer who changes the name, business name or phone number has to ask for "
+					+ "verification again. 409 CONFLICT for a new name when an administrator approved the old one "
+					+ "for a dealer or officer.")
 	BuyerProfileResponse save(@Valid @RequestBody SaveBuyerProfileRequest request, @AuthenticationPrincipal Jwt user) {
 		return this.service.save(userId(user), request);
 	}
@@ -49,7 +50,8 @@ class BuyerProfileController {
 	@PostMapping("/verification-request")
 	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Ask to be verified as a buyer",
-			description = "An administrator decides. 409 CONFLICT when a request is open or approved already.")
+			description = "An administrator decides. 400 VALIDATION_FAILED without a saved phone number; 409 CONFLICT "
+					+ "when a request is open or approved already.")
 	BuyerProfileResponse requestVerification(@AuthenticationPrincipal Jwt user) {
 		return this.service.requestVerification(userId(user));
 	}

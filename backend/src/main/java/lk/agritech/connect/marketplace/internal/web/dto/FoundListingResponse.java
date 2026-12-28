@@ -28,6 +28,7 @@ public record FoundListingResponse(long id,
 				description = "What the farmer asks for one unit, in rupees.") BigDecimal askingPricePerUnit,
 		@Schema(nullable = true) DeliveryOption deliveryOption,
 		@Schema(description = "Links to the photos that work for a few minutes. "
-				+ "A list of listings has only the first one.") List<String> photoUrls) {
+				+ "A list of listings has only the first one.") List<String> photoUrls,
+		@Schema(description = "Whether an administrator has verified the farmer (ATC-060).") boolean sellerVerified) {
 
 }

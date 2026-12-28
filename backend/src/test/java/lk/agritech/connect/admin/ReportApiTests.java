@@ -94,7 +94,7 @@ class ReportApiTests {
 	}
 
 	@Test
-	void nobodyCanReadReportsHereYet() {
+	void nobodyReadsReportsHere() {
 		String token = this.issuer.issue(this.buyer, Set.of("BUYER")).value();
 
 		assertThat(this.mvc.get().uri(REPORTS).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange())
@@ -162,7 +162,7 @@ class ReportApiTests {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "DRAFT", "PAUSED", "SOLD_OUT", "CLOSED", "REMOVED" })
+	@ValueSource(strings = { "DRAFT", "PAUSED", "SOLD_OUT", "CLOSED", "HIDDEN", "REMOVED" })
 	void aListingThatBuyersCannotSeeIsNotFound(String status) {
 		this.jdbc.update("update produce_listings set status = ?", status);
 

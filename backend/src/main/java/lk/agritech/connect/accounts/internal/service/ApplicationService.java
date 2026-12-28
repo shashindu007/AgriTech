@@ -47,15 +47,15 @@ public class ApplicationService {
 
 	private final FileService files;
 
-	private final BuyerProfileService buyers;
+	private final ProfileVerificationService badges;
 
 	ApplicationService(ApplicationQueries applications, VerificationQueries verifications, UserQueries users,
-			FileService files, BuyerProfileService buyers) {
+			FileService files, ProfileVerificationService badges) {
 		this.applications = applications;
 		this.verifications = verifications;
 		this.users = users;
 		this.files = files;
-		this.buyers = buyers;
+		this.badges = badges;
 	}
 
 	/** Saves the details of a new dealer and asks for approval. */
@@ -145,12 +145,7 @@ public class ApplicationService {
 	private ApplicationResponse askAgain(long userId, Role role, String fullName, List<Long> fileIds) {
 		Set<Long> uniqueFiles = new LinkedHashSet<>(fileIds);
 		this.files.checkOwned(uniqueFiles, userId, FilePurpose.VERIFICATION_DOCUMENT, "fileIds");
-		boolean newName = this.users.findById(userId).filter((user) -> user.fullName().equals(fullName)).isEmpty();
-		this.users.setFullName(userId, fullName);
-		if (newName) {
-			// The name belongs to the account, so a buyer badge was given for the old one
-			this.buyers.verifiedDetailsChanged(userId);
-		}
+		this.badges.rename(userId, fullName);
 		this.verifications.deleteOpen(userId, role);
 		long requestId = this.verifications.insert(userId, role).orElseThrow(() -> new ConflictException(APPROVED));
 		uniqueFiles.forEach((fileId) -> this.verifications.addFile(requestId, fileId));

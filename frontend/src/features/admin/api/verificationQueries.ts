@@ -8,7 +8,7 @@ export type VerificationItem = components['schemas']['VerificationItemResponse']
 type VerificationPage = components['schemas']['VerificationPageResponse']
 type VerificationCounts = components['schemas']['VerificationCountsResponse']
 
-export type VerificationType = 'DEALER_OFFICER' | 'BUYER'
+export type VerificationType = 'DEALER_OFFICER' | 'FARMER' | 'BUYER'
 export type VerificationStatus = 'PENDING' | 'APPROVED'
 
 const PATH = '/api/admin/verifications'
