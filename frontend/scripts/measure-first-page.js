@@ -50,10 +50,18 @@ async function openOnce(browser, { path, who, ready }, { code, person }) {
   await slow.send('Network.emulateNetworkConditions', NETWORK)
   await slow.send('Emulation.setCPUThrottlingRate', { rate: PROCESSOR })
 
-  const start = performance.now()
   await page.goto(ADDRESS + path, { waitUntil: 'commit' })
-  await page.locator(ready).first().waitFor({ timeout: 60_000 })
-  const seconds = (performance.now() - start) / 1000
+  // The page looks at every frame, and counts from the moment the address was opened. Waiting for
+  // a locator looks only every half second.
+  const usable = await page.waitForFunction(
+    (selector) => {
+      const shown = [...document.querySelectorAll(selector)].some((part) => part.checkVisibility())
+      return shown && performance.now()
+    },
+    ready,
+    { polling: 'raf', timeout: 60_000 },
+  )
+  const seconds = (await usable.jsonValue()) / 1000
   await context.close()
   return seconds
 }
