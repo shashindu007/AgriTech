@@ -75,7 +75,8 @@ class ModerationApiTests {
 	@AfterEach
 	void deleteAll() {
 		for (String table : List.of("reports", "moderation_actions", "notifications", "order_status_history", "orders",
-				"offer_revisions", "offers", "produce_listings", "harvests", "crop_cycles", "crops", "sessions")) {
+				"offer_revisions", "offers", "listing_photos", "files", "produce_listings", "harvests", "crop_cycles",
+				"crops", "sessions")) {
 			this.jdbc.update("delete from " + table);
 		}
 		this.farms.deleteAll();
@@ -299,6 +300,22 @@ class ModerationApiTests {
 	}
 
 	@Test
+	void administratorsSeeThePhotosOfAListingInTheirOrder() {
+		long second = photo(1);
+		long first = photo(0);
+		report(this.buyer, "LISTING", "FAKE");
+
+		assertThat(get("/listings")).bodyJson()
+			.extractingPath("$.items[0].listing.photoIds")
+			.asArray()
+			.containsExactly((int) first, (int) second);
+		assertThat(get("/cases")).bodyJson()
+			.extractingPath("$.items[0].listings[0].listing.photoIds")
+			.asArray()
+			.containsExactly((int) first, (int) second);
+	}
+
+	@Test
 	void aDraftIsPrivate() {
 		this.jdbc.update("update produce_listings set status = 'DRAFT'");
 
@@ -395,6 +412,17 @@ class ModerationApiTests {
 				"{\"decision\": \"WARN\", \"reason\": \" \"}", this.admin, "ADMIN"))
 			.hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(decide(999_999_999, "WARN")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	/** Only the rows: no test opens the photo. */
+	private long photo(int order) {
+		long fileId = this.jdbc.queryForObject("""
+				insert into files (owner_id, purpose, content_type, size_bytes, storage_key, scan_status)
+				values (?, 'LISTING_PHOTO', 'image/jpeg', 10, ?, 'CLEAN') returning id
+				""", Long.class, this.farmer, "test-" + order + ".jpg");
+		this.jdbc.update("insert into listing_photos (listing_id, file_id, sort_order) values (?, ?, ?)", this.listing,
+				fileId, order);
+		return fileId;
 	}
 
 	private long addListing(long farmerId) {

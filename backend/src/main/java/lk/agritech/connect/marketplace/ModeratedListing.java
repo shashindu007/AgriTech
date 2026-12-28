@@ -1,6 +1,7 @@
 package lk.agritech.connect.marketplace;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 
@@ -11,10 +12,11 @@ import lk.agritech.connect.shared.masterdata.TranslatedNames;
  * @param variety may be null
  * @param askingPricePerUnit may be null
  * @param status for example {@code ACTIVE} or {@code HIDDEN}
+ * @param photoIds the files of its photos, the first one shown first
  */
 public record ModeratedListing(long id, long sellerId, TranslatedNames crop, TranslatedNames variety,
 		TranslatedNames district, BigDecimal quantityAvailable, TranslatedNames unit, BigDecimal askingPricePerUnit,
-		String status) {
+		String status, List<Long> photoIds) {
 
 	/** Whether an administrator can hide it now. */
 	public boolean canBeHidden() {

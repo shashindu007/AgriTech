@@ -67,7 +67,9 @@ public class ListingQueries {
 			       c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta,
 			       v.name as variety_en, v.name_si as variety_si, v.name_ta as variety_ta,
 			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
-			       d.name_en as district_en, d.name_si as district_si, d.name_ta as district_ta
+			       d.name_en as district_en, d.name_si as district_si, d.name_ta as district_ta,
+			       array(select p.file_id from listing_photos p where p.listing_id = l.id
+			             order by p.sort_order) as photo_ids
 			from produce_listings l
 			    join crops c on c.id = l.crop_id
 			    left join crop_varieties v on v.id = l.variety_id
@@ -297,7 +299,8 @@ public class ListingQueries {
 	private static ModeratedListing moderated(ResultSet row, int number) throws SQLException {
 		return new ModeratedListing(row.getLong("id"), row.getLong("farmer_id"), names(row, "crop"),
 				names(row, "variety"), names(row, "district"), row.getBigDecimal("quantity_available"),
-				names(row, "unit"), row.getBigDecimal("asking_price_per_unit"), row.getString("status"));
+				names(row, "unit"), row.getBigDecimal("asking_price_per_unit"), row.getString("status"),
+				List.of((Long[]) row.getArray("photo_ids").getArray()));
 	}
 
 	private static ListingRow row(ResultSet row, int number) throws SQLException {
