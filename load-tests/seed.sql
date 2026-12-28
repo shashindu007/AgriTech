@@ -30,7 +30,7 @@ FROM (SELECT 'farmer' AS kind, n FROM generate_series(1, 500) n
       UNION ALL SELECT 'admin', 1) made_up;
 
 INSERT INTO users (full_name, email, password_hash, preferred_language)
-SELECT 'Test ' || kind || ' ' || n, email, hash, 'EN'
+SELECT 'Test ' || kind || ' ' || n, email, hash, CASE WHEN n % 2 = 0 THEN 'SI' ELSE 'EN' END
 FROM people, (SELECT crypt(:'password', gen_salt('bf', 10)) AS hash) once
 ORDER BY kind, n;
 
