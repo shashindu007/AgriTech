@@ -4,4 +4,5 @@ export {
   adminGuidanceRoutes,
   announcementRoutes,
   guidanceRoutes,
+  officerGuidanceRoutes,
 } from './routes'

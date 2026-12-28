@@ -99,3 +99,13 @@
     gap: var(--space-7);
   }
 }
+
+/* The officer's way to their own advice (ATC-041) */
+.mine {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--tap-min);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+}

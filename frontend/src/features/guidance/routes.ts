@@ -10,6 +10,25 @@ export const guidanceRoutes: RouteObject[] = [
   },
 ]
 
+/**
+ * Local advice of the signed-in officer (ATC-041), placed under /guidance/mine by app/router.tsx.
+ * Only agricultural officers may open it.
+ */
+export const officerGuidanceRoutes: RouteObject[] = [
+  {
+    index: true,
+    lazy: lazyPage(() => import('./pages/MyGuidanceListPage'), 'MyGuidanceListPage'),
+  },
+  {
+    path: 'new',
+    lazy: lazyPage(() => import('./pages/MyGuidanceArticlePage'), 'MyGuidanceNewPage'),
+  },
+  {
+    path: ':id',
+    lazy: lazyPage(() => import('./pages/MyGuidanceArticlePage'), 'MyGuidanceArticlePage'),
+  },
+]
+
 /** Announcements for every signed-in user (ATC-095), placed under /announcements by app/router.tsx. */
 export const announcementRoutes: RouteObject[] = [
   { index: true, lazy: lazyPage(() => import('./pages/AnnouncementsPage'), 'AnnouncementsPage') },

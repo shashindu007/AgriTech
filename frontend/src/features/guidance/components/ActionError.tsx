@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { Alert } from '../../../components/ui'
+import { isNoAccess } from '../../../lib/queryProblems'
+import type { GuidanceDesk } from '../api/queries'
 import { asksForSafetyCheck } from './serverErrors'
 import type { VersionConflict } from './versionRules'
 import styles from './AdminGuidance.module.css'
@@ -10,15 +12,17 @@ type ActionErrorProps = {
   error: Error | null
   /** A 409 because of another language version, when the page knows which one (ATC-046) */
   conflict?: VersionConflict
+  /** Whose page this is; administrators when left out */
+  desk?: GuidanceDesk
 }
 
 /**
  * Why a review step or save did not work (ATC-042). A 409 says what to do instead (for
  * example "Add the source before publishing"); the server's sentence is shown under a title in
- * the admin's language. When another language version is the reason, it is explained in the
- * admin's language too, with a link to that version. Nothing is shown when there is no error.
+ * the user's language. When another language version is the reason, it is explained in the
+ * user's language too, with a link to that version. Nothing is shown when there is no error.
  */
-export function ActionError({ error, conflict }: Readonly<ActionErrorProps>) {
+export function ActionError({ error, conflict, desk = 'admin' }: Readonly<ActionErrorProps>) {
   const { t } = useTranslation('guidance')
   if (!error) {
     return null
@@ -45,10 +49,11 @@ export function ActionError({ error, conflict }: Readonly<ActionErrorProps>) {
       </Alert>
     )
   }
-  if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+  if (isNoAccess(error)) {
+    const who = desk === 'admin' ? 'admin.state' : 'mine.state'
     return (
-      <Alert tone="error" title={t('admin.state.noAccessTitle')}>
-        {t('admin.state.noAccessText')}
+      <Alert tone="error" title={t(`${who}.noAccessTitle`)}>
+        {t(`${who}.noAccessText`)}
       </Alert>
     )
   }
