@@ -34,6 +34,7 @@ afterEach(() => {
 
 function Form({ start = [], max }: Readonly<{ start?: number[]; max?: number }>) {
   const [ids, setIds] = useState(start)
+  const [uploading, setUploading] = useState(false)
   return (
     <>
       <FileUpload
@@ -41,9 +42,11 @@ function Form({ start = [], max }: Readonly<{ start?: number[]; max?: number }>)
         purpose="VERIFICATION_DOCUMENT"
         value={ids}
         onChange={setIds}
+        onUploadingChange={setUploading}
         max={max}
       />
       <output>{ids.join(',')}</output>
+      <button disabled={uploading}>Save</button>
     </>
   )
 }
@@ -89,9 +92,11 @@ describe('FileUpload', () => {
 
     await choose(photo())
     expect(await screen.findByRole('button', { name: 'Uploading…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
 
     finish(json(201, { fileId: 7 }))
     expect(await screen.findByRole('img')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
   })
 
   it('removes an unused photo from the server too', async () => {

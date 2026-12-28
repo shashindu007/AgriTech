@@ -38,18 +38,48 @@ const forSale: FoundListing = {
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 
 let sent: unknown[]
+let finishUpload: (answer: Response) => void
 
 beforeEach(() => {
   sent = []
+  finishUpload = () => {}
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const { pathname } = new URL(String(path), 'http://localhost')
-    if (init?.method === 'PUT') {
+    // A slow connection: the upload waits until the test ends it
+    if (init?.method === 'POST' && pathname === '/api/shared/files') {
+      return new Promise<Response>((done) => (finishUpload = done))
+    }
+    if (init?.method === 'POST' || init?.method === 'PUT') {
       sent.push(JSON.parse(String(init.body)))
       return json(200, listing)
     }
     if (pathname === '/api/marketplace/listings/mine') return json(200, [listing])
     if (pathname === '/api/marketplace/listings') {
       return json(200, { items: [forSale], totalItems: 1, totalPages: 1 })
+    }
+    if (pathname === '/api/marketplace/listings/sources') {
+      return json(200, {
+        harvests: [
+          {
+            harvestId: 6,
+            crop: beans,
+            harvestDate: '2020-12-20',
+            available: 60,
+            unitId: 5,
+            unit: kilogram,
+          },
+        ],
+        crops: [
+          {
+            cropCycleId: 21,
+            plotName: 'North Field',
+            crop: beans,
+            expectedHarvestDate: '2099-03-01',
+            plannedQuantity: 500,
+            plannedUnitId: 5,
+          },
+        ],
+      })
     }
     if (pathname === '/api/marketplace/listings/1') return json(200, forSale)
     if (pathname.startsWith('/api/shared/files/')) {
@@ -60,6 +90,9 @@ beforeEach(() => {
     }
     return json(404, { status: 404 })
   })
+  // jsdom has no object URLs
+  URL.createObjectURL = vi.fn(() => 'blob:preview')
+  URL.revokeObjectURL = vi.fn()
 })
 
 afterEach(() => {
@@ -78,6 +111,26 @@ function renderAt(path: string) {
     </QueryClientProvider>,
   )
 }
+
+const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
+
+async function openHarvestForm() {
+  await click('Create a listing')
+  await userEvent.selectOptions(await screen.findByLabelText('Harvest'), '6')
+  await userEvent.type(screen.getByLabelText('Quantity to sell (Kilogram)'), '40')
+}
+
+async function openPlannedForm() {
+  await click('Create a listing')
+  await click('Expected, not harvested yet')
+  await userEvent.selectOptions(screen.getByLabelText('Crop'), 'Test beans · North Field')
+}
+
+const choosePhoto = () =>
+  userEvent.upload(
+    screen.getByLabelText('Photos of the produce (up to 3, optional)', { selector: 'input' }),
+    new File(['x'], 'photo.jpg', { type: 'image/jpeg' }),
+  )
 
 const photo = (number: number) => ({ name: `Photo ${String(number)} of Test beans` })
 
@@ -106,5 +159,41 @@ describe('Photos of a listing (ATC-055)', () => {
 
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ photoIds: [12] })
+  })
+
+  it.each([
+    ['a harvest', openHarvestForm, 'Save draft', [7]],
+    ['planned produce', openPlannedForm, 'Save draft', [7]],
+    ['a saved listing', () => click('Edit'), 'Save changes', [11, 12, 7]],
+  ])('waits for a slow photo before saving %s', async (_case, open, saveLabel, photoIds) => {
+    renderAt('/market/listings')
+    await open()
+    const save = await screen.findByRole('button', { name: saveLabel })
+    expect(save).toBeEnabled()
+
+    await choosePhoto()
+    await waitFor(() => expect(save).toBeDisabled())
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
+    await userEvent.click(save)
+    expect(sent).toEqual([])
+
+    finishUpload(json(201, { fileId: 7 }))
+    await waitFor(() => expect(save).toBeEnabled())
+    await userEvent.click(save)
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toMatchObject({ photoIds })
+  })
+
+  it('lets the farmer save again when the upload fails', async () => {
+    renderAt('/market/listings')
+    await openHarvestForm()
+    const save = screen.getByRole('button', { name: 'Save draft' })
+    await choosePhoto()
+    await waitFor(() => expect(save).toBeDisabled())
+
+    finishUpload(json(503, { status: 503, code: 'SERVICE_UNAVAILABLE' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The photo could not be uploaded.')
+    await waitFor(() => expect(save).toBeEnabled())
   })
 })

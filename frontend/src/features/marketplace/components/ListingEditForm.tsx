@@ -36,6 +36,7 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
   // version must not hide that somebody else changed the listing.
   const [version] = useState(listing.version ?? 0)
   const [photoIds, setPhotoIds] = useState(listing.photoIds ?? [])
+  const [uploading, setUploading] = useState(false)
   const units = useActiveUnits()
   const counted = units.data?.find((unit) => unit.id === listing.unitId)?.kind === 'COUNT'
   const sold = soldQuantity(listing)
@@ -108,11 +109,13 @@ export function ListingEditForm({ listing, onDone }: Readonly<ListingEditFormPro
         purpose="LISTING_PHOTO"
         value={photoIds}
         onChange={setPhotoIds}
+        onUploadingChange={setUploading}
         max={3}
       />
       {save.isError && <Alert tone="error">{t(`problem.${problemKey()}`)}</Alert>}
       <ListingFormButtons
         pending={save.isPending}
+        uploading={uploading}
         onCancel={onDone}
         saveLabel={t('change.saveEdit')}
       />

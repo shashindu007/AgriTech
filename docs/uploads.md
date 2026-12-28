@@ -23,10 +23,17 @@ Website, in a form:
 ```tsx
 import { FileUpload } from '../../../components/files'
 
-<FileUpload label={t('form.photos')} purpose="LISTING_PHOTO" value={photoIds} onChange={setPhotoIds} max={3} />
+<FileUpload
+  label={t('form.photos')}
+  purpose="LISTING_PHOTO"
+  value={photoIds}
+  onChange={setPhotoIds}
+  onUploadingChange={setUploading}
+  max={3}
+/>
 ```
 
-Send the IDs with the form. `StoredPhoto` shows one saved photo of the signed-in user (administrators: of anybody).
+Send the IDs with the form. Turn off the save button while `uploading` is true, or the photo is left out. `StoredPhoto` shows one saved photo of the signed-in user (administrators: of anybody).
 
 Server:
 

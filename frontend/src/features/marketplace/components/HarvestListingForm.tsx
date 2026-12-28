@@ -43,6 +43,7 @@ export function HarvestListingForm({
   const { t, i18n } = useTranslation('marketplace')
   const language = i18n.language
   const [photoIds, setPhotoIds] = useState<number[]>([])
+  const [uploading, setUploading] = useState(false)
   const available = new Map(harvests.map((row) => [String(row.harvestId), row.available ?? 0]))
   const counted = harvests
     .filter((row) => countUnits.includes(String(row.unitId)))
@@ -120,9 +121,10 @@ export function HarvestListingForm({
         purpose="LISTING_PHOTO"
         value={photoIds}
         onChange={setPhotoIds}
+        onUploadingChange={setUploading}
         max={3}
       />
-      <ListingFormButtons pending={pending} onCancel={onCancel} />
+      <ListingFormButtons pending={pending} uploading={uploading} onCancel={onCancel} />
     </form>
   )
 }

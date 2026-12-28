@@ -41,6 +41,7 @@ export function PlannedListingForm({
   const language = i18n.language
   const today = todayInSriLanka()
   const [photoIds, setPhotoIds] = useState<number[]>([])
+  const [uploading, setUploading] = useState(false)
   const {
     control,
     register,
@@ -114,9 +115,10 @@ export function PlannedListingForm({
         purpose="LISTING_PHOTO"
         value={photoIds}
         onChange={setPhotoIds}
+        onUploadingChange={setUploading}
         max={3}
       />
-      <ListingFormButtons pending={pending} onCancel={onCancel} />
+      <ListingFormButtons pending={pending} uploading={uploading} onCancel={onCancel} />
     </form>
   )
 }
