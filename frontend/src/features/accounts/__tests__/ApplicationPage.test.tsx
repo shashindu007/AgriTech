@@ -91,6 +91,14 @@ describe('My application (ATC-008)', () => {
     expect(await screen.findByRole('img', { name: 'Document 1' })).toBeInTheDocument()
   })
 
+  it('shows why an approval was removed, and the rules (ATC-091)', async () => {
+    application = { ...dealer, verification: { status: 'REMOVED', reason: 'Details are not true' } }
+    renderPage()
+
+    expect(await screen.findByText('Reason: Details are not true')).toBeInTheDocument()
+    expect(screen.getByText('How we verify')).toBeInTheDocument()
+  })
+
   it('sends corrected details and photos, and waits again', async () => {
     application = { ...dealer, verification: { status: 'REJECTED', reason: 'Wrong number' } }
     renderPage()

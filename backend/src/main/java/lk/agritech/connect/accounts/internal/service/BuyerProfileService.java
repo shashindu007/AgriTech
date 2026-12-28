@@ -61,8 +61,9 @@ public class BuyerProfileService {
 	}
 
 	/**
-	 * Saves the details. An administrator verified a name, so a verified buyer who
-	 * changes a name is not verified any more and has to ask again.
+	 * Saves the details. An administrator verified the names and the phone number, so a
+	 * verified buyer who changes one of them is not verified any more and has to ask
+	 * again.
 	 * @throws InvalidInputException when the district is not offered (400)
 	 */
 	@Transactional
@@ -84,16 +85,26 @@ public class BuyerProfileService {
 		else {
 			this.buyers.update(userId, details.businessName(), details.districtId(), phone);
 			if (!before.fullName().equals(request.fullName())
-					|| !Objects.equals(before.businessName(), details.businessName())) {
-				this.verifications.removeApproval(userId, Role.BUYER, null)
-					.ifPresent((requestId) -> this.audit.verificationRemoved(requestId, userId, Role.BUYER, userId));
-				// An administrator must see the new name before deciding
-				if (this.verifications.deleteOpen(userId, Role.BUYER)) {
-					this.verifications.insert(userId, Role.BUYER);
-				}
+					|| !Objects.equals(before.businessName(), details.businessName())
+					|| !Objects.equals(before.phone(), phone)) {
+				verifiedDetailsChanged(userId);
 			}
 		}
 		return get(userId);
+	}
+
+	/**
+	 * A name or phone number an administrator checked, or is about to check, has changed:
+	 * an approval is taken back and an open request is made new. Also for a buyer who
+	 * changes the name on another profile. Call it inside the transaction of the change.
+	 */
+	void verifiedDetailsChanged(long userId) {
+		this.verifications.removeApproval(userId, Role.BUYER, null)
+			.ifPresent((requestId) -> this.audit.verificationRemoved(requestId, userId, Role.BUYER, userId));
+		// An administrator must see the new details before deciding
+		if (this.verifications.deleteOpen(userId, Role.BUYER)) {
+			this.verifications.insert(userId, Role.BUYER);
+		}
 	}
 
 	/**

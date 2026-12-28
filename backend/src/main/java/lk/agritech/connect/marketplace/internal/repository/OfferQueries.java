@@ -154,7 +154,7 @@ public class OfferQueries {
 
 	/** Closed offers are counted too, so an offer keeps its number when others close. */
 	private static final String FIND_RECEIVED = """
-			select id, number, price_per_unit, quantity, total_value, expires_at, notes, revision_no
+			select id, number, price_per_unit, quantity, total_value, expires_at, notes, revision_no, buyer_id
 			from (select o.*, row_number() over (order by o.id) as number from offers o where o.listing_id = :listingId)
 			where status = 'PENDING' and expires_at >= now()
 			order by total_value desc, id
@@ -349,7 +349,7 @@ public class OfferQueries {
 		return new ReceivedOffer(row.getLong("id"), row.getInt("number"), row.getBigDecimal("price_per_unit"),
 				row.getBigDecimal("quantity"), row.getBigDecimal("total_value"),
 				row.getObject("expires_at", OffsetDateTime.class).toInstant(), row.getString("notes"),
-				row.getInt("revision_no"));
+				row.getInt("revision_no"), row.getLong("buyer_id"));
 	}
 
 	private static TranslatedNames unit(ResultSet row) throws SQLException {
@@ -402,7 +402,7 @@ public class OfferQueries {
 	 * @param number 1 for the first offer on the listing, also when that one is closed
 	 */
 	public record ReceivedOffer(long id, int number, BigDecimal pricePerUnit, BigDecimal quantity,
-			BigDecimal totalValue, Instant expiresAt, String notes, int revisionNo) {
+			BigDecimal totalValue, Instant expiresAt, String notes, int revisionNo, long buyerId) {
 
 	}
 
