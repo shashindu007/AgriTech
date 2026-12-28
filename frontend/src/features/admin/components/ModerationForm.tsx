@@ -1,0 +1,60 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import { Button, Textarea } from '../../../components/ui'
+import type { Moderation } from '../api/moderationQueries'
+import { reasonSchema, type ReasonValues } from '../schemas/verificationSchema'
+import styles from './Verification.module.css'
+
+type ModerationFormProps = {
+  action: Moderation['action']
+  saving: boolean
+  onSubmit: (reason: string) => void
+  onCancel: () => void
+}
+
+/** The second step of every decision: what happens then, and the reason. */
+export function ModerationForm({
+  action,
+  saving,
+  onSubmit,
+  onCancel,
+}: Readonly<ModerationFormProps>) {
+  const { t } = useTranslation('admin')
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ReasonValues>({
+    resolver: zodResolver(reasonSchema),
+    defaultValues: { reason: '' },
+  })
+  const userReadsIt = action === 'WARN' || action === 'HIDE_LISTING' || action === 'SUSPEND_USER'
+
+  return (
+    <form
+      className={styles.step}
+      noValidate
+      onSubmit={(event) => void handleSubmit(({ reason }) => onSubmit(reason))(event)}
+    >
+      <p className={styles.text}>{t(`moderation.effect.${action}`)}</p>
+      <Textarea
+        label={t('moderation.reason')}
+        hint={t(userReadsIt ? 'moderation.reasonForUser' : 'moderation.reasonForAdmins')}
+        error={errors.reason && t('moderation.reasonRequired')}
+        rows={3}
+        maxLength={500}
+        autoFocus
+        {...register('reason')}
+      />
+      <div className={styles.buttons}>
+        <Button type="submit" disabled={saving}>
+          {saving ? t('moderation.saving') : t(`moderation.confirm.${action}`)}
+        </Button>
+        <Button variant="secondary" disabled={saving} onClick={onCancel}>
+          {t('moderation.cancel')}
+        </Button>
+      </div>
+    </form>
+  )
+}

@@ -158,7 +158,8 @@ An administrator changes roles with `PUT /api/admin/users/{id}/roles`:
 ```
 
 The list replaces the old roles and the user has to sign in again. An access token that was already
-given keeps the old roles for up to 15 minutes. The last administrator cannot be removed.
+given keeps the old roles for up to 15 minutes; only a suspended account is refused at once (see
+`moderation.md`). The last administrator cannot be removed.
 
 ## The first administrator
 
