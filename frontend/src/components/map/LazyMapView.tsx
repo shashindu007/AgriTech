@@ -1,37 +1,36 @@
-import { lazy, Suspense, type ComponentProps } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from '../ui'
+import { Alert, Button } from '../ui'
 import type { MapView } from './MapView'
 import styles from './MapView.module.css'
 
-type MapViewProps = ComponentProps<typeof MapView>
-
-/** The map could not be downloaded: the form around it must stay, with what was typed. */
-function MapNotDownloaded({ unavailableText }: Readonly<MapViewProps>) {
-  const { t } = useTranslation()
-  return (
-    <Alert title={t('map.unavailableTitle')}>
-      <p>{unavailableText ?? t('map.unavailableText')}</p>
-    </Alert>
-  )
-}
-
-const DownloadedMap = lazy<typeof MapView>(() =>
-  import('./MapView').then(
-    (module) => ({ default: module.MapView }),
-    () => ({ default: MapNotDownloaded }),
-  ),
-)
-
 /**
  * MapView for pages that show it only sometimes: the map code (Leaflet, 45 KB) is downloaded when
- * the map appears, not with the page (ATC-104).
+ * the map appears, not with the page (ATC-104). When that fails, the form around it stays, and the
+ * user can try again.
  */
-export function LazyMapView(props: Readonly<MapViewProps>) {
+export function LazyMapView(props: Readonly<ComponentProps<typeof MapView>>) {
+  const { t } = useTranslation()
+  const code = useQuery({
+    queryKey: ['map code'],
+    queryFn: () => import('./MapView'),
+    staleTime: Infinity,
+    retry: false,
+    // Without internet it must fail and say so, not wait
+    networkMode: 'always',
+    structuralSharing: false,
+  })
+
+  if (code.data) return <code.data.MapView {...props} />
+  // An empty box of the same size, so the form does not jump
+  if (code.isFetching) return <div className={styles.map} />
   return (
-    // An empty box of the same size, so the form does not jump
-    <Suspense fallback={<div className={styles.map} />}>
-      <DownloadedMap {...props} />
-    </Suspense>
+    <Alert title={t('map.unavailableTitle')}>
+      <p>{props.unavailableText ?? t('map.unavailableText')}</p>
+      <Button variant="secondary" onClick={() => void code.refetch()}>
+        {t('map.tryAgain')}
+      </Button>
+    </Alert>
   )
 }

@@ -75,6 +75,8 @@ export function RegisterForm() {
   const [kind, setKind] = useState<AccountKind>('FARMER')
   const lists = useRegisterFormOptions()
   const register = useRegister()
+  // Also after the answer, while the sign-in page is downloaded: a second tap would be refused
+  const sending = register.isPending || register.isSuccess
   const {
     register: field,
     handleSubmit,
@@ -118,7 +120,7 @@ export function RegisterForm() {
       <form className={styles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
         <KindChoice
           value={kind}
-          disabled={register.isPending}
+          disabled={sending}
           onChange={(next) => {
             setKind(next)
             // The messages were about the fields of the other kind
@@ -155,8 +157,8 @@ export function RegisterForm() {
         />
         {needsApproval(kind) && <Alert tone="warning">{t('register.approvalNeeded')}</Alert>}
         {otherFailure && <Alert tone="error">{t('errors.saveFailed')}</Alert>}
-        <Button type="submit" withIcon fullWidth disabled={register.isPending || !lists.data}>
-          {register.isPending ? t('register.sending') : t('register.submit')}
+        <Button type="submit" withIcon fullWidth disabled={sending || !lists.data}>
+          {sending ? t('register.sending') : t('register.submit')}
         </Button>
       </form>
     </Card>

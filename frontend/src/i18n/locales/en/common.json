@@ -7,7 +7,7 @@
     "si": "සිංහල",
     "en": "English",
     "tamilFallback": "Tamil is not ready on the website yet, so you see English. Your choice of Tamil is kept.",
-    "loadFailed": "The language could not be downloaded. Check your internet connection and try again."
+    "loadFailed": "The language could not be downloaded. Check your internet connection, reload the page and try again."
   },
   "layout": {
     "skipToContent": "Skip to the page",
@@ -30,7 +30,7 @@
     "title": "Something went wrong",
     "text": "This page stopped working. Reload the page, or go back to Home.",
     "notDownloadedTitle": "This page could not be downloaded",
-    "notDownloadedText": "Check your internet connection, then reload the page. Your saved records are safe.",
+    "notDownloadedText": "There may be a new version of the website, or no internet connection. Reload the page. Your saved records are safe.",
     "reload": "Reload page",
     "home": "Go to Home"
   },

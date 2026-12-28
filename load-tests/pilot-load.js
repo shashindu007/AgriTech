@@ -1,5 +1,6 @@
 // The pilot load (ATC-104): farmers and buyers use the app at the same time. It fails when a target
 // is missed. How to run it: load-tests/README.md
+import exec from 'k6/execution'
 import http from 'k6/http'
 import { arrive, dayFromToday, oneOf, read, signInAll } from './people.js'
 import { Visitor } from './pages.js'
@@ -31,10 +32,10 @@ const NAMES = [
 
 const fastEnough = [`p(95)<${MOST_MS}`]
 
-const group = (exec, startTime, duration, phase) => ({
+const group = (journey, startTime, duration, phase) => ({
   executor: 'constant-vus',
   vus: EACH,
-  exec,
+  exec: journey,
   startTime,
   duration,
   gracefulStop: '10s',
@@ -108,7 +109,8 @@ export function buyer({ buyers, crops, markets }) {
 }
 
 function walk(steps) {
-  if (__ITER === 0) arrive()
+  // Not __ITER: that one goes on counting from the warm-up
+  if (exec.vu.iterationInScenario === 0) arrive()
   steps.forEach((step) => {
     step()
     read()
