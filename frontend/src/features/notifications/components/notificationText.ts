@@ -6,7 +6,7 @@ import type { Notification } from '../api/notifications'
 type NotificationText = { title: string; text?: string }
 
 const WORK = ['PLANTING', 'WATERING', 'FERTILIZER', 'HARVEST', 'OTHER'] as const
-const VERIFIED_ROLES = ['BUYER', 'DEALER', 'OFFICER'] as const
+const VERIFIED_ROLES = ['FARMER', 'BUYER', 'DEALER', 'OFFICER'] as const
 const OFFER_NEWS = [
   'SUBMITTED',
   'UPDATED',

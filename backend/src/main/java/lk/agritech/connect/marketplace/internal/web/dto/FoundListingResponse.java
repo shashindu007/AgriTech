@@ -25,6 +25,7 @@ public record FoundListingResponse(long id,
 		TranslatedNames district,
 		@Schema(nullable = true,
 				description = "What the farmer asks for one unit, in rupees.") BigDecimal askingPricePerUnit,
-		@Schema(nullable = true) DeliveryOption deliveryOption) {
+		@Schema(nullable = true) DeliveryOption deliveryOption,
+		@Schema(description = "Whether an administrator has verified the farmer (ATC-060).") boolean sellerVerified) {
 
 }

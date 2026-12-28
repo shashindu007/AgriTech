@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Card } from '../ui'
 import styles from './VerificationRules.module.css'
 
-export type VerifiedRole = 'BUYER' | 'DEALER' | 'OFFICER'
+export type VerifiedRole = 'FARMER' | 'BUYER' | 'DEALER' | 'OFFICER'
 
 /** How administrators verify people, shown to users and to administrators (ATC-091). */
 export function VerificationRules({

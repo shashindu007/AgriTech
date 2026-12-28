@@ -74,6 +74,7 @@
   },
   "verificationRules": {
     "title": "How we verify",
+    "FARMER": "Farmer: an administrator contacts your phone number and checks your name. Without a phone number you cannot be verified. You can sell without a badge.",
     "BUYER": "Buyer: an administrator contacts your phone number and checks your name. Without a phone number you cannot be verified.",
     "DEALER": "Agro-dealer: the business registration number must match a clear photo of the registration document.",
     "OFFICER": "Agricultural officer: the officer ID must match a clear photo of the ID.",

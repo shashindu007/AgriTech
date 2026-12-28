@@ -23,6 +23,7 @@ const beans: FoundListing = {
   district: { nameEn: 'Kandy', nameSi: 'මහනුවර' },
   askingPricePerUnit: 180.5,
   deliveryOption: 'BOTH',
+  sellerVerified: false,
 }
 /** The farmer filled in only what is needed */
 const plain = {
@@ -134,6 +135,16 @@ describe('listing details (ATC-059)', () => {
     const seller = screen.getByRole('heading', { name: 'Seller' }).closest('section')
     expect(within(seller as HTMLElement).getByText('Not verified')).toBeInTheDocument()
     expect(seller).toHaveTextContent('We have not verified this seller.')
+  })
+
+  it('shows the badge of a verified seller (ATC-060)', async () => {
+    answer = () => json(200, { ...beans, sellerVerified: true })
+    renderAt('/market/listings/7')
+    await title()
+
+    const seller = screen.getByRole('heading', { name: 'Seller' }).closest('section')
+    expect(within(seller as HTMLElement).getByText('Verified')).toBeInTheDocument()
+    expect(seller).toHaveTextContent('This does not promise quality.')
   })
 
   it('opens from a listing in the market, and leads back to the same search', async () => {

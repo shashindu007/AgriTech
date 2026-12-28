@@ -78,7 +78,7 @@ describe('Buyer profile (ATC-007)', () => {
     renderPage()
 
     expect(screen.queryByText('Loading your details…')).not.toBeInTheDocument()
-    expect(screen.queryByText('Verification')).not.toBeInTheDocument()
+    expect(screen.queryByText('Buyer details')).not.toBeInTheDocument()
   })
 
   it('saves changed details', async () => {
@@ -149,6 +149,16 @@ describe('Buyer profile (ATC-007)', () => {
     expect(requests).toEqual([
       { method: 'POST', path: `${URL}/verification-request`, body: undefined },
     ])
+  })
+
+  it('needs a phone number before asking, and opens the form for it', async () => {
+    profile = { ...saved, profile: { districtId: 4 } }
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Add phone number' }))
+
+    expect(screen.getByLabelText('Phone number (optional)')).toBeInTheDocument()
+    expect(requests).toEqual([])
   })
 
   it('shows why it was refused, and lets the buyer ask again', async () => {

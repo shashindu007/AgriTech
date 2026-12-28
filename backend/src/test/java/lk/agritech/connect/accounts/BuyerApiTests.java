@@ -153,6 +153,17 @@ class BuyerApiTests {
 	}
 
 	@Test
+	void askingNeedsAPhoneNumber() {
+		long buyer = AccountsTestClient.idOf(register(GOOD));
+		save(buyer, "Test Buyer", "Test Traders", 4, "");
+
+		MvcTestResult asked = ask(buyer);
+
+		assertThat(asked).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(asked).bodyJson().extractingPath("$.errors[0].field").isEqualTo("profile.phone");
+	}
+
+	@Test
 	void aNewNameWhileWaitingMakesANewRequest() {
 		long buyer = AccountsTestClient.idOf(register(GOOD));
 		ask(buyer);

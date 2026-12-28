@@ -57,7 +57,7 @@ public interface AccountsApi {
 
 	/**
 	 * Takes a verification back. A dealer or officer also loses the role and has to sign
-	 * in again. A buyer keeps the role and only loses the badge.
+	 * in again. A farmer or buyer keeps the role and only loses the badge.
 	 * @param reason 1 to 500 characters, the user sees it
 	 * @throws lk.agritech.connect.shared.error.InvalidInputException when the reason is
 	 * missing or too long (400, field {@code reason})
@@ -71,7 +71,7 @@ public interface AccountsApi {
 	/**
 	 * Which of these users are verified in this role now. Only this says whether a badge
 	 * is shown.
-	 * @param role a role name, for example {@code BUYER}
+	 * @param role a role name, {@code FARMER} for a seller or {@code BUYER}
 	 */
 	Set<Long> findVerified(Collection<Long> userIds, String role);
 

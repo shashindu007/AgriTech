@@ -35,6 +35,7 @@
   },
   "VERIFICATION_RESULT": {
     "approved": {
+      "FARMER": "You are a verified farmer now",
       "BUYER": "You are a verified buyer now",
       "DEALER": "Your agro-dealer account is approved",
       "OFFICER": "Your officer account is approved"
@@ -42,6 +43,7 @@
     "rejected": "Your request was not approved",
     "reason": "Reason: {{reason}}",
     "removed": {
+      "FARMER": "You are not a verified farmer any more",
       "BUYER": "You are not a verified buyer any more",
       "DEALER": "Your agro-dealer approval was removed",
       "OFFICER": "Your officer approval was removed"
