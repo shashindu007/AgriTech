@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Users report a listing or its seller (ATC-062). This is the one address under
  * {@code /api/admin} that is not only for administrators: the reports belong to this
- * module, and everyone who is signed in may send one. Reading and handling them is for
- * administrators only (ATC-092).
+ * module, and everyone who is signed in may send one. Administrators handle them with
+ * {@link ModerationController}.
  */
 @RestController
 @RequestMapping("/api/admin/reports")

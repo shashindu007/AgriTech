@@ -18,6 +18,7 @@ type PhotoFormProps = {
 export function PhotoForm({ onSave, onCancel, pending }: Readonly<PhotoFormProps>) {
   const { t } = useTranslation('crops')
   const [fileIds, setFileIds] = useState<number[]>([])
+  const [uploading, setUploading] = useState(false)
   const [caption, setCaption] = useState('')
   const fileId = fileIds.at(0)
 
@@ -43,6 +44,7 @@ export function PhotoForm({ onSave, onCancel, pending }: Readonly<PhotoFormProps
         purpose="CROP_PHOTO"
         value={fileIds}
         onChange={setFileIds}
+        onUploadingChange={setUploading}
       />
       <Input
         label={t('photo.caption')}
@@ -51,7 +53,7 @@ export function PhotoForm({ onSave, onCancel, pending }: Readonly<PhotoFormProps
         onChange={(event) => setCaption(event.target.value)}
       />
       <div className={styles.buttons}>
-        <Button type="submit" disabled={pending || fileId === undefined}>
+        <Button type="submit" disabled={pending || uploading || fileId === undefined}>
           {pending ? t('cycle.saving') : t('photo.save')}
         </Button>
         <Button variant="secondary" disabled={pending} onClick={cancel}>

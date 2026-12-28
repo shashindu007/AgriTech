@@ -8,11 +8,9 @@ import lk.agritech.connect.accounts.internal.domain.Role;
 import lk.agritech.connect.accounts.internal.repository.BuyerQueries;
 import lk.agritech.connect.accounts.internal.repository.BuyerQueries.BuyerRow;
 import lk.agritech.connect.accounts.internal.repository.UserQueries;
-import lk.agritech.connect.accounts.internal.repository.VerificationQueries;
 import lk.agritech.connect.accounts.internal.web.dto.BuyerDetails;
 import lk.agritech.connect.accounts.internal.web.dto.BuyerProfileResponse;
 import lk.agritech.connect.accounts.internal.web.dto.SaveBuyerProfileRequest;
-import lk.agritech.connect.accounts.internal.web.dto.VerificationResponse;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.InvalidField;
 import lk.agritech.connect.shared.error.InvalidInputException;
@@ -28,22 +26,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BuyerProfileService {
 
-	static final String ALREADY_ASKED = "You already asked to be verified.";
-
 	private final BuyerQueries buyers;
 
 	private final UserQueries users;
 
-	private final VerificationQueries verifications;
+	private final ProfileVerificationService verification;
 
-	private final AccountsAuditTrail audit;
-
-	BuyerProfileService(BuyerQueries buyers, UserQueries users, VerificationQueries verifications,
-			AccountsAuditTrail audit) {
+	BuyerProfileService(BuyerQueries buyers, UserQueries users, ProfileVerificationService verification) {
 		this.buyers = buyers;
 		this.users = users;
-		this.verifications = verifications;
-		this.audit = audit;
+		this.verification = verification;
 	}
 
 	/**
@@ -53,17 +45,16 @@ public class BuyerProfileService {
 	@Transactional(readOnly = true)
 	public BuyerProfileResponse get(long userId) {
 		BuyerRow buyer = this.buyers.find(userId).orElseThrow(BuyerProfileService::notFound);
-		VerificationResponse verification = this.verifications.latest(userId, Role.BUYER)
-			.map((request) -> new VerificationResponse(request.status(), request.reason(), request.requestedAt()))
-			.orElse(VerificationResponse.NONE);
 		return new BuyerProfileResponse(buyer.fullName(),
-				new BuyerDetails(buyer.businessName(), buyer.districtId(), buyer.phone()), verification);
+				new BuyerDetails(buyer.businessName(), buyer.districtId(), buyer.phone()),
+				this.verification.status(userId, Role.BUYER));
 	}
 
 	/**
-	 * Saves the details. An administrator verified a name, so a verified buyer who
-	 * changes a name is not verified any more and has to ask again.
+	 * Saves the details. An administrator checked the names and the phone number, so a
+	 * verified buyer who changes one is not verified any more and has to ask again.
 	 * @throws InvalidInputException when the district is not offered (400)
+	 * @throws ConflictException when the name was approved for a dealer or officer (409)
 	 */
 	@Transactional
 	public BuyerProfileResponse save(long userId, SaveBuyerProfileRequest request) {
@@ -77,20 +68,16 @@ public class BuyerProfileService {
 		}
 
 		String phone = PhoneNumber.normalize(details.phone());
-		this.users.setFullName(userId, request.fullName());
+		boolean renamed = this.verification.rename(userId, request.fullName());
 		if (before == null) {
 			this.buyers.insert(userId, details.businessName(), details.districtId(), phone);
 		}
 		else {
 			this.buyers.update(userId, details.businessName(), details.districtId(), phone);
-			if (!before.fullName().equals(request.fullName())
-					|| !Objects.equals(before.businessName(), details.businessName())) {
-				this.verifications.removeApproval(userId, Role.BUYER, null)
-					.ifPresent((requestId) -> this.audit.verificationRemoved(requestId, userId, Role.BUYER, userId));
-				// An administrator must see the new name before deciding
-				if (this.verifications.deleteOpen(userId, Role.BUYER)) {
-					this.verifications.insert(userId, Role.BUYER);
-				}
+			boolean checkedDetailsChanged = !Objects.equals(before.businessName(), details.businessName())
+					|| !Objects.equals(before.phone(), phone);
+			if (checkedDetailsChanged && !renamed) {
+				this.verification.checkedDetailsChanged(userId, Role.BUYER);
 			}
 		}
 		return get(userId);
@@ -99,15 +86,14 @@ public class BuyerProfileService {
 	/**
 	 * Asks an administrator to verify the buyer.
 	 * @throws NotFoundException when there is no profile to verify (404)
+	 * @throws InvalidInputException when the profile has no phone number (400)
 	 * @throws ConflictException when a request is open or approved already (409)
 	 */
 	@Transactional
 	public BuyerProfileResponse requestVerification(long userId) {
 		this.users.lock(userId);
-		if (this.buyers.find(userId).isEmpty()) {
-			throw notFound();
-		}
-		this.verifications.insert(userId, Role.BUYER).orElseThrow(() -> new ConflictException(ALREADY_ASKED));
+		BuyerRow buyer = this.buyers.find(userId).orElseThrow(BuyerProfileService::notFound);
+		this.verification.ask(userId, Role.BUYER, buyer.phone());
 		return get(userId);
 	}
 

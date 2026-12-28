@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * The one place where the accounts module records changes for the audit history
- * (ATC-097): roles and verification. Each method is called inside the transaction that
- * saves the change.
+ * (ATC-097): roles, verification and suspension. Each method is called inside the
+ * transaction that saves the change.
  */
 @Component
 class AccountsAuditTrail {
@@ -27,6 +27,10 @@ class AccountsAuditTrail {
 	static final String VERIFICATION_REJECTED = "VERIFICATION_REJECTED";
 
 	static final String VERIFICATION_REMOVED = "VERIFICATION_REMOVED";
+
+	static final String USER_SUSPENDED = "USER_SUSPENDED";
+
+	static final String USER_SUSPENSION_LIFTED = "USER_SUSPENSION_LIFTED";
 
 	private static final String REQUESTS = "verification_requests";
 
@@ -52,8 +56,22 @@ class AccountsAuditTrail {
 	 * @param actorId the administrator, or the user when a verified name was changed
 	 */
 	void verificationRemoved(long requestId, long userId, Role role, long actorId) {
-		this.audit.record(new AuditEntry(actorId, VERIFICATION_REMOVED, REQUESTS, requestId, null,
+		verificationRemoved(requestId, userId, role, actorId, null);
+	}
+
+	void verificationRemoved(long requestId, long userId, Role role, long actorId, String reason) {
+		this.audit.record(new AuditEntry(actorId, VERIFICATION_REMOVED, REQUESTS, requestId, reason,
 				state(userId, role, VerificationStatus.APPROVED), state(userId, role, VerificationStatus.REMOVED)));
+	}
+
+	void suspended(long userId, long adminId, String reason) {
+		this.audit.record(new AuditEntry(adminId, USER_SUSPENDED, "users", userId, reason, Map.of("status", "ACTIVE"),
+				Map.of("status", "SUSPENDED")));
+	}
+
+	void suspensionLifted(long userId, long adminId, String reason) {
+		this.audit.record(new AuditEntry(adminId, USER_SUSPENSION_LIFTED, "users", userId, reason,
+				Map.of("status", "SUSPENDED"), Map.of("status", "ACTIVE")));
 	}
 
 	private static Map<String, Object> state(long userId, Role role, VerificationStatus status) {

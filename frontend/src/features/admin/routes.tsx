@@ -3,6 +3,8 @@ import { AdminHomePage } from './pages/AdminHomePage'
 import { AuditLogPage } from './pages/AuditLogPage'
 import { DataStatusPage } from './pages/DataStatusPage'
 import { MasterListsPage } from './pages/MasterListsPage'
+import { ReportsPage } from './pages/ReportsPage'
+import { VerificationPage } from './pages/VerificationPage'
 
 /**
  * Pages of the admin feature, placed under /admin by app/router.tsx.
@@ -10,6 +12,10 @@ import { MasterListsPage } from './pages/MasterListsPage'
  */
 export const adminRoutes: RouteObject[] = [
   { index: true, element: <AdminHomePage /> },
+  // Who asked to be verified (ATC-090, ATC-091)
+  { path: 'verifications', element: <VerificationPage /> },
+  // Reported listings and users (ATC-092)
+  { path: 'reports', element: <ReportsPage /> },
   { path: 'master-lists', element: <MasterListsPage /> },
   // Whether prices and weather are fresh (ATC-094)
   { path: 'data-status', element: <DataStatusPage /> },

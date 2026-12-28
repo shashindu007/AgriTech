@@ -35,12 +35,37 @@
   },
   "VERIFICATION_RESULT": {
     "approved": {
+      "FARMER": "You are a verified farmer now",
       "BUYER": "You are a verified buyer now",
       "DEALER": "Your agro-dealer account is approved",
       "OFFICER": "Your officer account is approved"
     },
     "rejected": "Your request was not approved",
-    "reason": "Reason: {{reason}}"
+    "reason": "Reason: {{reason}}",
+    "removed": {
+      "FARMER": "You are not a verified farmer any more",
+      "BUYER": "You are not a verified buyer any more",
+      "DEALER": "Your agro-dealer approval was removed",
+      "OFFICER": "Your officer approval was removed"
+    }
+  },
+  "MODERATION": {
+    "REPORT_REVIEWED": {
+      "title": "Your report was reviewed",
+      "text": "Thank you. An administrator looked at it."
+    },
+    "WARNED": {
+      "title": "You have a warning from an administrator",
+      "text": "Please follow the marketplace terms."
+    },
+    "LISTING_HIDDEN": {
+      "title": "An administrator hid your listing",
+      "text": "Buyers cannot see it any more."
+    },
+    "LISTING_SHOWN_AGAIN": {
+      "title": "Your listing is not hidden any more",
+      "text": "It is paused. Publish it again when you are ready."
+    }
   },
   "WEATHER_ALERT": {
     "title": "Weather alert for your crop"
@@ -67,6 +92,10 @@
       "REJECTED": {
         "title": "Your offer was not accepted",
         "text": "You can make a new offer while the produce is for sale."
+      },
+      "ENDED": {
+        "title": "Your offer has ended",
+        "text": "This produce is not for sale any more."
       },
       "ENDS_TODAY_FARMER": {
         "title": "An offer ends today",

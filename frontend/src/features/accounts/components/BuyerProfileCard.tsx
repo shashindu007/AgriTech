@@ -1,20 +1,18 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Badge, Button, Card } from '../../../components/ui'
+import { Alert, Button, Card } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
-import {
-  useBuyerProfile,
-  useRequestBuyerVerification,
-  type Verification,
-} from '../api/buyerProfile'
+import { useBuyerProfile, useRequestBuyerVerification } from '../api/buyerProfile'
 import { useRegisterFormOptions } from '../api/registration'
 import styles from '../pages/AccountPages.module.css'
 import { BuyerProfileForm } from './BuyerProfileForm'
+import { OwnVerificationCard } from './OwnVerificationCard'
 
 /** The buyer's own details, to look at and change, and the verification (ATC-007). */
 export function BuyerProfileCard({ accountName }: Readonly<{ accountName: string }>) {
   const { t, i18n } = useTranslation('accounts')
   const buyer = useBuyerProfile()
+  const ask = useRequestBuyerVerification()
   const lists = useRegisterFormOptions()
   const [editing, setEditing] = useState(false)
 
@@ -65,42 +63,13 @@ export function BuyerProfileCard({ accountName }: Readonly<{ accountName: string
           {t('buyer.edit')}
         </Button>
       </Card>
-      <VerificationCard verification={saved.verification} />
+      <OwnVerificationCard
+        role="BUYER"
+        verification={saved.verification}
+        hasPhone={Boolean(details?.phone)}
+        ask={ask}
+        onAddPhone={() => setEditing(true)}
+      />
     </>
-  )
-}
-
-/** Verified or not, why not, and the button to ask for it. */
-function VerificationCard({ verification }: Readonly<{ verification?: Verification }>) {
-  const { t } = useTranslation('accounts')
-  const ask = useRequestBuyerVerification()
-  const status = verification?.status ?? 'NONE'
-  const verified = status === 'APPROVED'
-
-  return (
-    <Card
-      title={t('verification.title')}
-      className={styles.card}
-      action={
-        <Badge tone={verified ? 'green' : 'neutral'}>
-          {verified ? t('verification.verified') : t('verification.unverified')}
-        </Badge>
-      }
-    >
-      <p className={styles.text}>{t(`verification.buyer.${status}`)}</p>
-      {!verified && verification?.reason && (
-        <Alert tone="warning" title={t('verification.reason')}>
-          {verification.reason}
-        </Alert>
-      )}
-      {ask.isError && <Alert tone="error">{t('errors.requestFailed')}</Alert>}
-      {!verified && status !== 'PENDING' && (
-        <div>
-          <Button disabled={ask.isPending} onClick={() => ask.mutate()}>
-            {ask.isPending ? t('verification.asking') : t('verification.ask')}
-          </Button>
-        </div>
-      )}
-    </Card>
   )
 }

@@ -231,5 +231,9 @@
       "gone": "This price no longer exists. Reload the page to see the saved prices.",
       "fromEntry": "Correct the saved price"
     }
+  },
+  "home": {
+    "title": "Latest reference prices",
+    "all": "All prices"
   }
 }

@@ -2,11 +2,12 @@ package lk.agritech.connect.marketplace.internal.domain;
 
 /**
  * The status of a listing (ER diagram). A new listing is a draft, which only its farmer
- * can see. The farmer publishes, pauses and closes it (ATC-056).
+ * can see. The farmer publishes, pauses and closes it (ATC-056). Only an administrator
+ * hides it and shows it again (ATC-092).
  */
 public enum ListingStatus {
 
-	DRAFT, ACTIVE, PAUSED, SOLD_OUT, CLOSED, REMOVED;
+	DRAFT, ACTIVE, PAUSED, SOLD_OUT, CLOSED, HIDDEN, REMOVED;
 
 	/**
 	 * The farmer can edit, publish, pause or close a listing only while it is open. Sold
@@ -15,6 +16,14 @@ public enum ListingStatus {
 	 */
 	public boolean isOpen() {
 		return this == DRAFT || this == ACTIVE || this == PAUSED;
+	}
+
+	/**
+	 * What is not sold went back to the harvest. A hidden listing still holds its
+	 * quantity, because it can come back.
+	 */
+	public boolean isEnded() {
+		return this == CLOSED || this == REMOVED;
 	}
 
 	/**

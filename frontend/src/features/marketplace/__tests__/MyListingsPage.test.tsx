@@ -203,7 +203,7 @@ describe('My listings (ATC-054)', () => {
     expect(await screen.findByText('Draft')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
     expect(saved).toEqual([
-      { listingKind: 'HARVESTED', harvestId: 6, quantity: 40.5, ...noOptions },
+      { listingKind: 'HARVESTED', harvestId: 6, quantity: 40.5, ...noOptions, photoIds: [] },
     ])
   })
 
@@ -242,6 +242,7 @@ describe('My listings (ATC-054)', () => {
       unitId: 5,
       readyDate: '2099-03-01',
       ...noOptions,
+      photoIds: [],
     })
   })
 
@@ -445,11 +446,14 @@ describe('Changing a listing (ATC-056)', () => {
     expect(screen.getByText(/create a new listing/)).toBeInTheDocument()
   })
 
-  it.each(['SOLD_OUT', 'CLOSED', 'REMOVED'] as const)('has no buttons when %s', async (status) => {
-    await openCard({ ...harvested, status })
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
-  })
+  it.each(['SOLD_OUT', 'CLOSED', 'HIDDEN', 'REMOVED'] as const)(
+    'has no buttons when %s',
+    async (status) => {
+      await openCard({ ...harvested, status })
+      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+    },
+  )
 
   it('changes the quantity of a harvest listing', async () => {
     await openCard(harvested)
@@ -471,7 +475,7 @@ describe('Changing a listing (ATC-056)', () => {
       {
         method: 'PUT',
         path: '/api/marketplace/listings/1',
-        body: { quantity: 800, readyDate: null, ...noOptions, version: 3 },
+        body: { quantity: 800, readyDate: null, ...noOptions, version: 3, photoIds: [] },
       },
     ])
   })
@@ -511,6 +515,7 @@ describe('Changing a listing (ATC-056)', () => {
       quantity: 300,
       readyDate: '2099-04-01',
       ...noOptions,
+      photoIds: [],
       version: 0,
     })
   })

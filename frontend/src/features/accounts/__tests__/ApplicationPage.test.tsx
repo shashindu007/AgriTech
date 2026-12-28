@@ -26,12 +26,14 @@ const officer: Application = {
 let application: Application | null
 let requests: { method: string; path: string; body?: unknown }[]
 let saveAnswer: () => Response
+let uploadAnswer: () => Response | Promise<Response>
 
 const json = (status: number, body: unknown) => Response.json(body, { status })
 
 beforeEach(() => {
   application = dealer
   requests = []
+  uploadAnswer = () => json(201, { fileId: 7 })
   saveAnswer = () => json(200, { ...dealer, verification: { status: 'PENDING' } })
   useSessionStore.getState().signIn('token-1', { id: 1, fullName: 'Test Person', roles: [] })
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
@@ -44,7 +46,7 @@ beforeEach(() => {
       return json(200, { accessToken: 'token-2', user: { id: 1, roles: [application?.role] } })
     }
     if (String(path).startsWith('/api/shared/files')) {
-      return method === 'POST' ? json(201, { fileId: 7 }) : json(200, { url: '/signed-link' })
+      return method === 'POST' ? uploadAnswer() : json(200, { url: '/signed-link' })
     }
     if (method === 'GET') {
       return application ? json(200, application) : json(404, { status: 404, code: 'NOT_FOUND' })
@@ -91,6 +93,14 @@ describe('My application (ATC-008)', () => {
     expect(await screen.findByRole('img', { name: 'Document 1' })).toBeInTheDocument()
   })
 
+  it('shows why an approval was removed, and the rules (ATC-091)', async () => {
+    application = { ...dealer, verification: { status: 'REMOVED', reason: 'Details are not true' } }
+    renderPage()
+
+    expect(await screen.findByText('Reason: Details are not true')).toBeInTheDocument()
+    expect(screen.getByText('How we verify')).toBeInTheDocument()
+  })
+
   it('sends corrected details and photos, and waits again', async () => {
     application = { ...dealer, verification: { status: 'REJECTED', reason: 'Wrong number' } }
     renderPage()
@@ -122,6 +132,25 @@ describe('My application (ATC-008)', () => {
         },
       },
     ])
+  })
+
+  it('cannot be sent while a photo is still uploading', async () => {
+    let finish = (_: Response) => {}
+    uploadAnswer = () => new Promise((done) => (finish = done))
+    application = { ...dealer, verification: { status: 'REJECTED', reason: 'Wrong number' } }
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Correct and ask again' }))
+    const send = screen.getByRole('button', { name: 'Save and ask for approval' })
+    await waitFor(() => expect(send).toBeEnabled())
+
+    await userEvent.upload(
+      screen.getByLabelText('Photos of documents', { selector: 'input' }),
+      new File(['x'], 'photo.jpg', { type: 'image/jpeg' }),
+    )
+    await waitFor(() => expect(send).toBeDisabled())
+
+    finish(json(201, { fileId: 7 }))
+    await waitFor(() => expect(send).toBeEnabled())
   })
 
   it('says so when a photo is no longer there', async () => {

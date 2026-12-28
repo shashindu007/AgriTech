@@ -1,7 +1,12 @@
 package lk.agritech.connect.marketplace.internal.service;
 
+import java.util.List;
+import java.util.Set;
+
+import lk.agritech.connect.accounts.AccountsApi;
 import lk.agritech.connect.marketplace.events.OfferRejected;
 import lk.agritech.connect.marketplace.internal.domain.OfferStatus;
+import lk.agritech.connect.marketplace.internal.repository.ListingPhotoQueries;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries.OfferRow;
@@ -24,13 +29,20 @@ public class ReceivedOfferService {
 
 	private final ListingQueries listings;
 
+	private final ListingPhotoQueries photos;
+
 	private final OfferQueries offers;
+
+	private final AccountsApi accounts;
 
 	private final ApplicationEventPublisher events;
 
-	ReceivedOfferService(ListingQueries listings, OfferQueries offers, ApplicationEventPublisher events) {
+	ReceivedOfferService(ListingQueries listings, ListingPhotoQueries photos, OfferQueries offers, AccountsApi accounts,
+			ApplicationEventPublisher events) {
+		this.photos = photos;
 		this.listings = listings;
 		this.offers = offers;
+		this.accounts = accounts;
 		this.events = events;
 	}
 
@@ -41,10 +53,13 @@ public class ReceivedOfferService {
 	@Transactional(readOnly = true)
 	public ReceivedOffersResponse findOpen(long listingId, long farmerId) {
 		ListingResponse listing = this.listings.find(listingId, farmerId)
-			.map(ListingService::toResponse)
+			.map((row) -> ListingService.toResponse(row, this.photos.find(listingId)))
 			.orElseThrow(() -> new NotFoundException("Listing"));
+		List<ReceivedOffer> open = this.offers.findReceived(listingId);
+		// The farmer learns only whether a buyer is verified, never who it is (ATC-091)
+		Set<Long> verified = this.accounts.findVerified(open.stream().map(ReceivedOffer::buyerId).toList(), "BUYER");
 		return new ReceivedOffersResponse(listing,
-				this.offers.findReceived(listingId).stream().map(ReceivedOfferService::toResponse).toList());
+				open.stream().map((offer) -> toResponse(offer, verified.contains(offer.buyerId()))).toList());
 	}
 
 	/**
@@ -77,9 +92,9 @@ public class ReceivedOfferService {
 		}
 	}
 
-	private static ReceivedOfferResponse toResponse(ReceivedOffer offer) {
+	private static ReceivedOfferResponse toResponse(ReceivedOffer offer, boolean buyerVerified) {
 		return new ReceivedOfferResponse(offer.id(), offer.number(), offer.pricePerUnit(), offer.quantity(),
-				offer.totalValue(), offer.expiresAt(), offer.notes(), offer.revisionNo());
+				offer.totalValue(), offer.expiresAt(), offer.notes(), offer.revisionNo(), buyerVerified);
 	}
 
 }

@@ -15,3 +15,10 @@
   background: var(--color-primary);
   box-shadow: var(--shadow-primary);
 }
+
+/* Leaflet's zoom buttons are 30px; a finger needs 44px (ATC-099). */
+.map :global(.leaflet-control-zoom.leaflet-bar a) {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  line-height: var(--tap-min);
+}

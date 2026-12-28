@@ -22,6 +22,9 @@ public enum NotificationType {
 	PRICE_ALERT,
 
 	/** An administrator decided a verification request (accounts, ATC-008). */
-	VERIFICATION_RESULT
+	VERIFICATION_RESULT,
+
+	/** An administrator handled a report (admin, ATC-092). */
+	MODERATION
 
 }

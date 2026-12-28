@@ -1,0 +1,24 @@
+/* The photos of a listing (ATC-055). Phone first: they wrap, so nothing scrolls sideways. */
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photos li {
+  max-width: 100%;
+}
+
+.photo {
+  display: block;
+  width: 160px;
+  max-width: 100%;
+  height: 120px;
+  border-radius: var(--radius-tile);
+  background: var(--color-ground);
+  /* The whole photo, so nothing of the produce is cut off */
+  object-fit: contain;
+}

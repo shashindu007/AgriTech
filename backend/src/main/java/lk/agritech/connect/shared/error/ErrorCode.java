@@ -27,6 +27,11 @@ public enum ErrorCode {
 	/** Signed in, but this role may not do this. */
 	FORBIDDEN(HttpStatus.FORBIDDEN, "Not allowed"),
 
+	/**
+	 * The password is right, but an administrator suspended the account (ATC-092).
+	 */
+	ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "Account suspended"),
+
 	/** Not found, or it belongs to someone else (same answer, so IDs are not leaked). */
 	NOT_FOUND(HttpStatus.NOT_FOUND, "Not found"),
 
