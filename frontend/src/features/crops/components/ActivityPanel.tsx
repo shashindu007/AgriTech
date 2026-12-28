@@ -60,6 +60,7 @@ export function ActivityPanel({ cycle, onClose }: Readonly<ActivityPanelProps>) 
       rows={rows}
       loadFailed={activities.isError}
       save={save}
+      photos={{ cycleId: id, of: 'activityId' }}
       active={cycle.status === 'ACTIVE'}
       onClose={onClose}
     >

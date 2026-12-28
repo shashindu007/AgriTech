@@ -11,6 +11,7 @@ import styles from './CropCycleCard.module.css'
 import { formatQuantity } from '../../../lib/quantity'
 import { ExpensePanel } from './ExpensePanel'
 import { HarvestPanel } from './HarvestPanel'
+import { PhotoPanel } from './PhotoPanel'
 import { StagePanel } from './StagePanel'
 
 type CropCycleCardProps = {
@@ -21,13 +22,13 @@ type CropCycleCardProps = {
 }
 
 /**
- * One crop on one plot, with its stage, dates and expected harvest (ATC-016 to ATC-022). A crop
+ * One crop on one plot, with its stage, dates and expected harvest (ATC-016 to ATC-023). A crop
  * that is not active shows its records without the forms (ATC-025).
  */
 export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
   const { t, i18n } = useTranslation('crops')
   const language = i18n.language
-  const [panel, setPanel] = useState<'stage' | 'activities' | 'expenses' | 'harvests'>()
+  const [panel, setPanel] = useState<'stage' | 'activities' | 'expenses' | 'harvests' | 'photos'>()
   const closePanel = () => setPanel(undefined)
   const active = cycle.status === 'ACTIVE'
   const details = [
@@ -93,6 +94,7 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
       {panel === 'activities' && <ActivityPanel cycle={cycle} onClose={closePanel} />}
       {panel === 'expenses' && <ExpensePanel cycle={cycle} onClose={closePanel} />}
       {panel === 'harvests' && <HarvestPanel cycle={cycle} onClose={closePanel} />}
+      {panel === 'photos' && <PhotoPanel cycle={cycle} onClose={closePanel} />}
       {!panel && (
         <div className={styles.buttons}>
           <Button variant="secondary" onClick={() => setPanel('stage')}>
@@ -106,6 +108,9 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
           </Button>
           <Button variant="secondary" onClick={() => setPanel('harvests')}>
             {t('harvest.title')}
+          </Button>
+          <Button variant="secondary" onClick={() => setPanel('photos')}>
+            {t('photo.title')}
           </Button>
           {/* The calendar has only plots in use */}
           {!cycle.plotRemoved && (
