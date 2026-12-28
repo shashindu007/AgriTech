@@ -84,15 +84,6 @@ jobs:
           npm run --silent measure:first-page | tee ../load-tests/results/first-page.md
           cat ../load-tests/results/first-page.md >> "$GITHUB_STEP_SUMMARY"
 
-      # TEMPORARY: the same for the website before ATC-104
-      - name: Before
-        working-directory: .
-        run: |
-          git fetch --depth 1 origin f15a757e1707ed1d760098bc6c8a8825a8e670e1
-          rm -rf frontend/src/* && git archive FETCH_HEAD frontend/src | tar x
-          (cd infra/docker && docker compose up -d --build --wait)
-          cd frontend && npm run --silent measure:first-page | tee ../load-tests/results/before.md
-
       - name: Slow queries
         if: always()
         run: |

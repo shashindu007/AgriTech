@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LazyPart } from '../../../components/status/LazyPart'
 import { Alert, Button, Card } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { FoundListing } from '../api/queries'
-import { ReportForm } from './ReportForm'
 import styles from './ReportPanel.module.css'
 
 type ReportPanelProps = {
@@ -52,7 +52,11 @@ export function ReportPanel({ listing, sent, onSent, onClose }: Readonly<ReportP
             </Button>
           </>
         ) : (
-          <ReportForm listingId={listing.id ?? 0} onSent={onSent} onCancel={onClose} />
+          <LazyPart name="report form" download={() => import('./ReportForm')}>
+            {({ ReportForm }) => (
+              <ReportForm listingId={listing.id ?? 0} onSent={onSent} onCancel={onClose} />
+            )}
+          </LazyPart>
         )}
       </Card>
     </div>
