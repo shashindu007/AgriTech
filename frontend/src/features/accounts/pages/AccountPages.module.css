@@ -11,6 +11,14 @@
   color: var(--color-text-soft);
 }
 
+/* Easy to tap on a phone */
+.switch a {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+}
+
 /* Own details on the profile page: name above value */
 .details {
   margin: 0;

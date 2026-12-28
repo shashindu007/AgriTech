@@ -15,7 +15,8 @@
 
 .item {
   display: flex;
-  flex: 1;
+  /* A long word gets more room than a short one, so it stays inside its pill */
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
