@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../../../api/client'
+import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Button, EmptyState, PageHeader, Pager } from '../../../components/ui'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { usePriceFilterOptions, useReferencePrices } from '../api/queries'
 import { groupByReportDate } from '../components/groupByReportDate'
 import { LastUpdated } from '../components/LastUpdated'
@@ -59,6 +60,7 @@ export function ReferencePricesPage() {
         datesBackwards={datesBackwards}
       />
       <PriceTrendCard filters={filters} datesBackwards={datesBackwards} />
+      <OldDataNotice queries={[prices]} />
       <PricesContent
         query={prices}
         onRetry={() => void prices.refetch()}
@@ -106,9 +108,8 @@ function PricesContent({
     return <PriceListSkeleton />
   }
 
-  if (query.isError) {
-    const noAccess =
-      query.error instanceof ApiError && (query.error.status === 401 || query.error.status === 403)
+  const noAccess = isNoAccess(query.error)
+  if (!query.data || noAccess) {
     return (
       <div className={styles.error}>
         <Alert tone="error" title={t(noAccess ? 'state.noAccessTitle' : 'state.errorTitle')}>

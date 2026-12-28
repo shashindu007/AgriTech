@@ -7,6 +7,7 @@ import { usePreferencesStore } from '../../../stores/preferences'
 import type { Farm, FarmFormOptions, Plot, PlotChange } from '../api/queries'
 import { MyFarmPage } from '../pages/MyFarmPage'
 import { accessibilityProblems } from '../../../test/axe'
+import { comeBack } from '../../../test/comeBack'
 
 // Made-up farms and plots only (docs/rules/README.md)
 const formOptions: FarmFormOptions = {
@@ -55,6 +56,8 @@ let requests: Request[]
 let reads: string[]
 /** The answer to the next change (POST, PUT, DELETE); a success when not set */
 let changeAnswer: (() => Response) | undefined
+/** When set, the farm and plot lists fail with this status */
+let listStatus: number | undefined
 /** When set, the plot list answers only after this promise ends (a slow plot list) */
 let plotsWait: Promise<void> | undefined
 
@@ -65,6 +68,7 @@ beforeEach(() => {
   requests = []
   reads = []
   changeAnswer = undefined
+  listStatus = undefined
   plotsWait = undefined
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
@@ -72,6 +76,9 @@ beforeEach(() => {
     if (method === 'GET') {
       reads.push(address)
       if (address === '/api/farms/form-options') return json(200, formOptions)
+      if (listStatus && /\/(farms|plots)$/.test(address)) {
+        return json(listStatus, { status: listStatus })
+      }
       if (address === '/api/farms/farms') return json(200, farms)
       if (address === '/api/farms/plots') {
         await plotsWait
@@ -316,6 +323,47 @@ describe('My farm page', () => {
     await userEvent.type(within(form).getByLabelText('Area'), '1')
     return form
   }
+
+  it('keeps an open form with everything typed when a reload fails (ATC-103)', async () => {
+    const form = await openNewPlot()
+
+    listStatus = 503
+    comeBack()
+
+    expect(await screen.findByText('This may be out of date')).toBeInTheDocument()
+    expect(within(form).getByLabelText('Plot name')).toHaveValue('North')
+    expect(form).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Hill Farm' })).toBeInTheDocument()
+
+    listStatus = undefined
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() =>
+      expect(screen.queryByText('This may be out of date')).not.toBeInTheDocument(),
+    )
+    // Saved without a location, as when the map cannot be shown
+    await userEvent.click(within(form).getByRole('button', { name: 'Save plot' }))
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0].body).toEqual({
+      farmId: 1,
+      name: 'North',
+      areaValue: 1,
+      areaUnitCode: expect.any(String) as string,
+    })
+  })
+
+  it('takes the farms away when the user is signed out meanwhile', async () => {
+    farms = [hillFarm]
+    renderPage()
+    await screen.findByRole('heading', { name: 'Hill Farm' })
+
+    listStatus = 401
+    comeBack()
+
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Hill Farm' })).not.toBeInTheDocument(),
+    )
+    expect(screen.queryByText('This may be out of date')).not.toBeInTheDocument()
+  })
 
   it('saves the place that was typed, and shows the pin there', async () => {
     const form = await openNewPlot()

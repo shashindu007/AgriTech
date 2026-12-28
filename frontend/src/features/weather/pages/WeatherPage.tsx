@@ -3,8 +3,10 @@ import { useSearchParams } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { DistrictSelect } from '../../../components/form'
 import { useActiveDistricts } from '../../../components/form/masterDataQueries'
+import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Button, Card, EmptyState, PageHeader } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { useForecast } from '../api/queries'
 import { CropAlerts } from '../components/CropAlerts'
 import { ForecastResult } from '../components/ForecastResult'
@@ -43,12 +45,15 @@ export function WeatherPage() {
         />
       </Card>
       {district?.id !== undefined && <WarningBanner key={district.id} districtId={district.id} />}
+      <OldDataNotice queries={[forecast]} />
       {content()}
     </div>
   )
 
   function content() {
-    const failed = [districts, forecast].find((query) => query.isError && !query.data)
+    const failed = [districts, forecast].find(
+      (query) => query.isError && (!query.data || isNoAccess(query.error)),
+    )
     if (failed) {
       return <LoadError error={failed.error} onRetry={() => void failed.refetch()} />
     }

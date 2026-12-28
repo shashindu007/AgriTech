@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Button, EmptyState, PageHeader, Pager } from '../../../components/ui'
 import { formatUpdatedAt } from '../../../lib/format'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { useMarkRead, useNotifications, useUnreadCount } from '../api/notifications'
 import { notificationText } from '../components/notificationText'
 import styles from './NotificationsPage.module.css'
@@ -35,12 +37,13 @@ export function NotificationsPage() {
         }
       />
       {markRead.isError && <Alert tone="error">{t('page.markError')}</Alert>}
+      <OldDataNotice queries={[list]} />
       {content()}
     </div>
   )
 
   function content() {
-    if (!list.data) {
+    if (!list.data || isNoAccess(list.error)) {
       return list.isError ? (
         <Alert tone="error" title={t('page.loadErrorTitle')}>
           <p>{t('page.loadErrorText')}</p>

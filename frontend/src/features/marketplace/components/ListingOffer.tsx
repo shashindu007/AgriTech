@@ -8,7 +8,7 @@ import { useNow } from '../hooks/useNow'
 import styles from './ListingCard.module.css'
 import { MakeOffer } from './MakeOffer'
 import { MyOffer } from './MyOffer'
-import { isNoAccess } from './noAccess'
+import { isNoAccess } from '../../../lib/queryProblems'
 import offerStyles from './OfferForm.module.css'
 import { isOver } from './offerTime'
 

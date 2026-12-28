@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import i18n from '../../../i18n'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { comeBack } from '../../../test/comeBack'
 import type { Forecast, WeatherWarning } from '../api/queries'
 import { WeatherPage } from '../pages/WeatherPage'
 import { accessibilityProblems } from '../../../test/axe'
@@ -176,6 +177,30 @@ describe('Weather page', () => {
 
     expect(await screen.findByText('This is an old forecast')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Sun 20 Dec' })).toBeInTheDocument()
+  })
+
+  it('keeps the forecast, with its time, when a reload fails (ATC-103)', async () => {
+    renderPage()
+    await screen.findByRole('heading', { name: 'Sun 20 Dec' })
+
+    forecastMock.mockResolvedValue(json(503, { code: 'SERVICE_UNAVAILABLE' }))
+    vi.setSystemTime(new Date('2026-12-20T08:30:00Z'))
+    comeBack()
+
+    expect(await screen.findByText(/loaded on Sun 20 Dec, 10:00 am/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sun 20 Dec' })).toBeInTheDocument()
+  })
+
+  it('takes the forecast away when the user is signed out meanwhile', async () => {
+    renderPage()
+    await screen.findByRole('heading', { name: 'Sun 20 Dec' })
+
+    forecastMock.mockResolvedValue(json(401, { code: 'UNAUTHENTICATED' }))
+    vi.setSystemTime(new Date('2026-12-20T08:30:00Z'))
+    comeBack()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sign in to see the weather')
+    expect(screen.queryByRole('heading', { name: 'Sun 20 Dec' })).not.toBeInTheDocument()
   })
 
   it('explains when the weather service is down, and can try again', async () => {

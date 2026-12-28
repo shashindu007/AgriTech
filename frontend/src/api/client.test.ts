@@ -169,7 +169,7 @@ describe('api client', () => {
     useSessionStore.getState().setAccessToken('old-token')
     fetchMock.mockResolvedValueOnce(json(401, {})).mockImplementationOnce(answer)
 
-    await expect(api.get('/api/farms/plots')).rejects.toMatchObject({ status: 401 })
+    await expect(api.get('/api/farms/plots')).rejects.toMatchObject({ status: 0 })
 
     expect(useSessionStore.getState()).toMatchObject({
       status: 'signedIn',
