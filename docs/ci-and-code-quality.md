@@ -9,6 +9,7 @@ A PR can only be merged when the **CI result** check is green and one teammate h
 |--------------|------------------------------------|-------|
 | Backend      | `backend/**` changed (always on `main` and version tags) | format check, compile, tests (Testcontainers), JaCoCo coverage + [coverage gate](#coverage-gate), SonarQube analysis + quality gate |
 | Frontend     | `frontend/**` changed (always on `main` and version tags) | `npm ci`, lint, type check, tests + coverage, build, SonarQube analysis + quality gate |
+| Browser tests | `frontend/**`, `backend/**` or `infra/docker/**` changed (always on `main` and version tags) | starts the whole app in Docker and runs the farmer-to-sale journey in a real browser ([testing.md](testing.md#browser-tests)). After a failure, download the `browser-test-report` artifact |
 | Backend image | after Backend passed           | builds the `linux/arm64` image, checks that Java starts in it and scans it with Trivy ([Security scans](#security-scans)). Pushes it to GHCR only on `main` and version tags, and only after the scan passed ([Image and releases](#image-and-releases)) |
 | Secret scan  | always                             | gitleaks: the PR's commits (on PRs) or the whole history (on `main` and tags) |
 | Config scan  | always                             | Trivy: misconfigurations in the Dockerfiles |
