@@ -43,6 +43,7 @@ export function ApplicationForm({ application, onDone }: Readonly<ApplicationFor
   const lists = useRegisterFormOptions()
   const save = useSaveApplication()
   const [fileIds, setFileIds] = useState(application.fileIds ?? [])
+  const [uploading, setUploading] = useState(false)
   const details = application.dealer ?? application.officer
   const {
     register: field,
@@ -105,6 +106,7 @@ export function ApplicationForm({ application, onDone }: Readonly<ApplicationFor
         purpose="VERIFICATION_DOCUMENT"
         value={fileIds}
         onChange={setFileIds}
+        onUploadingChange={setUploading}
         max={MAX_PHOTOS}
         error={
           refused.some((name) => name.startsWith('fileIds')) ? t('errors.photosInvalid') : undefined
@@ -119,7 +121,7 @@ export function ApplicationForm({ application, onDone }: Readonly<ApplicationFor
         <Alert tone="warning">{t('application.resendHint')}</Alert>
       )}
       <div className={styles.buttons}>
-        <Button type="submit" disabled={save.isPending || !lists.data}>
+        <Button type="submit" disabled={save.isPending || uploading || !lists.data}>
           {save.isPending ? t('application.sending') : t('application.send')}
         </Button>
         <Button variant="secondary" disabled={save.isPending} onClick={onDone}>

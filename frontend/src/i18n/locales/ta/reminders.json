@@ -104,5 +104,10 @@
     "notFound": "This reminder, crop or plot was not found. It may have been removed.",
     "conflict": "This reminder or its crop was already finished or removed. Check the list and try again.",
     "saveFailed": "The change could not be saved. Check your internet connection and try again."
+  },
+  "home": {
+    "title": "Work to do",
+    "all": "All reminders",
+    "empty": "No late work and nothing for today."
   }
 }

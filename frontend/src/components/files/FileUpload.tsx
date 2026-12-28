@@ -29,6 +29,8 @@ type FileUploadProps = {
   /** The IDs of the chosen files. Send them to the server with the form. */
   value: number[]
   onChange: (fileIds: number[]) => void
+  /** Tells the form when an upload starts and ends. Turn off its save button while it is true. */
+  onUploadingChange: (uploading: boolean) => void
   /** The most photos the form takes */
   max?: number
   /** A problem the form found, for example that a photo is needed */
@@ -45,6 +47,7 @@ export function FileUpload({
   purpose,
   value,
   onChange,
+  onUploadingChange,
   max = 1,
   error,
 }: Readonly<FileUploadProps>) {
@@ -61,6 +64,10 @@ export function FileUpload({
     const open = openPreviews.current
     return () => open.forEach((url) => URL.revokeObjectURL(url))
   }, [])
+
+  useEffect(() => {
+    onUploadingChange(upload.isPending)
+  }, [onUploadingChange, upload.isPending])
 
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]

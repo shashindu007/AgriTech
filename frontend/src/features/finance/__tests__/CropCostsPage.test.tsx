@@ -27,6 +27,7 @@ const beans: CycleCosts = {
   lastExpenseDate: '2026-12-10',
   incomeTotalLkr: 9000,
   incomeCount: 2,
+  resultLkr: 2750,
 }
 
 const oldChilli: CycleCosts = {
@@ -109,6 +110,35 @@ describe('What my crops cost', () => {
     await screen.findByRole('heading', { name: 'Test Beans' })
     expect(within(card('Test Beans')).getByText('Income saved: Rs 9,000')).toBeInTheDocument()
     expect(within(card('Test Chilli')).getByText('No income saved yet.')).toBeInTheDocument()
+  })
+
+  it.each([
+    { resultLkr: 2750, text: 'Rs 2,750 more than you spent' },
+    { resultLkr: -500.5, text: 'Rs 500.50 less than you spent' },
+    { resultLkr: 0, text: 'The same as you spent' },
+  ])('shows a result of $resultLkr in words, as an estimate', async ({ resultLkr, text }) => {
+    answer = () => json(200, [{ ...beans, resultLkr }])
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Test Beans' })
+    const beansCard = card('Test Beans')
+    expect(within(beansCard).getByText(text)).toBeInTheDocument()
+    expect(within(beansCard).getByText('Estimate')).toBeInTheDocument()
+    expect(within(beansCard).getByText(/the real result can be different/)).toBeInTheDocument()
+  })
+
+  it.each([
+    { expenseCount: 0, incomeCount: 0, missing: 'the costs and the income' },
+    { expenseCount: 0, incomeCount: 2, missing: 'the costs' },
+    { expenseCount: 4, incomeCount: 0, missing: 'the income' },
+  ])('shows no result while $missing are missing', async ({ missing, ...counts }) => {
+    answer = () => json(200, [{ ...beans, ...counts, resultLkr: null }])
+    renderPage()
+
+    expect(
+      await screen.findByText(`Not known yet. Save ${missing} of this crop to see an estimate.`),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/than you spent|same as you spent/)).not.toBeInTheDocument()
   })
 
   it('adds up only the growing crops at the top', async () => {

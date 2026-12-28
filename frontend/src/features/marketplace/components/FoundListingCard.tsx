@@ -5,6 +5,7 @@ import { nameIn } from '../../../lib/names'
 import type { FoundListing } from '../api/queries'
 import styles from './ListingCard.module.css'
 import { ListingFacts } from './ListingFacts'
+import { ListingPhotos } from './ListingPhotos'
 import { MakeOffer } from './MakeOffer'
 import { reportButtonId } from './reportButtonId'
 
@@ -39,6 +40,7 @@ export function FoundListingCard({ listing, onReport }: Readonly<FoundListingCar
         </Link>
       }
     >
+      <ListingPhotos crop={crop} urls={listing.photoUrls?.slice(0, 1)} />
       <ListingFacts listing={listing} />
       <MakeOffer listing={listing} />
       {onReport && (
