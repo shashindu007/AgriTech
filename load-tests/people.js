@@ -21,6 +21,9 @@ export const oneOf = (list) => list[Math.floor(Math.random() * list.length)]
 /** Reads the page for 1 to 3 seconds */
 export const read = () => sleep(1 + Math.random() * 2)
 
+/** People come one after the other, not all in the same millisecond */
+export const arrive = () => sleep(Math.random() * 15)
+
 /** "cropId=3&sort=SOONEST" (k6 has no URLSearchParams) */
 export const search = (values) =>
   Object.entries(values)

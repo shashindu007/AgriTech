@@ -295,7 +295,7 @@ describe('Sign-up page', () => {
 
   it('can show the password while typing it', async () => {
     renderPage()
-    const password = screen.getByLabelText('Password')
+    const password = await screen.findByLabelText('Password')
     expect(password).toHaveAttribute('type', 'password')
 
     await userEvent.click(screen.getByRole('button', { name: 'Show password' }))

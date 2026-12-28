@@ -112,7 +112,9 @@ export class Visitor {
 
   /** @returns the listings that were found */
   searchMarket(words) {
-    const [found] = this.open({ 'Market search': `/api/marketplace/listings?${search({ q: words })}` })
+    const [found] = this.open({
+      'Market search': `/api/marketplace/listings?${search({ q: words })}`,
+    })
     return found.json('items') ?? []
   }
 

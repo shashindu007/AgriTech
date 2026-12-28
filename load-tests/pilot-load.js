@@ -1,7 +1,7 @@
 // The pilot load (ATC-104): farmers and buyers use the app at the same time. It fails when a target
 // is missed. How to run it: load-tests/README.md
 import http from 'k6/http'
-import { dayFromToday, oneOf, read, signInAll } from './people.js'
+import { arrive, dayFromToday, oneOf, read, signInAll } from './people.js'
 import { Visitor } from './pages.js'
 import { report } from './report.js'
 import { MOST_FAILED, MOST_MS, USERS } from './targets.js'
@@ -14,7 +14,16 @@ const EACH = USERS / 2
 const NAMES = [
   ...['Price list', 'Price list filtered', 'Price filters', 'Price trend'],
   ...['Guidance list', 'Guidance filters', 'Guidance article', 'Notifications', 'Unread count'],
-  ...['Reminders', 'Weather alerts', 'Orders', 'Farms', 'Plots', 'Farm form lists', 'Crops', 'Crop costs'],
+  ...[
+    'Reminders',
+    'Weather alerts',
+    'Orders',
+    'Farms',
+    'Plots',
+    'Farm form lists',
+    'Crops',
+    'Crop costs',
+  ],
   ...['Finished crops', 'Calendar', 'My listings', 'What can be listed'],
   ...['Market list', 'Market filters', 'Market search', 'Market filtered', 'One listing'],
   ...['My offer on it', 'Make an offer', 'My offers'],
@@ -99,6 +108,7 @@ export function buyer({ buyers, crops, markets }) {
 }
 
 function walk(steps) {
+  if (__ITER === 0) arrive()
   steps.forEach((step) => {
     step()
     read()

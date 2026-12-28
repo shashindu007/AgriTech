@@ -1,0 +1,19 @@
+.note {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1100;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-dark);
+  color: var(--color-surface);
+  transform: translate(-50%, -50%);
+  /* Only when it takes longer than a moment, so nothing flashes */
+  animation: appear 0s 300ms both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}

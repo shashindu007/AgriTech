@@ -143,7 +143,7 @@ describe('Market page (ATC-057)', () => {
   it('opens a shared link, and the back button brings back the text and its results', async () => {
     answer = (text) => json(200, found(text === 'tomato' ? tomatoes : beans))
     const router = renderAt('/market?q=beans')
-    expect(box()).toHaveValue('beans')
+    expect(await screen.findByRole('searchbox')).toHaveValue('beans')
     await screen.findByRole('heading', { name: 'Test beans' })
 
     await userEvent.clear(box())

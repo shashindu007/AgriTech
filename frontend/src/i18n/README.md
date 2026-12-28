@@ -10,9 +10,10 @@ i18n/
   locales/en/common.json   English (source: the types come from here)
   locales/si/common.json   Sinhala
   locales/ta/common.json   Tamil: same keys, English text until Tamil is ready
-  resources.ts             lists every file (bundled, no loading step)
+  locales/en/index.ts      lists the files of the language; si and ta have the same
   languages.ts             languages, default language (si)
-  index.ts                 i18next setup, follows the preferences store
+  index.ts                 i18next setup, downloads a language and follows the preferences store
+  languageLoad.ts          whether the last change of language failed
 ```
 
 ## Use a text
@@ -35,11 +36,14 @@ Keys are typed: a key missing from the English file is a TypeScript error.
 ## Add a feature namespace
 
 1. Create `locales/{en,si,ta}/<feature>.json`.
-2. Add it to `resources.ts` (all three languages) and to `resources` in `i18next.d.ts`.
+2. Add it to `index.ts` in all three folders. The types follow the English one.
 
 ## Change the language
 
 Call `usePreferencesStore.getState().setLanguage('si')` (or use `<LanguageSwitcher />`).
+
+Only the language on the screen is downloaded (ATC-104). The other one is downloaded when the user
+chooses it. Without internet the old language stays and `LanguageLoadNote` says so.
 The store remembers the choice in this browser; `index.ts` switches the text and `<html lang>`.
 
 ## Tamil

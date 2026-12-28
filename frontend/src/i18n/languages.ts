@@ -1,10 +1,10 @@
 // Which languages the website has (docs/rules/frontend.md, "Languages").
 // Kept apart from the i18next setup so the preferences store can use it without a circular import.
 
-/** Every language with translation files. Tamil keys exist, but Tamil text is not ready yet. */
-export const ALL_LANGUAGES = ['si', 'en', 'ta'] as const
-
-/** Languages people can choose in the language switch (Release 1: Sinhala and English). */
+/**
+ * Languages people can choose in the language switch (Release 1: Sinhala and English). There are
+ * Tamil files too, but the Tamil text is not ready yet.
+ */
 export const SUPPORTED_LANGUAGES = ['si', 'en'] as const
 
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]

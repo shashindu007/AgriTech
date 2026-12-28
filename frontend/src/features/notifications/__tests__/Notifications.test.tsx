@@ -98,7 +98,7 @@ describe('Notification bell (ATC-085)', () => {
     expect(bell).toHaveTextContent('3')
     await userEvent.click(bell)
 
-    expect(router.state.location.pathname).toBe('/notifications')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/notifications'))
   })
 
   it('does not count beyond 99', async () => {

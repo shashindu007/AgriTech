@@ -1,12 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 import { AccountLink } from '../components/layout/AccountLink'
+import { LanguageLoadNote } from '../components/layout/LanguageLoadNote'
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher'
 import { AppLayout, MAIN_ID } from '../components/ui'
 import { TamilFallbackNote, useLanguageChoice } from '../features/accounts'
 import { NotificationBell } from '../features/notifications'
 import { useSessionStore } from '../stores/session'
 import { pcMenu, phoneMenu } from './navigation'
+import { NextPageLoading } from './PageLoading'
 import { useFocusOnPageChange } from './useFocusOnPageChange'
 
 /** The layout around every page; the current page is shown where <Outlet /> is. */
@@ -40,6 +42,8 @@ export function RootLayout() {
       }
     >
       <TamilFallbackNote />
+      <LanguageLoadNote />
+      <NextPageLoading />
       <Outlet />
     </AppLayout>
   )

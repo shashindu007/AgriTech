@@ -52,7 +52,7 @@ function renderAt(path: string) {
 }
 
 async function fillInAndSend() {
-  await userEvent.type(screen.getByLabelText('Email address'), 'test@example.com')
+  await userEvent.type(await screen.findByLabelText('Email address'), 'test@example.com')
   await userEvent.type(screen.getByLabelText('Password'), 'paddy2026field')
   await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 }
@@ -99,19 +99,19 @@ describe('Sign-in page', () => {
   it('asks for both fields before sending anything', async () => {
     renderAt('/sign-in')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }))
 
     expect(await screen.findByText('Enter your email address.')).toBeInTheDocument()
     expect(screen.getByText('Enter your password.')).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('sends someone who is already signed in to Home', () => {
+  it('sends someone who is already signed in to Home', async () => {
     useSessionStore.getState().signIn('token-1', user)
 
     const { router } = renderAt('/sign-in')
 
-    expect(router.state.location.pathname).toBe('/')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })
 })
 
@@ -133,7 +133,7 @@ describe('Profile page', () => {
   it('shows the own account and signs out', async () => {
     signOutAnswer = () => Promise.resolve(new Response(null, { status: 204 }))
     const { client } = renderAt('/profile')
-    expect(screen.getByText('Test Farmer')).toBeInTheDocument()
+    expect(await screen.findByText('Test Farmer')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
@@ -146,7 +146,7 @@ describe('Profile page', () => {
     signOutAnswer = () => Promise.reject(new TypeError('Failed to fetch'))
     renderAt('/profile')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 
     expect(await screen.findByText(/You are still signed in\./)).toBeInTheDocument()
     expect(useSessionStore.getState().status).toBe('signedIn')
