@@ -1,16 +1,19 @@
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
+import { SearchForm } from '../../../components/form'
 import { Alert, Chip, PageHeader } from '../../../components/ui'
 import {
   LISTING_STATUSES,
   useModeratedListings,
   type ListingStatus,
 } from '../api/moderationQueries'
-import { ListingSearchForm, MAX_SEARCH } from '../components/ListingSearchForm'
 import { ModeratedListingCard } from '../components/ModeratedListingCard'
 import { ModerationList } from '../components/ModerationList'
 import styles from '../components/Verification.module.css'
 import { useModerationNotice } from '../hooks/useModerationNotice'
+
+/** The server refuses a longer text */
+const MAX_SEARCH = 100
 
 type Address = { status: ListingStatus; text: string; page?: number }
 
@@ -45,7 +48,13 @@ export function ModerationListingsPage() {
         title={t('moderation.listings.title')}
         subtitle={t('moderation.listings.intro')}
       />
-      <ListingSearchForm text={text} onSearch={(next) => show({ status, text: next })} />
+      <SearchForm
+        label={t('moderation.listings.search')}
+        button={t('moderation.listings.searchButton')}
+        maxLength={MAX_SEARCH}
+        text={text}
+        onSearch={(next) => show({ status, text: next })}
+      />
       <div className={styles.chips} role="group" aria-label={t('moderation.field.status')}>
         {LISTING_STATUSES.map((value) => (
           <Chip

@@ -1,4 +1,4 @@
-/* Search box of the Market page (ATC-057). On a phone the button is under the field. */
+/* Search box of the market and the listings page (ATC-057, ATC-093). On a phone the button is under the field. */
 .form {
   display: flex;
   flex-direction: column;
@@ -15,5 +15,9 @@
   .form {
     flex-direction: row;
     align-items: center;
+  }
+
+  .noHint {
+    align-items: flex-end;
   }
 }

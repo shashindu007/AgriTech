@@ -29,6 +29,11 @@ public record ModeratedListing(long id, long sellerId, TranslatedNames crop, Tra
 		return canBeHidden() || isHidden() || "SOLD_OUT".equals(this.status);
 	}
 
+	/** Whether an administrator took it off the market, for now or for good. */
+	public boolean isTakenDown() {
+		return isHidden() || "REMOVED".equals(this.status);
+	}
+
 	public boolean isHidden() {
 		return "HIDDEN".equals(this.status);
 	}

@@ -247,6 +247,25 @@ class ModerationApiTests {
 	}
 
 	@Test
+	void openReportsAboutARemovedListingAreClosedAsAlreadyHandled() {
+		long report = report(this.buyer, "LISTING", "FAKE");
+		assertThat(get("/cases")).bodyJson().extractingPath("$.items[0].listings[0].alreadyHandled").isEqualTo(false);
+		assertThat(decide(report, "ALREADY_HANDLED")).hasStatus(HttpStatus.CONFLICT);
+		moderate(this.listing, "remove");
+		assertThat(get("/cases")).bodyJson().extractingPath("$.items[0].listings[0].alreadyHandled").isEqualTo(true);
+
+		assertThat(decide(report, "ALREADY_HANDLED")).hasStatus(HttpStatus.NO_CONTENT);
+
+		assertThat(get("/counts")).bodyJson().extractingPath("$.openCases").isEqualTo(0);
+		// The removal answers the report: there is no second decision
+		assertThat(get("/actions")).bodyJson().extractingPath("$.totalItems").isEqualTo(1);
+		assertThat(get("/actions")).bodyJson().extractingPath("$.items[0].action").isEqualTo("REMOVE");
+		assertThat(get("/actions")).bodyJson().extractingPath("$.items[0].reportCount").isEqualTo(1);
+		assertThat(newsOf(this.buyer)).containsExactly("REPORT_REVIEWED");
+		assertThat(newsOf(this.farmer)).containsExactly("LISTING_REMOVED");
+	}
+
+	@Test
 	void nobodyModeratesTheirOwnListingAndAnUnknownOneIsNotFound() {
 		String remove = PATH + "/listings/" + this.listing + "/remove";
 

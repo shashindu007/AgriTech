@@ -234,8 +234,40 @@ describe('ReportsPage', () => {
 
     expect(screen.getByRole('button', { name: 'Warn the user' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Hide the listing' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Already handled' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove the listing' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Suspend the account' })).not.toBeInTheDocument()
+  })
+
+  it('closes the reports about a listing that is removed already', async () => {
+    const removed = { ...listing, status: 'REMOVED' }
+    answers[`${PATH}/cases?page=0`] = () =>
+      json(
+        200,
+        pageOf([
+          {
+            ...reported,
+            listings: [
+              { listing: removed, canHide: false, canRemove: false, alreadyHandled: true },
+            ],
+          },
+        ]),
+      )
+    renderPage()
+    await results()
+
+    await click('Already handled')
+    expect(screen.getByText('Only administrators read this.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Reason'), 'Removed before')
+    await click('Close the reports')
+
+    expect(await screen.findByText('The reports are closed.')).toBeInTheDocument()
+    expect(posts).toEqual([
+      {
+        path: `${PATH}/reports/7/decision`,
+        body: { decision: 'ALREADY_HANDLED', listingId: 30, reason: 'Removed before' },
+      },
+    ])
   })
 
   it('has no buttons on a report about me', async () => {

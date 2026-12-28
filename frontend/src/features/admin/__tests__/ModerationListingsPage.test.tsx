@@ -108,6 +108,7 @@ describe('ModerationListingsPage', () => {
 
     await click('Hide the listing')
     expect(screen.queryByText(/cannot be undone/)).not.toBeInTheDocument()
+    expect(screen.getByText(/The farmer reads this. If there is a report/)).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Reason'), 'Wrong crop')
     await click('Yes, hide it')
 

@@ -9,6 +9,8 @@ import styles from './Verification.module.css'
 type ModerationFormProps = {
   action: Moderation['action']
   saving: boolean
+  /** What the hint says when the user reads the reason */
+  userHint?: 'reasonForUser' | 'reasonForFarmer'
   onSubmit: (reason: string) => void
   onCancel: () => void
 }
@@ -17,6 +19,7 @@ type ModerationFormProps = {
 export function ModerationForm({
   action,
   saving,
+  userHint = 'reasonForUser',
   onSubmit,
   onCancel,
 }: Readonly<ModerationFormProps>) {
@@ -45,7 +48,7 @@ export function ModerationForm({
       {action === 'REMOVE_LISTING' && <Alert tone="warning">{t('moderation.forGood')}</Alert>}
       <Textarea
         label={t('moderation.reason')}
-        hint={t(userReadsIt ? 'moderation.reasonForUser' : 'moderation.reasonForAdmins')}
+        hint={t(`moderation.${userReadsIt ? userHint : 'reasonForAdmins'}`)}
         error={errors.reason && t('moderation.reasonRequired')}
         rows={3}
         maxLength={500}

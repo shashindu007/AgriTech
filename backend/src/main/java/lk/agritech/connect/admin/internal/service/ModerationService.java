@@ -37,6 +37,8 @@ public class ModerationService {
 
 	static final String NO_LISTING = "There is no listing in this report, so nothing can be hidden or removed.";
 
+	static final String NOT_TAKEN_DOWN = "This listing is not hidden or removed, so its reports still need a decision.";
+
 	static final String OWN_LISTING = "This is your own listing. Another administrator has to decide it.";
 
 	private final ModerationQueries moderation;
@@ -95,6 +97,7 @@ public class ModerationService {
 			case WARN -> warn(userId, adminId, text);
 			case HIDE_LISTING -> hide(listing, adminId, text);
 			case REMOVE_LISTING -> remove(listing, adminId, text);
+			case ALREADY_HANDLED -> alreadyHandled(listing, reports.size(), adminId, text);
 			case SUSPEND_USER -> suspend(userId, adminId, text);
 		};
 		this.moderation.close(reports.stream().map(ReportRow::id).toList(), decision == ReportDecision.DISMISS, adminId,
@@ -189,6 +192,20 @@ public class ModerationService {
 		long actionId = this.moderation.insertAction(adminId, ModerationAction.REMOVE, ReportTarget.LISTING,
 				listing.id(), reason);
 		this.notifier.listingRemoved(listing, reason, actionId);
+		return actionId;
+	}
+
+	/**
+	 * The reports join the decision that hid or removed the listing, so the history shows
+	 * no second one.
+	 */
+	private long alreadyHandled(ModeratedListing listing, int reports, long adminId, String reason) {
+		if (listing == null || !listing.isTakenDown()) {
+			throw new ConflictException(NOT_TAKEN_DOWN);
+		}
+		long actionId = this.moderation.findLastTakeDown(listing.id())
+			.orElseThrow(() -> new ConflictException(NOT_TAKEN_DOWN));
+		this.audit.alreadyHandled(listing.id(), reports, adminId, reason);
 		return actionId;
 	}
 

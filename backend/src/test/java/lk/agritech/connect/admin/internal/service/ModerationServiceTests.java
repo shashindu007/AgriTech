@@ -50,8 +50,7 @@ class ModerationServiceTests {
 
 	private static final TranslatedNames NAMES = new TranslatedNames("Test Beans", null, null);
 
-	private static final ModeratedListing BEANS = new ModeratedListing(LISTING, SELLER, NAMES, null, NAMES,
-			BigDecimal.TEN, NAMES, null, "ACTIVE");
+	private static final ModeratedListing BEANS = beans("ACTIVE");
 
 	private final ModerationQueries queries = mock();
 
@@ -137,6 +136,33 @@ class ModerationServiceTests {
 			.isThrownBy(() -> this.service.decide(6, ReportDecision.HIDE_LISTING, 999L, "Not real", ADMIN));
 
 		verify(this.listings, never()).hide(anyLong(), anyLong(), anyString());
+		verify(this.queries, never()).close(any(), anyBoolean(), anyLong(), anyString(), anyLong());
+	}
+
+	@Test
+	void reportsAboutARemovedListingJoinTheRemoval() {
+		given(this.listings.findListings(Set.of(LISTING))).willReturn(Map.of(LISTING, beans("REMOVED")));
+		given(this.queries.findLastTakeDown(LISTING)).willReturn(Optional.of(ACTION));
+		givenReports(aboutSeller(5, 11, LISTING), aboutSeller(6, 12, OTHER_LISTING));
+
+		this.service.decide(6, ReportDecision.ALREADY_HANDLED, LISTING, " Removed before ", ADMIN);
+
+		verify(this.queries).close(List.of(5L), false, ADMIN, "Removed before", ACTION);
+		verify(this.audit).alreadyHandled(LISTING, 1, ADMIN, "Removed before");
+		verify(this.notifier).reportReviewed(11, ACTION);
+		// No second decision, and the seller hears nothing new
+		verify(this.queries, never()).insertAction(anyLong(), any(), any(), anyLong(), anyString());
+		verify(this.notifier, never()).listingRemoved(any(), anyString(), anyLong());
+	}
+
+	@Test
+	void reportsAboutAListingThatIsStillForSaleNeedADecision() {
+		givenReports(aboutListing(5, 11));
+
+		assertThatExceptionOfType(ConflictException.class)
+			.isThrownBy(() -> this.service.decide(5, ReportDecision.ALREADY_HANDLED, null, "Done", ADMIN))
+			.withMessage(ModerationService.NOT_TAKEN_DOWN);
+
 		verify(this.queries, never()).close(any(), anyBoolean(), anyLong(), anyString(), anyLong());
 	}
 
@@ -236,6 +262,10 @@ class ModerationServiceTests {
 
 		assertThatExceptionOfType(NotFoundException.class)
 			.isThrownBy(() -> this.service.decide(5, ReportDecision.WARN, null, "Test", ADMIN));
+	}
+
+	private static ModeratedListing beans(String status) {
+		return new ModeratedListing(LISTING, SELLER, NAMES, null, NAMES, BigDecimal.TEN, NAMES, null, status);
 	}
 
 	private void givenReports(ReportRow... reports) {

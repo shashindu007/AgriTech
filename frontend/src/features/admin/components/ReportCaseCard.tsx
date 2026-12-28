@@ -18,8 +18,9 @@ type ReportCaseCardProps = {
 type Step = { action: ReportDecision; listingId?: number }
 
 /** What can be done with one of the listings */
-function actionsFor({ canHide, canRemove }: CaseListing) {
+function actionsFor({ canHide, canRemove, alreadyHandled }: CaseListing) {
   return [
+    ...(alreadyHandled ? (['ALREADY_HANDLED'] as const) : []),
     ...(canHide ? (['HIDE_LISTING'] as const) : []),
     ...(canRemove ? (['REMOVE_LISTING'] as const) : []),
   ]

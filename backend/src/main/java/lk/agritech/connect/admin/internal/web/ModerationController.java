@@ -79,7 +79,8 @@ class ModerationController {
 
 	@PostMapping("/reports/{id}/decision")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@Operation(summary = "Dismiss, warn, hide or remove the listing, or suspend the account",
+	@Operation(
+			summary = "Dismiss, warn, hide or remove the listing, say it was handled already, or suspend the account",
 			description = "Send the newest report of the case: it and the older ones are closed. A decision about a "
 					+ "listing closes only the reports that name it; listingId says which one. 404 when there is "
 					+ "no such report; 409 when it was handled already, is about me, or the decision is not "

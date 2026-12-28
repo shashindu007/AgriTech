@@ -12,10 +12,11 @@ handle the reports on the page **Reports** (`/admin/reports`).
 - The decision is sent for the newest report the administrator saw. A report that came later stays
   open.
 - A seller can be reported from several listings. The case then shows all of them, and each report says
-  which one it is about. `HIDE_LISTING` and `REMOVE_LISTING` need the `listingId` then, and close only the
-  reports about that listing. The other reports stay open.
+  which one it is about. `HIDE_LISTING`, `REMOVE_LISTING` and `ALREADY_HANDLED` need the `listingId`
+  then, and close only the reports about that listing. The other reports stay open.
 - Every decision needs a reason and makes one row in `moderation_actions`. The closed reports point
-  to it with `reports.action_id`.
+  to it with `reports.action_id`. Only `ALREADY_HANDLED` makes no new row: its reports point to the
+  decision that hid or removed the listing.
 - Nobody decides about themselves (409). An administrator cannot be suspended; take the role away
   first.
 
@@ -25,6 +26,7 @@ handle the reports on the page **Reports** (`/admin/reports`).
 | `WARN` | The warning counts for the next time | The user, with the reason |
 | `HIDE_LISTING` | The listing becomes `HIDDEN`: buyers do not see it, the farmer cannot publish it and nobody can accept its offers | The farmer, with the reason |
 | `REMOVE_LISTING` | The listing becomes `REMOVED` for good, see below | The farmer, with the reason, and the buyers with an open offer |
+| `ALREADY_HANDLED` | Only for a listing that is hidden or removed: its reports are closed | Only the reporters |
 | `SUSPEND_USER` | See below | The user, by email, with the reason |
 
 The reporter only hears that the report was reviewed. The reported user never hears who sent it.
@@ -49,6 +51,7 @@ hide or remove a listing there with a reason (`POST /api/admin/moderation/listin
 `/remove`), but not their own (409).
 
 Open reports about that listing stay in the queue, so the people who sent them still get an answer.
+Close them there with **Already handled**.
 
 ## A suspended account
 

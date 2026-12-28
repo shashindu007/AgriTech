@@ -53,7 +53,8 @@ export function useModerationCounts() {
   })
 }
 
-export type ReportDecision = 'DISMISS' | 'WARN' | 'HIDE_LISTING' | 'REMOVE_LISTING' | 'SUSPEND_USER'
+export type ReportDecision =
+  'DISMISS' | 'WARN' | 'HIDE_LISTING' | 'REMOVE_LISTING' | 'ALREADY_HANDLED' | 'SUSPEND_USER'
 export type ListingAction = 'HIDE_LISTING' | 'REMOVE_LISTING' | 'SHOW_AGAIN'
 
 /** The ID is the one of the report, the listing or the user. */

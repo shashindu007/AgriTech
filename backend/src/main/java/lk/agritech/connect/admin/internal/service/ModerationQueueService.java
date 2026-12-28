@@ -160,7 +160,7 @@ public class ModerationQueueService {
 			.map((id) -> find(listings, id))
 			.filter(Objects::nonNull)
 			.map((each) -> new CaseListingResponse(toListing(each), !own && each.canBeHidden(),
-					!own && each.canBeRemoved()))
+					!own && each.canBeRemoved(), !own && each.isTakenDown()))
 			.toList();
 		return new ReportCaseResponse(newest.id(), row.targetType(), row.firstReportedAt(), row.reportCount(), entries,
 				(user != null) ? toUser(user) : null, named, own,

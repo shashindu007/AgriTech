@@ -47,6 +47,7 @@ export function ModeratedListingCard({
         <ModerationForm
           action={step}
           saving={saving}
+          userHint="reasonForFarmer"
           onSubmit={(reason) =>
             onModerate({ about: 'LISTING', id: listing?.id ?? 0, action: step, reason })
           }

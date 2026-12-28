@@ -1,18 +1,27 @@
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Button, Input } from '../../../components/ui'
-import { MAX_SEARCH } from '../hooks/useMarketAddress'
+import { Button, Input } from '../ui'
 import styles from './SearchForm.module.css'
 
 type SearchFormProps = {
+  label: string
+  hint?: string
+  button: string
+  /** The server refuses a longer text */
+  maxLength: number
   /** The text of the results on screen */
   text: string
   onSearch: (text: string) => void
 }
 
-/** The search box of the Market page (ATC-057). It searches on Enter or with the button. */
-export function SearchForm({ text, onSearch }: Readonly<SearchFormProps>) {
-  const { t } = useTranslation('marketplace')
+/** A search box that searches on Enter or with the button (ATC-057, ATC-093). */
+export function SearchForm({
+  label,
+  hint,
+  button,
+  maxLength,
+  text,
+  onSearch,
+}: Readonly<SearchFormProps>) {
   const [typed, setTyped] = useState(text)
   const [shownText, setShownText] = useState(text)
 
@@ -26,7 +35,7 @@ export function SearchForm({ text, onSearch }: Readonly<SearchFormProps>) {
   return (
     <form
       role="search"
-      className={styles.form}
+      className={hint ? styles.form : `${styles.form} ${styles.noHint}`}
       onSubmit={(event) => {
         event.preventDefault()
         onSearch(typed.trim())
@@ -35,14 +44,14 @@ export function SearchForm({ text, onSearch }: Readonly<SearchFormProps>) {
       <Input
         type="search"
         enterKeyHint="search"
-        maxLength={MAX_SEARCH}
-        label={t('search.label')}
-        hint={t('search.hint')}
+        maxLength={maxLength}
+        label={label}
+        hint={hint}
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
         className={styles.field}
       />
-      <Button type="submit">{t('search.button')}</Button>
+      <Button type="submit">{button}</Button>
     </form>
   )
 }
