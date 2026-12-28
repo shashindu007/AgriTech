@@ -29,6 +29,7 @@ type and params, in the user's language, with the texts of `notifications.json` 
 | `OFFER_UPDATE` | marketplace, `MarketplaceNotificationListener` | works (ATC-069) |
 | `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener` | works (ATC-070) |
 | `MODERATION` | admin, `ModerationNotifier` | works (ATC-092) |
+| `GUIDANCE_REVIEW` | guidance, `GuidanceNotifier`, to the officer who wrote the advice | works (ATC-041) |
 | `PRICE_ALERT` | prices | to connect with price alerts |
 
 `WEATHER_ALERT` and `PRICE_ALERT` have a general text now. Add a better one, with your params, when you
