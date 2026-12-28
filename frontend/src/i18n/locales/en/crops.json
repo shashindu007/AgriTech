@@ -199,5 +199,31 @@
     "saved": "The harvest is saved.",
     "finished": "This crop is finished, so no harvest can be added.",
     "saveFailed": "The harvest could not be saved. Check your internet connection and try again."
+  },
+  "photo": {
+    "title": "Photos",
+    "intro": "Photos of the crop itself. Photos of farm work or a harvest are with that record.",
+    "empty": "No photos of this crop yet.",
+    "emptyFinished": "No photos were saved for this crop.",
+    "loading": "Loading the photos…",
+    "loadError": "The photos could not be loaded. Check your internet connection and try again.",
+    "retry": "Try again",
+    "alt": "Photo {{number}}: {{name}}",
+    "add": "Add a photo",
+    "addFor": "Add a photo: {{name}}",
+    "choose": "Photo of the crop",
+    "caption": "What does the photo show? (optional)",
+    "save": "Save photo",
+    "cancel": "Cancel",
+    "saved": "The photo is saved.",
+    "removed": "The photo is removed.",
+    "remove": "Remove",
+    "removeFor": "Remove photo {{number}}: {{name}}",
+    "confirm": "Remove this photo? You cannot get it back.",
+    "confirmYes": "Yes, remove it",
+    "confirmNo": "No, keep it",
+    "changed": "The photos of this record have changed, or this crop is finished. Check it and try again.",
+    "gone": "This photo or record was not found. It may have been removed.",
+    "saveFailed": "The change could not be saved. Check your internet connection and try again."
   }
 }

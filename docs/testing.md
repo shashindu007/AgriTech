@@ -1,6 +1,6 @@
-# Backend tests
+# Tests
 
-How to write backend tests. The rules are in [rules/backend.md](rules/backend.md#tests):
+How to write backend tests, and the [browser tests](#browser-tests) of whole journeys. The rules are in [rules/backend.md](rules/backend.md#tests):
 JUnit 5, a real PostGIS database (never H2), and at least 75 % coverage per module.
 
 ## Pick the right kind of test
@@ -82,3 +82,30 @@ In `backend/`:
 
 After `./mvnw verify`, open `backend/target/site/jacoco/index.html` in a browser to see
 coverage per package. SonarQube reads `target/site/jacoco/jacoco.xml` in CI.
+
+## Browser tests
+
+Playwright opens a real browser and uses the website like a person does (ATC-105). The test in
+`frontend/e2e/` has a farmer and a buyer signed in at the same time: sign up, farm, plot, crop, cost,
+harvest, listing, offer, order, completed sale and income. It runs at phone and desktop size. It also
+checks that the server never sends the farmer's name, email, phone, village or exact place to the buyer.
+
+The app for these tests is separate from the one you develop with: its own database, at
+<http://localhost:3100>, with the made-up passwords of `.env.example`. Docker must be running.
+
+In `backend/`, once and after every API change: `./mvnw test -Dtest=OpenApiDocsTests`. Then in `frontend/`:
+
+| Command | What it does |
+|---------|--------------|
+| `npx playwright install chromium` | Downloads the test browser (only once) |
+| `npm run e2e:up` | Builds and starts the app. Run it again after you change code |
+| `npm run test:e2e` | Runs the tests |
+| `npm run test:e2e -- --headed --project=phone` | Shows the browser while the test runs |
+| `npm run e2e:down` | Stops this app and deletes its database |
+
+After a failure, `npx playwright show-trace <trace.zip>` shows every step with pictures. The file is in
+`frontend/test-results/`.
+
+- The tests find buttons and fields by their English text. When you change such a text, change the test too.
+- Every run makes new people and a new crop, so you can run it again without cleaning up.
+- Keep these tests few: only whole journeys. Rules and single screens belong in the faster tests.

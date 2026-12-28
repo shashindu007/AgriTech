@@ -50,6 +50,8 @@ Optional<FileLink> link = this.files.link(photoId);
 - `link` does **not** check who is asking. That is the job of your module.
 - For a list, `links(ids)` gives the links of many photos with one query. It does not check either.
 - Listing photos (ATC-055): at most 3. Buyers get links only for a listing that is for sale.
+- Crop photos (ATC-023): only the farmer sees them, so the website shows them with `StoredPhoto`. See
+  [crop-photos.md](crop-photos.md).
 - Send the link in your response. Never save or log it.
 - `GET /api/shared/files/{id}` is only for the owner and administrators. A public page, such as the market, gets its
   links from its own module.

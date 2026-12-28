@@ -1,0 +1,32 @@
+# The whole app for the browser tests (docs/testing.md, "Browser tests"). Used on top of
+# compose.local.yaml, with the made-up passwords of .env.example:
+#
+#   docker compose -f infra/docker/compose.local.yaml -f infra/docker/compose.e2e.yaml \
+#     --env-file infra/docker/.env.example --profile app up -d --build --wait
+#
+# It has its own name, so its database, images and containers are never the ones you develop with.
+# Only the website gets a port on this computer: http://localhost:3100
+name: agritech-e2e
+
+services:
+  postgres:
+    ports: !reset []
+
+  valkey:
+    ports: !reset []
+
+  mailpit:
+    ports: !reset []
+
+  backend:
+    image: agritech-backend:e2e
+    ports: !reset []
+    environment:
+      # A test must not depend on the internet: no hourly jobs, and nothing answers for the weather
+      JOBS_ENABLED: "false"
+      OPEN_METEO_URL: http://localhost:9
+
+  frontend:
+    image: agritech-frontend:e2e
+    ports: !override
+      - "127.0.0.1:3100:8080"

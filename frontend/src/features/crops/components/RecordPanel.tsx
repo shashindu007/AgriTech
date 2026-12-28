@@ -4,6 +4,7 @@ import { ApiError } from '../../../api/client'
 import { Alert, Button, CardSubheading, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { problemKey } from './cropProblem'
+import { PhotosLoadError, RecordPhotos } from './RecordPhotos'
 import styles from './RecordPanel.module.css'
 
 /** A crop can have records every day, so only the latest are shown at first. */
@@ -20,6 +21,8 @@ type RecordPanelProps = {
   loadFailed: boolean
   /** The last save */
   save: { isSuccess: boolean; error: unknown }
+  /** Work and harvests can have photos (ATC-023): of which crop, and what the rows are */
+  photos?: { cycleId: number; of: 'activityId' | 'harvestId' }
   /** A finished crop shows its records, but takes no more */
   active: boolean
   onClose: () => void
@@ -27,12 +30,13 @@ type RecordPanelProps = {
   children: ReactNode
 }
 
-/** Records of a crop inside its card, with a form to add more (ATC-018 to ATC-022). */
+/** Records of a crop inside its card, with a form to add more (ATC-018 to ATC-023). */
 export function RecordPanel({
   texts,
   rows,
   loadFailed,
   save,
+  photos,
   active,
   onClose,
   children,
@@ -53,6 +57,7 @@ export function RecordPanel({
       <CardSubheading className={styles.title}>{t(`${texts}.title`)}</CardSubheading>
       {!rows && !loadFailed && <p role="status">{t(`${texts}.loading`)}</p>}
       {loadFailed && <Alert tone="error">{t(`${texts}.loadError`)}</Alert>}
+      {photos && all.length > 0 && <PhotosLoadError cycleId={photos.cycleId} />}
       {rows?.length === 0 && <p>{t(active ? `${texts}.empty` : `${texts}.emptyFinished`)}</p>}
       {shown.length > 0 && (
         <ul className={styles.list}>
@@ -65,6 +70,14 @@ export function RecordPanel({
                   {line}
                 </span>
               ))}
+              {photos && (
+                <RecordPhotos
+                  cycleId={photos.cycleId}
+                  record={{ [photos.of]: row.id }}
+                  name={`${row.title}, ${formatReportDate(row.date)}`}
+                  active={active}
+                />
+              )}
             </li>
           ))}
         </ul>
