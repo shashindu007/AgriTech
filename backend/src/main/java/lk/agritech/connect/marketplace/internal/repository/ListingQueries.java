@@ -10,10 +10,12 @@ import java.util.List;
 import java.util.Optional;
 
 import lk.agritech.connect.marketplace.ModeratedListing;
+import lk.agritech.connect.marketplace.ModeratedStatus;
 import lk.agritech.connect.marketplace.internal.domain.DeliveryOption;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
 import lk.agritech.connect.marketplace.internal.domain.ListingOptions;
 import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
+import lk.agritech.connect.marketplace.internal.domain.SearchWords;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -60,7 +62,7 @@ public class ListingQueries {
 			select farmer_id from produce_listings where id = :id and status = 'ACTIVE'
 			""";
 
-	private static final String FIND_FOR_MODERATION = """
+	private static final String SELECT_FOR_MODERATION = """
 			select l.id, l.farmer_id, l.quantity_available, l.asking_price_per_unit, l.status,
 			       c.name_en as crop_en, c.name_si as crop_si, c.name_ta as crop_ta,
 			       v.name as variety_en, v.name_si as variety_si, v.name_ta as variety_ta,
@@ -71,8 +73,30 @@ public class ListingQueries {
 			    left join crop_varieties v on v.id = l.variety_id
 			    join units u on u.id = l.unit_id
 			    join districts d on d.id = l.district_id
-			where l.id in (:ids)
 			""";
+
+	private static final String FIND_FOR_MODERATION = SELECT_FOR_MODERATION + "where l.id in (:ids)";
+
+	/**
+	 * Every word is a part of a crop or variety name, in any language. chr(8205) is the
+	 * joiner that {@link SearchWords} also takes out.
+	 */
+	private static final String MATCHING = """
+			where l.status = :status and not exists (
+			    select 1 from unnest(:patterns::text[]) as word (pattern)
+			    where replace(normalize(concat_ws(' ', c.name_en, c.name_si, c.name_ta,
+			                                      v.name, v.name_si, v.name_ta)), chr(8205), '')
+			          not ilike word.pattern)
+			""";
+
+	private static final String SEARCH_FOR_MODERATION = SELECT_FOR_MODERATION + MATCHING
+			+ "order by l.created_at desc, l.id desc limit :limit offset :offset";
+
+	private static final String COUNT_FOR_MODERATION = """
+			select count(*) from produce_listings l
+			    join crops c on c.id = l.crop_id
+			    left join crop_varieties v on v.id = l.variety_id
+			""" + MATCHING;
 
 	private static final String LOCK_STATUS = """
 			select status from produce_listings where id = :id for update
@@ -181,13 +205,26 @@ public class ListingQueries {
 
 	/** Listings of any farmer, for administrators. The caller gives at least one ID. */
 	public List<ModeratedListing> findForModeration(Collection<Long> ids) {
-		return this.jdbc.sql(FIND_FOR_MODERATION)
-			.param("ids", ids)
-			.query((row, number) -> new ModeratedListing(row.getLong("id"), row.getLong("farmer_id"),
-					names(row, "crop"), names(row, "variety"), names(row, "district"),
-					row.getBigDecimal("quantity_available"), names(row, "unit"),
-					row.getBigDecimal("asking_price_per_unit"), row.getString("status")))
+		return this.jdbc.sql(FIND_FOR_MODERATION).param("ids", ids).query(ListingQueries::moderated).list();
+	}
+
+	/** Listings of all farmers in a status, the newest first (ATC-093). */
+	public List<ModeratedListing> searchForModeration(ModeratedStatus status, SearchWords words, int limit,
+			long offset) {
+		return matching(SEARCH_FOR_MODERATION, status, words).param("limit", limit)
+			.param("offset", offset)
+			.query(ListingQueries::moderated)
 			.list();
+	}
+
+	public long countForModeration(ModeratedStatus status, SearchWords words) {
+		return matching(COUNT_FOR_MODERATION, status, words).query(Long.class).single();
+	}
+
+	private JdbcClient.StatementSpec matching(String sql, ModeratedStatus status, SearchWords words) {
+		return this.jdbc.sql(sql)
+			.param("status", status.name())
+			.param("patterns", words.patterns().toArray(String[]::new));
 	}
 
 	/** The status of any listing, which is locked until the end of the transaction. */
@@ -255,6 +292,12 @@ public class ListingQueries {
 		String delivery = row.getString("delivery_option");
 		return new ListingOptions(row.getBigDecimal("asking_price_per_unit"), row.getBigDecimal("min_order_qty"),
 				(delivery != null) ? DeliveryOption.valueOf(delivery) : null);
+	}
+
+	private static ModeratedListing moderated(ResultSet row, int number) throws SQLException {
+		return new ModeratedListing(row.getLong("id"), row.getLong("farmer_id"), names(row, "crop"),
+				names(row, "variety"), names(row, "district"), row.getBigDecimal("quantity_available"),
+				names(row, "unit"), row.getBigDecimal("asking_price_per_unit"), row.getString("status"));
 	}
 
 	private static ListingRow row(ResultSet row, int number) throws SQLException {

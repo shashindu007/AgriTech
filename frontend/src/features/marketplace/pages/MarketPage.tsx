@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { SearchForm } from '../../../components/form'
 import { Button, Card, EmptyState, PageHeader, Pager, Select } from '../../../components/ui'
 import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { useListingSearch, type FoundListing } from '../api/queries'
@@ -10,8 +11,12 @@ import { MarketError } from '../components/MarketError'
 import { isNoAccess } from '../components/noAccess'
 import { reportButtonId } from '../components/reportButtonId'
 import { ReportPanel } from '../components/ReportPanel'
-import { SearchForm } from '../components/SearchForm'
-import { LISTING_SORTS, useMarketAddress, type ListingSort } from '../hooks/useMarketAddress'
+import {
+  LISTING_SORTS,
+  MAX_SEARCH,
+  useMarketAddress,
+  type ListingSort,
+} from '../hooks/useMarketAddress'
 import styles from './MarketPage.module.css'
 
 /**
@@ -64,7 +69,14 @@ export function MarketPage() {
         </div>
       )}
       <Card>
-        <SearchForm text={text} onSearch={address.setText} />
+        <SearchForm
+          label={t('search.label')}
+          hint={t('search.hint')}
+          button={t('search.button')}
+          maxLength={MAX_SEARCH}
+          text={text}
+          onSearch={address.setText}
+        />
         <ListingFilterPanel
           filters={filters}
           onChange={address.setFilter}
