@@ -12,9 +12,9 @@ import lk.agritech.connect.shared.masterdata.TranslatedNames;
 import org.springframework.stereotype.Component;
 
 /**
- * Tells users about a decision (ATC-092), inside its transaction. The reported user never
- * hears who sent a report, and the reporter never hears what was decided. A suspended
- * user gets an email from the accounts module instead.
+ * Tells users about a decision (ATC-092, ATC-093), inside its transaction. The reported
+ * user never hears who sent a report, and the reporter never hears what was decided. A
+ * suspended user gets an email from the accounts module instead.
  */
 @Component
 class ModerationNotifier {
@@ -41,6 +41,12 @@ class ModerationNotifier {
 		Map<String, String> params = crop(listing);
 		params.put("reason", reason);
 		send(listing.sellerId(), "LISTING_HIDDEN", params, MY_LISTINGS, actionId);
+	}
+
+	void listingRemoved(ModeratedListing listing, String reason, long actionId) {
+		Map<String, String> params = crop(listing);
+		params.put("reason", reason);
+		send(listing.sellerId(), "LISTING_REMOVED", params, MY_LISTINGS, actionId);
 	}
 
 	void listingShownAgain(ModeratedListing listing, long actionId) {

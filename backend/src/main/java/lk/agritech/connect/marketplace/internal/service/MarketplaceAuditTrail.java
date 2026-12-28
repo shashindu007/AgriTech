@@ -20,6 +20,8 @@ class MarketplaceAuditTrail {
 
 	static final String LISTING_SHOWN_AGAIN = "LISTING_SHOWN_AGAIN";
 
+	static final String LISTING_REMOVED = "LISTING_REMOVED";
+
 	private final AuditLog audit;
 
 	MarketplaceAuditTrail(AuditLog audit) {
@@ -32,6 +34,10 @@ class MarketplaceAuditTrail {
 
 	void listingShownAgain(long listingId, ListingStatus after, long adminId, String reason) {
 		record(LISTING_SHOWN_AGAIN, listingId, ListingStatus.HIDDEN, after, adminId, reason);
+	}
+
+	void listingRemoved(long listingId, ListingStatus before, long adminId, String reason) {
+		record(LISTING_REMOVED, listingId, before, ListingStatus.REMOVED, adminId, reason);
 	}
 
 	private void record(String action, long listingId, ListingStatus before, ListingStatus after, long adminId,

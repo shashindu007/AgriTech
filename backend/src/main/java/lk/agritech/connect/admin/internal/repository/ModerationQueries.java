@@ -66,6 +66,12 @@ public class ModerationQueries {
 			returning id
 			""";
 
+	private static final String LAST_TAKE_DOWN = """
+			select id from moderation_actions
+			where target_type = 'LISTING' and target_id = :listingId and action in ('HIDE', 'REMOVE')
+			order by id desc limit 1
+			""";
+
 	private static final String ACTIONS = """
 			select a.id, a.admin_id, a.action, a.target_type, a.target_id, a.reason, a.created_at,
 			       (select count(*) from reports r where r.action_id = a.id) as reports
@@ -157,6 +163,11 @@ public class ModerationQueries {
 			.param("reason", reason)
 			.query(Long.class)
 			.single();
+	}
+
+	/** The decision that hid or removed this listing last. */
+	public Optional<Long> findLastTakeDown(long listingId) {
+		return this.jdbc.sql(LAST_TAKE_DOWN).param("listingId", listingId).query(Long.class).optional();
 	}
 
 	/** Every decision, the newest first. */

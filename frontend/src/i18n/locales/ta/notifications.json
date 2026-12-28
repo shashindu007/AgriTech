@@ -62,6 +62,10 @@
       "title": "An administrator hid your listing",
       "text": "Buyers cannot see it any more."
     },
+    "LISTING_REMOVED": {
+      "title": "An administrator removed your listing",
+      "text": "It is off the market for good."
+    },
     "LISTING_SHOWN_AGAIN": {
       "title": "Your listing is not hidden any more",
       "text": "It is paused. Publish it again when you are ready."

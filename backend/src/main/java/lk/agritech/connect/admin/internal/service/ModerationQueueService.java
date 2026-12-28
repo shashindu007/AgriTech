@@ -20,6 +20,8 @@ import lk.agritech.connect.admin.internal.web.dto.CaseListingResponse;
 import lk.agritech.connect.admin.internal.web.dto.ModerationActionPageResponse;
 import lk.agritech.connect.admin.internal.web.dto.ModerationActionResponse;
 import lk.agritech.connect.admin.internal.web.dto.ModerationCountsResponse;
+import lk.agritech.connect.admin.internal.web.dto.ModerationListingPageResponse;
+import lk.agritech.connect.admin.internal.web.dto.ModerationListingResponse;
 import lk.agritech.connect.admin.internal.web.dto.ReportCasePageResponse;
 import lk.agritech.connect.admin.internal.web.dto.ReportCaseResponse;
 import lk.agritech.connect.admin.internal.web.dto.ReportEntryResponse;
@@ -29,13 +31,15 @@ import lk.agritech.connect.admin.internal.web.dto.SuspendedUserPageResponse;
 import lk.agritech.connect.admin.internal.web.dto.SuspendedUserResponse;
 import lk.agritech.connect.marketplace.ListingModerationApi;
 import lk.agritech.connect.marketplace.ModeratedListing;
+import lk.agritech.connect.marketplace.ModeratedStatus;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * What administrators see on the reports page (ATC-092): the open cases, the decisions
- * and the suspended accounts. {@link ModerationService} makes the changes.
+ * and the suspended accounts; and on the listings page (ATC-093).
+ * {@link ModerationService} makes the changes.
  */
 @Service
 public class ModerationQueueService {
@@ -123,6 +127,23 @@ public class ModerationQueueService {
 		}).toList(), page, PAGE_SIZE, total, pages(total));
 	}
 
+	/**
+	 * Listings of all farmers in a status, the newest first (ATC-093).
+	 * @param text words from a crop or variety name; may be null
+	 */
+	@Transactional(readOnly = true)
+	public ModerationListingPageResponse findListings(ModeratedStatus status, String text, int page, long adminId) {
+		long total = this.listings.countListings(status, text);
+		List<ModeratedListing> found = this.listings.searchListings(status, text, PAGE_SIZE, offset(page));
+		Map<Long, UserAccount> users = this.accounts.findAccounts(ids(found.stream().map(ModeratedListing::sellerId)));
+		return new ModerationListingPageResponse(found.stream().map((listing) -> {
+			UserAccount seller = users.get(listing.sellerId());
+			boolean own = listing.sellerId() == adminId;
+			return new ModerationListingResponse(toListing(listing), (seller != null) ? toUser(seller) : null, own,
+					!own && listing.canBeHidden(), !own && listing.canBeRemoved(), !own && listing.isHidden());
+		}).toList(), page, PAGE_SIZE, total, pages(total));
+	}
+
 	private ReportCaseResponse toCase(CaseRow row, List<ReportRow> reports, Map<Long, ModeratedListing> listings,
 			Map<Long, UserAccount> users, long adminId) {
 		ReportRow newest = reports.getFirst();
@@ -138,7 +159,8 @@ public class ModerationQueueService {
 			.distinct()
 			.map((id) -> find(listings, id))
 			.filter(Objects::nonNull)
-			.map((each) -> new CaseListingResponse(toListing(each), !own && each.canBeHidden()))
+			.map((each) -> new CaseListingResponse(toListing(each), !own && each.canBeHidden(),
+					!own && each.canBeRemoved(), !own && each.isTakenDown()))
 			.toList();
 		return new ReportCaseResponse(newest.id(), row.targetType(), row.firstReportedAt(), row.reportCount(), entries,
 				(user != null) ? toUser(user) : null, named, own,

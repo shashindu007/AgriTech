@@ -1,11 +1,8 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import { ApiError } from '../../../api/client'
 import { Alert, Chip, PageHeader } from '../../../components/ui'
 import {
   useHandledActions,
-  useModerate,
   useModerationCounts,
   useReportCases,
   useSuspendedUsers,
@@ -15,10 +12,10 @@ import { HandledActionCard, SuspendedUserCard } from '../components/HandledCards
 import { ModerationList } from '../components/ModerationList'
 import { ReportCaseCard } from '../components/ReportCaseCard'
 import styles from '../components/Verification.module.css'
+import { useModerationNotice } from '../hooks/useModerationNotice'
 
 const TABS = ['OPEN', 'HANDLED', 'SUSPENDED'] as const
 type Tab = (typeof TABS)[number]
-type Notice = { tone: 'success' | 'error' | 'warning'; text: string }
 type TabProps = {
   page: number
   addressOf: (page: number) => string
@@ -38,29 +35,12 @@ export function ReportsPage() {
   const pageParam = params.get('page') ?? ''
   const page = /^[1-9]\d{0,4}$/.test(pageParam) ? Number(pageParam) - 1 : 0
   const waiting = useModerationCounts().data?.openCases ?? 0
-  const moderate = useModerate()
-  const [notice, setNotice] = useState<Notice | null>(null)
+  const { notice, clearNotice, saving, onModerate } = useModerationNotice()
 
   const addressOf = (nextTab: Tab, nextPage = 0) => {
     const next = new URLSearchParams({ tab: nextTab })
     if (nextPage > 0) next.set('page', String(nextPage + 1))
     return `?${next}`
-  }
-
-  const onModerate = (moderation: Moderation) => {
-    setNotice(null)
-    moderate.mutate(moderation, {
-      onSuccess: () =>
-        setNotice({ tone: 'success', text: t(`moderation.saved.${moderation.action}`) }),
-      onError: (error) => {
-        const changed = error instanceof ApiError && [404, 409].includes(error.status)
-        setNotice(
-          changed
-            ? { tone: 'warning', text: t('moderation.stale') }
-            : { tone: 'error', text: t('moderation.failed') },
-        )
-      },
-    })
   }
 
   const List = { OPEN: OpenCases, HANDLED: HandledActions, SUSPENDED: SuspendedUsers }[tab]
@@ -74,7 +54,7 @@ export function ReportsPage() {
             key={value}
             selected={value === tab}
             onClick={() => {
-              setNotice(null)
+              clearNotice()
               setParams(addressOf(value))
             }}
           >
@@ -88,7 +68,7 @@ export function ReportsPage() {
         page={page}
         addressOf={(next) => addressOf(tab, next)}
         onPage={(next) => setParams(addressOf(tab, next))}
-        saving={moderate.isPending}
+        saving={saving}
         onModerate={onModerate}
       />
     </div>

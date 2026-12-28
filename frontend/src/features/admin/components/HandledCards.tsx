@@ -35,7 +35,13 @@ export function HandledActionCard({
       </p>
       <p className={styles.text}>{t('moderation.reasonWas', { reason: item.reason })}</p>
       {item.action === 'HIDE' && item.canShowAgain && (
-        <TakeBack id={listing?.id} action="SHOW_AGAIN" saving={saving} onModerate={onModerate} />
+        <TakeBack
+          action="SHOW_AGAIN"
+          saving={saving}
+          onSubmit={(reason) =>
+            onModerate({ about: 'LISTING', id: listing?.id ?? 0, action: 'SHOW_AGAIN', reason })
+          }
+        />
       )}
     </Card>
   )
@@ -60,23 +66,23 @@ export function SuspendedUserCard({
       )}
       <ReportDetails user={item.user} />
       <TakeBack
-        id={item.user?.id}
         action="LIFT_SUSPENSION"
         saving={saving}
-        onModerate={onModerate}
+        onSubmit={(reason) =>
+          onModerate({ about: 'USER', id: item.user?.id ?? 0, action: 'LIFT_SUSPENSION', reason })
+        }
       />
     </Card>
   )
 }
 
 type TakeBackProps = {
-  id: number | undefined
   action: 'SHOW_AGAIN' | 'LIFT_SUSPENSION'
   saving: boolean
-  onModerate: OnModerate
+  onSubmit: (reason: string) => void
 }
 
-function TakeBack({ id = 0, action, saving, onModerate }: Readonly<TakeBackProps>) {
+function TakeBack({ action, saving, onSubmit }: Readonly<TakeBackProps>) {
   const { t } = useTranslation('admin')
   const [open, setOpen] = useState(false)
 
@@ -93,7 +99,7 @@ function TakeBack({ id = 0, action, saving, onModerate }: Readonly<TakeBackProps
     <ModerationForm
       action={action}
       saving={saving}
-      onSubmit={(reason) => onModerate({ id, action, reason })}
+      onSubmit={onSubmit}
       onCancel={() => setOpen(false)}
     />
   )

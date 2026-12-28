@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Button, Textarea } from '../../../components/ui'
+import { Alert, Button, Textarea } from '../../../components/ui'
 import type { Moderation } from '../api/moderationQueries'
 import { reasonSchema, type ReasonValues } from '../schemas/verificationSchema'
 import styles from './Verification.module.css'
@@ -9,6 +9,8 @@ import styles from './Verification.module.css'
 type ModerationFormProps = {
   action: Moderation['action']
   saving: boolean
+  /** What the hint says when the user reads the reason */
+  userHint?: 'reasonForUser' | 'reasonForFarmer'
   onSubmit: (reason: string) => void
   onCancel: () => void
 }
@@ -17,6 +19,7 @@ type ModerationFormProps = {
 export function ModerationForm({
   action,
   saving,
+  userHint = 'reasonForUser',
   onSubmit,
   onCancel,
 }: Readonly<ModerationFormProps>) {
@@ -29,7 +32,11 @@ export function ModerationForm({
     resolver: zodResolver(reasonSchema),
     defaultValues: { reason: '' },
   })
-  const userReadsIt = action === 'WARN' || action === 'HIDE_LISTING' || action === 'SUSPEND_USER'
+  const userReadsIt =
+    action === 'WARN' ||
+    action === 'HIDE_LISTING' ||
+    action === 'REMOVE_LISTING' ||
+    action === 'SUSPEND_USER'
 
   return (
     <form
@@ -38,9 +45,10 @@ export function ModerationForm({
       onSubmit={(event) => void handleSubmit(({ reason }) => onSubmit(reason))(event)}
     >
       <p className={styles.text}>{t(`moderation.effect.${action}`)}</p>
+      {action === 'REMOVE_LISTING' && <Alert tone="warning">{t('moderation.forGood')}</Alert>}
       <Textarea
         label={t('moderation.reason')}
-        hint={t(userReadsIt ? 'moderation.reasonForUser' : 'moderation.reasonForAdmins')}
+        hint={t(`moderation.${userReadsIt ? userHint : 'reasonForAdmins'}`)}
         error={errors.reason && t('moderation.reasonRequired')}
         rows={3}
         maxLength={500}
