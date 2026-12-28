@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
 import type { Farm, FarmFormOptions, Plot, PlotChange } from '../api/queries'
 import { MyFarmPage } from '../pages/MyFarmPage'
+import { accessibilityProblems } from '../../../test/axe'
 
 // Made-up farms and plots only (docs/rules/README.md)
 const formOptions: FarmFormOptions = {
@@ -155,6 +156,7 @@ describe('My farm page', () => {
     expect(within(section).getByText('North Field')).toBeInTheDocument()
     expect(within(section).getByText('2.5 Acre')).toBeInTheDocument()
     expect(within(section).getByText('10,117.15 m²')).toBeInTheDocument()
+    expect(await accessibilityProblems()).toEqual([])
   })
 
   it('shows the names in Sinhala when the screen is in Sinhala', async () => {

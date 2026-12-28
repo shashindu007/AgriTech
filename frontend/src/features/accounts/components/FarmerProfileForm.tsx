@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Input, Textarea } from '../../../components/ui'
 import { todayInSriLanka } from '../../../lib/format'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import { useSaveFarmerProfile, type FarmerProfile } from '../api/farmerProfile'
 import { useRegisterFormOptions } from '../api/registration'
 import {
@@ -73,10 +74,10 @@ export function FarmerProfileForm({
       {
         onSuccess: onDone,
         onError: (error) => {
-          for (const invalid of invalidFields(error)) {
-            const name = FIELDS.find((known) => known === invalid) ?? 'fullName'
-            setError(name, { message: 'serverInvalid' })
-          }
+          const names = invalidFields(error).map(
+            (invalid) => FIELDS.find((known) => known === invalid) ?? 'fullName',
+          )
+          markRefusedFields(setError, names, 'serverInvalid')
         },
       },
     )

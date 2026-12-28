@@ -15,6 +15,9 @@ export type AppLayoutLabels = {
   phoneMenu: string
 }
 
+/** The page content: the skip link goes here, and so does the focus when a page opens */
+export const MAIN_ID = 'main'
+
 type AppLayoutProps = {
   labels: AppLayoutLabels
   /** Links in the header on PC, text only (Final UI: Home, My farm, Market, Prices, Guidance) */
@@ -33,7 +36,7 @@ type AppLayoutProps = {
 export function AppLayout({ labels, mainNav, phoneNav, headerEnd, children }: AppLayoutProps) {
   return (
     <div className={styles.shell}>
-      <a href="#main" className={styles.skipLink}>
+      <a href={`#${MAIN_ID}`} className={styles.skipLink}>
         {labels.skipToContent}
       </a>
 
@@ -63,7 +66,7 @@ export function AppLayout({ labels, mainNav, phoneNav, headerEnd, children }: Ap
         {headerEnd && <div className={styles.headerEnd}>{headerEnd}</div>}
       </header>
 
-      <main id="main" className={styles.main} tabIndex={-1}>
+      <main id={MAIN_ID} className={styles.main} tabIndex={-1}>
         {children}
       </main>
 

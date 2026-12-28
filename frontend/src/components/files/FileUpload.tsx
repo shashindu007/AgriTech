@@ -53,6 +53,8 @@ export function FileUpload({
 }: Readonly<FileUploadProps>) {
   const { t } = useTranslation()
   const id = useId()
+  const hintId = `${id}-hint`
+  const errorId = `${id}-error`
   const input = useRef<HTMLInputElement>(null)
   const upload = useUploadFile(purpose)
   const [problem, setProblem] = useState<UploadError>()
@@ -101,11 +103,18 @@ export function FileUpload({
 
   const message = problem ? t(`upload.${problem}`) : error
   return (
-    <div className={styles.field} role="group" aria-labelledby={id}>
+    <div
+      className={styles.field}
+      role="group"
+      aria-labelledby={id}
+      aria-describedby={message ? `${hintId} ${errorId}` : hintId}
+    >
       <span id={id} className={styles.label}>
         {label}
       </span>
-      <p className={styles.hint}>{hint ?? t('upload.hint')}</p>
+      <p id={hintId} className={styles.hint}>
+        {hint ?? t('upload.hint')}
+      </p>
       {value.length > 0 && (
         <ul className={styles.photos}>
           {value.map((fileId, index) => {
@@ -157,7 +166,7 @@ export function FileUpload({
         </p>
       )}
       {message && (
-        <p role="alert" className={styles.error}>
+        <p id={errorId} role="alert" className={styles.error}>
           {message}
         </p>
       )}

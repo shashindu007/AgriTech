@@ -4,6 +4,17 @@ import { Button } from './Button'
 import { PageHeader } from './PageHeader'
 
 describe('PageHeader', () => {
+  it('names the browser tab after the page, until the page closes', () => {
+    const { rerender, unmount } = render(<PageHeader title="Prices" />)
+    expect(document.title).toBe('Prices · AgriTech Connect')
+
+    rerender(<PageHeader title="Market" />)
+    expect(document.title).toBe('Market · AgriTech Connect')
+
+    unmount()
+    expect(document.title).toBe('AgriTech Connect')
+  })
+
   it('shows the title as the page heading with the extra lines and actions', () => {
     render(
       <PageHeader

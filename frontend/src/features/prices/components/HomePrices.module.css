@@ -17,6 +17,11 @@
   list-style: none;
 }
 
+.date {
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
 .link {
   display: inline-flex;
   align-items: center;

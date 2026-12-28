@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, Card, Input, Select } from '../../../components/ui'
 import { formatReportDate, todayInSriLanka } from '../../../lib/format'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import { useAddPrice, type NewPrice } from '../api/mutations'
 import type { MarketPrice, PriceType } from '../api/queries'
 import { PRICE_TYPES } from '../hooks/usePriceFilters'
@@ -103,9 +104,11 @@ export function PriceEntryCard({
         // A field the server did not accept is marked on the field itself
         if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
           const body = error.body as { errors?: { field?: string }[] } | null
-          for (const invalid of body?.errors ?? []) {
-            setError(formField(invalid.field), { message: 'serverInvalid' })
-          }
+          markRefusedFields(
+            setError,
+            (body?.errors ?? []).map((invalid) => formField(invalid.field)),
+            'serverInvalid',
+          )
         }
       },
     })

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { PriceKindLabel } from '../../../components/price/PriceKindLabel'
-import { Alert, Badge, Button, Card } from '../../../components/ui'
+import { Alert, Badge, Button, Card, CardSubheading } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { useReferencePrices } from '../api/queries'
 import { groupByReportDate } from './groupByReportDate'
@@ -46,7 +46,9 @@ export function HomePrices() {
         )}
         {groupByReportDate(items).map(({ reportDate, prices }) => (
           <div key={reportDate} className={styles.group}>
-            <h4 className={styles.date}>{reportDate && formatReportDate(reportDate)}</h4>
+            <CardSubheading className={styles.date}>
+              {reportDate && formatReportDate(reportDate)}
+            </CardSubheading>
             <p className={styles.sources}>
               {isOldReport(reportDate, prices) && <Badge tone="alert">{t('group.old')}</Badge>}
               {sourcesOf(prices).map((source) => (

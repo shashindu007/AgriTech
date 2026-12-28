@@ -9,6 +9,7 @@
 | `monitoring/`          | How we watch the live system: error tracking (Sentry), metrics (Prometheus + Grafana), logs (Loki + Alloy) |
 | `runbook/`             | How to deploy, restart, read logs, restore a backup, rotate secrets (written Mon 26 Oct) |
 | `ai-prompts.md`        | Shared AI prompt template (Work Plan 8.2)                                       |
+| `accessibility.md`      | Text size, contrast, keyboard, headings and error messages, and how they are checked |
 | `accounts.md`           | Sign-in, sessions, roles, who may open what, and how to make the first administrator |
 | `notifications.md`      | How a module tells a user something, and what is connected |
 | `moderation.md`         | Reports of users, and how administrators warn, hide a listing or suspend an account  |

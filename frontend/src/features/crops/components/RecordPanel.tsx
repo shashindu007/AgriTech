@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
-import { Alert, Button, Tile } from '../../../components/ui'
+import { Alert, Button, CardSubheading, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
 import { problemKey } from './cropProblem'
 import styles from './RecordPanel.module.css'
@@ -50,7 +50,7 @@ export function RecordPanel({
 
   return (
     <Tile className={styles.panel}>
-      <h4 className={styles.title}>{t(`${texts}.title`)}</h4>
+      <CardSubheading className={styles.title}>{t(`${texts}.title`)}</CardSubheading>
       {!rows && !loadFailed && <p role="status">{t(`${texts}.loading`)}</p>}
       {loadFailed && <Alert tone="error">{t(`${texts}.loadError`)}</Alert>}
       {rows?.length === 0 && <p>{t(active ? `${texts}.empty` : `${texts}.emptyFinished`)}</p>}

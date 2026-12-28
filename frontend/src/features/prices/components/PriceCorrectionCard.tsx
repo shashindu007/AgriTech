@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, Card, Input, Select, Table, type TableColumn } from '../../../components/ui'
 import { formatAmount, formatRupees, todayInSriLanka } from '../../../lib/format'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import { useCorrectPrice } from '../api/mutations'
 import { useReferencePrices, type MarketPrice, type PriceFilters } from '../api/queries'
 import {
@@ -247,7 +248,7 @@ function CorrectionForm({ price, options, onDone, onCancel }: Readonly<Correctio
       priceValue(values.priceMax) === priceValue(saved.priceMax) &&
       priceValue(values.priceAvg) === priceValue(saved.priceAvg)
     if (unchanged) {
-      setError('priceAvg', { message: 'nothingChanged' })
+      markRefusedFields(setError, ['priceAvg'], 'nothingChanged')
       return
     }
     correct.mutate(
@@ -265,9 +266,11 @@ function CorrectionForm({ price, options, onDone, onCancel }: Readonly<Correctio
           // A field the server did not accept is marked on the field itself
           if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
             const body = error.body as { errors?: { field?: string }[] } | null
-            for (const invalid of body?.errors ?? []) {
-              setError(formField(invalid.field), { message: 'serverInvalid' })
-            }
+            markRefusedFields(
+              setError,
+              (body?.errors ?? []).map((invalid) => formField(invalid.field)),
+              'serverInvalid',
+            )
           }
         },
       },

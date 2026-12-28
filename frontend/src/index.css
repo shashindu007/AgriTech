@@ -66,6 +66,17 @@ textarea {
   outline-offset: 2px;
 }
 
+/* No moving parts for people who turn animations off on their phone or PC */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Text that only screen readers read */
 .visually-hidden {
   position: absolute;

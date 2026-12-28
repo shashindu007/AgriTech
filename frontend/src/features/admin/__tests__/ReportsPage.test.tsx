@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HandledAction, ReportCase } from '../api/moderationQueries'
 import { ReportsPage } from '../pages/ReportsPage'
+import { accessibilityProblems } from '../../../test/axe'
 
 // Made-up people and produce
 const listing = {
@@ -107,6 +108,7 @@ describe('ReportsPage', () => {
     expect(within(list).getByText('Test Farmer')).toBeInTheDocument()
     expect(list).toHaveTextContent('2 reports')
     expect(await screen.findByRole('button', { name: 'Waiting (1)' })).toBeInTheDocument()
+    expect(await accessibilityProblems()).toEqual([])
   })
 
   it('hides a listing only with a reason', async () => {

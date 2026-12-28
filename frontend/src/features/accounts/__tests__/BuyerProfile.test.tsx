@@ -124,7 +124,9 @@ describe('Buyer profile (ATC-007)', () => {
     await userEvent.clear(phone)
     await userEvent.type(phone, '077 123-4567')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByText('Check this field.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('The server did not accept this. Check it and try again.'),
+    ).toBeInTheDocument()
   })
 
   it('asks for the details when nothing is saved yet', async () => {

@@ -1,11 +1,11 @@
 // Shared design-system components (docs/rules/ui-design.md).
 // Feature screens import from here and never restyle these or make their own copies.
 export { Alert } from './Alert'
-export { AppLayout, type AppLayoutLabels } from './AppLayout'
+export { AppLayout, MAIN_ID, type AppLayoutLabels } from './AppLayout'
 export { Badge } from './Badge'
 export { BottomNav, type NavItem } from './BottomNav'
 export { Button } from './Button'
-export { Card, Tile } from './Card'
+export { Card, CardSubheading, Tile } from './Card'
 export { Chip } from './Chip'
 export { EmptyState } from './EmptyState'
 export { Input } from './Input'

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Card, Input } from '../../../components/ui'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import { useSavePlot } from '../api/mutations'
 import type { FarmFormOptions, Plot } from '../api/queries'
 import { plotSchema, type PlotFormValues } from '../schemas/farmSchemas'
@@ -107,15 +108,15 @@ export function PlotForm({
       onError: (error) => {
         const found = saveProblem(error)
         if (found.kind === 'nameTaken') {
-          setError('name', { message: 'plotNameTaken' })
+          markRefusedFields(setError, ['name'], 'plotNameTaken')
         } else if (found.kind === 'fields') {
-          for (const field of found.fields) {
-            // The server only refuses the unit of a calculated area when the number does not fit it
-            const misfit = field === 'areaUnitCode' && values.areaMethod === 'LENGTH_WIDTH'
-            setError(FIELDS[field] ?? 'name', {
-              message: misfit ? 'unitDoesNotFit' : 'serverInvalid',
-            })
-          }
+          // The server only refuses the unit of a calculated area when the number does not fit it
+          const misfit = values.areaMethod === 'LENGTH_WIDTH' ? FIELDS.areaUnitCode : undefined
+          markRefusedFields(
+            setError,
+            found.fields.map((field) => FIELDS[field] ?? 'name'),
+            (name) => (name === misfit ? 'unitDoesNotFit' : 'serverInvalid'),
+          )
         } else {
           setProblem(found.key)
         }

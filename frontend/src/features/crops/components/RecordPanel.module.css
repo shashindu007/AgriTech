@@ -11,6 +11,11 @@
   margin: 0;
 }
 
+.title {
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
 .list {
   margin: 0;
   padding: 0;

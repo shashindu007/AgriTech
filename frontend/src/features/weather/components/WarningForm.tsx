@@ -13,6 +13,7 @@ import {
   type WarningValues,
 } from '../schemas/warningSchemas'
 import { toFieldValue } from '../../../lib/sriLankaTime'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import styles from './Warnings.module.css'
 
 const FIELDS = [
@@ -82,9 +83,7 @@ export function WarningForm({
         reset()
       }
     } catch (error) {
-      for (const name of invalidFields(error)) {
-        setError(name, { message: 'serverInvalid' })
-      }
+      markRefusedFields(setError, invalidFields(error), 'serverInvalid')
       // The page shows why it failed (WarningSaveError)
     }
   })

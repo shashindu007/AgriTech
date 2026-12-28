@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button, Textarea } from '../../../components/ui'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import {
   CANCEL_REASON_MAX,
   cancelOrderSchema,
@@ -32,7 +33,7 @@ export function CancelOrderForm({ saving, onSend, onKeep }: Readonly<CancelOrder
   })
   const errorKey = errors.reason?.message as CancelOrderErrorKey | undefined
   const markRefused = () =>
-    setError('reason', { message: 'notAccepted' satisfies CancelOrderErrorKey })
+    markRefusedFields(setError, ['reason'], 'notAccepted' satisfies CancelOrderErrorKey)
 
   return (
     <form

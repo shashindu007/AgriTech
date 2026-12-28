@@ -18,13 +18,15 @@ type CropCycleCardProps = {
   cycle: CropCycle & Pick<PreviousCrop, 'finishedAt' | 'plotRemoved'>
   /** Leave out for a previous crop: its plan cannot change */
   onEdit?: () => void
+  /** 3 when the card is below an h2 of the page */
+  headingLevel?: 2 | 3
 }
 
 /**
  * One crop on one plot, with its stage, dates and expected harvest (ATC-016 to ATC-022). A crop
  * that is not active shows its records without the forms (ATC-025).
  */
-export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
+export function CropCycleCard({ cycle, onEdit, headingLevel }: Readonly<CropCycleCardProps>) {
   const { t, i18n } = useTranslation('crops')
   const language = i18n.language
   const [panel, setPanel] = useState<'stage' | 'activities' | 'expenses' | 'harvests'>()
@@ -68,6 +70,7 @@ export function CropCycleCard({ cycle, onEdit }: Readonly<CropCycleCardProps>) {
   return (
     <Card
       title={nameIn(cycle.crop, language)}
+      headingLevel={headingLevel}
       action={
         <Badge tone={active ? 'green' : 'neutral'}>
           {cycle.status === 'ABANDONED'

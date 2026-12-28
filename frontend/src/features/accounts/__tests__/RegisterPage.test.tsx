@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
 import type { RegisterFormOptions } from '../api/registration'
 import { accountsRoutes } from '../routes'
+import { accessibilityProblems } from '../../../test/axe'
 
 // Made-up people only (docs/rules/README.md)
 const formOptions: RegisterFormOptions = {
@@ -196,8 +197,13 @@ describe('Sign-up page', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Buyer or trader' }))
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
-    expect(await screen.findByText('Check this field.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('The server did not accept this. Check it and try again.'),
+    ).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
+    // So a keyboard or screen-reader user is at the mistake (ATC-102)
+    expect(screen.getByLabelText('Password')).toHaveFocus()
+    expect(await accessibilityProblems()).toEqual([])
   })
 
   it('says how to fix each field before sending anything', async () => {
