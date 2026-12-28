@@ -51,6 +51,7 @@ export function HarvestPanel({ cycle, onClose }: Readonly<HarvestPanelProps>) {
       rows={rows}
       loadFailed={harvests.isError}
       save={save}
+      photos={{ cycleId: id, of: 'harvestId' }}
       active={cycle.status === 'ACTIVE'}
       onClose={onClose}
     >

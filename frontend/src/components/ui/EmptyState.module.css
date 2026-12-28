@@ -22,3 +22,11 @@
 .action {
   margin-top: var(--space-3);
 }
+
+/* A plain link here is as easy to tap as a button */
+.action > a {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+}

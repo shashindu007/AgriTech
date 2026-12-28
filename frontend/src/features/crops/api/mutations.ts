@@ -1,13 +1,21 @@
-// Changes to the signed-in farmer's crop cycles and the records of a crop (ATC-016 to ATC-022).
+// Changes to the signed-in farmer's crop cycles and the records of a crop (ATC-016 to ATC-023).
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
+import { deleteFile } from '../../../api/files'
 import type { components } from '../../../api/generated/schema'
 import type { ActivityValues } from '../schemas/activitySchemas'
 import type { CropCycleValues } from '../schemas/cropCycleSchemas'
 import type { ExpenseValues } from '../schemas/expenseSchemas'
 import type { FertilizerValues } from '../schemas/fertilizerSchemas'
 import type { HarvestValues } from '../schemas/harvestSchemas'
-import { cropKeys, type CropCycle, type Expense, type FarmActivity, type Harvest } from './queries'
+import {
+  cropKeys,
+  type CropCycle,
+  type Expense,
+  type FarmActivity,
+  type Harvest,
+  type RecordPhoto,
+} from './queries'
 
 type NewCropCycle = components['schemas']['CreateCropCycleRequest']
 type ChangeStage = components['schemas']['ChangeStageRequest']
@@ -15,6 +23,7 @@ type NewActivity = components['schemas']['RecordActivityRequest']
 type NewFertilizerUse = components['schemas']['RecordFertilizerRequest']
 type NewExpense = components['schemas']['RecordExpenseRequest']
 type NewHarvest = components['schemas']['RecordHarvestRequest']
+type NewPhoto = components['schemas']['AddPhotoRequest']
 type CropCyclePlan = components['schemas']['UpdateCropCycleRequest']
 
 /** The form's texts as the server wants them: numbers, and null for what was left empty. */
@@ -125,6 +134,29 @@ export function useRecordHarvest(cycleId: number) {
         lossReason: values.lossReason || null,
         notes: values.notes || null,
       } satisfies NewHarvest),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
+  })
+}
+
+/** Puts an uploaded photo on a crop, or on one piece of work or harvest of it (ATC-023). */
+export function useAddPhoto(cycleId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (photo: NewPhoto) =>
+      api.post<RecordPhoto>(`/api/crops/crop-cycles/${String(cycleId)}/photos`, photo),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
+  })
+}
+
+/** Takes a photo off a record and deletes the file. */
+export function useRemovePhoto(cycleId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, fileId }: RecordPhoto) => {
+      await api.delete(`/api/crops/crop-cycles/${String(cycleId)}/photos/${String(id)}`)
+      // Nobody needs the file now. If this fails, it only stays private on the server.
+      if (fileId !== undefined) await deleteFile(fileId).catch(() => undefined)
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: cropKeys.cycles }),
   })
 }
