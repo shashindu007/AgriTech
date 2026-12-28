@@ -218,6 +218,7 @@ describe('What a farmer may add to a listing (ATC-055)', () => {
       askingPricePerUnit: 400,
       minOrderQuantity: null,
       deliveryOption: null,
+      photoIds: [],
       version: 3,
     })
   })

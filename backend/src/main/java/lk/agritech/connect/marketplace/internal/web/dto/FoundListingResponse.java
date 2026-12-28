@@ -2,6 +2,7 @@ package lk.agritech.connect.marketplace.internal.web.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lk.agritech.connect.marketplace.internal.domain.DeliveryOption;
@@ -26,6 +27,8 @@ public record FoundListingResponse(long id,
 		@Schema(nullable = true,
 				description = "What the farmer asks for one unit, in rupees.") BigDecimal askingPricePerUnit,
 		@Schema(nullable = true) DeliveryOption deliveryOption,
+		@Schema(description = "Links to the photos that work for a few minutes. "
+				+ "A list of listings has only the first one.") List<String> photoUrls,
 		@Schema(description = "Whether an administrator has verified the farmer (ATC-060).") boolean sellerVerified) {
 
 }

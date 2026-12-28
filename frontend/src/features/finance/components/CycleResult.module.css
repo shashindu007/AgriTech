@@ -1,0 +1,35 @@
+/* The estimated result of one crop (ATC-028): a tile inside the crop's card. */
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-tile);
+  background: var(--color-ground);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.amount {
+  margin: 0;
+  font-size: var(--text-card-title);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-soft);
+}

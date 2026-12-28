@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * What a farmer's crops cost (ATC-026). Only farmers may call it; a crop cycle of someone
- * else is a 404.
+ * What a farmer's crops cost (ATC-026) and their estimated result (ATC-028). Only farmers
+ * may call it; a crop cycle of someone else is a 404.
  */
 @RestController
 @RequestMapping("/api/finance/cycles")
@@ -41,7 +41,7 @@ class CostSummaryController {
 
 	@GetMapping("/{id}/summary")
 	@Operation(summary = "What one of my crops cost",
-			description = "The total and the kinds of cost, the largest first. 404 when the crop cycle is not mine.")
+			description = "The total, the kinds of cost, the largest first, the income and the estimated result. 404 when the crop cycle is not mine.")
 	CycleCostsResponse summary(@PathVariable long id, @AuthenticationPrincipal Jwt user) {
 		return this.service.get(id, userId(user));
 	}

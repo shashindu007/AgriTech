@@ -9,6 +9,7 @@ import { useListingDetails, type FoundListing } from '../api/queries'
 import cardStyles from '../components/ListingCard.module.css'
 import { ListingFacts } from '../components/ListingFacts'
 import { ListingOffer } from '../components/ListingOffer'
+import { ListingPhotos } from '../components/ListingPhotos'
 import { MarketError } from '../components/MarketError'
 import { isNoAccess } from '../components/noAccess'
 import { reportButtonId } from '../components/reportButtonId'
@@ -97,6 +98,7 @@ function Details({ id, onReport }: Readonly<DetailsProps>) {
         />
       )}
       <Card title={t('details.about')} className={cardStyles.card}>
+        <ListingPhotos crop={nameIn(listing.crop, i18n.language)} urls={listing.photoUrls} />
         <ListingFacts listing={listing} />
         <ListingOffer listing={listing} />
         {onReport && (

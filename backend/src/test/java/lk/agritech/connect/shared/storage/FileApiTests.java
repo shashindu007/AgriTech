@@ -62,6 +62,14 @@ class FileApiTests {
 	}
 
 	@Test
+	void linksForManyFilesLeaveOutTheOnesThatAreNotThere() {
+		long first = idOf(upload(TestPhotos.phoneJpeg(8, 4, 1, ByteOrder.LITTLE_ENDIAN), "one.jpg"));
+
+		assertThat(this.service.links(List.of(first, -1L))).containsOnlyKeys(first);
+		assertThat(this.service.links(List.of())).isEmpty();
+	}
+
+	@Test
 	void theOwnerUploadsAPhotoAndOpensItWithALink() {
 		MvcTestResult uploaded = upload(TestPhotos.phoneJpeg(80, 40, 1, ByteOrder.LITTLE_ENDIAN), "field.jpg");
 		assertThat(uploaded).hasStatus(HttpStatus.CREATED);

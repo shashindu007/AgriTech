@@ -441,6 +441,10 @@
     "saving": "Saving…",
     "cancel": "Cancel"
   },
+  "photos": {
+    "label": "Photos of the produce (up to 3, optional)",
+    "alt": "Photo {{number}} of {{crop}}"
+  },
   "options": {
     "askingPrice": "Asking price (Rs, optional)",
     "askingPriceFor": "Asking price for 1 {{unit}} (Rs, optional)",
@@ -587,5 +591,11 @@
     "platform": "The platform does not deliver produce or guarantee payment. You and the other person agree on collection and payment.",
     "readFull": "Read the full marketplace terms (opens in a new tab)",
     "report": "How to report a problem (opens in a new tab)"
+  },
+  "home": {
+    "title": "Orders in progress",
+    "all": "All orders",
+    "count": "In progress: {{count}}",
+    "empty": "No orders in progress."
   }
 }

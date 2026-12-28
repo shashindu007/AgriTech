@@ -23,10 +23,17 @@ Website, in a form:
 ```tsx
 import { FileUpload } from '../../../components/files'
 
-<FileUpload label={t('form.photos')} purpose="LISTING_PHOTO" value={photoIds} onChange={setPhotoIds} max={3} />
+<FileUpload
+  label={t('form.photos')}
+  purpose="LISTING_PHOTO"
+  value={photoIds}
+  onChange={setPhotoIds}
+  onUploadingChange={setUploading}
+  max={3}
+/>
 ```
 
-Send the IDs with the form. `StoredPhoto` shows one saved photo of the signed-in user (administrators: of anybody).
+Send the IDs with the form. Turn off the save button while `uploading` is true, or the photo is left out. `StoredPhoto` shows one saved photo of the signed-in user (administrators: of anybody).
 
 Server:
 
@@ -41,6 +48,8 @@ Optional<FileLink> link = this.files.link(photoId);
 ```
 
 - `link` does **not** check who is asking. That is the job of your module.
+- For a list, `links(ids)` gives the links of many photos with one query. It does not check either.
+- Listing photos (ATC-055): at most 3. Buyers get links only for a listing that is for sale.
 - Send the link in your response. Never save or log it.
 - `GET /api/shared/files/{id}` is only for the owner and administrators. A public page, such as the market, gets its
   links from its own module.

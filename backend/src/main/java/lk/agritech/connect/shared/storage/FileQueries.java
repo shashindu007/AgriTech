@@ -1,6 +1,8 @@
 package lk.agritech.connect.shared.storage;
 
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,6 +24,10 @@ class FileQueries {
 
 	private static final String FIND = """
 			select owner_id, storage_key from files where id = :id and scan_status = 'CLEAN'
+			""";
+
+	private static final String FIND_KEYS = """
+			select id, storage_key from files where id in (:ids) and scan_status = 'CLEAN'
 			""";
 
 	private static final String COUNT_OWNED = """
@@ -59,6 +65,15 @@ class FileQueries {
 			.param("id", id)
 			.query((row, number) -> new FileRow(row.getLong("owner_id"), row.getString("storage_key")))
 			.optional();
+	}
+
+	/** Storage keys by file ID, only of files that are there and checked. */
+	Map<Long, String> findKeys(Collection<Long> ids) {
+		Map<Long, String> keys = new HashMap<>();
+		this.jdbc.sql(FIND_KEYS).param("ids", ids).query((row) -> {
+			keys.put(row.getLong("id"), row.getString("storage_key"));
+		});
+		return keys;
 	}
 
 	int countOwned(Collection<Long> ids, long ownerId, FilePurpose purpose) {

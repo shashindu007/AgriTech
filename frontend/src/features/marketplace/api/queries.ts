@@ -36,6 +36,9 @@ export const listingKeys = {
     ['marketplace', 'listings', 'search', question, page] as const,
 }
 
+/** Links to photos work for 10 minutes, so a screen that shows them asks again before that. */
+const NEW_PHOTO_LINKS_MS = 8 * 60 * 1000
+
 export const offerKeys = {
   all: ['marketplace', 'offers'] as const,
   mine: (listingId: number) => ['marketplace', 'offers', 'mine', listingId] as const,
@@ -101,6 +104,7 @@ export function useListingSearch(
       api.get<ListingSearch>(`/api/marketplace/listings?${question}&page=${String(page)}`, signal),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[3] === question ? previous : undefined,
+    refetchInterval: NEW_PHOTO_LINKS_MS,
     networkMode: 'always',
     refetchOnReconnect: true,
   })
@@ -117,6 +121,7 @@ export function useListingDetails(id: number | undefined) {
     queryFn: ({ signal }) =>
       api.get<FoundListing>(`/api/marketplace/listings/${String(id)}`, signal),
     enabled: id !== undefined,
+    refetchInterval: NEW_PHOTO_LINKS_MS,
     networkMode: 'always',
     refetchOnReconnect: true,
   })
