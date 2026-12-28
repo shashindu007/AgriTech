@@ -31,7 +31,7 @@ const reported: ReportCase = {
     { id: 5, reason: 'MISLEADING', reporterName: 'Test Trader', createdAt: '2026-12-22T03:40:00Z' },
   ],
   user: { id: 2, fullName: 'Test Farmer', roles: ['FARMER'], warnings: 1, openOrders: 3 },
-  listings: [{ listing, canHide: true }],
+  listings: [{ listing, canHide: true, canRemove: true }],
   own: false,
   canSuspend: true,
 }
@@ -130,6 +130,24 @@ describe('ReportsPage', () => {
     ])
   })
 
+  it('says that a removal is for good before it is sent', async () => {
+    renderPage()
+    await results()
+
+    await click('Remove the listing')
+    expect(screen.getByText(/cannot be undone/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Reason'), 'Not real')
+    await click('Yes, remove it')
+
+    expect(await screen.findByText('The listing is removed.')).toBeInTheDocument()
+    expect(posts).toEqual([
+      {
+        path: `${PATH}/reports/7/decision`,
+        body: { decision: 'REMOVE_LISTING', listingId: 30, reason: 'Not real' },
+      },
+    ])
+  })
+
   it('hides the chosen one of two listings and keeps the other report', async () => {
     const carrots = { ...listing, id: 31, crop: { nameEn: 'Test Carrots' } }
     const [newest, older] = reported.reports ?? []
@@ -141,8 +159,8 @@ describe('ReportsPage', () => {
         { ...older, listingId: 30 },
       ],
       listings: [
-        { listing: carrots, canHide: true },
-        { listing, canHide: true },
+        { listing: carrots, canHide: true, canRemove: true },
+        { listing, canHide: true, canRemove: true },
       ],
     }
     answers[`${PATH}/cases?page=0`] = () => json(200, pageOf([seller]))
@@ -203,19 +221,63 @@ describe('ReportsPage', () => {
     answers[`${PATH}/cases?page=0`] = () =>
       json(
         200,
-        pageOf([{ ...reported, listings: [{ listing, canHide: false }], canSuspend: false }]),
+        pageOf([
+          {
+            ...reported,
+            listings: [{ listing, canHide: false, canRemove: false }],
+            canSuspend: false,
+          },
+        ]),
       )
     renderPage()
     await results()
 
     expect(screen.getByRole('button', { name: 'Warn the user' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Hide the listing' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Already handled' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove the listing' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Suspend the account' })).not.toBeInTheDocument()
+  })
+
+  it('closes the reports about a listing that is removed already', async () => {
+    const removed = { ...listing, status: 'REMOVED' }
+    answers[`${PATH}/cases?page=0`] = () =>
+      json(
+        200,
+        pageOf([
+          {
+            ...reported,
+            listings: [
+              { listing: removed, canHide: false, canRemove: false, alreadyHandled: true },
+            ],
+          },
+        ]),
+      )
+    renderPage()
+    await results()
+
+    await click('Already handled')
+    expect(screen.getByText('Only administrators read this.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Reason'), 'Removed before')
+    await click('Close the reports')
+
+    expect(await screen.findByText('The reports are closed.')).toBeInTheDocument()
+    expect(posts).toEqual([
+      {
+        path: `${PATH}/reports/7/decision`,
+        body: { decision: 'ALREADY_HANDLED', listingId: 30, reason: 'Removed before' },
+      },
+    ])
   })
 
   it('has no buttons on a report about me', async () => {
     answers[`${PATH}/cases?page=0`] = () =>
-      json(200, pageOf([{ ...reported, listings: [{ listing, canHide: false }], own: true }]))
+      json(
+        200,
+        pageOf([
+          { ...reported, listings: [{ listing, canHide: false, canRemove: false }], own: true },
+        ]),
+      )
     renderPage()
 
     expect(await results()).toHaveTextContent('This report is about you')

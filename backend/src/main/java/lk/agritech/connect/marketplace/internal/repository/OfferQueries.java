@@ -113,14 +113,21 @@ public class OfferQueries {
 	private static final String END_ON_LISTINGS_OF = """
 			update offers o set status = 'REJECTED', updated_at = now()
 			from produce_listings l
-			where l.id = o.listing_id and l.farmer_id = :userId and o.status = 'PENDING' and o.expires_at >= now()
+			where l.id = o.listing_id and l.farmer_id = :id and o.status = 'PENDING' and o.expires_at >= now()
+			returning o.id, o.listing_id, l.farmer_id, o.buyer_id
+			""";
+
+	private static final String END_ON_LISTING = """
+			update offers o set status = 'REJECTED', updated_at = now()
+			from produce_listings l
+			where l.id = o.listing_id and l.id = :id and o.status = 'PENDING' and o.expires_at >= now()
 			returning o.id, o.listing_id, l.farmer_id, o.buyer_id
 			""";
 
 	private static final String WITHDRAW_ALL = """
 			update offers o set status = 'WITHDRAWN', updated_at = now()
 			from produce_listings l
-			where l.id = o.listing_id and o.buyer_id = :userId and o.status = 'PENDING' and o.expires_at >= now()
+			where l.id = o.listing_id and o.buyer_id = :id and o.status = 'PENDING' and o.expires_at >= now()
 			returning o.id, o.listing_id, l.farmer_id, o.buyer_id
 			""";
 
@@ -317,14 +324,19 @@ public class OfferQueries {
 		return end(END_ON_LISTINGS_OF, farmerId);
 	}
 
+	/** Ends every open offer on one listing (ATC-093). Lock the listing first. */
+	public List<EndedOffer> endOnListing(long listingId) {
+		return end(END_ON_LISTING, listingId);
+	}
+
 	/** Takes back every open offer of this buyer (ATC-092). */
 	public List<EndedOffer> withdrawAll(long buyerId) {
 		return end(WITHDRAW_ALL, buyerId);
 	}
 
-	private List<EndedOffer> end(String sql, long userId) {
+	private List<EndedOffer> end(String sql, long id) {
 		return this.jdbc.sql(sql)
-			.param("userId", userId)
+			.param("id", id)
 			.query((row, number) -> new EndedOffer(row.getLong("id"), row.getLong("listing_id"),
 					row.getLong("farmer_id"), row.getLong("buyer_id")))
 			.list();

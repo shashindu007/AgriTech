@@ -50,8 +50,7 @@ class ModerationServiceTests {
 
 	private static final TranslatedNames NAMES = new TranslatedNames("Test Beans", null, null);
 
-	private static final ModeratedListing BEANS = new ModeratedListing(LISTING, SELLER, NAMES, null, NAMES,
-			BigDecimal.TEN, NAMES, null, "ACTIVE");
+	private static final ModeratedListing BEANS = beans("ACTIVE");
 
 	private final ModerationQueries queries = mock();
 
@@ -87,6 +86,32 @@ class ModerationServiceTests {
 	}
 
 	@Test
+	void aReportedListingCanBeRemoved() {
+		givenReports(aboutListing(5, 11));
+
+		this.service.decide(5, ReportDecision.REMOVE_LISTING, null, "Not real", ADMIN);
+
+		verify(this.listings).remove(LISTING, ADMIN, "Not real");
+		verify(this.queries).insertAction(ADMIN, ModerationAction.REMOVE, ReportTarget.LISTING, LISTING, "Not real");
+		verify(this.queries).close(List.of(5L), false, ADMIN, "Not real", ACTION);
+		verify(this.notifier).listingRemoved(BEANS, "Not real", ACTION);
+		verify(this.notifier).reportReviewed(11, ACTION);
+	}
+
+	@Test
+	void aListingIsHiddenOrRemovedWithoutAReport() {
+		this.service.hideListing(LISTING, " Wrong crop ", ADMIN);
+		this.service.removeListing(LISTING, " Not real ", ADMIN);
+
+		verify(this.listings).hide(LISTING, ADMIN, "Wrong crop");
+		verify(this.notifier).listingHidden(BEANS, "Wrong crop", ACTION);
+		verify(this.listings).remove(LISTING, ADMIN, "Not real");
+		verify(this.notifier).listingRemoved(BEANS, "Not real", ACTION);
+		// Open reports stay in the queue
+		verify(this.queries, never()).close(any(), anyBoolean(), anyLong(), anyString(), anyLong());
+	}
+
+	@Test
 	void onlyTheReportsAboutTheChosenListingAreAnswered() {
 		// The seller was reported from two listings, the newest report is about the other
 		// one
@@ -112,6 +137,51 @@ class ModerationServiceTests {
 
 		verify(this.listings, never()).hide(anyLong(), anyLong(), anyString());
 		verify(this.queries, never()).close(any(), anyBoolean(), anyLong(), anyString(), anyLong());
+	}
+
+	@Test
+	void reportsAboutARemovedListingJoinTheRemoval() {
+		given(this.listings.findListings(Set.of(LISTING))).willReturn(Map.of(LISTING, beans("REMOVED")));
+		given(this.queries.findLastTakeDown(LISTING)).willReturn(Optional.of(ACTION));
+		givenReports(aboutSeller(5, 11, LISTING), aboutSeller(6, 12, OTHER_LISTING));
+
+		this.service.decide(6, ReportDecision.ALREADY_HANDLED, LISTING, " Removed before ", ADMIN);
+
+		verify(this.queries).close(List.of(5L), false, ADMIN, "Removed before", ACTION);
+		verify(this.audit).alreadyHandled(LISTING, 1, ADMIN, "Removed before");
+		verify(this.notifier).reportReviewed(11, ACTION);
+		// No second decision, and the seller hears nothing new
+		verify(this.queries, never()).insertAction(anyLong(), any(), any(), anyLong(), anyString());
+		verify(this.notifier, never()).listingRemoved(any(), anyString(), anyLong());
+	}
+
+	@Test
+	void reportsAboutAListingThatIsStillForSaleNeedADecision() {
+		givenReports(aboutListing(5, 11));
+
+		assertThatExceptionOfType(ConflictException.class)
+			.isThrownBy(() -> this.service.decide(5, ReportDecision.ALREADY_HANDLED, null, "Done", ADMIN))
+			.withMessage(ModerationService.NOT_TAKEN_DOWN);
+
+		verify(this.queries, never()).close(any(), anyBoolean(), anyLong(), anyString(), anyLong());
+	}
+
+	@Test
+	void anUnknownListingIsNotFound() {
+		assertThatExceptionOfType(NotFoundException.class)
+			.isThrownBy(() -> this.service.removeListing(999, "Test", ADMIN));
+	}
+
+	@Test
+	void removingOneOfTwoListingsKeepsTheOtherReportOpen() {
+		givenReports(aboutSeller(5, 11, LISTING), aboutSeller(6, 12, OTHER_LISTING));
+
+		assertThatExceptionOfType(InvalidInputException.class)
+			.isThrownBy(() -> this.service.decide(6, ReportDecision.REMOVE_LISTING, null, "Not real", ADMIN));
+		this.service.decide(6, ReportDecision.REMOVE_LISTING, LISTING, "Not real", ADMIN);
+
+		verify(this.listings, times(1)).remove(LISTING, ADMIN, "Not real");
+		verify(this.queries).close(List.of(5L), false, ADMIN, "Not real", ACTION);
 	}
 
 	@Test
@@ -177,6 +247,11 @@ class ModerationServiceTests {
 			.withMessage(ModerationService.OWN_CASE);
 		assertThatExceptionOfType(ConflictException.class)
 			.isThrownBy(() -> this.service.showAgain(LISTING, "I am fine", SELLER));
+		assertThatExceptionOfType(ConflictException.class)
+			.isThrownBy(() -> this.service.hideListing(LISTING, "I am fine", SELLER));
+		assertThatExceptionOfType(ConflictException.class)
+			.isThrownBy(() -> this.service.removeListing(LISTING, "I am fine", SELLER))
+			.withMessage(ModerationService.OWN_LISTING);
 
 		verify(this.queries, never()).insertAction(anyLong(), any(), any(), anyLong(), anyString());
 	}
@@ -187,6 +262,10 @@ class ModerationServiceTests {
 
 		assertThatExceptionOfType(NotFoundException.class)
 			.isThrownBy(() -> this.service.decide(5, ReportDecision.WARN, null, "Test", ADMIN));
+	}
+
+	private static ModeratedListing beans(String status) {
+		return new ModeratedListing(LISTING, SELLER, NAMES, null, NAMES, BigDecimal.TEN, NAMES, null, status);
 	}
 
 	private void givenReports(ReportRow... reports) {

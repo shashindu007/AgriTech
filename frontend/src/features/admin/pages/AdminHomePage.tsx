@@ -22,6 +22,7 @@ export function AdminHomePage() {
       label: t('home.reports'),
       note: reports > 0 ? t('home.waiting', { count: reports }) : undefined,
     },
+    { to: '/admin/listings', label: t('home.listings') },
     { to: '/admin/master-lists', label: t('home.masterLists') },
     { to: '/admin/prices', label: t('home.prices') },
     { to: '/admin/guidance', label: t('home.guidance') },
