@@ -66,6 +66,7 @@ class ReceivedOffersApiTests {
 
 	@AfterEach
 	void deleteAll() {
+		this.jdbc.update("delete from verification_requests");
 		this.jdbc.update("delete from offers");
 		this.jdbc.update("delete from produce_listings");
 		this.jdbc.update("delete from crop_cycles");
@@ -122,7 +123,28 @@ class ReceivedOffersApiTests {
 			.extractingPath("$.offers[0]")
 			.asMap()
 			.containsOnlyKeys("id", "number", "pricePerUnit", "quantity", "totalValue", "expiresAt", "notes",
-					"revisionNo");
+					"revisionNo", "buyerVerified");
+	}
+
+	@Test
+	void onlyAnApprovedBuyerIsShownAsVerified() {
+		long waiting = offer("100", "20", "2000");
+		long verified = offer("150", "20", "3000");
+		askToBeVerified(waiting, "PENDING");
+		askToBeVerified(verified, "APPROVED");
+
+		MvcTestResult result = offers(this.farmer, "FARMER");
+
+		assertThat(result).bodyJson().extractingPath("$.offers[0].buyerVerified").isEqualTo(true);
+		assertThat(result).bodyJson().extractingPath("$.offers[1].buyerVerified").isEqualTo(false);
+	}
+
+	private void askToBeVerified(long offerId, String status) {
+		this.jdbc.update("""
+				insert into verification_requests (user_id, role_id, status, decided_at)
+				select o.buyer_id, r.id, ?, case when ? = 'PENDING' then null else now() end
+				from offers o cross join roles r where o.id = ? and r.code = 'BUYER'
+				""", status, status, offerId);
 	}
 
 	@Test

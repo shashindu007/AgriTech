@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { refreshAccessToken } from '../../../api/client'
 import { StoredPhoto } from '../../../components/files'
 import { Alert, Badge, Button, Card, EmptyState, PageHeader } from '../../../components/ui'
+import { VerificationRules } from '../../../components/verification/VerificationRules'
 import { nameIn } from '../../../lib/names'
 import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { useApplication, type Application } from '../api/application'
@@ -77,6 +78,10 @@ function ApplicationDetails({ application }: Readonly<{ application: Application
     <>
       <Alert tone={TONES[status].alert} title={t(`application.states.${status}.title`)}>
         {t(`application.states.${status}.text`, { reason: verification?.reason })}
+        {/* Why an administrator removed the approval (ATC-091) */}
+        {status === 'REMOVED' && verification?.reason && (
+          <p>{t('application.states.REJECTED.text', { reason: verification.reason })}</p>
+        )}
       </Alert>
       <Card
         title={t('application.details')}
@@ -145,6 +150,7 @@ function ApplicationDetails({ application }: Readonly<{ application: Application
           </>
         )}
       </Card>
+      <VerificationRules roles={[kind]} className={styles.card} />
     </>
   )
 }

@@ -87,5 +87,12 @@
     "openGuidance": "Open the guidance",
     "adminTitle": "Admin",
     "openAdmin": "Open the admin pages"
+  },
+  "verificationRules": {
+    "title": "How we verify",
+    "BUYER": "Buyer: an administrator contacts your phone number and checks your name. Without a phone number you cannot be verified.",
+    "DEALER": "Agro-dealer: the business registration number must match a clear photo of the registration document.",
+    "OFFICER": "Agricultural officer: the officer ID must match a clear photo of the ID.",
+    "removal": "A badge is removed for false details or confirmed abuse. It does not promise quality or payment."
   }
 }

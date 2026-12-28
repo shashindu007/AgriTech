@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Badge, Button, Card } from '../../../components/ui'
+import { VerificationRules } from '../../../components/verification/VerificationRules'
 import { nameIn } from '../../../lib/names'
 import {
   useBuyerProfile,
@@ -66,6 +67,7 @@ export function BuyerProfileCard({ accountName }: Readonly<{ accountName: string
         </Button>
       </Card>
       <VerificationCard verification={saved.verification} />
+      <VerificationRules roles={['BUYER']} className={styles.card} />
     </>
   )
 }
