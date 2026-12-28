@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Badge, Button, Card } from '../../../components/ui'
 import { formatUpdatedAt } from '../../../lib/format'
-import type { Moderation, ReportCase, ReportDecision } from '../api/moderationQueries'
+import type { CaseListing, Moderation, ReportCase, ReportDecision } from '../api/moderationQueries'
 import { listingName } from './listingName'
 import { ModerationForm } from './ModerationForm'
 import { ReportDetails } from './ReportDetails'
@@ -16,6 +16,15 @@ type ReportCaseCardProps = {
 
 /** What the administrator is about to do. The listing is only there for a decision about one. */
 type Step = { action: ReportDecision; listingId?: number }
+
+/** What can be done with one of the listings */
+function actionsFor({ canHide, canRemove, alreadyHandled }: CaseListing) {
+  return [
+    ...(alreadyHandled ? (['ALREADY_HANDLED'] as const) : []),
+    ...(canHide ? (['HIDE_LISTING'] as const) : []),
+    ...(canRemove ? (['REMOVE_LISTING'] as const) : []),
+  ]
+}
 
 /**
  * All open reports about one listing or user, with the decisions that are possible. A seller can be
@@ -31,10 +40,14 @@ export function ReportCaseCard({ item, saving, onModerate }: Readonly<ReportCase
   const hidden = reportCount - reports.length
   const several = listings.length > 1
 
-  // After a listing is hidden, the case can stay with the reports about the others
+  // After a listing is hidden or removed, the case can stay with the reports about the others
   const gone =
     chosen?.listingId !== undefined &&
-    !listings.some(({ listing, canHide }) => canHide && listing?.id === chosen.listingId)
+    !listings.some(
+      (each) =>
+        each.listing?.id === chosen.listingId &&
+        actionsFor(each).some((action) => action === chosen.action),
+    )
   const step = gone ? null : chosen
 
   const numberOf = (listingId?: number | null) =>
@@ -49,7 +62,9 @@ export function ReportCaseCard({ item, saving, onModerate }: Readonly<ReportCase
     <ModerationForm
       action={step.action}
       saving={saving}
-      onSubmit={(reason) => onModerate({ id: item.reportId ?? 0, ...step, reason })}
+      onSubmit={(reason) =>
+        onModerate({ about: 'REPORT', id: item.reportId ?? 0, ...step, reason })
+      }
       onCancel={() => setStep(null)}
     />
   )
@@ -89,7 +104,7 @@ export function ReportCaseCard({ item, saving, onModerate }: Readonly<ReportCase
         <p className={styles.text}>{t('moderation.olderReports', { count: hidden })}</p>
       )}
 
-      {listings.map(({ listing, canHide }, index) => (
+      {listings.map(({ listing, ...can }, index) => (
         <div
           key={listing?.id}
           className={several ? styles.part : styles.step}
@@ -100,14 +115,17 @@ export function ReportCaseCard({ item, saving, onModerate }: Readonly<ReportCase
             <p className={styles.question}>{t('moderation.fromListing', { number: index + 1 })}</p>
           )}
           <ReportDetails listing={listing} />
-          {step === null && canHide && (
+          {step === null && actionsFor(can).length > 0 && (
             <div className={styles.buttons}>
-              <Button
-                variant="secondary"
-                onClick={() => setStep({ action: 'HIDE_LISTING', listingId: listing?.id })}
-              >
-                {t('moderation.action.HIDE_LISTING')}
-              </Button>
+              {actionsFor(can).map((action) => (
+                <Button
+                  key={action}
+                  variant="secondary"
+                  onClick={() => setStep({ action, listingId: listing?.id })}
+                >
+                  {t(`moderation.action.${action}`)}
+                </Button>
+              ))}
             </div>
           )}
           {step?.listingId !== undefined && step.listingId === listing?.id && (

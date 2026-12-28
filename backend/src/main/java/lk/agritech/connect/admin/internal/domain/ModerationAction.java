@@ -1,6 +1,6 @@
 package lk.agritech.connect.admin.internal.domain;
 
-/** What an administrator decided (ER diagram; REMOVE comes with ATC-093). */
+/** What an administrator decided (ER diagram). */
 public enum ModerationAction {
 
 	/** Nothing is wrong. */
@@ -10,6 +10,9 @@ public enum ModerationAction {
 
 	/** Takes the listing off the market. */
 	HIDE,
+
+	/** Takes the listing off the market for good (ATC-093). */
+	REMOVE,
 
 	SUSPEND_USER,
 
