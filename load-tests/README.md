@@ -14,7 +14,8 @@ server misses a target. Targets and results: [docs/performance.md](../docs/perfo
 
 ## Run it on GitHub
 
-Actions > Load test > Run workflow. The table is on the page of the run. The file `load-test` of the run also
+Actions > Load test > Run workflow. The tables are on the page of the run: the server, and the first page on a slow
+phone (`frontend/scripts/measure-first-page.js`). The file `load-test` of the run also
 holds `postgres.log`, with every query slower than 100 ms and how PostgreSQL ran it.
 
 ## Run it on a computer
