@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { usePageTitle } from '../../lib/usePageTitle'
 import styles from './PageHeader.module.css'
 
 type PageHeaderProps = {
@@ -12,8 +13,9 @@ type PageHeaderProps = {
   actions?: ReactNode
 }
 
-/** Top of a page: title 46px on PC / 30px on phone, weight 800 (docs/rules/ui-design.md). */
+/** Top of a page, which also names the browser tab: title 46px on PC / 30px on phone, weight 800 (docs/rules/ui-design.md). */
 export function PageHeader({ title, eyebrow, subtitle, actions }: PageHeaderProps) {
+  usePageTitle(title)
   return (
     <div className={styles.header}>
       <div className={styles.text}>

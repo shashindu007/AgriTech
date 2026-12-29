@@ -265,7 +265,8 @@ class ModerationServiceTests {
 	}
 
 	private static ModeratedListing beans(String status) {
-		return new ModeratedListing(LISTING, SELLER, NAMES, null, NAMES, BigDecimal.TEN, NAMES, null, status);
+		return new ModeratedListing(LISTING, SELLER, NAMES, null, NAMES, BigDecimal.TEN, NAMES, null, status,
+				List.of());
 	}
 
 	private void givenReports(ReportRow... reports) {

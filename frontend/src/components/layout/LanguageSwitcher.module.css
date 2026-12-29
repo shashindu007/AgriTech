@@ -9,3 +9,8 @@
     padding: 0 var(--space-2);
   }
 }
+
+/* One word is not worth a font of 127 KB: outside Sinhala pages the phone's own font shows it (ATC-104) */
+:global(html:not([lang='si'])) .switcher [lang='si'] {
+  font-family: 'Figtree Variable', system-ui, sans-serif;
+}

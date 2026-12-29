@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
-import { Alert, Button, Input } from '../../../components/ui'
+import { Alert, Button, CardSubheading, Input } from '../../../components/ui'
 import type { NamesFormValues } from '../schemas/masterListSchemas'
 import styles from './MasterListForm.module.css'
 import { saveErrorKind } from './saveError'
@@ -58,7 +58,7 @@ export function NamesForm({
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate aria-label={title}>
-      <h4 className={styles.title}>{title}</h4>
+      <CardSubheading className={styles.title}>{title}</CardSubheading>
       <Input
         label={t('form.nameEn')}
         autoComplete="off"

@@ -198,7 +198,7 @@
       "unitRequired": "Choose a unit.",
       "priceFormat": "Write only the rupees as a number, for example 350 or 350.50.",
       "priceAboveZero": "A price must be above 0.",
-      "priceTooLarge": "This price is too large.",
+      "priceTooLarge": "This price is too large. Check the number.",
       "priceNeeded": "Enter at least one price: lowest, highest or average.",
       "minAboveMax": "The lowest price is above the highest price.",
       "averageOutsideRange": "The average must be between the lowest and the highest price.",

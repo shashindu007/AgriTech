@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ApiError } from '../../../api/client'
+import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { useFarmFormOptions, useFarms, usePlots, type Farm } from '../api/queries'
 import { AreaUnitSelect } from '../components/AreaUnitSelect'
 import { FarmCard, type PlotEditing } from '../components/FarmCard'
@@ -28,8 +29,10 @@ export function MyFarmPage() {
   const [editing, setEditing] = useState<Editing>()
 
   const failed = farms.error ?? plots.error
-  const noAccess = failed instanceof ApiError && (failed.status === 401 || failed.status === 403)
-  const listsUnavailable = lists.isPending || lists.isError
+  // When only a reload fails, the farms and an open form stay: nobody loses what they typed
+  const nothingToShow = failed !== null && (!farms.data || !plots.data)
+  const noAccess = isNoAccess(farms.error) || isNoAccess(plots.error)
+  const listsUnavailable = !lists.data
   const close = () => setEditing(undefined)
 
   const addFarm = (
@@ -46,7 +49,7 @@ export function MyFarmPage() {
         </Alert>
       )
     }
-    if (failed) {
+    if (nothingToShow) {
       return (
         <Alert tone="error" title={t('state.loadErrorTitle')}>
           <p>{t('state.loadErrorText')}</p>
@@ -104,7 +107,7 @@ export function MyFarmPage() {
     )
   }
 
-  const showAddButton = !noAccess && !failed && (farms.data?.length ?? 0) > 0
+  const showAddButton = !noAccess && !nothingToShow && (farms.data?.length ?? 0) > 0
   return (
     <div className={styles.page}>
       <PageHeader
@@ -112,7 +115,9 @@ export function MyFarmPage() {
         subtitle={t('page.intro')}
         actions={showAddButton && editing?.kind !== 'newFarm' ? addFarm : undefined}
       />
-      {lists.isError && !noAccess && <Alert tone="warning">{t('state.listsError')}</Alert>}
+      {lists.isError && listsUnavailable && !noAccess && (
+        <Alert tone="warning">{t('state.listsError')}</Alert>
+      )}
       {(plots.data?.length ?? 0) > 0 && (
         <Link to="/farm/crops" className={styles.crops}>
           {t('page.openCrops')}
@@ -143,6 +148,7 @@ export function MyFarmPage() {
           <AreaUnitSelect lists={lists.data} />
         </div>
       )}
+      {!noAccess && !nothingToShow && <OldDataNotice queries={[farms, plots]} />}
       {content()}
     </div>
   )

@@ -62,6 +62,8 @@ function renderAt(path: string) {
 async function openForm(path = '/market') {
   renderAt(path)
   await userEvent.click(await screen.findByRole('button', { name: 'Report: Test beans' }))
+  // The form is downloaded now
+  await screen.findByLabelText('Reason')
 }
 
 const choose = (label: string, option: string) =>

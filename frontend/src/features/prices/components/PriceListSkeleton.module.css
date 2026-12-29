@@ -37,12 +37,3 @@
     opacity: 0.5;
   }
 }
-
-/* No moving parts for people who turn animations off */
-@media (prefers-reduced-motion: reduce) {
-  .circle,
-  .line,
-  .price {
-    animation: none;
-  }
-}

@@ -6,7 +6,8 @@
     "label": "Language",
     "si": "සිංහල",
     "en": "English",
-    "tamilFallback": "Tamil is not ready on the website yet, so you see English. Your choice of Tamil is kept."
+    "tamilFallback": "Tamil is not ready on the website yet, so you see English. Your choice of Tamil is kept.",
+    "loadFailed": "The language could not be downloaded. Check your internet connection, reload the page and try again."
   },
   "layout": {
     "skipToContent": "Skip to the page",
@@ -28,6 +29,9 @@
   "error": {
     "title": "Something went wrong",
     "text": "This page stopped working. Reload the page, or go back to Home.",
+    "notDownloadedTitle": "This page could not be downloaded",
+    "notDownloadedText": "There may be a new version of the website, or no internet connection. Reload the page. Your saved records are safe.",
+    "partNotDownloaded": "The form could not be downloaded. Check your internet connection and try again.",
     "reload": "Reload page",
     "home": "Go to Home"
   },
@@ -69,7 +73,18 @@
     "wrongType": "Choose a JPEG or PNG photo.",
     "unreadable": "This photo is damaged. Choose another one.",
     "tooMany": "You uploaded many photos today. Try again tomorrow.",
+    "unavailable": "Photos cannot be sent now. What you typed is still here. Try again in a few minutes.",
     "failed": "The photo could not be uploaded. Check your internet connection and try again."
+  },
+  "oldData": {
+    "title": "This may be out of date",
+    "text": "The newest information could not be loaded. You see what was loaded on {{time}}.",
+    "tryAgain": "Try again"
+  },
+  "map": {
+    "unavailableTitle": "The map cannot be shown now",
+    "unavailableText": "Try again in a few minutes.",
+    "tryAgain": "Try again"
   },
   "home": {
     "welcomeTitle": "Farm and sell in one place",

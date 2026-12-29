@@ -157,7 +157,9 @@ describe('Farmer profile (ATC-004)', () => {
     await openForm()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByText('Check this field.')).toBeVisible()
+    expect(
+      await screen.findByText('The server did not accept this. Check it and try again.'),
+    ).toBeVisible()
     expect(screen.queryByText(/could not be saved/)).not.toBeInTheDocument()
   })
 

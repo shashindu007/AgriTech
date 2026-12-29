@@ -109,3 +109,8 @@ After a failure, `npx playwright show-trace <trace.zip>` shows every step with p
 - The tests find buttons and fields by their English text. When you change such a text, change the test too.
 - Every run makes new people and a new crop, so you can run it again without cleaning up.
 - Keep these tests few: only whole journeys. Rules and single screens belong in the faster tests.
+
+## Load test
+
+50 made-up people use the whole app at the same time (ATC-104). It is started by hand on GitHub, not in every pull
+request: [load-tests/README.md](../load-tests/README.md).

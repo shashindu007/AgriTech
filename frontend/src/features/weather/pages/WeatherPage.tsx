@@ -5,8 +5,10 @@ import { ApiError } from '../../../api/client'
 import { DistrictSelect } from '../../../components/form'
 import { useActiveDistricts } from '../../../components/form/masterDataQueries'
 import type { LatLng } from '../../../components/map/mapSettings'
+import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Button, Card, EmptyState, PageHeader } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { useForecast, useMyFarms, useMyPlots, type WeatherPlace } from '../api/queries'
 import { CropAlerts } from '../components/CropAlerts'
@@ -114,6 +116,7 @@ export function WeatherPage() {
           )}
           {warningsNeedDistrict && <p>{t('warnings.chooseDistrict')}</p>}
           {place && <h2 className={styles.place}>{placeTitle()}</h2>}
+          <OldDataNotice queries={[forecast]} />
           {content()}
         </>
       )}
@@ -135,7 +138,7 @@ export function WeatherPage() {
   function content() {
     // The names of the districts are only needed to choose one
     const needed = choice === 'district' ? [districts, forecast] : [forecast]
-    const failed = needed.find((query) => query.isError && !query.data)
+    const failed = needed.find((query) => query.isError && (!query.data || isNoAccess(query.error)))
     if (failed) {
       return <LoadError error={failed.error} onRetry={() => void failed.refetch()} />
     }

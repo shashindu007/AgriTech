@@ -1,7 +1,9 @@
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Button, Card, Select } from '../../../components/ui'
 import { formatReportDate, formatRupees } from '../../../lib/format'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { usePriceFilterOptions, type PriceFilters } from '../api/queries'
 import { trendChoice, usePriceTrend, type PriceTrendSeries } from '../api/trendQueries'
 import styles from './PriceTrendCard.module.css'
@@ -35,13 +37,14 @@ export function PriceTrendCard({ filters, datesBackwards }: Readonly<PriceTrendC
 
   return (
     <Card title={t('trend.title')} aria-label={t('trend.title')}>
+      <OldDataNotice queries={[trend]} />
       {choice === undefined ? (
         <p className={styles.text}>{t('trend.chooseAll')}</p>
       ) : trend.isPending || options.isPending ? (
         <p className={styles.text} role="status">
           {t('trend.loading')}
         </p>
-      ) : trend.isError ? (
+      ) : !trend.data || isNoAccess(trend.error) ? (
         <div className={styles.error}>
           <Alert tone="error" title={t('trend.errorTitle')}>
             {t('state.errorText')}

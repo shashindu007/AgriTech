@@ -11,6 +11,7 @@ export function ForecastDayCard({ day }: Readonly<{ day: ForecastDay }>) {
   const { t } = useTranslation('weather')
   return (
     <Card
+      headingLevel={3}
       title={day.date && formatReportDate(day.date)}
       action={day.date === todayInSriLanka() && <Badge>{t('day.today')}</Badge>}
     >

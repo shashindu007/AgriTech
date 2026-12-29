@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { comeBack } from '../../../test/comeBack'
 import { useSessionStore } from '../../../stores/session'
 import { NotificationBell, notificationsRoutes } from '..'
 import type { Notification } from '../api/notifications'
@@ -97,7 +98,7 @@ describe('Notification bell (ATC-085)', () => {
     expect(bell).toHaveTextContent('3')
     await userEvent.click(bell)
 
-    expect(router.state.location.pathname).toBe('/notifications')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/notifications'))
   })
 
   it('does not count beyond 99', async () => {
@@ -279,5 +280,18 @@ describe('Notifications page (ATC-085)', () => {
     status = 200
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('It is time: Watering')).toBeInTheDocument()
+  })
+})
+
+describe('Notifications when a reload fails (ATC-103)', () => {
+  it('keeps the list and says that it may be old', async () => {
+    renderAt('/notifications')
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
+
+    status = 503
+    comeBack()
+
+    expect(await screen.findByText('This may be out of date')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
   })
 })

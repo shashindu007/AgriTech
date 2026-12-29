@@ -310,6 +310,7 @@
     "fromListing": "Listing {{number}}",
     "othersStay": "Only the reports about this listing are closed. The other reports stay here.",
     "reportList": "What was reported",
+    "photos": "Photos of the listing",
     "reportedBy": "{{name}}, {{date}}",
     "olderReports_one": "and {{count}} older report",
     "olderReports_other": "and {{count}} older reports",

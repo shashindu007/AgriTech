@@ -7,6 +7,7 @@ import i18n from '../../../i18n'
 import { useSessionStore } from '../../../stores/session'
 import type { FoundListing } from '../api/queries'
 import { marketplaceRoutes } from '../routes'
+import { accessibilityProblems } from '../../../test/axe'
 
 // Made-up listings
 const beans: FoundListing = {
@@ -98,6 +99,7 @@ describe('Market page (ATC-057)', () => {
     expect(cards[1].getByText('Expected quantity')).toBeInTheDocument()
     expect(cards[1].getByText('Ready to collect from')).toBeInTheDocument()
     expect(asked).toEqual([['', '0']])
+    expect(await accessibilityProblems()).toEqual([])
   })
 
   it('shows the way to their own listings only to farmers, who sell', async () => {
@@ -141,7 +143,7 @@ describe('Market page (ATC-057)', () => {
   it('opens a shared link, and the back button brings back the text and its results', async () => {
     answer = (text) => json(200, found(text === 'tomato' ? tomatoes : beans))
     const router = renderAt('/market?q=beans')
-    expect(box()).toHaveValue('beans')
+    expect(await screen.findByRole('searchbox')).toHaveValue('beans')
     await screen.findByRole('heading', { name: 'Test beans' })
 
     await userEvent.clear(box())

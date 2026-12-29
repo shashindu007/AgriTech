@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Card, Input, Select } from '../../../components/ui'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import { useSaveFarm } from '../api/mutations'
 import type { Farm, FarmFormOptions } from '../api/queries'
 import { farmSchema, type FarmFormValues } from '../schemas/farmSchemas'
@@ -28,6 +29,7 @@ export function FarmForm({ farm, lists, listsUnavailable, onDone }: Readonly<Far
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<FarmFormValues>({
     resolver: zodResolver(farmSchema),
@@ -52,12 +54,12 @@ export function FarmForm({ farm, lists, listsUnavailable, onDone }: Readonly<Far
         onError: (error) => {
           const found = saveProblem(error)
           if (found.kind === 'nameTaken') {
-            setError('name', { message: 'farmNameTaken' })
+            markRefusedFields({ setError, getFieldState }, ['name'], 'farmNameTaken')
           } else if (found.kind === 'fields') {
-            for (const field of found.fields) {
-              const name = FIELDS.find((known) => known === field) ?? 'name'
-              setError(name, { message: 'serverInvalid' })
-            }
+            const names = found.fields.map(
+              (field) => FIELDS.find((known) => known === field) ?? 'name',
+            )
+            markRefusedFields({ setError, getFieldState }, names, 'serverInvalid')
           } else {
             setProblem(found.key)
           }

@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { REFRESH_URL } from '../../../api/client'
 import { daysAfter, todayInSriLanka } from '../../../lib/format'
 import type { Offer } from '../api/mutations'
 import { offerKeys, type FoundListing } from '../api/queries'
@@ -55,6 +56,8 @@ beforeEach(() => {
     vi.fn(() => Promise.resolve()),
   )
   vi.stubGlobal('fetch', async (path: string, options?: RequestInit) => {
+    // No session to renew: a 401 means signed out
+    if (String(path) === REFRESH_URL) return json(401, { status: 401 })
     const { pathname } = new URL(String(path), 'http://localhost')
     if (options?.method === 'POST' || options?.method === 'PUT') {
       const body = options.body ? JSON.parse(String(options.body)) : undefined

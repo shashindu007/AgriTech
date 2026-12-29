@@ -4,7 +4,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
 import { PriceKindLabel } from '../../../components/price/PriceKindLabel'
-import { Alert, Button, Input, Textarea, Tile } from '../../../components/ui'
+import { Alert, Button, CardSubheading, Input, Textarea, Tile } from '../../../components/ui'
 import { daysAfter, formatRupees, todayInSriLanka } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
@@ -62,6 +62,7 @@ export function OfferForm({
     register,
     handleSubmit,
     setError,
+    setFocus,
     trigger,
     formState: { errors, isSubmitted },
   } = useForm<OfferValues>({
@@ -111,9 +112,11 @@ export function OfferForm({
 
   /** Marks the fields the server refused. When our own rule finds the mistake, its message says more. */
   const markRefused = async (error: Error) => {
-    for (const name of refusedFields(error)) {
+    const refused = refusedFields(error)
+    for (const name of refused) {
       if (await trigger(name)) setError(name, { message: 'notAccepted' satisfies OfferErrorKey })
     }
+    if (refused[0]) setFocus(refused[0])
   }
 
   const close = () => {
@@ -147,7 +150,9 @@ export function OfferForm({
       onSubmit={(event) => void onSubmit(event)}
       noValidate
     >
-      <h4 className={styles.title}>{t(offer ? 'mine.changeTitle' : 'offer.formTitle')}</h4>
+      <CardSubheading className={styles.title}>
+        {t(offer ? 'mine.changeTitle' : 'offer.formTitle')}
+      </CardSubheading>
       <div className={formStyles.fields}>
         <Input
           autoFocus
