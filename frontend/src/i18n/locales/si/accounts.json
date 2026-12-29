@@ -64,7 +64,8 @@
     "name": "නම",
     "email": "විද්‍යුත් තැපැල් ලිපිනය",
     "signOut": "වරන්න",
-    "signingOut": "වරනය වෙමින්…"
+    "signingOut": "වරනය වෙමින්…",
+    "notifications": "දැනුම්දීම් සැකසුම්"
   },
   "profileFields": {
     "dealerBusinessName": "ව්‍යාපාරයේ නම",

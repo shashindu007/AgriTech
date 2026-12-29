@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Select, Textarea } from '../../../components/ui'
@@ -66,6 +66,8 @@ type GuidanceArticleFormProps = {
   pending: boolean
   /** Sends the form. A field the server does not accept is marked on the field itself. */
   onSave: (values: GuidanceArticleValues) => Promise<unknown>
+  /** Told whether the form has text that is not saved yet */
+  onUnsavedChange?: (unsaved: boolean) => void
 }
 
 function startValues(article: AdminGuidanceArticle | undefined): GuidanceArticleValues {
@@ -101,6 +103,7 @@ export function GuidanceArticleForm({
   submitLabel,
   pending,
   onSave,
+  onUnsavedChange,
 }: Readonly<GuidanceArticleFormProps>) {
   const { t, i18n } = useTranslation('guidance')
   const districtsHintId = useId()
@@ -118,11 +121,12 @@ export function GuidanceArticleForm({
     handleSubmit,
     setError,
     getFieldState,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<GuidanceArticleValues>({
     resolver: zodResolver(schema),
     defaultValues: startValues(article),
   })
+  useEffect(() => onUnsavedChange?.(isDirty), [isDirty, onUnsavedChange])
 
   const [topic, officerAdvised, title, body] = useWatch({
     control,

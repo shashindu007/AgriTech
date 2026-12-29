@@ -2,7 +2,7 @@ package lk.agritech.connect.notifications;
 
 /**
  * What a notification is about (ATC-085). The website has a text for each type in
- * {@code notifications.json}. ATC-086 lets users switch types off.
+ * {@code notifications.json}. Users can switch most types off (ATC-086).
  */
 public enum NotificationType {
 
@@ -25,6 +25,11 @@ public enum NotificationType {
 	VERIFICATION_RESULT,
 
 	/** An administrator handled a report (admin, ATC-092). */
-	MODERATION
+	MODERATION,
+
+	/**
+	 * An administrator published or sent back advice of an officer (guidance, ATC-041).
+	 */
+	GUIDANCE_REVIEW
 
 }

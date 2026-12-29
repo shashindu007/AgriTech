@@ -15,12 +15,15 @@ import lk.agritech.connect.marketplace.ModeratedStatus;
 import lk.agritech.connect.marketplace.events.OfferEnded;
 import lk.agritech.connect.marketplace.internal.domain.ListingKind;
 import lk.agritech.connect.marketplace.internal.domain.ListingStatus;
+import lk.agritech.connect.marketplace.internal.domain.OfferStatus;
 import lk.agritech.connect.marketplace.internal.domain.OrderStatus;
 import lk.agritech.connect.marketplace.internal.domain.SearchWords;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries;
 import lk.agritech.connect.marketplace.internal.repository.ListingQueries.ListingRow;
 import lk.agritech.connect.marketplace.internal.repository.OfferQueries;
+import lk.agritech.connect.marketplace.internal.repository.OfferQueries.EndedOffer;
 import lk.agritech.connect.marketplace.internal.repository.OrderQueries;
+import lk.agritech.connect.marketplace.internal.service.MarketplaceAuditTrail.EndedBecause;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.NotFoundException;
 
@@ -129,9 +132,10 @@ class ListingModerationService implements ListingModerationApi {
 			this.harvests.release(listing.harvestId(), listing.quantityAvailable());
 		}
 		// The listing is locked before its offers, as when an offer is accepted
-		this.offers.endOnListing(listingId)
-			.forEach((offer) -> this.events
-				.publishEvent(new OfferEnded(offer.id(), offer.listingId(), offer.buyerId())));
+		List<EndedOffer> ended = this.offers.endOnListing(listingId);
+		this.audit.offersEnded(ended, OfferStatus.REJECTED, EndedBecause.LISTING_REMOVED);
+		ended.forEach(
+				(offer) -> this.events.publishEvent(new OfferEnded(offer.id(), offer.listingId(), offer.buyerId())));
 		this.audit.listingRemoved(listingId, listing.status(), adminId, reason);
 	}
 

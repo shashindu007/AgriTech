@@ -1,0 +1,127 @@
+/* The history of an offer and its order (ATC-075). Phone first; only design tokens. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 960px;
+}
+
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 720px) {
+  .search,
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search button {
+    justify-self: start;
+  }
+}
+
+.facts dt,
+.quiet,
+.values dt,
+.was {
+  color: var(--color-text-muted);
+}
+
+.facts dd {
+  margin: var(--space-1) 0 0;
+  font-weight: 700;
+}
+
+.quiet {
+  margin: var(--space-3) 0 0;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A line from each step to the next one, with a dot at the step */
+.steps li {
+  position: relative;
+  padding: 0 0 var(--space-7) var(--space-7);
+  overflow-wrap: anywhere;
+}
+
+.steps li::before {
+  position: absolute;
+  top: var(--space-1);
+  left: 0;
+  width: var(--space-4);
+  height: var(--space-4);
+  border: 3px solid var(--color-primary);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  content: '';
+}
+
+.steps li[data-ended='true']::before {
+  border-color: var(--color-text-muted);
+  background: var(--color-surface);
+}
+
+.steps li:not(:last-child)::after {
+  position: absolute;
+  top: var(--space-5);
+  bottom: calc(-1 * var(--space-1));
+  left: 7px;
+  width: 2px;
+  background: var(--color-border);
+  content: '';
+}
+
+.steps li:last-child {
+  padding-bottom: 0;
+}
+
+.steps p {
+  margin: 0;
+}
+
+.steps .action {
+  font-weight: 800;
+}
+
+.values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-tile);
+  background: var(--color-ground);
+}
+
+.values div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+}
+
+.values dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.was {
+  margin-left: var(--space-2);
+  font-weight: 400;
+}
