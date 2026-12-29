@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import lk.agritech.connect.accounts.ApprovedDealer;
 import lk.agritech.connect.accounts.VerificationRequest;
 import lk.agritech.connect.accounts.internal.domain.Role;
 import lk.agritech.connect.accounts.internal.domain.VerificationStatus;
@@ -102,6 +103,15 @@ public class VerificationQueries {
 	private static final String APPROVED_AMONG = """
 			select v.user_id from verification_requests v join roles r on r.id = v.role_id
 			where v.status = 'APPROVED' and r.code = :role and v.user_id in (:userIds)
+			""";
+
+	private static final String APPROVED_DEALER = """
+			select d.business_name, d.district_id
+			from dealer_profiles d
+			    join users u on u.id = d.user_id and u.status = 'ACTIVE'
+			    join verification_requests v on v.user_id = d.user_id and v.status = 'APPROVED'
+			    join roles r on r.id = v.role_id and r.code = 'DEALER'
+			where d.user_id = :userId
 			""";
 
 	private static final String REMOVE = """
@@ -203,6 +213,13 @@ public class VerificationQueries {
 
 	public long countApproved(Collection<String> roles) {
 		return this.jdbc.sql(COUNT_APPROVED).param("roles", roles).query(Long.class).single();
+	}
+
+	public Optional<ApprovedDealer> approvedDealer(long userId) {
+		return this.jdbc.sql(APPROVED_DEALER)
+			.param("userId", userId)
+			.query((row, number) -> new ApprovedDealer(row.getString("business_name"), row.getShort("district_id")))
+			.optional();
 	}
 
 	public Set<Long> approvedAmong(Collection<Long> userIds, String role) {
