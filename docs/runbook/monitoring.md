@@ -93,13 +93,16 @@ the retries failed too.
 | Job | Runs | When it fails |
 |-----|------|---------------|
 | `weather-alerts` ([docs/weather.md](../weather.md)) | Every hour | Farmers see older weather alerts |
+| `notification-emails` ([docs/notifications.md](../notifications.md)) | Every minute | News by email comes later |
+| `notification-push-messages` ([docs/notifications.md](../notifications.md)) | Every minute | Push messages come later |
 
 1. Read the error in Sentry or in Grafana -> Explore -> Loki. The weather job logs
    `Weather alerts of district ... could not be checked` with the reason.
 2. Did the next run work? Then there is nothing to repair: a run always checks everything again.
 3. It fails every time: fix it in a PR. Until then, `JOBS_ENABLED=false` stops **all** background jobs.
 
-Open-Meteo being down is not a failed job: the alerts stay as they are, and the next run tries again.
+Open-Meteo being down is not a failed job: the alerts stay as they are, and the next run tries again. It is
+the same for the email server and the push services: `notification_deliveries` says what did not go out.
 
 ## Email setup (on the server)
 
