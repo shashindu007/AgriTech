@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PriceKindLabel } from '../../../components/price/PriceKindLabel'
-import { Button, Tile } from '../../../components/ui'
+import { Button, CardSubheading, Tile } from '../../../components/ui'
 import { formatRupees } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
@@ -82,7 +82,7 @@ export function MyOffer({
     <>
       <Tile className={offerStyles.mine}>
         <div className={styles.details}>
-          <h4 className={offerStyles.title}>{t('offer.formTitle')}</h4>
+          <CardSubheading className={offerStyles.title}>{t('offer.formTitle')}</CardSubheading>
           <PriceKindLabel kind="offer" />
         </div>
         <dl className={styles.facts}>

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MapView } from '../../../components/map/MapView'
+import { LazyMapView } from '../../../components/map/LazyMapView'
 import {
   SRI_LANKA_BOX,
   SRI_LANKA_CENTER,
@@ -46,7 +46,7 @@ export function MapPlaceForm({ point, onChoose }: Readonly<MapPlaceFormProps>) {
   return (
     <form noValidate className={styles.form} onSubmit={submit}>
       <p className={styles.hint}>{t('map.hint')}</p>
-      <MapView
+      <LazyMapView
         label={t('map.label')}
         center={pin ?? SRI_LANKA_CENTER}
         zoom={pin ? PLACE_ZOOM : SRI_LANKA_ZOOM}

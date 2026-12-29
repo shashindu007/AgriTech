@@ -1,11 +1,15 @@
 // Money and dates look the same in every language (docs/rules/frontend.md), so these use fixed
 // formats instead of the user's language.
+import { once } from './once'
 
-const wholeRupees = new Intl.NumberFormat('en-LK', { maximumFractionDigits: 0 })
-const rupeesAndCents = new Intl.NumberFormat('en-LK', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
+const wholeRupees = once(() => new Intl.NumberFormat('en-LK', { maximumFractionDigits: 0 }))
+const rupeesAndCents = once(
+  () =>
+    new Intl.NumberFormat('en-LK', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
+)
 
 /** Rupees with thousands separators: 1250 -> "Rs 1,250", 380.5 -> "Rs 380.50". */
 export function formatRupees(amount: number): string {
@@ -14,14 +18,17 @@ export function formatRupees(amount: number): string {
 
 /** The number only, without "Rs": 1250 -> "1,250", 380.5 -> "380.50". */
 export function formatAmount(amount: number): string {
-  return Number.isInteger(amount) ? wholeRupees.format(amount) : rupeesAndCents.format(amount)
+  return Number.isInteger(amount) ? wholeRupees().format(amount) : rupeesAndCents().format(amount)
 }
 
-const shortDate = new Intl.DateTimeFormat('en-GB', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-})
+const shortDate = once(
+  () =>
+    new Intl.DateTimeFormat('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    }),
+)
 
 /** A server date ("2026-10-14") as a calendar day, so the time zone can never move it. */
 function calendarDay(isoDate: string): Date {
@@ -36,27 +43,32 @@ function calendarDay(isoDate: string): Date {
  */
 export function formatReportDate(isoDate: string, today: Date = new Date()): string {
   const date = calendarDay(isoDate)
-  const text = shortDate.format(date).replace(',', '')
+  const text = shortDate().format(date).replace(',', '')
   return date.getFullYear() === today.getFullYear() ? text : `${text} ${date.getFullYear()}`
 }
 
 // Sri Lanka time for every user, so a farmer abroad or a wrong phone clock still sees the
 // time the way the rest of the app shows it (docs/rules/api.md)
-const sriLankaDateTime = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Colombo',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-})
+const sriLankaDateTime = once(
+  () =>
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Colombo',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }),
+)
 
 /** The parts of a moment in Sri Lanka time, by name ("weekday", "hour", ...). */
 function sriLankaParts(moment: Date): Record<string, string> {
   return Object.fromEntries(
-    sriLankaDateTime.formatToParts(moment).map((part) => [part.type, part.value]),
+    sriLankaDateTime()
+      .formatToParts(moment)
+      .map((part) => [part.type, part.value]),
   )
 }
 
@@ -89,17 +101,20 @@ export function daysAfter(isoDate: string, days: number): string {
   return new Date(Date.parse(isoDate) + days * MS_PER_DAY).toISOString().slice(0, 10)
 }
 
-const sriLankaDay = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Colombo',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
+const sriLankaDay = once(
+  () =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Colombo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }),
+)
 
 /**
  * Today in Sri Lanka as a server date ("2026-11-25"), also when the browser is in another time
  * zone. The server checks report dates against the same day.
  */
 export function todayInSriLanka(now: Date = new Date()): string {
-  return sriLankaDay.format(now)
+  return sriLankaDay().format(now)
 }

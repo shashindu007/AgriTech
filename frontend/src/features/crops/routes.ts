@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
-import { FarmCalendarPage } from './pages/FarmCalendarPage'
-import { MyCropsPage } from './pages/MyCropsPage'
-import { PreviousCropsPage } from './pages/PreviousCropsPage'
-import { RemindersPage, type TaskWeatherComponent } from './pages/RemindersPage'
+import { lazyPage } from '../../lib/lazyPage'
+import type { TaskWeatherComponent } from './pages/RemindersPage'
 
 /**
  * Pages of the crops feature (ATC-016, ATC-036), placed under /farm by app/router.tsx. Only
@@ -16,10 +14,22 @@ export const cropsRoutes = (
   weatherAlerts: ReactNode,
   TaskWeather: TaskWeatherComponent,
 ): RouteObject[] => [
-  { path: 'crops', element: <MyCropsPage weatherAlerts={weatherAlerts} /> },
+  {
+    path: 'crops',
+    lazy: lazyPage(() => import('./pages/MyCropsPage'), 'MyCropsPage', { weatherAlerts }),
+  },
   // Finished crops (ATC-025)
-  { path: 'crops/history', element: <PreviousCropsPage /> },
-  { path: 'reminders', element: <RemindersPage TaskWeather={TaskWeather} /> },
+  {
+    path: 'crops/history',
+    lazy: lazyPage(() => import('./pages/PreviousCropsPage'), 'PreviousCropsPage'),
+  },
+  {
+    path: 'reminders',
+    lazy: lazyPage(() => import('./pages/RemindersPage'), 'RemindersPage', { TaskWeather }),
+  },
   // The farm calendar (ATC-024)
-  { path: 'calendar', element: <FarmCalendarPage /> },
+  {
+    path: 'calendar',
+    lazy: lazyPage(() => import('./pages/FarmCalendarPage'), 'FarmCalendarPage'),
+  },
 ]

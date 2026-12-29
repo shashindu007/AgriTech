@@ -36,6 +36,8 @@ export function ResetPasswordPage() {
   // Read once: the address no longer has it after the first render
   const [token] = useState(() => readToken(hash))
   const choose = useChoosePassword()
+  // Also after the answer, while the sign-in page is downloaded: the link works only once
+  const saving = choose.isPending || choose.isSuccess
   const {
     register: field,
     handleSubmit,
@@ -101,8 +103,8 @@ export function ResetPasswordPage() {
           {choose.isError && !serverSaysInvalid && (
             <Alert tone="error">{t('errors.passwordNotChanged')}</Alert>
           )}
-          <Button type="submit" withIcon fullWidth disabled={choose.isPending}>
-            {choose.isPending ? t('passwordReset.saving') : t('passwordReset.save')}
+          <Button type="submit" withIcon fullWidth disabled={saving}>
+            {saving ? t('passwordReset.saving') : t('passwordReset.save')}
           </Button>
         </form>
       </Card>

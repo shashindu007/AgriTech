@@ -77,6 +77,8 @@ async function openForm() {
     </QueryClientProvider>,
   )
   await userEvent.click(await screen.findByRole('button', { name: 'Make an offer: Test beans' }))
+  // The form is downloaded now
+  await screen.findByLabelText(/^Your price/)
 }
 
 async function fill({ price = '150.50', quantity = '20', day = lastDay, notes = '' } = {}) {

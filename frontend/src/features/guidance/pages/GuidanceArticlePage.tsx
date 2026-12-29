@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../../api/client'
+import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Badge, Button, Card, PageHeader, Tile } from '../../../components/ui'
 import { formatReportDate } from '../../../lib/format'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { guidanceLanguage, useGuidanceArticle } from '../api/queries'
 import { formatSriLankaDay } from '../components/dates'
 import { DistrictBadge } from '../components/DistrictBadge'
@@ -67,7 +69,7 @@ export function GuidanceArticlePage() {
     )
   }
 
-  if (article.isPending || article.isError) {
+  if (!article.data || isNoAccess(article.error)) {
     return (
       <div className={styles.page}>
         {back}
@@ -101,6 +103,7 @@ export function GuidanceArticlePage() {
   return (
     <article className={styles.page}>
       {back}
+      <OldDataNotice queries={[article]} />
       <div lang={data.language?.toLowerCase()}>
         <PageHeader title={data.title ?? ''} />
       </div>

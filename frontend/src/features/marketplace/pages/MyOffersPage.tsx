@@ -5,7 +5,7 @@ import { Alert, Button, Chip, EmptyState, PageHeader, Pager } from '../../../com
 import { useQueryClient } from '@tanstack/react-query'
 import { offerKeys, useMyOffers, type MyOffers } from '../api/queries'
 import { MyOfferCard } from '../components/MyOfferCard'
-import { isNoAccess } from '../components/noAccess'
+import { isNoAccess } from '../../../lib/queryProblems'
 import offerStyles from '../components/OfferForm.module.css'
 import { OFFER_STATUSES, useOffersAddress, type OfferStatus } from '../hooks/useOffersAddress'
 import styles from './MyOffersPage.module.css'

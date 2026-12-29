@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ApiError } from '../../../api/client'
+import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { useMyListings } from '../api/queries'
 import { ListingCard } from '../components/ListingCard'
 import { ListingEditor } from '../components/ListingEditor'
@@ -20,7 +21,7 @@ export function MyListingsPage() {
   const failed = listings.error
   // When only a reload fails, the listings and an open form stay: nobody loses what they typed
   const nothingToShow = failed !== null && !listings.data
-  const noAccess = failed instanceof ApiError && (failed.status === 401 || failed.status === 403)
+  const noAccess = isNoAccess(failed)
 
   const createButton = (
     <Button withIcon onClick={() => setCreating(true)}>
@@ -73,6 +74,7 @@ export function MyListingsPage() {
         subtitle={t('page.intro')}
         actions={showButton ? createButton : undefined}
       />
+      <OldDataNotice queries={[listings]} />
       {content()}
     </div>
   )

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Textarea } from '../../../components/ui'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import type { AdminGuidanceArticle, GuidanceLanguage } from '../api/queries'
 import {
   LIMITS,
@@ -38,6 +39,7 @@ export function TranslationForm({
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<TranslationValues>({
     resolver: zodResolver(translationSchema),
@@ -49,11 +51,12 @@ export function TranslationForm({
     try {
       await onSave(values)
     } catch (error) {
-      for (const field of invalidFields(error)) {
-        if (field === 'title' || field === 'body') {
-          setError(field, { message: 'serverInvalid' })
-        }
-      }
+      const refused = invalidFields(error)
+      markRefusedFields(
+        { setError, getFieldState },
+        (['title', 'body'] as const).filter((field) => refused.includes(field)),
+        'serverInvalid',
+      )
       // Other failures are shown above the form (ActionError); the typed text stays
     }
   })

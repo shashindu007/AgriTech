@@ -8,7 +8,7 @@ import { useListingSearch, type FoundListing } from '../api/queries'
 import { FoundListingCard } from '../components/FoundListingCard'
 import { ListingFilterPanel } from '../components/ListingFilterPanel'
 import { MarketError } from '../components/MarketError'
-import { isNoAccess } from '../components/noAccess'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { reportButtonId } from '../components/reportButtonId'
 import { ReportPanel } from '../components/ReportPanel'
 import {

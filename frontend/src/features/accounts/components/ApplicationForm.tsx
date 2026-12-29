@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
 import { FileUpload } from '../../../components/files'
 import { Alert, Button, Input } from '../../../components/ui'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import { useSaveApplication, type Application } from '../api/application'
 import { useRegisterFormOptions } from '../api/registration'
 import {
@@ -49,6 +50,7 @@ export function ApplicationForm({ application, onDone }: Readonly<ApplicationFor
     register: field,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchemas[role]),
@@ -75,10 +77,12 @@ export function ApplicationForm({ application, onDone }: Readonly<ApplicationFor
       {
         onSuccess: onDone,
         onError: (error) => {
-          for (const invalid of invalidFields(error)) {
-            const name = FIELDS.find((known) => known === invalid)
-            if (name) setError(name, { message: 'serverInvalid' })
-          }
+          const refused = invalidFields(error)
+          markRefusedFields(
+            { setError, getFieldState },
+            FIELDS.filter((known) => refused.includes(known)),
+            'serverInvalid',
+          )
         },
       },
     )

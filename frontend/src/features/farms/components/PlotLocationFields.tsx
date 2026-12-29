@@ -1,6 +1,6 @@
 import type { FieldErrors, UseFormRegister, UseFormSetValue, UseFormTrigger } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { MapView } from '../../../components/map/MapView'
+import { LazyMapView } from '../../../components/map/LazyMapView'
 import { SRI_LANKA_CENTER, SRI_LANKA_ZOOM, type LatLng } from '../../../components/map/mapSettings'
 import { Button, Input } from '../../../components/ui'
 import { coordinateProblem, type PlotFormValues } from '../schemas/farmSchemas'
@@ -49,11 +49,12 @@ export function PlotLocationFields({
     <fieldset className={styles.group}>
       <legend className={styles.legend}>{t('plotForm.location')}</legend>
       <p className={styles.groupHint}>{t('plotForm.locationHint')}</p>
-      <MapView
+      <LazyMapView
         label={t('plotForm.mapLabel')}
         center={pin ?? SRI_LANKA_CENTER}
         zoom={pin ? FIELD_ZOOM : SRI_LANKA_ZOOM}
         pin={pin}
+        unavailableText={t('plotForm.mapUnavailable')}
         onPick={({ lat, lng }) => change(lat.toFixed(DECIMALS), lng.toFixed(DECIMALS))}
       />
       <div className={styles.pair}>

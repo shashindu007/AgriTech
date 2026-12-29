@@ -19,7 +19,7 @@
 - Header: a floating white pill with `--shadow-header`. The active nav item is a filled primary pill.
 - Phone menu: a floating pill bar at the bottom with 5 items (Home, Farm, Market, Prices, Profile),
   with `--shadow-nav`.
-- Inputs are not pills: radius `--radius-input` (16), height at least 52, 1.5px border.
+- Inputs are not pills: radius `--radius-input` (16), height at least 52, 1.5px `--color-border-field`.
   On error, the border and message use `--color-error`.
 - Anything you can tap is at least 44 × 44 px.
 
@@ -30,8 +30,9 @@
   - page title 46 / 30
   - section 24 / 20
   - card title 22 / 20
-  - body 16 / 14
-  - caption 13 / 12
+  - body 16 / 16
+  - caption 14 / 14 (bigger since ATC-102: 12 was too small to read on a phone)
+  - phone menu 14, and 12 on a phone narrower than 400px
 
 ## Status colours
 - Price change chips always show ▲, ▼ or =. Never rely on colour alone.

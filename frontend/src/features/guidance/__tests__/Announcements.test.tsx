@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { REFRESH_URL } from '../../../api/client'
 import i18n from '../../../i18n'
 import { usePreferencesStore } from '../../../stores/preferences'
 import type { AdminAnnouncement } from '../api/announcements'
@@ -43,6 +44,8 @@ beforeEach(() => {
   adminStatus = 200
   districtsStatus = 200
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    // No session to renew: a 401 means signed out
+    if (String(path) === REFRESH_URL) return json(401, { status: 401 })
     const method = init?.method ?? 'GET'
     if (path === '/api/shared/districts') {
       if (districtsStatus !== 200) return json(districtsStatus, { status: districtsStatus })

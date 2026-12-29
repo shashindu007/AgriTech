@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Card } from '../../../components/ui'
+import { Alert, Button, Card, CardSubheading } from '../../../components/ui'
 import { useSessionStore, hasAnyRole } from '../../../stores/session'
 import { usePrivacy, useSavePrivacy, type PrivacyChoices } from '../api/privacy'
 import formStyles from './AccountForm.module.css'
@@ -78,7 +78,7 @@ export function PrivacyCard() {
           </Button>
         </div>
       </form>
-      <h3 className={styles.text}>{t('privacy.previewTitle')}</h3>
+      <CardSubheading className={styles.text}>{t('privacy.previewTitle')}</CardSubheading>
       <dl className={styles.details} aria-live="polite">
         {shown.map(([name, value]) => (
           <div key={name}>

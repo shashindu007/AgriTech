@@ -12,7 +12,7 @@ import { Button } from '../ui'
 import { StoredPhoto } from './StoredPhoto'
 import styles from './Files.module.css'
 
-type UploadError = 'tooLarge' | 'wrongType' | 'unreadable' | 'tooMany' | 'failed'
+type UploadError = 'tooLarge' | 'wrongType' | 'unreadable' | 'tooMany' | 'unavailable' | 'failed'
 
 const ERRORS: Record<string, UploadError> = {
   FILE_TOO_LARGE: 'tooLarge',
@@ -53,6 +53,8 @@ export function FileUpload({
 }: Readonly<FileUploadProps>) {
   const { t } = useTranslation()
   const id = useId()
+  const hintId = `${id}-hint`
+  const errorId = `${id}-error`
   const input = useRef<HTMLInputElement>(null)
   const upload = useUploadFile(purpose)
   const [problem, setProblem] = useState<UploadError>()
@@ -84,8 +86,7 @@ export function FileUpload({
         setPreviews((known) => ({ ...known, [fileId]: url }))
         onChange([...value, fileId])
       },
-      onError: (failure) =>
-        setProblem((failure instanceof ApiError && ERRORS[failure.code ?? '']) || 'failed'),
+      onError: (failure) => setProblem(uploadProblem(failure)),
     })
   }
 
@@ -101,11 +102,18 @@ export function FileUpload({
 
   const message = problem ? t(`upload.${problem}`) : error
   return (
-    <div className={styles.field} role="group" aria-labelledby={id}>
+    <div
+      className={styles.field}
+      role="group"
+      aria-labelledby={id}
+      aria-describedby={message ? `${hintId} ${errorId}` : hintId}
+    >
       <span id={id} className={styles.label}>
         {label}
       </span>
-      <p className={styles.hint}>{hint ?? t('upload.hint')}</p>
+      <p id={hintId} className={styles.hint}>
+        {hint ?? t('upload.hint')}
+      </p>
       {value.length > 0 && (
         <ul className={styles.photos}>
           {value.map((fileId, index) => {
@@ -157,12 +165,19 @@ export function FileUpload({
         </p>
       )}
       {message && (
-        <p role="alert" className={styles.error}>
+        <p id={errorId} role="alert" className={styles.error}>
           {message}
         </p>
       )}
     </div>
   )
+}
+
+/** What went wrong with an upload, so the message gives the right advice. */
+function uploadProblem(failure: Error): UploadError {
+  if (!(failure instanceof ApiError)) return 'failed'
+  // The server or the photo storage does not work, so "check your internet" is wrong (ATC-103)
+  return ERRORS[failure.code ?? ''] ?? (failure.status >= 500 ? 'unavailable' : 'failed')
 }
 
 /** Problems that need no upload to find. The server checks the real content again. */

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { UseFormRegisterReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { nameIn } from '../../lib/names'
@@ -33,6 +34,8 @@ export function DistrictChecks({
   error,
 }: Readonly<DistrictChecksProps>) {
   const { i18n } = useTranslation()
+  const hintId = useId()
+  const errorId = useId()
   const deactivated = saved.filter((id) => !districts.some((district) => district.id === id))
   const choices = [
     ...districts.map((district) => ({
@@ -41,10 +44,15 @@ export function DistrictChecks({
     })),
     ...deactivated.map((id) => ({ id: String(id), name: deactivatedName(id) })),
   ]
+  const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined
   return (
-    <fieldset className={styles.fieldset}>
+    <fieldset className={styles.fieldset} aria-describedby={describedBy}>
       <legend className={styles.legend}>{legend}</legend>
-      {hint && <p className={styles.hint}>{hint}</p>}
+      {hint && (
+        <p id={hintId} className={styles.hint}>
+          {hint}
+        </p>
+      )}
       <Button variant="secondary" onClick={() => button.onClick(choices.map(({ id }) => id))}>
         {button.label}
       </Button>
@@ -57,7 +65,7 @@ export function DistrictChecks({
         ))}
       </div>
       {error && (
-        <p role="alert" className={styles.error}>
+        <p id={errorId} role="alert" className={styles.error}>
           {error}
         </p>
       )}

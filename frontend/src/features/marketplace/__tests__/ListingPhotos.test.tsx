@@ -193,7 +193,7 @@ describe('Photos of a listing (ATC-055)', () => {
 
     finishUpload(json(503, { status: 503, code: 'SERVICE_UNAVAILABLE' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The photo could not be uploaded.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Photos cannot be sent now')
     await waitFor(() => expect(save).toBeEnabled())
   })
 })

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Button, Tile } from '../../../components/ui'
+import { Button, CardSubheading, Tile } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
 import { useRecordPhotos, type CropCycle } from '../api/queries'
 import styles from './RecordPanel.module.css'
@@ -17,7 +17,7 @@ export function PhotoPanel({ cycle, onClose }: Readonly<PhotoPanelProps>) {
 
   return (
     <Tile className={styles.panel}>
-      <h4 className={styles.title}>{t('photo.title')}</h4>
+      <CardSubheading className={styles.title}>{t('photo.title')}</CardSubheading>
       <p>{t('photo.intro')}</p>
       {photos.isPending && <p role="status">{t('photo.loading')}</p>}
       <PhotosLoadError cycleId={id} />

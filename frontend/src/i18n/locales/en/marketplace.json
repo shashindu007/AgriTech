@@ -47,7 +47,7 @@
     "readyBy": "Ready by",
     "readyByHint": "Ready on this date or earlier.",
     "notForSale": "Not for sale now",
-    "listError": "This list could not be loaded.",
+    "listError": "This list could not be loaded. Reload the page to try again.",
     "clear": "Clear filters",
     "noMatchTitle": "No produce matches these filters",
     "noMatchTextTitle": "No produce for “{{text}}” matches these filters",
