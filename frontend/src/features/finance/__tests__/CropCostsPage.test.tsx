@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
 import type { CycleCosts } from '../api/queries'
+import { accessibilityProblems } from '../../../test/axe'
 import { CropCostsPage } from '../pages/CropCostsPage'
 
 // Made-up crops and costs only (docs/rules/README.md)
@@ -196,5 +197,20 @@ describe('What my crops cost', () => {
     renderPage()
 
     expect(await screen.findByText('Sign in as a farmer')).toBeInTheDocument()
+  })
+
+  it('has no accessibility mistakes (ATC-105)', async () => {
+    renderPage()
+    await screen.findByRole('heading', { name: 'Test Beans' })
+
+    expect(await accessibilityProblems()).toEqual([])
+  })
+
+  it('shows one date when all costs are from the same day (ATC-105)', async () => {
+    answer = () =>
+      json(200, [{ ...beans, firstExpenseDate: '2026-12-02', lastExpenseDate: '2026-12-02' }])
+    renderPage()
+
+    expect(await screen.findByText(/costs saved · Wed 2 Dec$/)).toBeVisible()
   })
 })

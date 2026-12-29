@@ -53,10 +53,12 @@ export function CycleCostsCard({ cycle }: Readonly<CycleCostsCardProps>) {
             {cycle.firstExpenseDate && cycle.lastExpenseDate && (
               <>
                 {' · '}
-                {t('cycle.between', {
-                  first: formatReportDate(cycle.firstExpenseDate),
-                  last: formatReportDate(cycle.lastExpenseDate),
-                })}
+                {cycle.firstExpenseDate === cycle.lastExpenseDate
+                  ? formatReportDate(cycle.firstExpenseDate)
+                  : t('cycle.between', {
+                      first: formatReportDate(cycle.firstExpenseDate),
+                      last: formatReportDate(cycle.lastExpenseDate),
+                    })}
               </>
             )}
           </p>
