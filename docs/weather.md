@@ -183,6 +183,8 @@ After each check the same job tells the farmers about new risks (`AlertNotificat
 - It opens `/weather?plotId=7&alert=HEAVY_RAIN:2027-01-01`. When that alert is not in the list any more, the page says
   so, but not why: the forecast may have changed, or the farmer hid it or finished the crop.
 - The message never has a place, a district or coordinates.
+- A farmer can switch these messages off in the notification settings (ATC-086). The weather page still shows the
+  alerts. After switching on again, the next run tells about the risks that are still there.
 
 Only in the app: a farmer who does not open it sees nothing. Official warnings are not in the bell yet.
 

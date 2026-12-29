@@ -37,6 +37,10 @@
         "name": "Farm work reminders",
         "about": "When it is time for work you planned, such as watering."
       },
+      "WEATHER_ALERT": {
+        "name": "Weather alerts",
+        "about": "When the forecast shows a risk for your crops, such as heavy rain."
+      },
       "OFFER_UPDATE": {
         "name": "Offers",
         "about": "When an offer is made, changed or answered, and when it is about to end."
