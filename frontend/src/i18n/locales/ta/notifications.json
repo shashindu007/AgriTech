@@ -184,5 +184,9 @@
   },
   "PRICE_ALERT": {
     "title": "Price alert"
+  },
+  "GUIDANCE_REVIEW": {
+    "PUBLISHED": "Your advice is published",
+    "SENT_BACK": "Your advice was sent back"
   }
 }

@@ -9,6 +9,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Something that gets the focus never stops under the header or the phone menu (ATC-105) */
+  scroll-padding: calc(var(--tap-min) + var(--tap-min)) 0;
 }
 
 body {

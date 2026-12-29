@@ -32,9 +32,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Review and publish guidance (ATC-042). Only administrators write, review and publish
- * guidance in Release 1 (Architecture Design 12.1, row 5); officer drafting comes with
- * ATC-041 in Release 2.
+ * Review and publish guidance (ATC-042). Only administrators do this. Officers write
+ * drafts with {@link MyGuidanceController} (ATC-041).
  * <p>
  * A wrong step for the article's status (for example publishing a draft that was not
  * reviewed) is a 409 with what to do instead.
@@ -60,7 +59,7 @@ class AdminGuidanceController {
 					required = false) ArticleStatus status,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-		return this.service.list(status, page, size);
+		return this.service.list(status, null, page, size);
 	}
 
 	@GetMapping("/form-options")

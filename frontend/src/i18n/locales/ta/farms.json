@@ -1,16 +1,17 @@
 {
   "page": {
-    "openCalendar": "Open my farm calendar",
-    "openReminders": "Open my reminders",
+    "openCalendar": "Farm calendar",
+    "openReminders": "Reminders",
     "title": "My farm",
     "intro": "Your farms and the plots on them. Only you can see them.",
     "addFarm": "Add a farm",
     "loading": "Loading your farms…",
-    "openCrops": "See my crops",
+    "openCrops": "My crops",
     "areaUnit": "Show areas in",
     "areaAsEntered": "As entered",
-    "openCosts": "See what my crops cost",
-    "openIncome": "My income"
+    "openCosts": "Crop costs",
+    "openIncome": "My income",
+    "links": "Pages about my farm"
   },
   "empty": {
     "title": "No farms yet",

@@ -21,4 +21,7 @@ public interface CropCyclesApi {
 	 */
 	List<ActiveCrop> findActiveOnPlots(Collection<Long> plotIds);
 
+	/** How many crops all farmers grow now, for the platform statistics (ATC-096). */
+	long countActive();
+
 }

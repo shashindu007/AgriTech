@@ -40,6 +40,28 @@
   margin-top: var(--space-2);
 }
 
+/* Whether we tell the farmer (ATC-089): quiet, because the work itself matters more */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.notice svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+
+/* Easy to tap on a phone */
+.notice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
 /* Opened from a notification (ATC-085) */
 .pointedAt {
   outline: 2px solid var(--color-primary);

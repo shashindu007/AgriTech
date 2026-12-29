@@ -89,7 +89,7 @@ export function useGuidanceFilterOptions() {
   })
 }
 
-// ---- Administrators: review and publish guidance (ATC-042) ----
+// ---- Write and review guidance: administrators (ATC-042) and officers (ATC-041) ----
 
 export type AdminGuidanceList = components['schemas']['AdminGuidanceListResponse']
 export type AdminGuidanceSummary = components['schemas']['AdminGuidanceSummary']
@@ -107,50 +107,58 @@ export const ARTICLE_STATUSES = [
   'ARCHIVED',
 ] as const satisfies readonly ArticleStatus[]
 
-export const ADMIN_GUIDANCE_PATH = '/api/admin/guidance/articles'
+/**
+ * Who works on the articles: administrators on all of them, or an officer on their own (ATC-041).
+ * The server answers an officer with the same article, only without the reviewers and versions.
+ */
+export type GuidanceDesk = 'admin' | 'mine'
 
-export const adminGuidanceKeys = {
-  all: ['admin-guidance'] as const,
-  page: (status: ArticleStatus | undefined, page: number) =>
-    ['admin-guidance', 'list', { status, page, size: PAGE_SIZE }] as const,
-  article: (id: number) => ['admin-guidance', 'article', id] as const,
-  formOptions: ['admin-guidance', 'form-options'] as const,
+export const DESK_PATHS: Record<GuidanceDesk, string> = {
+  admin: '/api/admin/guidance/articles',
+  mine: '/api/guidance/articles/mine',
 }
 
-/** The admin list address, with the status only when one is chosen. */
-export function adminGuidanceListPath(status: ArticleStatus | undefined, page: number): string {
+export const deskKeys = {
+  all: ['guidance-desk'] as const,
+  page: (desk: GuidanceDesk, status: ArticleStatus | undefined, page: number) =>
+    ['guidance-desk', desk, 'list', { status, page, size: PAGE_SIZE }] as const,
+  article: (desk: GuidanceDesk, id: number) => ['guidance-desk', desk, 'article', id] as const,
+  formOptions: (desk: GuidanceDesk) => ['guidance-desk', desk, 'form-options'] as const,
+}
+
+/** The list address of a desk, with the status only when one is chosen. */
+function deskListPath(desk: GuidanceDesk, status: ArticleStatus | undefined, page: number): string {
   const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) })
   if (status) {
     params.set('status', status)
   }
-  return `${ADMIN_GUIDANCE_PATH}?${params.toString()}`
+  return `${DESK_PATHS[desk]}?${params.toString()}`
 }
 
 /** Articles in any status (or one status), newest change first. */
-export function useAdminGuidanceList(status: ArticleStatus | undefined, page: number) {
+export function useDeskList(desk: GuidanceDesk, status: ArticleStatus | undefined, page: number) {
   return useQuery({
-    queryKey: adminGuidanceKeys.page(status, page),
-    queryFn: ({ signal }) =>
-      api.get<AdminGuidanceList>(adminGuidanceListPath(status, page), signal),
+    queryKey: deskKeys.page(desk, status, page),
+    queryFn: ({ signal }) => api.get<AdminGuidanceList>(deskListPath(desk, status, page), signal),
     placeholderData: keepPreviousData,
   })
 }
 
 /** One article in any status, with its text and review details. */
-export function useAdminGuidanceArticle(id: number | undefined) {
+export function useDeskArticle(desk: GuidanceDesk, id: number | undefined) {
   return useQuery({
-    queryKey: adminGuidanceKeys.article(id ?? 0),
-    queryFn: ({ signal }) => api.get<AdminGuidanceArticle>(`${ADMIN_GUIDANCE_PATH}/${id}`, signal),
+    queryKey: deskKeys.article(desk, id ?? 0),
+    queryFn: ({ signal }) => api.get<AdminGuidanceArticle>(`${DESK_PATHS[desk]}/${id}`, signal),
     enabled: id !== undefined,
   })
 }
 
 /** Every crop, for the article form. The list rarely changes. */
-export function useGuidanceFormOptions() {
+export function useGuidanceFormOptions(desk: GuidanceDesk) {
   return useQuery({
-    queryKey: adminGuidanceKeys.formOptions,
+    queryKey: deskKeys.formOptions(desk),
     queryFn: ({ signal }) =>
-      api.get<GuidanceFormOptions>(`${ADMIN_GUIDANCE_PATH}/form-options`, signal),
+      api.get<GuidanceFormOptions>(`${DESK_PATHS[desk]}/form-options`, signal),
     staleTime: 5 * 60 * 1000,
   })
 }

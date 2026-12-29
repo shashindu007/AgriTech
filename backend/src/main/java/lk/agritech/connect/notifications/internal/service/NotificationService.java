@@ -3,6 +3,7 @@ package lk.agritech.connect.notifications.internal.service;
 import java.util.List;
 
 import lk.agritech.connect.notifications.NewNotification;
+import lk.agritech.connect.notifications.NotificationType;
 import lk.agritech.connect.notifications.NotificationsApi;
 import lk.agritech.connect.notifications.SendResult;
 import lk.agritech.connect.notifications.internal.repository.NotificationQueries;
@@ -35,6 +36,12 @@ public class NotificationService implements NotificationsApi {
 			return SendResult.SWITCHED_OFF;
 		}
 		return this.notifications.insert(notification) ? SendResult.SENT : SendResult.ALREADY_SENT;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public boolean isWanted(long userId, NotificationType type) {
+		return this.preferences.wants(userId, type);
 	}
 
 	/** One page of my notifications, the newest first. */
