@@ -3,6 +3,9 @@ package lk.agritech.connect.shared.error;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
+import java.sql.SQLException;
+import java.util.List;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
@@ -11,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
@@ -71,6 +75,22 @@ class ErrorHandlingTests {
 			.exchange();
 
 		assertProblem(result, HttpStatus.BAD_REQUEST, "BAD_REQUEST");
+	}
+
+	@Test
+	void aNullCharacterThatTheDatabaseRefusesIsBadRequest() {
+		for (String state : List.of("22021", "22P05")) {
+			assertProblem(this.mvc.get().uri("/test/database?state=" + state).exchange(), HttpStatus.BAD_REQUEST,
+					"BAD_REQUEST");
+		}
+	}
+
+	@Test
+	void everyOtherDatabaseErrorIsOurs() {
+		MvcTestResult result = this.mvc.get().uri("/test/database?state=23505").exchange();
+
+		assertProblem(result, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR");
+		assertThat(result).bodyText().doesNotContain("secret");
 	}
 
 	@Test
@@ -158,6 +178,11 @@ class ErrorHandlingTests {
 		@GetMapping("/test/crash")
 		String crash() {
 			throw new IllegalStateException("secret database detail");
+		}
+
+		@GetMapping("/test/database")
+		String database(@RequestParam String state) {
+			throw new DataIntegrityViolationException("refused", new SQLException("secret database detail", state));
 		}
 
 		@GetMapping("/test/forbidden")

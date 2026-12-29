@@ -1,11 +1,14 @@
 package lk.agritech.connect.shared.error;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -38,6 +41,9 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+	/** What PostgreSQL answers to a null character in a text, and in JSON. */
+	private static final Set<String> NULL_CHARACTER_STATES = Set.of("22021", "22P05");
+
 	@ExceptionHandler(ApiException.class)
 	ProblemDetail handleApiException(ApiException ex) {
 		if (ex instanceof InvalidInputException invalid) {
@@ -49,6 +55,19 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
 		return ApiProblem.of(ErrorCode.BAD_REQUEST, "'" + ex.getName() + "' has the wrong format.");
+	}
+
+	/**
+	 * PostgreSQL cannot save the null character. Nobody types one, only a program that
+	 * looks for weak places, so it is a wrong request and not our mistake. Other database
+	 * errors are ours.
+	 */
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	ProblemDetail handleRefusedByDatabase(DataIntegrityViolationException ex) throws Exception {
+		if (ex.getRootCause() instanceof SQLException sql && NULL_CHARACTER_STATES.contains(sql.getSQLState())) {
+			return ApiProblem.of(ErrorCode.BAD_REQUEST, "Remove special control characters from the text.");
+		}
+		return handleUnexpected(ex);
 	}
 
 	@ExceptionHandler(Exception.class)
