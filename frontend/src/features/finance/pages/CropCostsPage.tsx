@@ -85,7 +85,15 @@ export function CropCostsPage() {
       <Link to="/farm" className={styles.link}>
         {t('page.back')}
       </Link>
-      <PageHeader title={t('page.title')} subtitle={t('page.intro')} />
+      <PageHeader
+        title={t('page.title')}
+        subtitle={t('page.intro')}
+        actions={
+          <Link to="/farm/summary" className={styles.link}>
+            {t('summary.open')}
+          </Link>
+        }
+      />
       {content()}
     </div>
   )

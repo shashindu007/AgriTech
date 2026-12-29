@@ -49,3 +49,17 @@
     padding: var(--space-7);
   }
 }
+
+/* On paper a browser leaves out background colours, so a tile gets a line around it */
+@media print {
+  .card {
+    gap: var(--space-2);
+    padding: 0;
+    border: 0;
+  }
+
+  .tile {
+    border: 1px solid var(--color-border);
+    break-inside: avoid;
+  }
+}
