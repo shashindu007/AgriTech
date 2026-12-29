@@ -60,12 +60,12 @@
   },
   "profile": {
     "title": "Profile",
+    "saved": "Your details are saved.",
     "signedInAs": "Your account",
     "name": "Name",
     "email": "Email address",
     "signOut": "Sign out",
-    "signingOut": "Signing out…",
-    "saved": "Your details are saved."
+    "signingOut": "Signing out…"
   },
   "profileFields": {
     "dealerBusinessName": "Business name",

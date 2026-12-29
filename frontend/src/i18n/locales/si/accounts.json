@@ -60,12 +60,12 @@
   },
   "profile": {
     "title": "පැතිකඩ",
+    "saved": "ඔබේ විස්තර සුරැකිණි.",
     "signedInAs": "ඔබේ ගිණුම",
     "name": "නම",
     "email": "විද්‍යුත් තැපැල් ලිපිනය",
     "signOut": "වරන්න",
-    "signingOut": "වරනය වෙමින්…",
-    "saved": "ඔබේ විස්තර සුරැකිණි."
+    "signingOut": "වරනය වෙමින්…"
   },
   "profileFields": {
     "dealerBusinessName": "ව්‍යාපාරයේ නම",
