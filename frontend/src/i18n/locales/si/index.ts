@@ -9,6 +9,7 @@ import finance from './finance.json'
 import guidance from './guidance.json'
 import marketplace from './marketplace.json'
 import notifications from './notifications.json'
+import priceAlerts from './priceAlerts.json'
 import prices from './prices.json'
 import reminders from './reminders.json'
 import timeline from './timeline.json'
@@ -26,6 +27,7 @@ export default {
   guidance,
   marketplace,
   notifications,
+  priceAlerts,
   prices,
   reminders,
   timeline,
