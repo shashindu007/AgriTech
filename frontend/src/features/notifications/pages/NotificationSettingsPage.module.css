@@ -1,0 +1,104 @@
+/* Notification settings (ATC-086): one column, and the whole row can be tapped. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 760px;
+}
+
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 700;
+}
+
+.choice,
+.always li {
+  display: flex;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-tile);
+  background: var(--color-ground);
+}
+
+.choice {
+  align-items: center;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.choice:hover {
+  border-color: var(--color-primary);
+}
+
+.choice:focus-within {
+  border-color: var(--color-primary);
+}
+
+.choice input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.name,
+.about {
+  display: block;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.about {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+
+.save {
+  align-self: flex-start;
+}
+
+.text {
+  margin: 0;
+}
+
+.always {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.always li {
+  flex-direction: column;
+  gap: 0;
+}

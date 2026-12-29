@@ -43,6 +43,7 @@ public class OfferQueries {
 	private static final String EXPIRE_OLD = """
 			update offers set status = 'EXPIRED', updated_at = now()
 			where listing_id = :listingId and buyer_id = :buyerId and status = 'PENDING' and expires_at < now()
+			returning id
 			""";
 
 	/**
@@ -52,6 +53,7 @@ public class OfferQueries {
 	private static final String EXPIRE_OVER = """
 			update offers set status = 'EXPIRED', updated_at = now()
 			where status = 'PENDING' and expires_at < now()
+			returning id
 			""";
 
 	/**
@@ -197,14 +199,22 @@ public class OfferQueries {
 	/**
 	 * Closes the buyer's own offer on this listing when its time is over, so the buyer
 	 * can send a new one before {@link #expireOver} has run.
+	 * @return the IDs of the closed offers
 	 */
-	public void expireOld(long listingId, long buyerId) {
-		this.jdbc.sql(EXPIRE_OLD).param("listingId", listingId).param("buyerId", buyerId).update();
+	public List<Long> expireOld(long listingId, long buyerId) {
+		return this.jdbc.sql(EXPIRE_OLD)
+			.param("listingId", listingId)
+			.param("buyerId", buyerId)
+			.query(Long.class)
+			.list();
 	}
 
-	/** Closes every open offer whose time is over (ATC-067). */
-	public void expireOver() {
-		this.jdbc.sql(EXPIRE_OVER).update();
+	/**
+	 * Closes every open offer whose time is over (ATC-067).
+	 * @return the IDs of the closed offers
+	 */
+	public List<Long> expireOver() {
+		return this.jdbc.sql(EXPIRE_OVER).query(Long.class).list();
 	}
 
 	/** The open offers that end at this time or before it. */
