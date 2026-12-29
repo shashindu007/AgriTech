@@ -119,6 +119,7 @@ describe('Who may see what (ATC-009)', () => {
     ['/admin/guidance', ['ADMIN']],
     ['/admin/guidance/new', ['ADMIN']],
     ['/admin/announcements', ['ADMIN']],
+    ['/admin/statistics', ['ADMIN']],
     ['/announcements', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/profile', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/notifications', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],

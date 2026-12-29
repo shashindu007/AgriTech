@@ -1,0 +1,138 @@
+/* The platform statistics page (ATC-096). Phone first; only design tokens. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 960px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+/* Stretch: a tile centres its content */
+.stat {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--space-1);
+}
+
+.stat dt {
+  font-weight: 700;
+}
+
+.stats dd,
+.roles dd {
+  margin: 0;
+}
+
+.value {
+  color: var(--color-primary-dark);
+  font-size: var(--text-page-title);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  color: var(--color-text-muted);
+}
+
+.quiet,
+.tooltip p {
+  margin: 0;
+}
+
+.heading {
+  margin-top: var(--space-3);
+}
+
+.roles {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.roles div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.roles dd {
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Keeps the place of the chart, so the page does not jump when it arrives */
+.chartLoading {
+  min-height: 220px;
+}
+
+/* Recharts draws plain SVG. These rules give it the design system colours, because SVG attributes
+   cannot read CSS variables. */
+.chart {
+  width: 100%;
+  min-width: 0;
+}
+
+.chart :global(.recharts-cartesian-grid line) {
+  stroke: var(--color-divider);
+}
+
+.chart :global(.recharts-cartesian-axis-line) {
+  stroke: var(--color-border);
+}
+
+.chart :global(.recharts-cartesian-axis-tick-value) {
+  fill: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+
+.chart :global(.recharts-bar-rectangle path) {
+  fill: var(--color-primary);
+}
+
+.chart :global(.recharts-tooltip-cursor) {
+  fill: var(--color-primary-tint);
+}
+
+.tooltip {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+  font-size: var(--text-caption);
+}
+
+.tooltipDay {
+  font-weight: 700;
+}
+
+.table summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-primary);
+  font-weight: 700;
+  cursor: pointer;
+}

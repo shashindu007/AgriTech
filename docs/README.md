@@ -22,3 +22,4 @@
 | `testing.md`           | How to write backend tests (`@IntegrationTest`, `@ModuleTest`, coverage report) and run the browser tests |
 | `uploads.md`           | Photo uploads: what is checked, how a module uses them, the R2 buckets |
 | `weather.md`           | Weather forecast: caching, what is in Valkey, Open-Meteo terms                 |
+| `statistics.md`         | What each number on the platform statistics page counts, and how to add one          |
