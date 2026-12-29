@@ -64,7 +64,8 @@
     "name": "Name",
     "email": "Email address",
     "signOut": "Sign out",
-    "signingOut": "Signing out…"
+    "signingOut": "Signing out…",
+    "saved": "Your details are saved."
   },
   "profileFields": {
     "dealerBusinessName": "Business name",
@@ -85,7 +86,13 @@
     "about": "About your farm (optional)",
     "aboutHint": "For example what you grow. At most 500 characters.",
     "loading": "Loading your farmer details…",
-    "changeWarning": "If you change your name or phone number, you have to ask to be verified again."
+    "changeWarning": "If you change your name or phone number, you have to ask to be verified again.",
+    "view": {
+      "village": "Village or town",
+      "phone": "Phone number",
+      "farmingSince": "Farming since",
+      "about": "About your farm"
+    }
   },
   "privacy": {
     "title": "What others see",
@@ -120,7 +127,11 @@
     "cancel": "Cancel",
     "loading": "Loading your details…",
     "tryAgain": "Try again",
-    "changeWarning": "If you change your name, business name or phone number, you have to ask to be verified again."
+    "changeWarning": "If you change your name, business name or phone number, you have to ask to be verified again.",
+    "view": {
+      "businessName": "Business name",
+      "phone": "Phone number"
+    }
   },
   "verification": {
     "title": "Verification",

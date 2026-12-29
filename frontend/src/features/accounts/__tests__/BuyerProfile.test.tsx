@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../../../stores/session'
 import type { BuyerProfile } from '../api/buyerProfile'
 import { ProfilePage } from '../pages/ProfilePage'
+import { accessibilityProblems } from '../../../test/axe'
 
 const URL = '/api/accounts/buyer-profile'
 
@@ -183,5 +184,43 @@ describe('Buyer profile (ATC-007)', () => {
         'If you change your name, business name or phone number, you have to ask to be verified again.',
       ),
     ).toBeInTheDocument()
+  })
+})
+
+describe('Buyer profile without a mouse, and after a problem (ATC-105)', () => {
+  it('moves to the form and back, and says that the details are saved', async () => {
+    changeAnswer = (body) => json(200, { ...saved, ...(body as object) })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Change details' }))
+    expect(document.activeElement).toContainElement(screen.getByLabelText('Your district'))
+    await waitFor(() => expect(screen.getByLabelText('Your district')).toHaveValue('4'))
+    expect(await accessibilityProblems()).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Your details are saved.')).toBeVisible()
+    expect(document.activeElement).toContainElement(
+      screen.getByRole('button', { name: 'Change details' }),
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Change details' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('Your details are saved.')).not.toBeInTheDocument()
+  })
+
+  it('loads the details again after a problem', async () => {
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
+      path === URL ? json(500, { status: 500 }) : answer(path, init),
+    )
+    renderPage()
+    const card = (await screen.findByText(/details could not be loaded/i)).closest(
+      'section',
+    ) as HTMLElement
+    vi.stubGlobal('fetch', answer)
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('button', { name: 'Change details' })).toBeVisible()
   })
 })
