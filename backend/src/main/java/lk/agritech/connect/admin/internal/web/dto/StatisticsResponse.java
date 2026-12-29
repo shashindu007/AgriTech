@@ -25,7 +25,7 @@ public record StatisticsResponse(Instant readAt, Now now, Period period) {
 			long growingCrops, @Schema(description = "Listings that buyers can see.") long listings,
 			@Schema(description = "Agreed, but not completed or cancelled yet.") long openOrders,
 			@Schema(description = "What was agreed for the open orders, in rupees. Not a completed sale.") BigDecimal openOrdersValue,
-			@Schema(description = "Alerts for today or later that farmers can see.") long weatherAlerts) {
+			@Schema(description = "Weather alerts for today or later on growing crops, one for each crop and day.") long weatherAlerts) {
 
 	}
 

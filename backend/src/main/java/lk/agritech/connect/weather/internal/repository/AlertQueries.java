@@ -74,12 +74,13 @@ public class AlertQueries {
 			order by a.forecast_date, a.rule_id, a.id
 			""";
 
-	/** The alerts of all farmers that {@link #SELECT_OPEN} would show. */
+	/** The open alerts of these crops, one for each crop and day (ATC-096). */
 	private static final String COUNT_OPEN = """
 			select count(*)
 			from weather_alerts a
 			    join weather_alert_rules r on r.id = a.rule_id
-			where a.forecast_date >= :today
+			where a.crop_cycle_id = any (cast(:cycleIds as bigint[]))
+			  and a.forecast_date >= :today
 			  and a.withdrawn_at is null
 			  and a.dismissed_at is null
 			  and r.is_active
@@ -147,9 +148,19 @@ public class AlertQueries {
 			.list();
 	}
 
-	/** How many alerts all farmers together have from today on (ATC-096). */
-	public long countOpen(LocalDate today) {
-		return this.jdbc.sql(COUNT_OPEN).param("today", today).query(Long.class).single();
+	/**
+	 * How many alerts these crops have from today on (ATC-096).
+	 * @param cycleIds the crops that grow now on plots in use
+	 */
+	public long countOpen(Collection<Long> cycleIds, LocalDate today) {
+		if (cycleIds.isEmpty()) {
+			return 0;
+		}
+		return this.jdbc.sql(COUNT_OPEN)
+			.param("cycleIds", cycleIds.toArray(Long[]::new))
+			.param("today", today)
+			.query(Long.class)
+			.single();
 	}
 
 	/**

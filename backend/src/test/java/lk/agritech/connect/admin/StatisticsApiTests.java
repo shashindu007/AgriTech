@@ -59,6 +59,8 @@ class StatisticsApiTests {
 
 	private long buyer;
 
+	private long farm;
+
 	private long plot;
 
 	private int beans;
@@ -69,7 +71,8 @@ class StatisticsApiTests {
 		deleteAll();
 		this.farmer = this.farms.farmer();
 		this.buyer = this.farms.farmer();
-		this.plot = this.farms.plot(this.farms.farm(this.farmer, "Test Farm"), "Test Field");
+		this.farm = this.farms.farm(this.farmer, "Test Farm");
+		this.plot = this.farms.plot(this.farm, "Test Field");
 		this.beans = this.jdbc.queryForObject(
 				"insert into crops (name_en, category) values ('Test Beans', 'VEGETABLE') returning id", Integer.class);
 	}
@@ -151,13 +154,29 @@ class StatisticsApiTests {
 	}
 
 	@Test
-	void countsOnlyTheWeatherAlertsThatFarmersCanSee() {
+	void countsOnlyTheWeatherAlertsOfGrowingCrops() {
 		long cycle = cycle("ACTIVE");
 		alert(cycle, this.today, null, null);
 		alert(cycle, this.today.plusDays(1), null, null);
 		alert(cycle, this.today.minusDays(1), null, null);
 		alert(cycle, this.today.plusDays(2), OffsetDateTime.now(), null);
 		alert(cycle, this.today.plusDays(3), null, OffsetDateTime.now());
+		// The farmer's alert page hides these two, so they do not count either
+		alert(cycle("COMPLETED"), this.today, null, null);
+		long removedPlot = this.farms.plot(this.farm, "Old Field");
+		alert(cycle(removedPlot, "ACTIVE"), this.today, null, null);
+		this.jdbc.update("update plots set archived_at = now() where id = ?", removedPlot);
+
+		assertThat(JsonPath.<Integer>read(read(7), "$.now.weatherAlerts")).isEqualTo(2);
+	}
+
+	/** One for each crop and day: the farmer sees these two as one entry. */
+	@Test
+	void countsEachCropOnItsOwn() {
+		long beansOnOnePlot = cycle("ACTIVE");
+		long beansOnAnother = cycle(this.farms.plot(this.farm, "Second Field"), "ACTIVE");
+		alert(beansOnOnePlot, this.today, null, null);
+		alert(beansOnAnother, this.today, null, null);
 
 		assertThat(JsonPath.<Integer>read(read(7), "$.now.weatherAlerts")).isEqualTo(2);
 	}
@@ -228,10 +247,14 @@ class StatisticsApiTests {
 	}
 
 	private long cycle(String status) {
+		return cycle(this.plot, status);
+	}
+
+	private long cycle(long plotId, String status) {
 		return this.jdbc.queryForObject("""
 				insert into crop_cycles (plot_id, crop_id, planting_date, expected_harvest_date, status)
 				values (?, ?, date '2026-12-01', date '2027-03-01', ?) returning id
-				""", Long.class, this.plot, this.beans, status);
+				""", Long.class, plotId, this.beans, status);
 	}
 
 	private long listing(long cycle, String status) {
@@ -261,8 +284,9 @@ class StatisticsApiTests {
 		this.jdbc.update("""
 				insert into weather_alerts (plot_id, crop_cycle_id, rule_id, forecast_date, forecast_value,
 				                            forecast_fetched_at, withdrawn_at, dismissed_at)
-				select ?, ?, min(id), ?, 60, now(), ?, ? from weather_alert_rules where is_active
-				""", this.plot, cycle, day, withdrawnAt, dismissedAt);
+				select c.plot_id, c.id, (select min(id) from weather_alert_rules where is_active), ?, 60, now(), ?, ?
+				from crop_cycles c where c.id = ?
+				""", day, withdrawnAt, dismissedAt, cycle);
 	}
 
 	private String read(int days) {
