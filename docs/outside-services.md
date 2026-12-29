@@ -13,7 +13,7 @@ The app uses services that we do not control. When one of them stops, three thin
 | Open-Meteo (weather) | The last saved forecast, marked "This is an old forecast" with its update time. Without one: "The weather service is not available now" | Everything. The server asks again after 1 minute ([weather.md](weather.md)) |
 | OpenStreetMap (map) | "The map cannot be shown now", with "Try again". The coordinates can be typed, and the location is optional | The plot is saved with or without a location. A tap on the empty map saves nothing |
 | Cloudflare R2 (photos) | "Photos cannot be sent now" at an upload. "The photo cannot be shown now" in place of a picture | What was typed in the form. The server saves no record of a photo that was not stored ([uploads.md](uploads.md)) |
-| Email | Nothing on the screen: the email is sent in the background after the change is saved | The change itself. The failure is in the server log. **The email is not sent again** |
+| Email | Nothing on the screen: the email is sent in the background after the change is saved | The change itself. Emails about news are tried again for up to 3 hours ([notifications.md](notifications.md#emails)). For the others the failure is in the server log, and **the email is not sent again** |
 | Valkey | Nothing. Weather pages can be slower | Everything. Sign-in attempts are counted on each server until it is back |
 | Our own server | An error with "Try again" when nothing was loaded yet, or the old-data notice below | Open forms, with everything typed in them |
 
