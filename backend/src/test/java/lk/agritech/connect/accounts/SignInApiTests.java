@@ -61,7 +61,7 @@ class SignInApiTests {
 		this.jdbc.update("delete from farmer_profiles");
 		this.jdbc.update("delete from user_roles");
 		this.jdbc.update("delete from users");
-		Set<String> counts = this.redis.keys("accounts:sign-in:*");
+		Set<String> counts = this.redis.keys("limits:v1:sign-in*");
 		this.redis.delete(counts);
 	}
 
@@ -135,7 +135,7 @@ class SignInApiTests {
 		assertWrongDetails(signIn("nobody@example.com", PASSWORD));
 		assertThat(signInFrom("203.0.113.7", EMAIL, PASSWORD)).hasStatusOk();
 		// The counts are in Valkey, without the email address
-		assertThat(this.redis.keys("accounts:sign-in:*")).isNotEmpty().noneMatch((key) -> key.contains("@"));
+		assertThat(this.redis.keys("limits:v1:sign-in*")).isNotEmpty().noneMatch((key) -> key.contains("@"));
 	}
 
 	@Test

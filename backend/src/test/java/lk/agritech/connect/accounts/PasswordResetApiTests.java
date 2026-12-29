@@ -68,7 +68,7 @@ class PasswordResetApiTests {
 		this.jdbc.update("delete from farmer_profiles");
 		this.jdbc.update("delete from user_roles");
 		this.jdbc.update("delete from users");
-		this.redis.delete(this.redis.keys("accounts:sign-in:*"));
+		this.redis.delete(this.redis.keys("limits:v1:sign-in*"));
 	}
 
 	@Test

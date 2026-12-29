@@ -1,0 +1,62 @@
+package lk.agritech.connect.shared.limit;
+
+import java.time.Duration;
+import java.util.Set;
+
+import lk.agritech.connect.IntegrationTest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Counting in a real Valkey (ATC-100). */
+@IntegrationTest
+class RateLimiterTests {
+
+	private static final String WHAT = "test-limit";
+
+	private static final String WHO = "203.0.113.7";
+
+	private static final Limit THREE = new Limit(3, Duration.ofMinutes(1));
+
+	@Autowired
+	private RateLimiter limiter;
+
+	@Autowired
+	private StringRedisTemplate redis;
+
+	@AfterEach
+	void cleanUp() {
+		this.redis.delete(counts());
+	}
+
+	@Test
+	void saysHowLongToWait() {
+		for (int i = 0; i < 3; i++) {
+			assertThat(this.limiter.count(WHAT, WHO, THREE)).isZero();
+		}
+
+		// One more every 20 seconds
+		assertThat(this.limiter.count(WHAT, WHO, THREE)).isBetween(Duration.ofSeconds(15), Duration.ofSeconds(20));
+		assertThat(this.limiter.count(WHAT, "203.0.113.8", THREE)).isZero();
+
+		this.limiter.forget(WHAT, WHO);
+		assertThat(this.limiter.count(WHAT, WHO, THREE)).isZero();
+	}
+
+	@Test
+	void keepsNoAddressAndDeletesOldCounts() {
+		this.limiter.count(WHAT, WHO, THREE);
+
+		assertThat(counts()).hasSize(1).noneMatch((key) -> key.contains(WHO));
+		counts().forEach((key) -> assertThat(this.redis.getExpire(key)).isBetween(1L, 180L));
+	}
+
+	private Set<String> counts() {
+		return this.redis.keys("limits:v1:" + WHAT + "*");
+	}
+
+}
