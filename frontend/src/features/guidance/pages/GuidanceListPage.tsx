@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Button, Card, EmptyState, PageHeader, Pager } from '../../../components/ui'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { guidanceLanguage, useGuidanceList } from '../api/queries'
 import { GuidanceFilterPanel } from '../components/GuidanceFilterPanel'
 import { GuidanceStatus } from '../components/GuidanceStatus'
@@ -37,6 +39,7 @@ export function GuidanceListPage() {
         onClear={clearFilters}
         hasFilters={hasFilters}
       />
+      <OldDataNotice queries={[list]} />
       <ListContent
         query={list}
         page={page}
@@ -69,7 +72,7 @@ function ListContent({
 }: Readonly<ListContentProps>) {
   const { t } = useTranslation('guidance')
 
-  if (query.isPending || query.isError) {
+  if (!query.data || isNoAccess(query.error)) {
     return (
       <GuidanceStatus
         pending={query.isPending}

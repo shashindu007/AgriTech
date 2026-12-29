@@ -44,7 +44,7 @@
     "send": "Send the link",
     "sending": "Sending…",
     "sentTitle": "Check your email",
-    "sentText": "If an account has this email address, a link is on its way. It works once, for 30 minutes. If you do not see it, look in the spam folder too.",
+    "sentText": "If an account has this email address, a link is on its way. It works once, for 30 minutes. If you do not see it, look in the spam folder too. If nothing comes in a few minutes, ask for a new link.",
     "backToSignIn": "Back to sign-in",
     "chooseTitle": "Choose a new password",
     "chooseIntro": "After saving, you are signed out on every device. Then sign in with the new password.",

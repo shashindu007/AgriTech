@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { comeBack } from '../../../test/comeBack'
 import type { GuidanceArticle, GuidanceList, GuidanceSummary } from '../api/queries'
 import { readGuidanceFilters } from '../hooks/useGuidanceFilters'
 import { guidanceRoutes } from '../routes'
@@ -456,5 +457,24 @@ describe('readGuidanceFilters', () => {
     expect(
       readGuidanceFilters(new URLSearchParams('cropId=0&stage=SOWING&topic=WEEDING&districtId=x')),
     ).toEqual({})
+  })
+})
+
+describe('Guidance when a reload fails (ATC-103)', () => {
+  it.each([
+    ['list', '/guidance', list([planting])],
+    ['article', '/guidance/11', article],
+  ])('keeps the %s and says that it may be old', async (_page, path, answer) => {
+    fetchMock.mockResolvedValueOnce(json(200, answer))
+    usePreferencesStore.setState({ language: 'en' })
+    renderAt(path)
+    await screen.findByText('Test planting guide')
+
+    fetchMock.mockResolvedValue(json(503, { code: 'SERVICE_UNAVAILABLE' }))
+    vi.setSystemTime(new Date(2026, 11, 7, 11, 0))
+    comeBack()
+
+    expect(await screen.findByText('This may be out of date')).toBeInTheDocument()
+    expect(screen.getByText('Test planting guide')).toBeInTheDocument()
   })
 })

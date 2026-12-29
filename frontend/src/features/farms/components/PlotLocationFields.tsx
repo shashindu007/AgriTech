@@ -54,6 +54,7 @@ export function PlotLocationFields({
         center={pin ?? SRI_LANKA_CENTER}
         zoom={pin ? FIELD_ZOOM : SRI_LANKA_ZOOM}
         pin={pin}
+        unavailableText={t('plotForm.mapUnavailable')}
         onPick={({ lat, lng }) => change(lat.toFixed(DECIMALS), lng.toFixed(DECIMALS))}
       />
       <div className={styles.pair}>

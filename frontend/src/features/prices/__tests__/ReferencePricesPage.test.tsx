@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { comeBack } from '../../../test/comeBack'
 import type { MarketPrice, PriceFilterOptions, PriceList } from '../api/queries'
 import { ReferencePricesPage } from '../pages/ReferencePricesPage'
 import { accessibilityProblems } from '../../../test/axe'
@@ -260,6 +261,25 @@ describe('Reference prices page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByText('Beans', inList)).toBeInTheDocument()
+  })
+
+  it('keeps the prices, with the time, when a reload fails (ATC-103)', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, list([beans])))
+    renderPage()
+    await screen.findByText('Beans', inList)
+
+    fetchMock.mockResolvedValue(json(503, { code: 'SERVICE_UNAVAILABLE' }))
+    vi.setSystemTime(new Date(2026, 9, 15, 11, 0))
+    comeBack()
+
+    expect(await screen.findByText(/You see what was loaded on Thu 15 Oct/)).toBeInTheDocument()
+    expect(screen.getByText('Beans', inList)).toBeInTheDocument()
+    expect(screen.queryByText('Prices could not be loaded')).not.toBeInTheDocument()
+
+    // A new filter was never loaded: prices of the old filter would be wrong
+    await userEvent.selectOptions(await cropSelect(), 'Carrot')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Prices could not be loaded')
+    expect(screen.queryByText('Beans', inList)).not.toBeInTheDocument()
   })
 
   it('asks the user to sign in when the server says no access', async () => {

@@ -76,6 +76,7 @@
     "location": "Where is the plot? (optional)",
     "locationHint": "Tap the map to put the pin on your plot, or type the coordinates. Only you can see the exact place.",
     "mapLabel": "Map to choose the place of the plot. Move with the arrow keys and press Enter to choose the middle.",
+    "mapUnavailable": "You can type the coordinates below, or save the plot without a location and add it later.",
     "latitude": "Latitude",
     "latitudeHint": "For example, 7.2917",
     "longitude": "Longitude",

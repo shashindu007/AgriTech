@@ -3,8 +3,10 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { REFRESH_URL } from '../../../api/client'
 import { todayInSriLanka } from '../../../lib/format'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { comeBack } from '../../../test/comeBack'
 import type { CropCycle, Expense, FarmActivity, Harvest, Plot } from '../api/queries'
 import { MyCropsPage } from '../pages/MyCropsPage'
 import { accessibilityProblems } from '../../../test/axe'
@@ -77,6 +79,8 @@ beforeEach(() => {
   choicesFail = undefined
   choicesAsked = 0
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    // No session to renew: a 401 means signed out
+    if (String(path) === REFRESH_URL) return json(401, { status: 401 })
     const method = init?.method ?? 'GET'
     const address = String(path)
     if (method !== 'GET') {
@@ -377,6 +381,18 @@ describe('My crops page (ATC-016)', () => {
     await userEvent.click(retry)
 
     expect(await screen.findByText('No crops yet')).toBeInTheDocument()
+  })
+
+  it('says that the crops may be old when a reload fails (ATC-103)', async () => {
+    cycles = [beans]
+    renderPage()
+    await screen.findByRole('button', { name: 'Plan a crop' })
+
+    listStatus = 503
+    comeBack()
+
+    expect(await screen.findByText('This may be out of date')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Plan a crop' })).toBeInTheDocument()
   })
 
   it('keeps the open form when a save fails and the crops cannot load again', async () => {

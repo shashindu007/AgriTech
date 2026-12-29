@@ -69,7 +69,18 @@
     "wrongType": "Choose a JPEG or PNG photo.",
     "unreadable": "This photo is damaged. Choose another one.",
     "tooMany": "You uploaded many photos today. Try again tomorrow.",
+    "unavailable": "Photos cannot be sent now. What you typed is still here. Try again in a few minutes.",
     "failed": "The photo could not be uploaded. Check your internet connection and try again."
+  },
+  "oldData": {
+    "title": "This may be out of date",
+    "text": "The newest information could not be loaded. You see what was loaded on {{time}}.",
+    "tryAgain": "Try again"
+  },
+  "map": {
+    "unavailableTitle": "The map cannot be shown now",
+    "unavailableText": "Try again in a few minutes.",
+    "tryAgain": "Try again"
   },
   "home": {
     "welcomeTitle": "Farm and sell in one place",

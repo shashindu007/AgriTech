@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { REFRESH_URL } from '../../../api/client'
 import { createQueryClient } from '../../../app/queryClient'
 import { usePreferencesStore } from '../../../stores/preferences'
 import type { TimelineItem } from '../api/timelineQueries'
@@ -95,6 +96,8 @@ beforeEach(() => {
   asked = []
   saved = []
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    // No session to renew: a 401 means signed out
+    if (String(path) === REFRESH_URL) return json(401, { status: 401 })
     const address = String(path)
     if (offline) throw new TypeError('Failed to fetch')
     if (init?.method === 'POST') {

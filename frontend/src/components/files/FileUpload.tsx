@@ -12,7 +12,7 @@ import { Button } from '../ui'
 import { StoredPhoto } from './StoredPhoto'
 import styles from './Files.module.css'
 
-type UploadError = 'tooLarge' | 'wrongType' | 'unreadable' | 'tooMany' | 'failed'
+type UploadError = 'tooLarge' | 'wrongType' | 'unreadable' | 'tooMany' | 'unavailable' | 'failed'
 
 const ERRORS: Record<string, UploadError> = {
   FILE_TOO_LARGE: 'tooLarge',
@@ -86,8 +86,7 @@ export function FileUpload({
         setPreviews((known) => ({ ...known, [fileId]: url }))
         onChange([...value, fileId])
       },
-      onError: (failure) =>
-        setProblem((failure instanceof ApiError && ERRORS[failure.code ?? '']) || 'failed'),
+      onError: (failure) => setProblem(uploadProblem(failure)),
     })
   }
 
@@ -172,6 +171,13 @@ export function FileUpload({
       )}
     </div>
   )
+}
+
+/** What went wrong with an upload, so the message gives the right advice. */
+function uploadProblem(failure: Error): UploadError {
+  if (!(failure instanceof ApiError)) return 'failed'
+  // The server or the photo storage does not work, so "check your internet" is wrong (ATC-103)
+  return ERRORS[failure.code ?? ''] ?? (failure.status >= 500 ? 'unavailable' : 'failed')
 }
 
 /** Problems that need no upload to find. The server checks the real content again. */

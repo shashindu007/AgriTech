@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ApiError } from '../../../api/client'
+import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Button, EmptyState, PageHeader } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
+import { isNoAccess } from '../../../lib/queryProblems'
 import { useCropCycles, useMyPlots } from '../api/queries'
 import { CropCycleCard } from '../components/CropCycleCard'
 import { CropCycleEditor } from '../components/CropCycleEditor'
@@ -41,7 +42,7 @@ export function MyCropsPage({ weatherAlerts }: Readonly<MyCropsPageProps>) {
   const failed = cycles.error ?? plots.error
   // When only a reload fails, the crops and an open form stay: nobody loses what they typed
   const nothingToShow = failed !== null && (!cycles.data || !plots.data)
-  const noAccess = failed instanceof ApiError && (failed.status === 401 || failed.status === 403)
+  const noAccess = isNoAccess(cycles.error) || isNoAccess(plots.error)
 
   const planCrop = (
     <Button withIcon onClick={() => setEditing('new')}>
@@ -147,6 +148,7 @@ export function MyCropsPage({ weatherAlerts }: Readonly<MyCropsPageProps>) {
           ))}
         </div>
       )}
+      {!noAccess && !nothingToShow && <OldDataNotice queries={[cycles, plots]} />}
       {content()}
     </div>
   )
