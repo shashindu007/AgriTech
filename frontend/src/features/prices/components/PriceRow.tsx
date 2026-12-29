@@ -3,12 +3,7 @@ import { SproutIcon, Tile } from '../../../components/ui'
 import { formatAmount, formatRupees } from '../../../lib/format'
 import type { MarketPrice } from '../api/queries'
 import styles from './PriceRow.module.css'
-
-const UNIT_CODES = ['ACRE', 'HECTARE', 'PERCH', 'SQ_M', 'KG', 'G', 'TONNE', 'L', 'PIECE'] as const
-type UnitCode = (typeof UNIT_CODES)[number]
-
-const isUnitCode = (code: string | undefined): code is UnitCode =>
-  UNIT_CODES.includes(code as UnitCode)
+import { unitLabel } from './unitLabel'
 
 /** The server sends null for a price the report does not give. */
 const given = (amount: number | null | undefined): amount is number =>
@@ -24,11 +19,7 @@ export function PriceRow({ price }: Readonly<{ price: MarketPrice }>) {
   // Sinhala name when the screen is in Sinhala and the name exists. Otherwise English, so an
   // untranslated name is never shown as translated (docs/rules/frontend.md).
   const cropName = (i18n.language === 'si' && price.crop?.nameSi) || price.crop?.nameEn
-  // Known units get a short label ("/kg"). A unit added later uses the name the server sends,
-  // so it shows correctly without a change here.
-  const unitCode = price.unit?.code
-  const serverUnitName = (i18n.language === 'si' && price.unit?.nameSi) || price.unit?.nameEn
-  const unit = isUnitCode(unitCode) ? t(`unit.${unitCode}`) : (serverUnitName ?? unitCode ?? '')
+  const unit = unitLabel(price.unit, t, i18n.language)
 
   const { priceMinLkr: min, priceMaxLkr: max, priceAvgLkr: avg } = price
   const range =

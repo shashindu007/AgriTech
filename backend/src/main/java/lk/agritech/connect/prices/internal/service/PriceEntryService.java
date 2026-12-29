@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import lk.agritech.connect.prices.events.PricesSaved;
 import lk.agritech.connect.prices.internal.domain.ImportMethod;
 import lk.agritech.connect.prices.internal.domain.ImportStatus;
 import lk.agritech.connect.prices.internal.domain.NewPrice;
@@ -25,6 +26,7 @@ import lk.agritech.connect.shared.error.InvalidField;
 import lk.agritech.connect.shared.error.InvalidInputException;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,16 +54,21 @@ public class PriceEntryService {
 
 	private final MarketPriceQueries priceQueries;
 
+	private final ApplicationEventPublisher events;
+
 	private final Clock clock;
 
 	@Autowired
-	public PriceEntryService(PriceImportQueries importQueries, MarketPriceQueries priceQueries) {
-		this(importQueries, priceQueries, Clock.system(PriceImportService.SRI_LANKA));
+	public PriceEntryService(PriceImportQueries importQueries, MarketPriceQueries priceQueries,
+			ApplicationEventPublisher events) {
+		this(importQueries, priceQueries, events, Clock.system(PriceImportService.SRI_LANKA));
 	}
 
-	PriceEntryService(PriceImportQueries importQueries, MarketPriceQueries priceQueries, Clock clock) {
+	PriceEntryService(PriceImportQueries importQueries, MarketPriceQueries priceQueries,
+			ApplicationEventPublisher events, Clock clock) {
 		this.importQueries = importQueries;
 		this.priceQueries = priceQueries;
+		this.events = events;
 		this.clock = clock;
 	}
 
@@ -96,6 +103,7 @@ public class PriceEntryService {
 		long priceId = this.importQueries.insertPrice(price, importId, sourceId, reportDate)
 			.orElseThrow(PriceEntryService::alreadySaved);
 		this.importQueries.finishImport(importId, ImportStatus.SUCCEEDED, 1, 0, null);
+		this.events.publishEvent(new PricesSaved(importId));
 		return this.priceQueries.findById(priceId)
 			.map(ReferencePriceService::toResponse)
 			.orElseThrow(() -> new IllegalStateException("Price " + priceId + " was saved but cannot be read"));

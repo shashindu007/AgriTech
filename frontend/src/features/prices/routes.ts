@@ -9,6 +9,11 @@ export const pricesRoutes: RouteObject[] = [
   },
 ]
 
+/** The farmer's own price alerts (ATC-052), also under /prices. Only farmers may open them. */
+export const priceAlertRoutes: RouteObject[] = [
+  { path: 'alerts', lazy: lazyPage(() => import('./pages/PriceAlertsPage'), 'PriceAlertsPage') },
+]
+
 /**
  * Admin pages of the prices feature (ATC-051), placed under /admin/prices by app/router.tsx.
  * Only administrators may open them (ATC-009).
