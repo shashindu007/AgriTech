@@ -29,6 +29,7 @@ export function FarmForm({ farm, lists, listsUnavailable, onDone }: Readonly<Far
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<FarmFormValues>({
     resolver: zodResolver(farmSchema),
@@ -53,12 +54,12 @@ export function FarmForm({ farm, lists, listsUnavailable, onDone }: Readonly<Far
         onError: (error) => {
           const found = saveProblem(error)
           if (found.kind === 'nameTaken') {
-            markRefusedFields(setError, ['name'], 'farmNameTaken')
+            markRefusedFields({ setError, getFieldState }, ['name'], 'farmNameTaken')
           } else if (found.kind === 'fields') {
             const names = found.fields.map(
               (field) => FIELDS.find((known) => known === field) ?? 'name',
             )
-            markRefusedFields(setError, names, 'serverInvalid')
+            markRefusedFields({ setError, getFieldState }, names, 'serverInvalid')
           } else {
             setProblem(found.key)
           }

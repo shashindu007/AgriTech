@@ -223,6 +223,7 @@ function CorrectionForm({ price, options, onDone, onCancel }: Readonly<Correctio
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<PriceCorrectionFormValues>({
     resolver: zodResolver(priceCorrectionSchema()),
@@ -248,7 +249,7 @@ function CorrectionForm({ price, options, onDone, onCancel }: Readonly<Correctio
       priceValue(values.priceMax) === priceValue(saved.priceMax) &&
       priceValue(values.priceAvg) === priceValue(saved.priceAvg)
     if (unchanged) {
-      markRefusedFields(setError, ['priceAvg'], 'nothingChanged')
+      markRefusedFields({ setError, getFieldState }, ['priceAvg'], 'nothingChanged')
       return
     }
     correct.mutate(
@@ -267,7 +268,7 @@ function CorrectionForm({ price, options, onDone, onCancel }: Readonly<Correctio
           if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
             const body = error.body as { errors?: { field?: string }[] } | null
             markRefusedFields(
-              setError,
+              { setError, getFieldState },
               (body?.errors ?? []).map((invalid) => formField(invalid.field)),
               'serverInvalid',
             )
