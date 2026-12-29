@@ -29,10 +29,10 @@ type and params, in the user's language, with the texts of `notifications.json` 
 | `OFFER_UPDATE` | marketplace, `MarketplaceNotificationListener` | works (ATC-069) |
 | `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener` | works (ATC-070) |
 | `MODERATION` | admin, `ModerationNotifier` | works (ATC-092) |
-| `PRICE_ALERT` | prices | to connect with price alerts |
+| `PRICE_ALERT` | prices, `PriceAlertCheckService` ([price-alerts.md](price-alerts.md)) | works (ATC-052) |
 
-`WEATHER_ALERT` and `PRICE_ALERT` have a general text now. Add a better one, with your params, when you
-connect them. The reminder job runs only where `JOBS_ENABLED=true`.
+`WEATHER_ALERT` has a general text now. Add a better one, with your params, when you connect it. The
+reminder job runs only where `JOBS_ENABLED=true`.
 
 Accounts cannot call `NotificationsApi`, because notifications depends on accounts. That is why it
 publishes an event instead.

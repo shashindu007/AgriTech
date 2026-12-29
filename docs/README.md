@@ -18,6 +18,7 @@
 | `finance.md`            | Farm finance: expense totals from the `crop_cycle_summary` view, the finance endpoints |
 | `outside-services.md`   | What users see when weather, map, photos or email do not work, and how a page keeps old data |
 | `performance.md`        | Targets for speed, the last results, the load test, and how to find a slow query |
+| `price-alerts.md`       | Price alerts of farmers: the rules, how a new price is checked, the endpoints |
 | `testing.md`           | How to write backend tests (`@IntegrationTest`, `@ModuleTest`, coverage report) and run the browser tests |
 | `uploads.md`           | Photo uploads: what is checked, how a module uses them, the R2 buckets |
 | `weather.md`           | Weather forecast: caching, what is in Valkey, Open-Meteo terms                 |
