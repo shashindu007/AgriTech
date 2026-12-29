@@ -190,10 +190,9 @@ public class ModerationQueueService {
 	}
 
 	private static ReportedListingResponse toListing(ModeratedListing listing) {
-		return (listing != null)
-				? new ReportedListingResponse(listing.id(), listing.crop(), listing.variety(), listing.district(),
-						listing.quantityAvailable(), listing.unit(), listing.askingPricePerUnit(), listing.status())
-				: null;
+		return (listing != null) ? new ReportedListingResponse(listing.id(), listing.crop(), listing.variety(),
+				listing.district(), listing.quantityAvailable(), listing.unit(), listing.askingPricePerUnit(),
+				listing.status(), listing.photoIds()) : null;
 	}
 
 	private static String nameOf(Map<Long, UserAccount> users, Long id) {

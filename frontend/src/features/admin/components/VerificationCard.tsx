@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StoredPhoto } from '../../../components/files/StoredPhoto'
 import { Alert, Badge, Button, Card } from '../../../components/ui'
 import { daysSince, formatUpdatedAt } from '../../../lib/format'
 import type { Decision, VerificationItem, VerificationStatus } from '../api/verificationQueries'
+import { EnlargeablePhotos } from './EnlargeablePhotos'
 import { ReasonForm } from './ReasonForm'
 import styles from './Verification.module.css'
 
@@ -132,29 +132,16 @@ export function VerificationCard({
 /** The photos of documents. A tap shows one over the whole width, to read the numbers. */
 function Documents({ fileIds, name }: Readonly<{ fileIds: number[]; name: string }>) {
   const { t } = useTranslation('admin')
-  const [large, setLarge] = useState<number | null>(null)
 
   if (fileIds.length === 0) {
     return <Alert tone="warning">{t('verification.noDocuments')}</Alert>
   }
 
   return (
-    <ul className={styles.photos} aria-label={t('verification.documents')}>
-      {fileIds.map((fileId, index) => (
-        <li key={fileId} className={large === fileId ? styles.large : undefined}>
-          <button
-            type="button"
-            className={styles.photoButton}
-            aria-pressed={large === fileId}
-            onClick={() => setLarge(large === fileId ? null : fileId)}
-          >
-            <StoredPhoto
-              fileId={fileId}
-              alt={t('verification.document', { number: index + 1, name })}
-            />
-          </button>
-        </li>
-      ))}
-    </ul>
+    <EnlargeablePhotos
+      label={t('verification.documents')}
+      fileIds={fileIds}
+      alt={(number) => t('verification.document', { number, name })}
+    />
   )
 }

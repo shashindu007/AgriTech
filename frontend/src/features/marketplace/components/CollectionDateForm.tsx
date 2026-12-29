@@ -36,6 +36,7 @@ export function CollectionDateForm({
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<CollectionDateValues>({
     resolver: zodResolver(collectionDateSchema(today)),
@@ -43,7 +44,11 @@ export function CollectionDateForm({
   })
   const errorKey = errors.collectionDate?.message as CollectionDateErrorKey | undefined
   const markRefused = () =>
-    markRefusedFields(setError, ['collectionDate'], 'dateInvalid' satisfies CollectionDateErrorKey)
+    markRefusedFields(
+      { setError, getFieldState },
+      ['collectionDate'],
+      'dateInvalid' satisfies CollectionDateErrorKey,
+    )
 
   return (
     <form

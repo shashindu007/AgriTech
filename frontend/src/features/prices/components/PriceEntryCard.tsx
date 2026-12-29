@@ -59,6 +59,7 @@ export function PriceEntryCard({
     handleSubmit,
     setValue,
     setError,
+    getFieldState,
     resetField,
     control,
     formState: { errors },
@@ -105,7 +106,7 @@ export function PriceEntryCard({
         if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
           const body = error.body as { errors?: { field?: string }[] } | null
           markRefusedFields(
-            setError,
+            { setError, getFieldState },
             (body?.errors ?? []).map((invalid) => formField(invalid.field)),
             'serverInvalid',
           )

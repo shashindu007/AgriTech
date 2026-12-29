@@ -35,6 +35,12 @@ An administrator can take back a hiding and a suspension: `POST /api/admin/moder
 `POST /api/admin/moderation/users/{id}/lift-suspension`. Listings come back **paused**, so the farmer
 decides when they are for sale.
 
+## Photos
+
+The reports and the page **Listings** show the photos of a listing (ATC-055), because a false photo is a
+likely reason to take it down. The answer has only `photoIds`; the website asks
+`GET /api/shared/files/{id}` for each link, which administrators may open. A tap enlarges a photo.
+
 ## Removing a listing
 
 - It is final: nobody can show the listing again. Active, paused, sold out and hidden listings can be

@@ -39,6 +39,7 @@ export function TranslationForm({
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<TranslationValues>({
     resolver: zodResolver(translationSchema),
@@ -52,7 +53,7 @@ export function TranslationForm({
     } catch (error) {
       const refused = invalidFields(error)
       markRefusedFields(
-        setError,
+        { setError, getFieldState },
         (['title', 'body'] as const).filter((field) => refused.includes(field)),
         'serverInvalid',
       )

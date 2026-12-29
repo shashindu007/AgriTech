@@ -26,7 +26,8 @@ first time. Most of what they need is in the shared parts, so a new screen gets 
 - Every field has a visible label: `Input`, `Select`, `Textarea`. A group of checkboxes is a `fieldset` with a
   `legend`, and `aria-describedby` points to its hint and error.
 - An error says how to fix the problem: "Enter an amount above 0", not "Invalid amount".
-- When the server refuses a field, use `markRefusedFields` (`lib/refusedFields.ts`). It shows the message and
+- When the server refuses a field, use `markRefusedFields` (`lib/refusedFields.ts`)
+  with `setError` and `getFieldState` of the form. It shows the message and
   moves to the first wrong field.
 
 **Movement**

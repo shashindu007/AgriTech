@@ -42,6 +42,7 @@ export function BuyerProfileForm({
     register: field,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchemas.BUYER),
@@ -68,7 +69,7 @@ export function BuyerProfileForm({
           const names = invalidFields(error).map(
             (invalid) => FIELDS.find((known) => known === invalid) ?? 'fullName',
           )
-          markRefusedFields(setError, names, 'serverInvalid')
+          markRefusedFields({ setError, getFieldState }, names, 'serverInvalid')
         },
       },
     )

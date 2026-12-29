@@ -44,6 +44,7 @@ export function FarmerProfileForm({
     register: field,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<FarmerProfileValues>({
     resolver: zodResolver(farmerProfileSchema(thisYear)),
@@ -77,7 +78,7 @@ export function FarmerProfileForm({
           const names = invalidFields(error).map(
             (invalid) => FIELDS.find((known) => known === invalid) ?? 'fullName',
           )
-          markRefusedFields(setError, names, 'serverInvalid')
+          markRefusedFields({ setError, getFieldState }, names, 'serverInvalid')
         },
       },
     )

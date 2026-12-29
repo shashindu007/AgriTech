@@ -17,12 +17,29 @@ it('marks every refused field and moves to the first one on the screen', () => {
     </>,
   )
 
-  act(() =>
-    markRefusedFields(result.current.setError, ['phone', 'village'], (name) => `wrong ${name}`),
-  )
+  act(() => markRefusedFields(result.current, ['phone', 'village'], (name) => `wrong ${name}`))
 
   expect(result.current.errors.name).toBeUndefined()
   expect(result.current.errors.village?.message).toBe('wrong village')
   expect(result.current.errors.phone?.message).toBe('wrong phone')
   expect(screen.getByRole('textbox', { name: 'Village' })).toHaveFocus()
+})
+
+it('does not look at another open form with the same field names', () => {
+  const { result } = renderHook(() => ({
+    other: useForm({ defaultValues: { name: '', village: '' } }),
+    refused: useForm({ defaultValues: { name: '', village: '' } }),
+  }))
+  render(
+    <>
+      <input aria-label="Other village" {...result.current.other.register('village')} />
+      <input aria-label="Other name" {...result.current.other.register('name')} />
+      <input aria-label="Name" {...result.current.refused.register('name')} />
+      <input aria-label="Village" {...result.current.refused.register('village')} />
+    </>,
+  )
+
+  act(() => markRefusedFields(result.current.refused, ['village', 'name'], 'wrong'))
+
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
 })

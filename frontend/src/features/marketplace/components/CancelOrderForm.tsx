@@ -26,6 +26,7 @@ export function CancelOrderForm({ saving, onSend, onKeep }: Readonly<CancelOrder
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<CancelOrderValues>({
     resolver: zodResolver(cancelOrderSchema),
@@ -33,7 +34,11 @@ export function CancelOrderForm({ saving, onSend, onKeep }: Readonly<CancelOrder
   })
   const errorKey = errors.reason?.message as CancelOrderErrorKey | undefined
   const markRefused = () =>
-    markRefusedFields(setError, ['reason'], 'notAccepted' satisfies CancelOrderErrorKey)
+    markRefusedFields(
+      { setError, getFieldState },
+      ['reason'],
+      'notAccepted' satisfies CancelOrderErrorKey,
+    )
 
   return (
     <form
