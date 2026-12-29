@@ -13,7 +13,7 @@ public enum DeliveryStatus {
 	FAILED,
 
 	/**
-	 * Not wanted any more, too old, or the account cannot get email now.
+	 * Not wanted any more, too old, too many today, or the account cannot get email now.
 	 */
 	SKIPPED
 

@@ -132,6 +132,7 @@ describe('Notification settings (ATC-086)', () => {
     expect(await email('Farm work reminders')).not.toBeChecked()
     expect(await email('Orders')).toBeChecked()
     expect(screen.getByText(/Emails go to test\.person@example\.com/)).toBeVisible()
+    expect(screen.getByText(/There is a limit on emails for each day/)).toBeVisible()
 
     await userEvent.click(await email('Farm work reminders'))
     await userEvent.click(await email('Messages from an administrator'))

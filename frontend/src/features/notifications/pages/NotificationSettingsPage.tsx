@@ -81,7 +81,8 @@ function SettingsForm({ items }: Readonly<{ items: NonNullable<Preferences['item
     <Card title={t('settings.chooseTitle')}>
       <form className={styles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
         <p className={styles.text}>
-          {user?.email ? t('settings.emailTo', { email: user.email }) : t('settings.emailCopy')}
+          {user?.email ? t('settings.emailTo', { email: user.email }) : t('settings.emailCopy')}{' '}
+          {t('settings.emailLimit')}
         </p>
         {groups.map((group) => (
           <fieldset key={group.name} className={styles.group}>

@@ -65,6 +65,7 @@
     "notSaved": "Your choices were not saved. Check your internet connection and try again.",
     "emailTo": "Emails go to {{email}}. An email is a copy of what is in the app, so it only comes when the app is on too.",
     "emailCopy": "An email is a copy of what is in the app, so it only comes when the app is on too.",
+    "emailLimit": "There is a limit on emails for each day. After it, news comes only in the app.",
     "accountText": "You always see this news in the app, because it is about your own account.",
     "inApp": "In the app",
     "email": "By email",

@@ -14,6 +14,7 @@ import lk.agritech.connect.accounts.AccountsApi;
 import lk.agritech.connect.farms.FarmsTestData;
 import lk.agritech.connect.notifications.NewNotification;
 import lk.agritech.connect.notifications.NotificationType;
+import lk.agritech.connect.notifications.internal.domain.DeliveryRules;
 import lk.agritech.connect.notifications.internal.repository.DeliveryQueries;
 import lk.agritech.connect.shared.mail.Email;
 import lk.agritech.connect.shared.mail.EmailNotSentException;
@@ -241,6 +242,37 @@ class EmailDeliveryTests {
 
 		assertThat(this.server.emails).hasSize(2);
 		assertThat(this.notifications.unreadCount(this.me).unread()).isEqualTo(3);
+	}
+
+	@Test
+	void sendsOnlySomeEmailsToOneUserEachDay() {
+		wantEmail(true, true);
+		for (int i = 0; i < DeliveryRules.MOST_PER_DAY + 2; i++) {
+			news("offer:" + i);
+		}
+		runAfter(Duration.ZERO);
+
+		assertThat(this.server.emails).hasSize(DeliveryRules.MOST_PER_DAY);
+		assertThat(this.jdbc.queryForList("select last_error from notification_deliveries where status = 'SKIPPED'",
+				String.class))
+			.containsExactly("DailyLimit", "DailyLimit");
+		// All of it is in the app
+		assertThat(this.notifications.unreadCount(this.me).unread()).isEqualTo(DeliveryRules.MOST_PER_DAY + 2);
+
+		// Someone else still gets theirs
+		long first = this.me;
+		this.me = this.farms.farmer();
+		wantEmail(true, true);
+		news("offer:1");
+		runAfter(Duration.ZERO);
+		assertThat(this.server.emails).hasSize(DeliveryRules.MOST_PER_DAY + 1);
+
+		// A day later there is room again
+		this.me = first;
+		this.jdbc.update("update notification_deliveries set last_attempt_at = last_attempt_at - interval '25 hours'");
+		news("offer:next-day");
+		runAfter(Duration.ZERO);
+		assertThat(this.server.emails).hasSize(DeliveryRules.MOST_PER_DAY + 2);
 	}
 
 	private void wantEmail(boolean inApp, boolean email) {

@@ -47,6 +47,9 @@ does it all.
   has a name, a reason, a price, an address, a phone number, or anything that a user typed. A reminder says
   only the kind of work ("Watering"), not its title.
 
+- **At most 10 emails for one user in 24 hours** (`DeliveryRules.MOST_PER_DAY`). The rest is only in the app,
+  and its row says `SKIPPED` with `DailyLimit`.
+
 **How it leaves the app**
 
 1. `send` saves a row in `notification_deliveries`, in the transaction of the change. When the change is
@@ -61,7 +64,7 @@ does it all.
 | `WAITING` | Will be sent at `next_attempt_at` |
 | `SENT` | The email server took it |
 | `FAILED` | 5 tries, none worked. `last_error` is the kind of problem |
-| `SKIPPED` | The user switched it off, the account is not active, or the news is older than one day |
+| `SKIPPED` | The user switched it off, the account is not active, the news is older than one day, or the user got enough emails today (`DailyLimit`) |
 
 When the app stops between sending and saving `SENT`, the email goes out twice. It is never lost. The log
 has the ID of the row and the kind of problem, never the address or the text.
