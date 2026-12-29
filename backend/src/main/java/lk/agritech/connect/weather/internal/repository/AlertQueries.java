@@ -74,6 +74,17 @@ public class AlertQueries {
 			order by a.forecast_date, a.rule_id, a.id
 			""";
 
+	/** The alerts of all farmers that {@link #SELECT_OPEN} would show. */
+	private static final String COUNT_OPEN = """
+			select count(*)
+			from weather_alerts a
+			    join weather_alert_rules r on r.id = a.rule_id
+			where a.forecast_date >= :today
+			  and a.withdrawn_at is null
+			  and a.dismissed_at is null
+			  and r.is_active
+			""";
+
 	private static final String DISMISS = """
 			update weather_alerts
 			set dismissed_at = coalesce(dismissed_at, now()), updated_at = now()
@@ -134,6 +145,11 @@ public class AlertQueries {
 			.param("today", today)
 			.query(AlertQueries::row)
 			.list();
+	}
+
+	/** How many alerts all farmers together have from today on (ATC-096). */
+	public long countOpen(LocalDate today) {
+		return this.jdbc.sql(COUNT_OPEN).param("today", today).query(Long.class).single();
 	}
 
 	/**
