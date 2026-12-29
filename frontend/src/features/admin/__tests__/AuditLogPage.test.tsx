@@ -101,6 +101,20 @@ describe('Audit history (ATC-097)', () => {
     expect(screen.getByText('2 changes found')).toBeInTheDocument()
   })
 
+  it('leads from an offer or order to its whole history, and from nothing else', async () => {
+    const order = { ...plot, id: 13, action: 'ORDER_CANCELLED', entity: 'orders', entityId: 5 }
+    answers['/api/admin/audit-logs?page=0'] = () => json(200, pageOf([order, plot]))
+    renderPage()
+
+    const row = await rowOf('orders #5')
+    expect(row.getByText('Order cancelled')).toBeInTheDocument()
+    expect(row.getByRole('link', { name: 'See the whole offer and order' })).toHaveAttribute(
+      'href',
+      '/admin/trades?kind=orders&id=5',
+    )
+    expect((await rowOf('plots #7')).queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it('searches with the chosen filters and keeps them in the address', async () => {
     const query = 'action=USER_ROLES_CHANGED&actorId=3&from=2026-12-01&to=2026-12-23&page=0'
     answers[`/api/admin/audit-logs?${query}`] = () => json(200, pageOf([roles]))

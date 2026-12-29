@@ -58,6 +58,15 @@
   color: var(--color-text-muted);
 }
 
+.link {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  min-height: var(--tap-min);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
 .values summary {
   min-height: var(--tap-min);
   align-content: center;
