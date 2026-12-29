@@ -147,8 +147,8 @@ describe('My reminders (ATC-036)', () => {
 
   it('shows the weather only beside open work with a plot in use (ATC-037)', async () => {
     open = [{ ...watering, districtId: 4 }, buySeeds]
-    const TaskWeather = ({ districtId, dueAt }: { districtId: number; dueAt: string }) => (
-      <p>{`Weather of ${districtId} for ${dueAt}`}</p>
+    const TaskWeather = ({ plotId, dueAt }: { plotId: number; dueAt: string }) => (
+      <p>{`Weather of ${plotId} for ${dueAt}`}</p>
     )
     render(
       <QueryClientProvider client={createQueryClient()}>
@@ -159,7 +159,9 @@ describe('My reminders (ATC-036)', () => {
     )
 
     const late = await group('Late')
-    expect(late.getByText(`Weather of 4 for ${watering.dueAt}`)).toBeInTheDocument()
+    expect(
+      late.getByText(`Weather of ${watering.plotId} for ${watering.dueAt}`),
+    ).toBeInTheDocument()
     await click('Show finished work')
     expect(await screen.findByText('Old work')).toBeInTheDocument()
     expect(screen.getAllByText(/^Weather of/)).toHaveLength(1)

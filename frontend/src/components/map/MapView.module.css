@@ -6,6 +6,8 @@
   border-radius: var(--radius-card);
   background: var(--color-ground);
   overflow: hidden;
+  /* Leaflet uses high z-index values inside; keep them below the menu of the page */
+  isolation: isolate;
 }
 
 /* The pin: a filled primary circle with a white ring, so it stands out on any map colour. */
