@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * The main town of each district, with the same fixed IDs as the {@code districts} table.
- * Used until plots have a location (ATC-011, ATC-031).
+ * Used when a farmer chooses a district, and for a farm without a place (ATC-031).
  * <p>
  * Coordinates: GeoNames, read through the Open-Meteo geocoding API on 20 Dec 2026.
  */
