@@ -69,6 +69,7 @@ export function WarningForm({
     handleSubmit,
     reset,
     setError,
+    getFieldState,
     setValue,
     formState: { errors },
   } = useForm<WarningValues>({
@@ -83,7 +84,7 @@ export function WarningForm({
         reset()
       }
     } catch (error) {
-      markRefusedFields(setError, invalidFields(error), 'serverInvalid')
+      markRefusedFields({ setError, getFieldState }, invalidFields(error), 'serverInvalid')
       // The page shows why it failed (WarningSaveError)
     }
   })

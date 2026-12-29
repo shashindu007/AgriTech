@@ -69,6 +69,7 @@ export function AnnouncementForm({
     handleSubmit,
     reset,
     setError,
+    getFieldState,
     setValue,
     formState: { errors },
   } = useForm<AnnouncementValues>({
@@ -84,7 +85,7 @@ export function AnnouncementForm({
     } catch (error) {
       const refused = invalidFields(error)
       markRefusedFields(
-        setError,
+        { setError, getFieldState },
         FIELDS.filter((field) => refused.includes(field)),
         'serverInvalid',
       )

@@ -50,6 +50,7 @@ export function ApplicationForm({ application, onDone }: Readonly<ApplicationFor
     register: field,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchemas[role]),
@@ -78,7 +79,7 @@ export function ApplicationForm({ application, onDone }: Readonly<ApplicationFor
         onError: (error) => {
           const refused = invalidFields(error)
           markRefusedFields(
-            setError,
+            { setError, getFieldState },
             FIELDS.filter((known) => refused.includes(known)),
             'serverInvalid',
           )

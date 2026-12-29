@@ -57,6 +57,7 @@ export function PlotForm({
     register,
     handleSubmit,
     setError,
+    getFieldState,
     setValue,
     trigger,
     control,
@@ -108,12 +109,12 @@ export function PlotForm({
       onError: (error) => {
         const found = saveProblem(error)
         if (found.kind === 'nameTaken') {
-          markRefusedFields(setError, ['name'], 'plotNameTaken')
+          markRefusedFields({ setError, getFieldState }, ['name'], 'plotNameTaken')
         } else if (found.kind === 'fields') {
           // The server only refuses the unit of a calculated area when the number does not fit it
           const misfit = values.areaMethod === 'LENGTH_WIDTH' ? FIELDS.areaUnitCode : undefined
           markRefusedFields(
-            setError,
+            { setError, getFieldState },
             found.fields.map((field) => FIELDS[field] ?? 'name'),
             (name) => (name === misfit ? 'unitDoesNotFit' : 'serverInvalid'),
           )

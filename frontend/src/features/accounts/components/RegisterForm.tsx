@@ -81,6 +81,7 @@ export function RegisterForm() {
     register: field,
     handleSubmit,
     setError,
+    getFieldState,
     clearErrors,
     formState: { errors },
   } = useForm<RegisterFormValues>({
@@ -94,12 +95,12 @@ export function RegisterForm() {
         void navigate(`/sign-in?registered=${needsApproval(kind) ? 'waiting' : '1'}`),
       onError: (error) => {
         if (error instanceof ApiError && error.status === 409) {
-          markRefusedFields(setError, ['email'], 'emailTaken')
+          markRefusedFields({ setError, getFieldState }, ['email'], 'emailTaken')
         } else {
           const names = invalidFields(error).map(
             (invalid) => FIELDS.find((known) => known === invalid) ?? 'fullName',
           )
-          markRefusedFields(setError, names, 'serverInvalid')
+          markRefusedFields({ setError, getFieldState }, names, 'serverInvalid')
         }
       },
     })
