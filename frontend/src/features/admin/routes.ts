@@ -29,4 +29,6 @@ export const adminRoutes: RouteObject[] = [
   { path: 'data-status', lazy: lazyPage(() => import('./pages/DataStatusPage'), 'DataStatusPage') },
   // Who changed what, when and why (ATC-097)
   { path: 'audit-logs', lazy: lazyPage(() => import('./pages/AuditLogPage'), 'AuditLogPage') },
+  // What happened to one offer and its order (ATC-075)
+  { path: 'trades', lazy: lazyPage(() => import('./pages/TradeHistoryPage'), 'TradeHistoryPage') },
 ]

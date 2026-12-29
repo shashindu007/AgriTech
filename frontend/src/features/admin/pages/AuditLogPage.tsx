@@ -12,6 +12,7 @@ import {
 } from '../api/auditQueries'
 import styles from '../components/AuditLog.module.css'
 import { AuditEntryRow } from '../components/AuditEntryRow'
+import { useActionLabels } from '../hooks/useActionLabels'
 import { auditSearchSchema, type AuditErrorKey } from '../schemas/auditSchema'
 
 const FILTER_NAMES = Object.keys(NO_FILTERS) as (keyof AuditFilters)[]
@@ -195,11 +196,4 @@ function Results({
       />
     </>
   )
-}
-
-/** The name of an action in the user's language; a new action shows its code until it has one */
-function useActionLabels() {
-  const { t } = useTranslation('admin')
-  const known = t('auditLog.actions', { returnObjects: true }) as Record<string, string>
-  return (action: string) => known[action] ?? action
 }

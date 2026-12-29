@@ -31,6 +31,7 @@ export function AdminHomePage() {
     { to: '/admin/statistics', label: t('home.statistics') },
     { to: '/admin/data-status', label: t('home.dataStatus') },
     { to: '/admin/audit-logs', label: t('home.auditLog') },
+    { to: '/admin/trades', label: t('home.trades') },
   ]
 
   return (

@@ -50,12 +50,15 @@ public class OrderService {
 
 	private final ApplicationEventPublisher events;
 
+	private final MarketplaceAuditTrail audit;
+
 	OrderService(OrderQueries orders, ListingQueries listings, ListingStockService stock,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, MarketplaceAuditTrail audit) {
 		this.orders = orders;
 		this.listings = listings;
 		this.stock = stock;
 		this.events = events;
+		this.audit = audit;
 	}
 
 	/**
@@ -154,6 +157,7 @@ public class OrderService {
 		}
 		if (!isFinalQuantity(quantity, order)) {
 			this.orders.saveFinalQuantity(order, quantity, userId);
+			this.audit.finalQuantityEntered(order, quantity, userId);
 			this.events.publishEvent(new FinalQuantityEntered(order.id(), order.listingId(), order.farmerId(),
 					order.buyerId(), userId, Instant.now()));
 		}
@@ -182,6 +186,7 @@ public class OrderService {
 		// The database keeps microseconds
 		Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
 		this.orders.complete(order, total, userId, now);
+		this.audit.orderCompleted(order, total, userId);
 		this.events.publishEvent(new OrderCompleted(order.id(), order.listingId(), order.farmerId(), order.buyerId(),
 				userId, order.harvestId(), order.cropCycleId(), total, now));
 		return find(orderId, userId);
@@ -203,6 +208,7 @@ public class OrderService {
 		OrderRow order = lockFor(OrderStep.CANCEL, orderId, userId);
 		this.stock.putBack(order.listingId(), order.farmerId(), order.quantity());
 		this.orders.cancel(order, reason, userId);
+		this.audit.orderCancelled(order, userId);
 		publishStatus(OrderStep.CANCEL, order, userId);
 		return find(orderId, userId);
 	}
@@ -243,6 +249,7 @@ public class OrderService {
 
 	private void save(OrderStep step, OrderRow order, long userId, LocalDate date) {
 		this.orders.saveStep(order, step.to(), date, userId);
+		this.audit.orderDate(step, order, date, userId);
 		publishStatus(step, order, userId);
 	}
 
