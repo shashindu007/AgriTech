@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import lk.agritech.connect.notifications.NewNotification;
 import tools.jackson.core.type.TypeReference;
@@ -26,6 +27,7 @@ public class NotificationQueries {
 			insert into notifications (user_id, type, params, link, event_key)
 			values (:userId, :type, cast(:params as jsonb), :link, :eventKey)
 			on conflict (user_id, event_key) do nothing
+			returning id
 			""";
 
 	private static final String FIND_PAGE = """
@@ -58,17 +60,18 @@ public class NotificationQueries {
 	}
 
 	/**
-	 * @return {@code false} when the user got the same event before; then nothing is
-	 * saved
+	 * @return the new ID, or empty when the user got the same event before; then nothing
+	 * is saved
 	 */
-	public boolean insert(NewNotification notification) {
+	public Optional<Long> insert(NewNotification notification) {
 		return this.jdbc.sql(INSERT)
 			.param("userId", notification.userId())
 			.param("type", notification.type().name())
 			.param("params", this.json.writeValueAsString(notification.params()))
 			.param("link", notification.link())
 			.param("eventKey", notification.eventKey())
-			.update() == 1;
+			.query(Long.class)
+			.optional();
 	}
 
 	/** One page, the newest first. */

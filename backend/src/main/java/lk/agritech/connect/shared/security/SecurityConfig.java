@@ -25,12 +25,13 @@ class SecurityConfig {
 	/**
 	 * Open without an access token. Refresh and sign-out are called when the access token
 	 * may already be expired; they work with the refresh cookie instead (ATC-002). The
-	 * password reset is for people who cannot sign in (ATC-003).
+	 * password reset is for people who cannot sign in (ATC-003). The unsubscribe link of
+	 * an email works without signing in: its code can only switch emails off (ATC-087).
 	 */
 	static final String[] PUBLIC_POST = { "/api/accounts/register", "/api/accounts/register/buyer",
 			"/api/accounts/register/dealer", "/api/accounts/register/officer", "/api/accounts/sign-in",
 			"/api/accounts/auth/refresh", "/api/accounts/auth/sign-out", "/api/accounts/password-reset/request",
-			"/api/accounts/password-reset/confirm" };
+			"/api/accounts/password-reset/confirm", "/api/notifications/unsubscribe" };
 
 	/**
 	 * Read-only and open without a token: the district list of the sign-up form

@@ -3,6 +3,7 @@ package lk.agritech.connect.accounts;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -74,6 +75,13 @@ public interface AccountsApi {
 	 * @param role a role name, {@code FARMER} for a seller or {@code BUYER}
 	 */
 	Set<Long> findVerified(Collection<Long> userIds, String role);
+
+	/**
+	 * Where to send an email that this user asked for (ATC-087). Only for sending: never
+	 * show the address to other users.
+	 * @return empty for a suspended or deleted account, or one without an email address
+	 */
+	Optional<EmailRecipient> findEmailRecipient(long userId);
 
 	/**
 	 * What this user lets the people they trade with see (ATC-006), for example the other

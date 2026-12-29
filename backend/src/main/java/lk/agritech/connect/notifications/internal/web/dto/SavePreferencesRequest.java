@@ -2,6 +2,7 @@ package lk.agritech.connect.notifications.internal.web.dto;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -15,8 +16,11 @@ import lk.agritech.connect.notifications.NotificationType;
 public record SavePreferencesRequest(@NotEmpty(message = "Choose at least one kind of notification.") @Size(max = 50,
 		message = "Send each kind of notification only once.") List<@NotNull @Valid Choice> choices) {
 
+	/**
+	 * @param email whether to send an email too; without it the saved choice stays
+	 */
 	public record Choice(@NotNull(message = "Say which kind of notification.") NotificationType type,
-			@NotNull(message = "Choose yes or no.") Boolean inApp) {
+			@NotNull(message = "Choose yes or no.") Boolean inApp, @Schema(nullable = true) Boolean email) {
 
 	}
 
