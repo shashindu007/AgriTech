@@ -44,11 +44,11 @@ no other module has to. `notification_preferences` has a row only for a type tha
 | `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener` | works (ATC-070) |
 | `MODERATION` | admin, `ModerationNotifier` | works (ATC-092) |
 | `GUIDANCE_REVIEW` | guidance, `GuidanceNotifier`, to the officer who wrote the advice | works (ATC-041) |
-| `PRICE_ALERT` | prices | to connect with price alerts |
+| `PRICE_ALERT` | prices, `PriceAlertCheckService` ([price-alerts.md](price-alerts.md)) | works (ATC-052) |
 
-`PRICE_ALERT` has a general text now. When you connect it, add a better text with your params, and add it
-to `preferenceGroups.ts` with a name in `notifications.json` (`settings.type`). The reminder and weather
-jobs run only where `JOBS_ENABLED=true`.
+When you add a new type, add a text with your params to `notificationText.ts`, and add the type to
+`preferenceGroups.ts` with a name in `notifications.json` (`settings.type`). The reminder and weather jobs
+run only where `JOBS_ENABLED=true`.
 
 Accounts cannot call `NotificationsApi`, because notifications depends on accounts. That is why it
 publishes an event instead.

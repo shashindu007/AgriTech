@@ -10,6 +10,7 @@ import guidance from './guidance.json'
 import inputshop from './inputshop.json'
 import marketplace from './marketplace.json'
 import notifications from './notifications.json'
+import priceAlerts from './priceAlerts.json'
 import prices from './prices.json'
 import reminders from './reminders.json'
 import timeline from './timeline.json'
@@ -28,6 +29,7 @@ export default {
   inputshop,
   marketplace,
   notifications,
+  priceAlerts,
   prices,
   reminders,
   timeline,

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import lk.agritech.connect.prices.events.PricesSaved;
 import lk.agritech.connect.prices.internal.domain.ImportMethod;
 import lk.agritech.connect.prices.internal.domain.ImportStatus;
 import lk.agritech.connect.prices.internal.domain.NewPrice;
@@ -21,6 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import org.springframework.context.ApplicationEventPublisher;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,6 +35,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -53,13 +57,15 @@ class PriceImportServiceTests {
 
 	private final PriceImportQueries queries = mock();
 
+	private final ApplicationEventPublisher events = mock();
+
 	private PriceImportService service;
 
 	@BeforeEach
 	void setUp() {
 		// 20:00 UTC on 24 Nov is already 01:30 on 25 Nov in Sri Lanka
 		Clock clock = Clock.fixed(Instant.parse("2026-11-24T20:00:00Z"), PriceImportService.SRI_LANKA);
-		this.service = new PriceImportService(this.queries, clock);
+		this.service = new PriceImportService(this.queries, this.events, clock);
 		when(this.queries.findSourceId("HARTI")).thenReturn(Optional.of(HARTI));
 		when(this.queries.loadLookup(HARTI, TODAY)).thenReturn(
 				new PriceLookup(Map.of("beans", 3), Map.of(), Map.of("dambulla dec", 2), Map.of("kg", KG), Set.of()));
@@ -81,6 +87,8 @@ class PriceImportServiceTests {
 		assertThat(response.errors()).isEmpty();
 		verify(this.queries).startImport(HARTI, TODAY, ImportMethod.FILE_UPLOAD, 7L);
 		verify(this.queries).finishImport(IMPORT_ID, ImportStatus.SUCCEEDED, 2, 0, null);
+		// Once for the file, not for every row (ATC-052)
+		verify(this.events).publishEvent(new PricesSaved(IMPORT_ID));
 	}
 
 	@Test
@@ -109,6 +117,7 @@ class PriceImportServiceTests {
 		verify(this.queries).startImport(HARTI, TODAY, ImportMethod.FILE_UPLOAD, 7L);
 		verify(this.queries, never()).insertPrice(any(), anyLong(), anyShort(), any());
 		verify(this.queries).finishImport(eq(IMPORT_ID), eq(ImportStatus.FAILED), eq(0), eq(1), any());
+		verifyNoInteractions(this.events);
 	}
 
 	@Test

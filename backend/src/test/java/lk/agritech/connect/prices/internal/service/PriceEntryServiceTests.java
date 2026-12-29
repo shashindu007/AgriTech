@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import lk.agritech.connect.prices.events.PricesSaved;
 import lk.agritech.connect.prices.internal.domain.ImportMethod;
 import lk.agritech.connect.prices.internal.domain.ImportStatus;
 import lk.agritech.connect.prices.internal.domain.PriceImportRules;
@@ -24,6 +25,8 @@ import lk.agritech.connect.shared.error.InvalidInputException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.context.ApplicationEventPublisher;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
@@ -33,6 +36,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -53,13 +57,15 @@ class PriceEntryServiceTests {
 
 	private final MarketPriceQueries priceQueries = mock();
 
+	private final ApplicationEventPublisher events = mock();
+
 	private PriceEntryService service;
 
 	@BeforeEach
 	void setUp() {
 		// 20:00 UTC on 24 Nov is already 01:30 on 25 Nov in Sri Lanka
 		Clock clock = Clock.fixed(Instant.parse("2026-11-24T20:00:00Z"), PriceImportService.SRI_LANKA);
-		this.service = new PriceEntryService(this.importQueries, this.priceQueries, clock);
+		this.service = new PriceEntryService(this.importQueries, this.priceQueries, this.events, clock);
 		when(this.importQueries.findSourceId("HARTI")).thenReturn(Optional.of(HARTI));
 		when(this.importQueries.loadLookup(eq(HARTI), any())).thenReturn(
 				new PriceLookup(Map.of("beans", 3), Map.of(), Map.of("dambulla dec", 2), Map.of("kg", KG), Set.of()));
@@ -77,6 +83,7 @@ class PriceEntryServiceTests {
 		assertThat(response.id()).isEqualTo(9L);
 		verify(this.importQueries).startImport(HARTI, TODAY, ImportMethod.MANUAL, 7L);
 		verify(this.importQueries).finishImport(42L, ImportStatus.SUCCEEDED, 1, 0, null);
+		verify(this.events).publishEvent(new PricesSaved(42L));
 	}
 
 	@Test
@@ -104,6 +111,7 @@ class PriceEntryServiceTests {
 			.isThrownBy(() -> this.service.addPrice(request(TODAY, new BigDecimal("380")), 7L));
 		verify(this.importQueries, never()).finishImport(anyLong(), any(), any(Integer.class), any(Integer.class),
 				any());
+		verifyNoInteractions(this.events);
 	}
 
 	@Test

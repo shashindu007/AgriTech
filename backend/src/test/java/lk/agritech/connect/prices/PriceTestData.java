@@ -2,10 +2,13 @@ package lk.agritech.connect.prices;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+
+import static org.awaitility.Awaitility.await;
 
 /**
  * Adds made-up test rows for the price tables and removes them again. Only for tests:
@@ -18,6 +21,11 @@ class PriceTestData {
 	static final short KG = 5;
 
 	static final short MATALE = 5;
+
+	private static final String CHECKS_ON_THEIR_WAY = """
+			select count(*) from event_publication
+			where listener_id like '%PriceAlertListener%' and completion_date is null
+			""";
 
 	private final JdbcTemplate jdbc;
 
@@ -76,11 +84,18 @@ class PriceTestData {
 		this.jdbc.update("update units set is_active = false where code = ?", code);
 	}
 
+	/** New prices are compared with the alerts a moment later, in the background. */
+	void waitForAlertChecks() {
+		await().atMost(Duration.ofSeconds(10))
+			.until(() -> this.jdbc.queryForObject(CHECKS_ON_THEIR_WAY, Integer.class) == 0);
+	}
+
 	/**
 	 * Removes every row the tests added, children first. Seed rows are kept, and active
 	 * again.
 	 */
 	void deleteAll() {
+		this.jdbc.update("delete from price_alerts");
 		this.jdbc.update("delete from market_prices");
 		this.jdbc.update("delete from price_imports");
 		this.jdbc.update("delete from markets");

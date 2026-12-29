@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+import lk.agritech.connect.prices.events.PricesSaved;
 import lk.agritech.connect.prices.internal.domain.ImportMethod;
 import lk.agritech.connect.prices.internal.domain.ImportStatus;
 import lk.agritech.connect.prices.internal.domain.NewPrice;
@@ -25,6 +26,7 @@ import lk.agritech.connect.shared.error.ApiException;
 import lk.agritech.connect.shared.error.ErrorCode;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -84,15 +86,18 @@ public class PriceImportService {
 
 	private final PriceImportQueries queries;
 
+	private final ApplicationEventPublisher events;
+
 	private final Clock clock;
 
 	@Autowired
-	public PriceImportService(PriceImportQueries queries) {
-		this(queries, Clock.system(SRI_LANKA));
+	public PriceImportService(PriceImportQueries queries, ApplicationEventPublisher events) {
+		this(queries, events, Clock.system(SRI_LANKA));
 	}
 
-	PriceImportService(PriceImportQueries queries, Clock clock) {
+	PriceImportService(PriceImportQueries queries, ApplicationEventPublisher events, Clock clock) {
 		this.queries = queries;
+		this.events = events;
 		this.clock = clock;
 	}
 
@@ -136,6 +141,9 @@ public class PriceImportService {
 
 		ImportStatus status = ImportStatus.of(imported, rejected);
 		this.queries.finishImport(importId, status, imported, rejected, savedText(errors));
+		if (imported > 0) {
+			this.events.publishEvent(new PricesSaved(importId));
+		}
 		List<PriceImportResponse.RowError> shown = errors.stream()
 			.limit(MAX_ERRORS_SHOWN)
 			.map((error) -> new PriceImportResponse.RowError(error.line(), error.column(), error.problem(),
