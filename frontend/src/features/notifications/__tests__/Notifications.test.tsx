@@ -5,6 +5,7 @@ import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
 import { comeBack } from '../../../test/comeBack'
+import { accessibilityProblems } from '../../../test/axe'
 import { useSessionStore } from '../../../stores/session'
 import { NotificationBell, notificationsRoutes } from '..'
 import type { Notification } from '../api/notifications'
@@ -208,6 +209,12 @@ describe('Notifications page (ATC-085)', () => {
     ['ORDER_STATUS', { result: 'FINAL_QUANTITY' }, 'entered the final quantity'],
     ['ORDER_STATUS', { result: 'COMPLETED' }, 'The sale is completed'],
     ['ORDER_STATUS', { result: 'CANCELLED' }, 'An order was cancelled'],
+    ['GUIDANCE_REVIEW', { result: 'PUBLISHED', title: 'Test advice' }, 'Your advice is published'],
+    [
+      'GUIDANCE_REVIEW',
+      { result: 'SENT_BACK', title: 'Test advice', reason: 'Add the source.' },
+      'Test advice · Add the source.',
+    ],
     ['PRICE_ALERT', {}, 'Price alert'],
     ['SOMETHING_NEWER', {}, 'There is news for you'],
   ])('has a text for %s', async (type, params, text) => {
@@ -293,5 +300,11 @@ describe('Notifications when a reload fails (ATC-103)', () => {
 
     expect(await screen.findByText('This may be out of date')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('has no accessibility mistakes, (ATC-105)', async () => {
+    renderAt('/notifications')
+    await screen.findByText(/Beans/)
+    expect(await accessibilityProblems()).toEqual([])
   })
 })

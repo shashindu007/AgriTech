@@ -1,9 +1,13 @@
 # Weather forecast (ATC-032)
 
-Farmers see a 7-day forecast for the main town of a district. Data comes from
+Farmers see a 7-day forecast for one of their plots, a place on the map or the main town of a district. Data comes from
 [Open-Meteo](https://open-meteo.com/en/docs). Code: backend module `weather`, frontend `features/weather`.
 
-`GET /api/weather/forecast?districtId=4` (farmers and administrators)
+| Address | Who | Place |
+|---------|-----|-------|
+| `GET /api/weather/forecast?districtId=4` | farmers, administrators | main town of the district |
+| `GET /api/weather/forecast/plots/{plotId}` | farmers, own plots only (else 404) | see "Places" |
+| `POST /api/weather/forecast/map-point` | farmers, administrators | the point in the body |
 
 ## How a forecast is found
 
@@ -28,12 +32,35 @@ Change `v1` in `ForecastCache` when the saved shape (`Forecast`, `ForecastDay`) 
 
 ## Places
 
-- `DistrictTown` has one point per district (GeoNames). Plot locations come with ATC-011 and ATC-031.
-- `grid_key` is the point rounded to 0.1 degrees. It is only a **name** for the saved row.
+Which place stands for a plot (ATC-031, `FarmsApi.findPlotPlaces`):
+
+1. Its own place on the map.
+2. Else the place of another plot in use on the same farm, the one added first. A farmer with many small plots
+   needs only one pin.
+3. Else the main town of the district (`DistrictTown`, one point per district, GeoNames).
+
+`place` in the answer says which one it was, and the page tells the farmer. The size of a plot does not matter.
+
+- `grid_key` is the point rounded to **0.01 degrees (about 1 km)**. Places in one square share one saved forecast
+  and one Open-Meteo call. It is only a **name** for the saved row.
+- The Architecture document and the ER diagram say 0.1 degrees (11 km). That is too large for the hills: on 29 Dec
+  2026 four points in one such square near Nuwara Eliya had highest temperatures from 17.7 to 20.5 °C. Update both
+  documents. Inside 1 km a steep hill can still make a small difference.
+- **Limit:** a square in use needs at most 8 calls a day (one every 3 hours). About 1,000 squares fit in the free
+  10,000 calls. More need the paid plan.
 - **Never ask Open-Meteo for the rounded point.** On 20 Dec 2026 the rounded point of Nuwara Eliya was 190 m
   higher than the town, and its highest temperature was 15.1 °C instead of 19.0 °C.
-- **For ATC-031:** all places in one grid square share one saved forecast. In the hills two plots in one square
-  can be at very different heights, so decide there how to handle height before plots use the same key.
+
+### A place is private
+
+- A plot or a map point is rounded to 3 decimals (about 100 m, `WeatherPoint.near`) **before** it goes to
+  Open-Meteo or into `weather_forecasts`. The exact place stays in the plot. The answer has no coordinates.
+- A map point is sent with POST and is not in the page address, because logs and browsers keep addresses. It is
+  not saved for the user.
+- A user can ask for 30 map points an hour (then 429), so nobody uses up our Open-Meteo calls. Without Valkey
+  nothing is counted.
+- A map point has no known district, so the page asks the user to choose one for the official warnings. We never
+  guess it.
 
 ## Dates and times
 
@@ -75,6 +102,8 @@ official text at `/admin/weather`. Never write or translate the meaning of a war
 | `NO_DATA` | Crops grow there, but no forecast is saved |
 | `NOT_IN_USE` | No crop grows there, so nothing refreshes it. No problem |
 
+- A district has one line, also with many places. It shows the worst place, the oldest update and how many places
+  have growing crops. It never shows where they are.
 - The page does not know why a forecast is late. The reason is in the server log.
 - The job `weather-alerts` refreshes the forecasts. With `JOBS_ENABLED=false`, or when every alert rule is off,
   districts become `LATE`.
@@ -96,8 +125,8 @@ Read on 20 Dec 2026: [terms](https://open-meteo.com/en/terms), [licence](https:/
 Every hour the job `weather-alerts` compares the forecast with every active crop and saves the **risks**.
 A forecast is reused for 3 hours, so most runs ask Open-Meteo nothing.
 
-- `GET /api/weather/alerts` (farmers): my alerts from today on. Crops with the same day, risk and district
-  are one entry.
+- `GET /api/weather/alerts` (farmers): my alerts from today on. Crops with the same day, risk and place
+  (square of about 1 km) are one entry, so five small beds side by side give one alert.
 - `POST /api/weather/alerts/dismiss`: hides an entry for good.
 
 ### Rules
@@ -127,8 +156,11 @@ update weather_alert_rules set threshold_value = 60, updated_at = now() where co
 - Only today and the next 2 days: a forecast further ahead changes too often.
 - The risk is gone from a new forecast: the alert is withdrawn. It comes back if the risk does.
 - The forecast is old (`stale`) or not there, or the value is missing: the alerts stay as they are.
-- One district fails: the others are still saved. The job then counts as failed and runs again.
-- The place is the main town of the district, until ATC-031.
+- The place is the one of the plot (see "Places"). The job asks once per square, and the alert names the place.
+- One square fails: the others are still saved. The job then counts as failed and runs again.
+- Five squares in a row without a new forecast: Open-Meteo is probably down, so the job stops until the next run.
+  Each run uses another order, so every square gets its turn.
+- After a farmer moves the pin of a plot, its alerts can be one hour behind.
 
 ### Text
 
@@ -144,8 +176,9 @@ in an alert; the card links to the guidance.
 
 ## Weather beside a task (ATC-037)
 
-Every open reminder with a plot shows the forecast of its day (`TaskWeather`), for the main town of the plot's
-district. The reminder sends `districtId`; the page then asks `GET /api/weather/forecast`, once per district.
+Every open reminder with a plot shows the forecast of its day (`TaskWeather`), for the place of the
+plot. The reminder sends `plotId`; the page then asks for the forecast of that plot, once per plot
+(ATC-031), and names the place that was used.
 
 - The day is the calendar day in Sri Lanka. For a late task it is today, because the work would be done now.
 - The forecast is for the whole day, not for the hour of the task, and the text says so.

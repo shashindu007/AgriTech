@@ -25,6 +25,11 @@ public enum NotificationType {
 	VERIFICATION_RESULT,
 
 	/** An administrator handled a report (admin, ATC-092). */
-	MODERATION
+	MODERATION,
+
+	/**
+	 * An administrator published or sent back advice of an officer (guidance, ATC-041).
+	 */
+	GUIDANCE_REVIEW
 
 }

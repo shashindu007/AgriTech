@@ -4,6 +4,34 @@
     "intro": "Temperature, rain, wind and humidity for the next days, to help you plan farm work.",
     "district": "District"
   },
+  "place": {
+    "choose": "Weather for",
+    "loading": "Loading your plots…",
+    "myPlots": "My plots",
+    "district": "A district",
+    "onMap": "A place on the map",
+    "plotTitle": "Forecast for {{plot}}",
+    "mapTitle": "Forecast for the place you chose on the map",
+    "notOwnTitle": "This forecast is for another place",
+    "otherPlot": "{{plot}} has no place on the map yet, so this is the forecast for {{other}}, on the same farm.",
+    "town": "{{plot}} has no place on the map yet, so this is the forecast for {{district}} town.",
+    "someTown": "{{plot}} has no place on the map yet, so this is the forecast for the main town of its district.",
+    "add": "Add the place on My farm",
+    "plotsFailed": "Your plots could not be loaded"
+  },
+  "map": {
+    "hint": "Tap the map or type the coordinates, then show the weather. The place is not saved.",
+    "label": "Map to choose a place for the weather. Move with the arrow keys and press Enter to choose the middle.",
+    "latitude": "Latitude",
+    "latitudeHint": "For example, 7.2917",
+    "latitudeRange": "Enter a latitude in Sri Lanka, from 5.8 to 9.95.",
+    "longitude": "Longitude",
+    "longitudeHint": "For example, 80.6417",
+    "longitudeRange": "Enter a longitude in Sri Lanka, from 79.4 to 82.",
+    "show": "Show the weather here",
+    "chooseTitle": "Choose a place on the map",
+    "chooseText": "The forecast for that place is shown here."
+  },
   "result": {
     "title": "Forecast for {{district}} town",
     "period": "{{from}} to {{to}}.",
@@ -33,7 +61,8 @@
     "oldText": "A newer forecast could not be loaded, so the weather may have changed.",
     "loading": "Loading the weather…",
     "failed": "The weather could not be loaded now. Your reminder is safe.",
-    "week": "See all 7 days"
+    "week": "See all 7 days",
+    "plotPlace": "This is for the area of {{plot}}."
   },
   "state": {
     "loading": "Loading the weather forecast…",
@@ -41,7 +70,7 @@
     "chooseText": "The forecast for its main town is shown here.",
     "oldTitle": "This is an old forecast",
     "oldText": "A newer forecast could not be loaded, so this is the last one we have. The weather may have changed. Check the update time below.",
-    "emptyTitle": "No forecast for this district",
+    "emptyTitle": "No forecast for this place",
     "emptyText": "Try again later.",
     "downTitle": "The weather service is not available now",
     "downText": "Wait a few minutes and try again. Your saved farm records are safe.",
@@ -49,7 +78,11 @@
     "errorText": "Check your internet connection and try again.",
     "noAccessTitle": "Sign in to see the weather",
     "noAccessText": "The weather forecast is for signed-in farmers.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "goneTitle": "This plot was not found",
+    "goneText": "It may have been removed. Choose another place.",
+    "tooManyTitle": "You looked at many places in a short time",
+    "tooManyText": "Try again in an hour, or choose a plot or a district."
   },
   "warnings": {
     "title": "Official warnings",
@@ -68,7 +101,8 @@
       "ADVISORY": "Advisory",
       "WATCH": "Watch",
       "WARNING": "Warning"
-    }
+    },
+    "chooseDistrict": "Choose a district to see the official weather warnings."
   },
   "admin": {
     "title": "Official weather warnings",

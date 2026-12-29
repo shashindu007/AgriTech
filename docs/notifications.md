@@ -1,6 +1,6 @@
 # Notifications
 
-Owner: Winuka. Stories ATC-085 and ATC-086. The bell in the header shows the unread count,
+Owner: Winuka. Stories ATC-085, ATC-086 and ATC-089. The bell in the header shows the unread count,
 `/notifications` shows the list, and `/notifications/settings` is where users choose what they want.
 
 ## Send one from your module
@@ -43,6 +43,7 @@ no other module has to. `notification_preferences` has a row only for a type tha
 | `OFFER_UPDATE` | marketplace, `MarketplaceNotificationListener` | works (ATC-069) |
 | `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener` | works (ATC-070) |
 | `MODERATION` | admin, `ModerationNotifier` | works (ATC-092) |
+| `GUIDANCE_REVIEW` | guidance, `GuidanceNotifier`, to the officer who wrote the advice | works (ATC-041) |
 | `PRICE_ALERT` | prices, `PriceAlertCheckService` ([price-alerts.md](price-alerts.md)) | works (ATC-052) |
 
 `WEATHER_ALERT` has a general text now. When you connect it, add a better text with your params, and add
@@ -51,6 +52,21 @@ only where `JOBS_ENABLED=true`.
 
 Accounts cannot call `NotificationsApi`, because notifications depends on accounts. That is why it
 publishes an event instead.
+
+## Reminders of farm work
+
+`DueReminderJob` runs every 15 minutes in Sri Lanka time (ATC-089). Times are saved in UTC.
+
+- Each reminder is sent in its own transaction. When one fails, the others are still sent, and the job
+  is tried again two times. It sends only what was not sent before.
+- `farm_reminders` keeps what happened: `notified_due_at` is the time that was announced, `notified_at`
+  is when, and `notify_result` is `SENT` or `SWITCHED_OFF`. When the farmer moves the work, `due_at` is
+  different from `notified_due_at`, so the new time is announced too.
+- Work that was due while reminders were switched off is not announced later.
+- After a break of the server of more than one day, older work is not announced. It is marked as late.
+
+`ReminderResponse.notice` tells the farmer what will happen or did happen. It is empty when we do not
+know, for example for reminders from before ATC-089.
 
 ## Offers and orders
 

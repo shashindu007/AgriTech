@@ -17,4 +17,10 @@ public interface NotificationsApi {
 	 */
 	SendResult send(NewNotification notification);
 
+	/**
+	 * Whether this user wants to be told about this type now (ATC-086). Only to show it:
+	 * {@link #send} checks it by itself.
+	 */
+	boolean isWanted(long userId, NotificationType type);
+
 }

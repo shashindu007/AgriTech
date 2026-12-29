@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 import lk.agritech.connect.crops.internal.domain.CycleStatus;
+import lk.agritech.connect.crops.internal.domain.ReminderDelivery;
 import lk.agritech.connect.crops.internal.domain.ReminderStatus;
 import lk.agritech.connect.crops.internal.domain.ReminderType;
 import lk.agritech.connect.crops.internal.domain.RepeatRule;
@@ -27,6 +28,7 @@ public class ReminderQueries {
 
 	private static final String SELECT_REMINDERS = """
 			select r.id, r.reminder_type, r.title, r.crop_cycle_id, r.plot_id, r.due_at, r.repeat_rule, r.status,
+			       r.notified_due_at, r.notified_at, r.notify_result,
 			       c.status as cycle_status, crop.name_en, crop.name_si, crop.name_ta
 			from farm_reminders r
 			    left join crop_cycles c on c.id = r.crop_cycle_id
@@ -70,15 +72,36 @@ public class ReminderQueries {
 			update farm_reminders set status = :status, updated_at = now() where id = :id
 			""";
 
+	/** Open, due in this time, and not announced for this due time yet. */
+	private static final String IS_DUE = """
+			r.status = 'OPEN' and r.due_at > :after and r.due_at <= :until
+			and r.notified_due_at is distinct from r.due_at
+			""";
+
 	/** Of all farmers; only the job may use it. */
-	private static final String LIST_DUE = """
+	private static final String LIST_DUE = "select r.id from farm_reminders r where " + IS_DUE
+			+ " and r.id > :afterId order by r.id limit :limit";
+
+	/**
+	 * Waits for a change that the farmer is saving, and then looks again if the work is
+	 * still due.
+	 */
+	private static final String LOCK_DUE = """
 			select r.id, r.farmer_id, r.reminder_type, r.title, r.due_at, crop.name_en, crop.name_si, crop.name_ta
 			from farm_reminders r
 			    left join crop_cycles c on c.id = r.crop_cycle_id
 			    left join crops crop on crop.id = c.crop_id
-			where r.status = 'OPEN' and r.due_at > :after and r.due_at <= :until and r.id > :afterId
-			order by r.id limit :limit
+			where r.id = :id and
+			""" + IS_DUE + " for update of r";
+
+	/** Not a change of the farmer, so updated_at stays. */
+	private static final String SAVE_DELIVERY = """
+			update farm_reminders set notified_due_at = :dueAt, notified_at = :at, notify_result = :result where id = :id
 			""";
+
+	private static final String SENT = "SENT";
+
+	private static final String SWITCHED_OFF = "SWITCHED_OFF";
 
 	private final JdbcClient jdbc;
 
@@ -152,22 +175,45 @@ public class ReminderQueries {
 	}
 
 	/**
-	 * Open reminders of all farmers that became due in this time, by ID. For the job that
-	 * tells the farmers (ATC-085).
+	 * The IDs of the open reminders of all farmers that became due in this time and were
+	 * not announced yet, in order. For the job that tells the farmers (ATC-085).
 	 * @param afterId the last ID of the batch before, or 0
 	 */
-	public List<DueReminder> listDue(Instant after, Instant until, long afterId, int limit) {
+	public List<Long> listDue(Instant after, Instant until, long afterId, int limit) {
 		return this.jdbc.sql(LIST_DUE)
 			.param("after", after.atOffset(ZoneOffset.UTC))
 			.param("until", until.atOffset(ZoneOffset.UTC))
 			.param("afterId", afterId)
 			.param("limit", limit)
+			.query(Long.class)
+			.list();
+	}
+
+	/**
+	 * One of {@link #listDue}, when it is still due and not announced. It cannot change
+	 * until the transaction ends, so two runs at the same time never both send it.
+	 */
+	public Optional<DueReminder> lockDue(long reminderId, Instant after, Instant until) {
+		return this.jdbc.sql(LOCK_DUE)
+			.param("id", reminderId)
+			.param("after", after.atOffset(ZoneOffset.UTC))
+			.param("until", until.atOffset(ZoneOffset.UTC))
 			.query((row, number) -> new DueReminder(row.getLong("id"), row.getLong("farmer_id"),
 					ReminderType.valueOf(row.getString("reminder_type")), row.getString("title"),
 					row.getObject("due_at", OffsetDateTime.class).toInstant(),
 					(row.getString("name_en") != null) ? new TranslatedNames(row.getString("name_en"),
 							row.getString("name_si"), row.getString("name_ta")) : null))
-			.list();
+			.optional();
+	}
+
+	/** Keeps what the job did. Call {@link #lockDue} first. */
+	public void saveDelivery(long reminderId, ReminderDelivery delivery) {
+		this.jdbc.sql(SAVE_DELIVERY)
+			.param("id", reminderId)
+			.param("dueAt", delivery.dueAt().atOffset(ZoneOffset.UTC))
+			.param("at", delivery.at().atOffset(ZoneOffset.UTC))
+			.param("result", delivery.sent() ? SENT : SWITCHED_OFF)
+			.update();
 	}
 
 	private static JdbcClient.StatementSpec withReminder(JdbcClient.StatementSpec statement, Reminder reminder) {
@@ -191,7 +237,15 @@ public class ReminderQueries {
 		return new ReminderRow(row.getLong("id"), reminder, ReminderStatus.valueOf(row.getString("status")),
 				hasCrop ? CycleStatus.valueOf(cycleStatus) : null,
 				hasCrop ? new TranslatedNames(row.getString("name_en"), row.getString("name_si"),
-						row.getString("name_ta")) : null);
+						row.getString("name_ta")) : null,
+				delivery(row));
+	}
+
+	private static ReminderDelivery delivery(ResultSet row) throws SQLException {
+		OffsetDateTime dueAt = row.getObject("notified_due_at", OffsetDateTime.class);
+		return (dueAt != null) ? new ReminderDelivery(dueAt.toInstant(),
+				row.getObject("notified_at", OffsetDateTime.class).toInstant(),
+				SENT.equals(row.getString("notify_result"))) : null;
 	}
 
 	/**
@@ -214,9 +268,13 @@ public class ReminderQueries {
 
 	}
 
-	/** A saved reminder, with the status and names of its crop (null without one). */
+	/**
+	 * A saved reminder, with the status and names of its crop (null without one).
+	 *
+	 * @param delivery what the job did, or null when it did nothing yet
+	 */
 	public record ReminderRow(long id, Reminder reminder, ReminderStatus status, CycleStatus cycleStatus,
-			TranslatedNames crop) {
+			TranslatedNames crop, ReminderDelivery delivery) {
 
 	}
 

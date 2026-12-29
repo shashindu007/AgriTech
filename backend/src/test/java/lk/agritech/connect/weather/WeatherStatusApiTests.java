@@ -103,6 +103,30 @@ class WeatherStatusApiTests {
 		assertThat(status("ADMIN")).bodyJson().extractingPath(KANDY + ".state").isEqualTo("OK");
 	}
 
+	@Test
+	void theWorstPlaceOfADistrictCounts() {
+		save(DistrictTown.KANDY, "2026-12-25", Duration.ofHours(1));
+		this.jdbc.update("""
+				with own as (insert into plots (farm_id, name, area_value, area_unit_id, area_sq_m, location)
+				    select farm_id, 'Secret Bed', area_value, area_unit_id, area_sq_m,
+				           st_setsrid(st_makepoint(80.9, 7.4), 4326) from plots returning id)
+				insert into crop_cycles (plot_id, crop_id, planting_date, expected_harvest_date)
+				select own.id, crops.id, date '2026-12-01', date '2027-03-01' from own, crops
+				""");
+		// The first plot now uses the pin of the second one, so the farm has one place
+		assertThat(status("ADMIN")).bodyJson().extractingPath(KANDY + ".placesInUse").isEqualTo(1);
+		assertThat(status("ADMIN")).bodyJson().extractingPath(KANDY + ".state").isEqualTo("NO_DATA");
+
+		this.jdbc.update("""
+				update plots set location = st_setsrid(st_makepoint(80.6336, 7.2906), 4326)
+				where name = 'Secret Field'
+				""");
+		MvcTestResult result = status("ADMIN");
+		assertThat(result).bodyJson().extractingPath(KANDY + ".placesInUse").isEqualTo(2);
+		assertThat(result).bodyJson().extractingPath(KANDY + ".state").isEqualTo("NO_DATA");
+		assertThat(result).bodyText().doesNotContain("Secret", "80.");
+	}
+
 	private void save(DistrictTown town, String date, Duration age) {
 		this.jdbc.update("""
 				insert into weather_forecasts (grid_key, latitude, longitude, source, forecast_date, fetched_at)
