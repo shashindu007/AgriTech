@@ -7,4 +7,8 @@ export const notificationsRoutes: RouteObject[] = [
     path: 'notifications',
     lazy: lazyPage(() => import('./pages/NotificationsPage'), 'NotificationsPage'),
   },
+  {
+    path: 'notifications/settings',
+    lazy: lazyPage(() => import('./pages/NotificationSettingsPage'), 'NotificationSettingsPage'),
+  },
 ]
