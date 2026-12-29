@@ -125,3 +125,25 @@
     text-align: start;
   }
 }
+
+/* On paper a line below each row takes the place of the grey tile */
+@media print {
+  .table {
+    border-spacing: 0;
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .table td:first-child,
+  .table td:last-child {
+    border-radius: 0;
+  }
+
+  .table tr {
+    break-inside: avoid;
+  }
+}

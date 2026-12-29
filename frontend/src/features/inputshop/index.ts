@@ -1,2 +1,2 @@
 // Public entry of the input marketplace feature (ATC-077 to ATC-084). Other code imports only from here.
-export { productRoutes } from './routes'
+export { dealerRoutes, productRoutes, shopRoutes } from './routes'

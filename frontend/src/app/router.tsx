@@ -11,7 +11,7 @@ import {
   guidanceRoutes,
   officerGuidanceRoutes,
 } from '../features/guidance'
-import { productRoutes } from '../features/inputshop'
+import { dealerRoutes, productRoutes, shopRoutes } from '../features/inputshop'
 import {
   buyerRoutes,
   marketplaceRoutes,
@@ -98,10 +98,13 @@ export const routes: RouteObject[] = [
             children: [{ path: 'guidance', children: guidanceRoutes }],
           },
           {
+            element: <RequireRole roles={SHOP_ROLES} />,
+            children: [...dealerRoutes, ...productRoutes],
+          },
+          {
             element: <RequireRole roles={OFFICER_ROLES} />,
             children: [{ path: 'guidance/mine', children: officerGuidanceRoutes }],
           },
-          { element: <RequireRole roles={SHOP_ROLES} />, children: productRoutes },
           {
             path: 'admin',
             element: <RequireRole roles={ADMIN_ROLES} />,
@@ -115,11 +118,12 @@ export const routes: RouteObject[] = [
           },
           ...accountsRoutes,
           {
-            // Announcements are for every signed-in user (ATC-095)
+            // Announcements (ATC-095) and shops (ATC-077) are for every signed-in user
             element: <RequireRole />,
             children: [
               ...ownAccountRoutes,
               ...notificationsRoutes,
+              ...shopRoutes,
               { path: 'announcements', children: announcementRoutes },
             ],
           },

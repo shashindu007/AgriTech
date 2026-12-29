@@ -5,6 +5,7 @@
 | `requirements/`        | Project Proposal, Product Backlog v1.1, Development Work Plan v1.2, Architecture Design v2.0 (PDF) |
 | `architecture/`        | Module map and diagrams. Generated module diagrams: run the backend tests, then see `backend/target/spring-modulith-docs` |
 | `adr/`                 | Architecture Decision Records. Keep the numbers used in Architecture Design v2.0 (for example ADR-006 generated API types, ADR-008 hosting) |
+| `release-notes/`        | What is in a release, its settings and known limits                            |
 | `rules/`               | Team rules: backend, API, naming, frontend, UI design, Definition of Done      |
 | `monitoring/`          | How we watch the live system: error tracking (Sentry), metrics (Prometheus + Grafana), logs (Loki + Alloy) |
 | `runbook/`             | How to deploy, restart, read logs, restore a backup, rotate secrets (written Mon 26 Oct) |
@@ -18,6 +19,7 @@
 | `dealer-products.md`    | Products of agro-dealers: permitted categories, statuses, who may change what |
 | `finance.md`            | Farm finance: expense totals from the `crop_cycle_summary` view, the finance endpoints |
 | `guidance.md`           | Farming guidance: who writes, reviews and publishes it, and the steps |
+| `input-marketplace.md`   | Shops of input dealers: what is public, who sees it, and what the next stories build on |
 | `outside-services.md`   | What users see when weather, map, photos or email do not work, and how a page keeps old data |
 | `performance.md`        | Targets for speed, the last results, the load test, and how to find a slow query |
 | `price-alerts.md`       | Price alerts of farmers: the rules, how a new price is checked, the endpoints |

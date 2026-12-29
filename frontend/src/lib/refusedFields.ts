@@ -1,3 +1,4 @@
+import { ApiError } from '../api/client'
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form'
 
 /**
@@ -19,4 +20,16 @@ export function markRefusedFields<Values extends FieldValues>(
     .filter((field) => field instanceof HTMLElement)
     .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
   first?.focus()
+}
+
+/**
+ * The form fields that a 400 answer names; none for any other failure. The server puts some
+ * fields in groups ("account.email"), the forms do not ("email").
+ */
+export function invalidFields(error: unknown): string[] {
+  if (!(error instanceof ApiError) || error.code !== 'VALIDATION_FAILED') {
+    return []
+  }
+  const errors = (error.body as { errors?: { field?: string }[] } | null)?.errors ?? []
+  return errors.map(({ field }) => field?.split('.').at(-1) ?? '')
 }

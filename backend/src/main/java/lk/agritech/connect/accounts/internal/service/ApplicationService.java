@@ -4,7 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import lk.agritech.connect.accounts.internal.domain.PhoneNumber;
+import lk.agritech.connect.shared.contact.PhoneNumber;
 import lk.agritech.connect.accounts.internal.domain.Role;
 import lk.agritech.connect.accounts.internal.domain.VerificationStatus;
 import lk.agritech.connect.accounts.internal.repository.ApplicationQueries;

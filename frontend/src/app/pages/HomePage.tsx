@@ -105,6 +105,14 @@ export function HomePage() {
         )}
         {hasAnyRole(user, ORDER_ROLES) && <HomeOrders />}
         {(farmer || buyer) && <HomePrices />}
+        {hasAnyRole(user, SHOP_ROLES) && (
+          <LinkCard
+            title={t('home.shopTitle')}
+            text={t('home.shopText')}
+            to="/shop"
+            link={t('home.openShop')}
+          />
+        )}
         {hasAnyRole(user, OFFICER_ROLES) && (
           <>
             <LinkCard
