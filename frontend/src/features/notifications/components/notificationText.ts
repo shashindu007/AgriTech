@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { formatUpdatedAt } from '../../../lib/format'
+import { formatReportDate, formatRupees, formatUpdatedAt } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import type { Notification } from '../api/notifications'
 
@@ -92,9 +92,30 @@ export function notificationText(
         text: withCrop(params.reason ?? t(`MODERATION.${news}.text`)),
       }
     }
+    case 'PRICE_ALERT': {
+      if (!crop || !params.price || !params.reportDate) {
+        return { title: t('PRICE_ALERT.title'), text: t('open') }
+      }
+      const unit = nameIn(
+        { nameEn: params.unitEn, nameSi: params.unitSi, nameTa: params.unitTa },
+        language,
+      )
+      const report = [
+        t('PRICE_ALERT.price', { price: formatRupees(Number(params.price)), unit }),
+        params.variety,
+        params.market,
+        formatReportDate(params.reportDate),
+      ]
+      return {
+        title: t('PRICE_ALERT.reached', { crop }),
+        text: t(params.direction === 'AT_OR_BELOW' ? 'PRICE_ALERT.orLess' : 'PRICE_ALERT.orMore', {
+          report: report.filter(Boolean).join(' · '),
+          target: formatRupees(Number(params.target)),
+        }),
+      }
+    }
     case 'WEATHER_ALERT':
-    case 'PRICE_ALERT':
-      return { title: t(`${type}.title`), text: t('open') }
+      return { title: t('WEATHER_ALERT.title'), text: t('open') }
     default:
       return { title: t('other'), text: t('open') }
   }

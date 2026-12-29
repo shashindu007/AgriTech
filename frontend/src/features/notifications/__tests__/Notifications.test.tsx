@@ -234,6 +234,37 @@ describe('Notifications page (ATC-085)', () => {
     expect(rows[1]).toHaveTextContent('බෝංචි')
   })
 
+  it('says which reference price reached the target of a price alert (ATC-052)', async () => {
+    const params = {
+      cropEn: 'Test beans',
+      cropSi: 'පරීක්ෂණ බෝංචි',
+      variety: 'Green',
+      unitEn: 'Kilogram',
+      market: 'Test Market A',
+      direction: 'AT_OR_ABOVE',
+      target: '350.00',
+      price: '380.50',
+      reportDate: '2025-10-14',
+    }
+    items = [
+      { ...reminder, type: 'PRICE_ALERT', params, link: '/prices/alerts?alert=17' },
+      { ...refusal, type: 'PRICE_ALERT', params: { ...params, direction: 'AT_OR_BELOW' } },
+    ]
+    renderAt('/notifications')
+
+    const rows = await screen.findAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('Test beans reached your price')
+    expect(rows[0]).toHaveTextContent(
+      'Rs 380.50 for 1 Kilogram · Green · Test Market A · Tue 14 Oct 2025. ' +
+        'You chose Rs 350 or more. A reference price, not an offer.',
+    )
+    expect(within(rows[0]).getByRole('link')).toHaveAttribute('href', '/prices/alerts?alert=17')
+    expect(rows[1]).toHaveTextContent('You chose Rs 350 or less.')
+
+    act(() => usePreferencesStore.setState({ language: 'si' }))
+    expect(rows[0]).toHaveTextContent('පරීක්ෂණ බෝංචි ඔබේ මිලට ළඟා විය')
+  })
+
   it('says so when there is nothing yet, or when it could not be loaded', async () => {
     items = []
     unread = 0

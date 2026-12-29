@@ -137,6 +137,10 @@
     }
   },
   "PRICE_ALERT": {
-    "title": "Price alert"
+    "title": "Price alert",
+    "reached": "{{crop}} reached your price",
+    "price": "{{price}} for 1 {{unit}}",
+    "orMore": "{{report}}. You chose {{target}} or more. A reference price, not an offer.",
+    "orLess": "{{report}}. You chose {{target}} or less. A reference price, not an offer."
   }
 }

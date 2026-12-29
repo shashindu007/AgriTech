@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useLocation } from 'react-router'
 import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Button, EmptyState, PageHeader, Pager } from '../../../components/ui'
 import { isNoAccess } from '../../../lib/queryProblems'
+import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { usePriceFilterOptions, useReferencePrices } from '../api/queries'
 import { groupByReportDate } from '../components/groupByReportDate'
 import { LastUpdated } from '../components/LastUpdated'
@@ -16,10 +18,13 @@ import styles from './ReferencePricesPage.module.css'
 /**
  * Reference price list (ATC-047) with filters (ATC-048). Every price shows its source, how
  * often that source updates and the report date, and the page says when prices were last
- * updated (ATC-050): these are reference prices, not offers and not live prices.
+ * updated (ATC-050): these are reference prices, not offers and not live prices. The link to the
+ * farmer's price alerts (ATC-052) takes the filters along, so a new alert starts with them.
  */
 export function ReferencePricesPage() {
   const { t } = useTranslation('prices')
+  const { search } = useLocation()
+  const isFarmer = useSessionStore((state) => hasAnyRole(state.user, ['FARMER']))
   const { filters, setFilter, removeFilters, clearFilters, hasFilters, datesBackwards } =
     usePriceFilters()
 
@@ -52,6 +57,11 @@ export function ReferencePricesPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('page.title')} subtitle={t('page.intro')} />
+      {isFarmer && (
+        <Link to={{ pathname: '/prices/alerts', search }} className={styles.link}>
+          {t('page.title', { ns: 'priceAlerts' })}
+        </Link>
+      )}
       <PriceFilterPanel
         filters={filters}
         onChange={setFilter}
