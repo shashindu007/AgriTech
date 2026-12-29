@@ -1,5 +1,7 @@
 package lk.agritech.connect.finance;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import lk.agritech.connect.IntegrationTest;
@@ -66,6 +68,7 @@ class CostSummaryApiTests {
 		this.jdbc.update("delete from input_usages");
 		this.jdbc.update("delete from expenses");
 		this.jdbc.update("delete from farm_activities");
+		this.jdbc.update("delete from harvests");
 		this.jdbc.update("delete from crop_stage_changes");
 		this.jdbc.update("delete from crop_cycles");
 		this.jdbc.update("delete from crops");
@@ -161,6 +164,47 @@ class CostSummaryApiTests {
 		assertThat(get(CYCLES + "/" + cycle + "/summary")).bodyJson().extractingPath("$.resultLkr").isEqualTo(600.0);
 	}
 
+	/** Unit 5 is kilogram, 7 is tonne and 9 is piece. */
+	@Test
+	void harvestsAreAddedUpInTheUnitOfTheExpectedHarvest() {
+		long cycle = cycle(this.myPlot, "2026-06-01", "ACTIVE");
+		expect(cycle, "1500", 5);
+		cost(cycle, "SEED", "100", "2026-06-02");
+		cost(cycle, "WATER", "100", "2026-06-02");
+		harvest(cycle, "400.5", 5, "20.5");
+		harvest(cycle, "1", 7, null);
+
+		for (MvcTestResult result : List.of(get(CYCLES + "/" + cycle + "/summary"), get(CYCLES))) {
+			String root = result.getRequest().getRequestURI().endsWith("summary") ? "$.harvest" : "$[0].harvest";
+			assertThat(result).bodyJson().extractingPath(root + ".state").isEqualTo("COMPARED");
+			assertThat(result).bodyJson().extractingPath(root + ".expected").isEqualTo(1500.0);
+			assertThat(result).bodyJson().extractingPath(root + ".unit.nameEn").isEqualTo("Kilogram");
+			assertThat(result).bodyJson().extractingPath(root + ".harvested").isEqualTo(1400.5);
+			assertThat(result).bodyJson().extractingPath(root + ".lost").isEqualTo(20.5);
+			assertThat(result).bodyJson().extractingPath(root + ".difference").isEqualTo(-99.5);
+		}
+	}
+
+	@Test
+	void harvestsAreNotComparedWhenSomethingIsMissing() {
+		long noPlan = cycle(this.myPlot, "2026-01-01", "COMPLETED");
+		harvest(noPlan, "10", 5, null);
+		long noHarvest = cycle(this.myPlot, "2026-02-01", "COMPLETED");
+		expect(noHarvest, "10", 5);
+		long otherUnit = cycle(this.myPlot, "2026-03-01", "COMPLETED");
+		expect(otherUnit, "10", 5);
+		harvest(otherUnit, "8", 5, null);
+		harvest(otherUnit, "30", 9, null);
+
+		Map.of(noPlan, "NO_EXPECTATION", noHarvest, "NO_HARVEST", otherUnit, "DIFFERENT_UNITS")
+			.forEach((cycle, state) -> {
+				MvcTestResult summary = get(CYCLES + "/" + cycle + "/summary");
+				assertThat(summary).bodyJson().extractingPath("$.harvest.state").isEqualTo(state);
+				assertThat(summary).bodyJson().extractingPath("$.harvest.harvested").isNull();
+				assertThat(summary).bodyJson().extractingPath("$.harvest.difference").isNull();
+			});
+	}
+
 	@Test
 	void listsMyCropsGrowingFirstThenTheNewest() {
 		long old = cycle(this.myPlot, "2026-06-01", "COMPLETED");
@@ -223,6 +267,18 @@ class CostSummaryApiTests {
 				insert into crop_cycles (plot_id, crop_id, planting_date, expected_harvest_date, status)
 				values (?, ?, cast(? as date), cast(? as date) + 90, ?) returning id
 				""", Long.class, plotId, this.beans, plantingDate, plantingDate, status);
+	}
+
+	private void expect(long cycleId, String quantity, int unitId) {
+		this.jdbc.update("update crop_cycles set planned_quantity = ?::numeric, planned_unit_id = ? where id = ?",
+				quantity, unitId, cycleId);
+	}
+
+	private void harvest(long cycleId, String quantity, int unitId, String lost) {
+		this.jdbc.update("""
+				insert into harvests (crop_cycle_id, harvest_date, quantity, unit_id, loss_quantity)
+				values (?, date '2026-10-01', ?::numeric, ?, ?::numeric)
+				""", cycleId, quantity, unitId, lost);
 	}
 
 	private void cost(long cycleId, String category, String amount, String date) {

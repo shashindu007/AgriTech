@@ -25,7 +25,8 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Writes and reviews guidance articles (ATC-042) with plain SQL. Unlike
- * {@link GuidanceQueries}, it sees every status, so only administrator endpoints use it.
+ * {@link GuidanceQueries}, it sees every status, so only administrators use it, and
+ * officers for what they wrote themselves (ATC-041).
  * <p>
  * The service locks the row ({@link #findForUpdate}) and checks its status before every
  * change, so two reviewers never publish or change the same article at once. The time
@@ -96,15 +97,18 @@ public class GuidanceReviewQueries {
 			where id = :id
 			""";
 
-	private static final String STATUS_FILTER = "where (cast(:status as varchar) is null or ga.status = :status)\n";
+	private static final String LIST_FILTER = """
+			where (cast(:status as varchar) is null or ga.status = :status)
+			  and (cast(:authorId as bigint) is null or ga.author_id = :authorId)
+			""";
 
 	/** Every version of every article, newest change first. */
-	private static final String SELECT_PAGE = COLUMNS_START + "null" + COLUMNS_END + STATUS_FILTER + """
+	private static final String SELECT_PAGE = COLUMNS_START + "null" + COLUMNS_END + LIST_FILTER + """
 			order by ga.updated_at desc, ga.id desc
 			limit :limit offset :offset
 			""";
 
-	private static final String COUNT = "select count(*) from guidance_articles ga\n" + STATUS_FILTER;
+	private static final String COUNT = "select count(*) from guidance_articles ga\n" + LIST_FILTER;
 
 	private static final String INSERT_DRAFT = """
 			insert into guidance_articles (article_type, crop_id, crop_stage, topic, translation_group_id, language,
@@ -182,10 +186,15 @@ public class GuidanceReviewQueries {
 		this.jdbc = jdbc;
 	}
 
-	/** One page of articles, in one status or all of them, newest change first. */
-	public List<AdminArticleRow> findPage(ArticleStatus status, int limit, long offset) {
+	/**
+	 * One page of articles, newest change first.
+	 * @param status only this status, or null for all of them
+	 * @param authorId only what this user wrote, or null for every writer
+	 */
+	public List<AdminArticleRow> findPage(ArticleStatus status, Long authorId, int limit, long offset) {
 		return this.jdbc.sql(SELECT_PAGE)
 			.param("status", name(status))
+			.param("authorId", authorId)
 			.param("limit", limit)
 			.param("offset", offset)
 			.query((row, number) -> toRow(row))
@@ -193,8 +202,12 @@ public class GuidanceReviewQueries {
 	}
 
 	/** How many articles {@link #findPage} can list. */
-	public long count(ArticleStatus status) {
-		return this.jdbc.sql(COUNT).param("status", name(status)).query(Long.class).single();
+	public long count(ArticleStatus status, Long authorId) {
+		return this.jdbc.sql(COUNT)
+			.param("status", name(status))
+			.param("authorId", authorId)
+			.query(Long.class)
+			.single();
 	}
 
 	/** An article in any status, or empty when there is none. */

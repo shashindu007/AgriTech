@@ -78,3 +78,23 @@ The API sends it as `resultLkr`.
 - Income saved without a crop is in no result.
 
 Each crop on **What my crops cost** shows it below the income, in words ("Rs 500 less than you spent").
+
+## Expected and actual harvest (ATC-029)
+
+Each crop on **What my crops cost** also shows what the farmer expected to harvest (`planned_quantity`,
+ATC-021) next to what was harvested (ATC-022). The crops module adds up its own harvests and finance asks
+for them with `CropYieldsApi.findYieldsOnPlots`; finance never reads the harvests table. The API sends it
+as `harvest` in the two endpoints above.
+
+| `state` | When | The page shows |
+|---|---|---|
+| `COMPARED` | Both are saved, in units of the same kind | Both numbers, a bar and the difference in words |
+| `NO_EXPECTATION` | No expected harvest was saved | That it is not known |
+| `NO_HARVEST` | No harvest was saved | What to save |
+| `DIFFERENT_UNITS` | At least one harvest is in another kind of unit | That they cannot be compared |
+
+- Everything is in the unit of the expected harvest. Tonnes and grams become kilograms through
+  `units.to_base_factor`. Pieces never become kilograms.
+- A part of the harvest is never shown as all of it: with 100 kg and 30 pieces there is no number.
+- The harvested quantity includes what was lost, and the loss is shown below it.
+- The expected harvest is always labelled **Estimate**. While the crop grows, the page says "so far".

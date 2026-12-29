@@ -164,6 +164,29 @@ class WeatherAlertsApiTests {
 	}
 
 	@Test
+	void anAlertSaysWhichPlaceItIsFor() {
+		check("62.5", "0", "0");
+		assertThat(list(this.me)).bodyJson().extractingPath("$[0].place.kind").isEqualTo("DISTRICT_TOWN");
+
+		// One pin serves the small plots beside it
+		pin(this.myPlot, 80.6417);
+		cycle(this.farms.plot(this.myFarm, "Three Perches"), this.beans);
+		check("62.5", "0", "0");
+
+		MvcTestResult result = list(this.me);
+		assertThat(result).bodyJson().extractingPath("$.length()").isEqualTo(1);
+		assertThat(result).bodyJson().extractingPath("$[0].place.kind").isEqualTo("PLOT");
+		assertThat(result).bodyJson().extractingPath("$[0].crops.length()").isEqualTo(2);
+		assertThat(result).bodyText().doesNotContain("80.64");
+
+		// Too far away to share a forecast
+		pin(this.farms.plot(this.myFarm, "Far Field"), 80.9);
+		cycle(this.jdbc.queryForObject("select id from plots where name = 'Far Field'", Long.class), this.beans);
+		check("62.5", "0", "0");
+		assertThat(alertCount(this.me)).isEqualTo(2);
+	}
+
+	@Test
 	void aSecondRunMakesNoSecondAlertAndUpdatesTheValue() {
 		check("62.5", "0", "0");
 		check("80", "0", "0");
@@ -214,7 +237,7 @@ class WeatherAlertsApiTests {
 	}
 
 	@Test
-	void oneDistrictThatFailsDoesNotStopTheOthersButTheJobCountsAsFailed() {
+	void onePlaceThatFailsDoesNotStopTheOthersButTheJobCountsAsFailed() {
 		long galleFarm = this.jdbc.queryForObject(
 				"insert into farms (farmer_id, name, district_id) values (?, 'Coast Farm', ?) returning id", Long.class,
 				this.me, GALLE);
@@ -222,7 +245,7 @@ class WeatherAlertsApiTests {
 		given(this.source.fetchDays(DistrictTown.KANDY.point())).willThrow(new IllegalArgumentException("a bug"));
 		given(this.source.fetchDays(DistrictTown.GALLE.point())).willReturn(days("62.5", "0", "0"));
 
-		assertThatIllegalStateException().isThrownBy(() -> this.job.run()).withMessageContaining("[4]");
+		assertThatIllegalStateException().isThrownBy(() -> this.job.run()).withMessageContaining("[7.29,80.63]");
 
 		assertThat(alertCount(this.me)).isEqualTo(1);
 		assertThat(list(this.me)).bodyJson().extractingPath("$[0].districtId").isEqualTo(GALLE);
@@ -314,6 +337,11 @@ class WeatherAlertsApiTests {
 			.bodyJson()
 			.extractingPath("$.code")
 			.isEqualTo("VALIDATION_FAILED");
+	}
+
+	private void pin(long plotId, double longitude) {
+		this.jdbc.update("update plots set location = st_setsrid(st_makepoint(?, 7.2917), 4326) where id = ?",
+				longitude, plotId);
 	}
 
 	/** A new forecast with this rain for today and the next two days, then the job. */

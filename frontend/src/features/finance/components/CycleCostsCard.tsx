@@ -4,6 +4,7 @@ import { formatReportDate, formatRupees } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import type { CycleCosts } from '../api/queries'
 import styles from './CycleCostsCard.module.css'
+import { CycleHarvest } from './CycleHarvest'
 import { CycleResult } from './CycleResult'
 
 type CycleCostsCardProps = { cycle: CycleCosts }
@@ -19,7 +20,8 @@ function percentOf(amount: number, total: number): number {
 
 /**
  * What one crop cost (ATC-026): the total, and each kind of cost with its share, the largest first.
- * Below them are the income saved for the crop (ATC-027) and the estimated result (ATC-028).
+ * Below them are the income saved for the crop (ATC-027) and the estimated result (ATC-028),
+ * and the expected harvest next to the actual one (ATC-029).
  * The bars only repeat the numbers next to them, so screen readers skip them.
  */
 export function CycleCostsCard({ cycle }: Readonly<CycleCostsCardProps>) {
@@ -90,6 +92,7 @@ export function CycleCostsCard({ cycle }: Readonly<CycleCostsCardProps>) {
           : t('cycle.income', { amount: formatRupees(cycle.incomeTotalLkr ?? 0) })}
       </p>
       <CycleResult cycle={cycle} />
+      <CycleHarvest cycle={cycle} />
     </Card>
   )
 }

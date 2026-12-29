@@ -4,6 +4,7 @@ import { Badge, Button, Tile } from '../../../components/ui'
 import { formatUpdatedAt } from '../../../lib/format'
 import type { ReminderAction } from '../api/reminderMutations'
 import type { Reminder } from '../api/reminderQueries'
+import { ReminderNotice } from './ReminderNotice'
 import styles from './ReminderRow.module.css'
 import { placeText, repeatText } from './reminderText'
 
@@ -59,6 +60,7 @@ export function ReminderRow({
         {open && reminder.placeInUse === false && (
           <p className={styles.details}>{t('row.notInUse')}</p>
         )}
+        {reminder.notice && <ReminderNotice notice={reminder.notice} />}
         {weather}
         {open && !removing && (
           <div className={styles.buttons}>

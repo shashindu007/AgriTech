@@ -65,7 +65,8 @@
     "name": "Name",
     "email": "Email address",
     "signOut": "Sign out",
-    "signingOut": "Signing out…"
+    "signingOut": "Signing out…",
+    "notifications": "Notification settings"
   },
   "profileFields": {
     "dealerBusinessName": "Business name",

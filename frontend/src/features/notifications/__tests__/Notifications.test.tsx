@@ -209,6 +209,12 @@ describe('Notifications page (ATC-085)', () => {
     ['ORDER_STATUS', { result: 'FINAL_QUANTITY' }, 'entered the final quantity'],
     ['ORDER_STATUS', { result: 'COMPLETED' }, 'The sale is completed'],
     ['ORDER_STATUS', { result: 'CANCELLED' }, 'An order was cancelled'],
+    ['GUIDANCE_REVIEW', { result: 'PUBLISHED', title: 'Test advice' }, 'Your advice is published'],
+    [
+      'GUIDANCE_REVIEW',
+      { result: 'SENT_BACK', title: 'Test advice', reason: 'Add the source.' },
+      'Test advice · Add the source.',
+    ],
     ['PRICE_ALERT', {}, 'Price alert'],
     ['SOMETHING_NEWER', {}, 'There is news for you'],
   ])('has a text for %s', async (type, params, text) => {
