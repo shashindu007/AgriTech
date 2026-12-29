@@ -42,6 +42,10 @@
         "name": "Weather alerts",
         "about": "When the forecast shows a risk for your crops, such as heavy rain."
       },
+      "PRICE_ALERT": {
+        "name": "Price alerts",
+        "about": "When a new market report reaches the price you chose."
+      },
       "OFFER_UPDATE": {
         "name": "Offers",
         "about": "When an offer is made, changed or answered, and when it is about to end."
@@ -202,7 +206,11 @@
     }
   },
   "PRICE_ALERT": {
-    "title": "Price alert"
+    "title": "Price alert",
+    "reached": "{{crop}} reached your price",
+    "price": "{{price}} for 1 {{unit}}",
+    "orMore": "{{report}}. You chose {{target}} or more. A reference price, not an offer.",
+    "orLess": "{{report}}. You chose {{target}} or less. A reference price, not an offer."
   },
   "GUIDANCE_REVIEW": {
     "PUBLISHED": "Your advice is published",

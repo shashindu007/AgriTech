@@ -58,6 +58,7 @@ instead, because notifications depends on accounts.
 |-------|---------|-----------|
 | `OrderCompleted` | marketplace | finance |
 | `VerificationDecided` | accounts | notifications |
+| `PricesSaved`, `PriceCorrected` | prices | prices (price alerts, after the commit) |
 
 The Spring Modulith test fails the build when:
 1. modules depend on each other in a circle (for example, `crops` must never ask `marketplace`);

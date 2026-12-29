@@ -59,6 +59,7 @@ function SettingsForm({ items }: Readonly<{ items: NonNullable<Preferences['item
     values: {
       CROP_REMINDER: saved('CROP_REMINDER'),
       WEATHER_ALERT: saved('WEATHER_ALERT'),
+      PRICE_ALERT: saved('PRICE_ALERT'),
       OFFER_UPDATE: saved('OFFER_UPDATE'),
       ORDER_STATUS: saved('ORDER_STATUS'),
       VERIFICATION_RESULT: saved('VERIFICATION_RESULT'),

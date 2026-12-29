@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
+import lk.agritech.connect.prices.events.PriceCorrected;
 import lk.agritech.connect.prices.internal.domain.PriceCorrection;
 import lk.agritech.connect.prices.internal.domain.PriceImportRules;
 import lk.agritech.connect.prices.internal.domain.PriceLookup;
@@ -17,6 +18,7 @@ import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,19 +42,22 @@ public class PriceCorrectionService {
 
 	private final PriceAuditTrail auditTrail;
 
+	private final ApplicationEventPublisher events;
+
 	private final Clock clock;
 
 	@Autowired
 	public PriceCorrectionService(PriceCorrectionQueries queries, MarketPriceQueries priceQueries,
-			PriceAuditTrail auditTrail) {
-		this(queries, priceQueries, auditTrail, Clock.systemUTC());
+			PriceAuditTrail auditTrail, ApplicationEventPublisher events) {
+		this(queries, priceQueries, auditTrail, events, Clock.systemUTC());
 	}
 
 	PriceCorrectionService(PriceCorrectionQueries queries, MarketPriceQueries priceQueries, PriceAuditTrail auditTrail,
-			Clock clock) {
+			ApplicationEventPublisher events, Clock clock) {
 		this.queries = queries;
 		this.priceQueries = priceQueries;
 		this.auditTrail = auditTrail;
+		this.events = events;
 		this.clock = clock;
 	}
 
@@ -93,6 +98,7 @@ public class PriceCorrectionService {
 		this.queries.update(priceId, unit.id(), prices.min(), prices.max(), prices.avg());
 		this.auditTrail.priceCorrected(new PriceCorrection(priceId, correctedBy, Instant.now(this.clock),
 				request.reason().strip(), before, after));
+		this.events.publishEvent(new PriceCorrected(priceId));
 		return this.priceQueries.findById(priceId)
 			.map(ReferencePriceService::toResponse)
 			.orElseThrow(() -> new IllegalStateException("Price " + priceId + " was corrected but cannot be read"));
