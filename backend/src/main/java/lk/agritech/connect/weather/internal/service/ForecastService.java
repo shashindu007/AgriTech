@@ -71,7 +71,7 @@ public class ForecastService {
 	 * usable forecast is saved
 	 */
 	public ForecastResponse forDistrict(int districtId) {
-		return response(districtId, ForecastPlace.districtTown(), find(townOf(districtId)));
+		return response(districtId, ForecastPlace.districtTown(), forPoint(townOf(districtId)));
 	}
 
 	/**
@@ -84,10 +84,7 @@ public class ForecastService {
 		PlotPlace plot = this.farms.findOwnedPlot(plotId, ownerId)
 			.map((owned) -> this.farms.findPlotPlaces(List.of(owned.id())).get(owned.id()))
 			.orElseThrow(() -> new NotFoundException("Plot"));
-		WeatherPoint point = (plot.location() != null)
-				? WeatherPoint.near(plot.location().latitude(), plot.location().longitude())
-				: townOf(plot.districtId());
-		return response((int) plot.districtId(), ForecastPlace.of(plot), find(point));
+		return response((int) plot.districtId(), ForecastPlace.of(plot), forPoint(pointOf(plot)));
 	}
 
 	/**
@@ -100,14 +97,26 @@ public class ForecastService {
 			throw new ApiException(ErrorCode.TOO_MANY_REQUESTS,
 					"You asked for many places in a short time. Please try again in an hour.");
 		}
-		return response(null, ForecastPlace.mapPoint(), find(WeatherPoint.near(latitude, longitude)));
+		return response(null, ForecastPlace.mapPoint(), forPoint(WeatherPoint.near(latitude, longitude)));
 	}
 
 	private static WeatherPoint townOf(int districtId) {
 		return DistrictTown.ofDistrict(districtId).orElseThrow(() -> new NotFoundException("District")).point();
 	}
 
-	private Found find(WeatherPoint point) {
+	/**
+	 * Where to ask the weather of a plot: the place that stands for it, else the town.
+	 */
+	static WeatherPoint pointOf(PlotPlace plot) {
+		return (plot.location() != null) ? WeatherPoint.near(plot.location().latitude(), plot.location().longitude())
+				: townOf(plot.districtId());
+	}
+
+	/**
+	 * The forecast for a point, from today on, also for the weather alerts.
+	 * @throws ApiException as in {@link #forDistrict}
+	 */
+	Found forPoint(WeatherPoint point) {
 		String gridKey = point.gridKey();
 		Instant now = this.clock.instant();
 
@@ -174,7 +183,7 @@ public class ForecastService {
 	}
 
 	/** A forecast, and whether a newer one could not be loaded. */
-	private record Found(Forecast forecast, boolean stale) {
+	record Found(Forecast forecast, boolean stale) {
 
 	}
 

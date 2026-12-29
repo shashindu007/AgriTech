@@ -3,6 +3,7 @@ package lk.agritech.connect.weather.internal.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,14 +36,23 @@ public class WeatherStatusService {
 	/** Every district, by ID. */
 	public List<DistrictForecastStatusResponse> list() {
 		Map<String, Instant> lastFetches = this.forecasts.findLastFetches();
-		Set<Short> inUse = this.alertChecks.districtsInUse();
-		Instant now = this.clock.instant();
-		return Arrays.stream(DistrictTown.values()).map((town) -> {
-			Instant fetchedAt = lastFetches.get(town.point().gridKey());
-			boolean used = inUse.contains((short) town.districtId());
-			return new DistrictForecastStatusResponse(town.districtId(), fetchedAt,
-					ForecastState.of(fetchedAt, used, now));
-		}).toList();
+		Map<Short, Set<String>> inUse = this.alertChecks.squaresByDistrict();
+		return Arrays.stream(DistrictTown.values())
+			.map((town) -> status(town, inUse.getOrDefault((short) town.districtId(), Set.of()), lastFetches))
+			.toList();
+	}
+
+	/** One place without a fresh forecast is enough to show the district as a problem. */
+	private DistrictForecastStatusResponse status(DistrictTown town, Set<String> squares,
+			Map<String, Instant> lastFetches) {
+		if (squares.isEmpty()) {
+			return new DistrictForecastStatusResponse(town.districtId(), lastFetches.get(town.point().gridKey()),
+					ForecastState.NOT_IN_USE, 0);
+		}
+		Instant oldest = squares.stream().allMatch(lastFetches::containsKey)
+				? squares.stream().map(lastFetches::get).min(Comparator.naturalOrder()).orElseThrow() : null;
+		return new DistrictForecastStatusResponse(town.districtId(), oldest,
+				ForecastState.of(oldest, true, this.clock.instant()), squares.size());
 	}
 
 }

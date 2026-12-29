@@ -102,6 +102,8 @@ official text at `/admin/weather`. Never write or translate the meaning of a war
 | `NO_DATA` | Crops grow there, but no forecast is saved |
 | `NOT_IN_USE` | No crop grows there, so nothing refreshes it. No problem |
 
+- A district has one line, also with many places. It shows the worst place, the oldest update and how many places
+  have growing crops. It never shows where they are.
 - The page does not know why a forecast is late. The reason is in the server log.
 - The job `weather-alerts` refreshes the forecasts. With `JOBS_ENABLED=false`, or when every alert rule is off,
   districts become `LATE`.
@@ -123,8 +125,8 @@ Read on 20 Dec 2026: [terms](https://open-meteo.com/en/terms), [licence](https:/
 Every hour the job `weather-alerts` compares the forecast with every active crop and saves the **risks**.
 A forecast is reused for 3 hours, so most runs ask Open-Meteo nothing.
 
-- `GET /api/weather/alerts` (farmers): my alerts from today on. Crops with the same day, risk and district
-  are one entry.
+- `GET /api/weather/alerts` (farmers): my alerts from today on. Crops with the same day, risk and place
+  (square of about 1 km) are one entry, so five small beds side by side give one alert.
 - `POST /api/weather/alerts/dismiss`: hides an entry for good.
 
 ### Rules
@@ -154,8 +156,11 @@ update weather_alert_rules set threshold_value = 60, updated_at = now() where co
 - Only today and the next 2 days: a forecast further ahead changes too often.
 - The risk is gone from a new forecast: the alert is withdrawn. It comes back if the risk does.
 - The forecast is old (`stale`) or not there, or the value is missing: the alerts stay as they are.
-- One district fails: the others are still saved. The job then counts as failed and runs again.
-- The place is the main town of the district, until the alerts use the place of the plot (second part of ATC-031).
+- The place is the one of the plot (see "Places"). The job asks once per square, and the alert names the place.
+- One square fails: the others are still saved. The job then counts as failed and runs again.
+- Five squares in a row without a new forecast: Open-Meteo is probably down, so the job stops until the next run.
+  Each run uses another order, so every square gets its turn.
+- After a farmer moves the pin of a plot, its alerts can be one hour behind.
 
 ### Text
 

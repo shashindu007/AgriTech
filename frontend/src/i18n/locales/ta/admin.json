@@ -94,6 +94,7 @@
       "noData": "No forecast yet",
       "updated": "Last update:",
       "lateHint": "Forecasts are normally refreshed every 4 hours. If a district stays late, the weather service or the hourly job may have stopped. The server log shows the reason.",
+      "places": "Places with growing crops: {{number}}. The one that is most behind is shown.",
       "noneInUse": "No crops are growing now, so no forecast has to be refreshed.",
       "notInUse": "Districts without growing crops, not refreshed: {{number}}"
     },

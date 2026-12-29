@@ -7,7 +7,6 @@ import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lk.agritech.connect.weather.internal.domain.Forecast;
-import lk.agritech.connect.weather.internal.domain.ForecastDay;
 import lk.agritech.connect.weather.internal.domain.ForecastRules;
 
 /**
@@ -41,11 +40,6 @@ public record ForecastResponse(@Schema(nullable = true,
 			@Schema(description = "Highest chance of rain in the day, in %.") Integer rainProbabilityPct,
 			@Schema(description = "Strongest wind of the day in km/h.") BigDecimal windKmh,
 			@Schema(description = "Average humidity of the day in %.") Integer humidityPct) {
-
-		public ForecastDay toForecastDay() {
-			return new ForecastDay(this.date, this.tempMinC, this.tempMaxC, this.rainMm, this.rainProbabilityPct,
-					this.windKmh, this.humidityPct);
-		}
 
 	}
 
