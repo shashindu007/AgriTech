@@ -135,8 +135,8 @@ class ListingModerationServiceTests {
 	private void givenListing(ListingKind kind, ListingStatus status, String left) {
 		BigDecimal available = new BigDecimal(left);
 		boolean harvested = kind == ListingKind.HARVESTED;
-		given(this.listings.findForModeration(Set.of(LISTING))).willReturn(List
-			.of(new ModeratedListing(LISTING, SELLER, NAMES, null, NAMES, available, NAMES, null, status.name())));
+		given(this.listings.findForModeration(Set.of(LISTING))).willReturn(List.of(new ModeratedListing(LISTING, SELLER,
+				NAMES, null, NAMES, available, NAMES, null, status.name(), List.of())));
 		given(this.listings.findForUpdate(LISTING, SELLER))
 			.willReturn(Optional.of(new ListingRow(LISTING, kind, harvested ? HARVEST : null, harvested ? null : 41L, 3,
 					NAMES, null, null, new BigDecimal("60"), available, (short) 5, "WEIGHT", NAMES,
