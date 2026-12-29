@@ -8,6 +8,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +28,9 @@ class RateLimiterTests {
 
 	@Autowired
 	private StringRedisTemplate redis;
+
+	@Autowired
+	private LettuceConnectionFactory connections;
 
 	@AfterEach
 	void cleanUp() {
@@ -53,6 +57,26 @@ class RateLimiterTests {
 
 		assertThat(counts()).hasSize(1).noneMatch((key) -> key.contains(WHO));
 		counts().forEach((key) -> assertThat(this.redis.getExpire(key)).isBetween(1L, 180L));
+	}
+
+	/**
+	 * Spring stops and starts the connection, for example when it pauses a test
+	 * application that is not in use. The limiter has to use the new client, or every
+	 * count stays on this server and is never shared.
+	 */
+	@Test
+	void keepsCountingInValkeyAfterTheConnectionWasRestarted() {
+		this.limiter.count(WHAT, WHO, THREE);
+		this.connections.stop();
+		this.connections.start();
+
+		this.limiter.count(WHAT, WHO, THREE);
+		this.limiter.count(WHAT, WHO, THREE);
+		assertThat(this.limiter.count(WHAT, WHO, THREE)).isPositive();
+
+		// Gone in Valkey means gone: nothing was counted on this server
+		this.redis.delete(counts());
+		assertThat(this.limiter.count(WHAT, WHO, THREE)).isZero();
 	}
 
 	private Set<String> counts() {

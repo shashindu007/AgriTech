@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import io.github.bucket4j.Bandwidth;
@@ -44,10 +45,19 @@ public class RateLimiter {
 
 	private static final Logger log = LoggerFactory.getLogger(RateLimiter.class);
 
-	private final Supplier<ProxyManager<byte[]>> connect;
+	/**
+	 * The Valkey client in use now. Spring makes a new one when it restarts the
+	 * connection.
+	 */
+	private final Supplier<Object> client;
+
+	private final Function<Object, ProxyManager<byte[]>> connect;
 
 	/** Made at the first request, so the app also starts while Valkey is down. */
 	private ProxyManager<byte[]> valkey;
+
+	/** The client that {@link #valkey} uses. */
+	private Object connectedTo;
 
 	/** {@link System#nanoTime()} of the last Valkey error, or {@code null}. */
 	private volatile Long lastError;
@@ -61,15 +71,21 @@ public class RateLimiter {
 
 	@Autowired
 	RateLimiter(LettuceConnectionFactory connections) {
-		this(() -> Bucket4jLettuce.casBasedBuilder((RedisClient) connections.getRequiredNativeClient())
-			.expirationAfterWrite(
-					ExpirationAfterWriteStrategy.basedOnTimeForRefillingBucketUpToMax(Duration.ofMinutes(1)))
-			.requestTimeout(VALKEY_TIMEOUT)
-			.build());
+		this(connections::getRequiredNativeClient,
+				(client) -> Bucket4jLettuce.casBasedBuilder((RedisClient) client)
+					.expirationAfterWrite(
+							ExpirationAfterWriteStrategy.basedOnTimeForRefillingBucketUpToMax(Duration.ofMinutes(1)))
+					.requestTimeout(VALKEY_TIMEOUT)
+					.build());
 	}
 
 	/** Tests pass in a Valkey that does not answer. */
 	public RateLimiter(Supplier<ProxyManager<byte[]>> connect) {
+		this(() -> RateLimiter.class, (client) -> connect.get());
+	}
+
+	RateLimiter(Supplier<Object> client, Function<Object, ProxyManager<byte[]>> connect) {
+		this.client = client;
 		this.connect = connect;
 	}
 
@@ -120,9 +136,15 @@ public class RateLimiter {
 		return probe.isConsumed() ? Duration.ZERO : Duration.ofNanos(Math.max(1, probe.getNanosToWaitForRefill()));
 	}
 
+	/**
+	 * Connects again when Spring has replaced the client, for example after it stopped
+	 * and started the Valkey connection. The old client is closed and would never answer.
+	 */
 	private synchronized ProxyManager<byte[]> valkey() {
-		if (this.valkey == null) {
-			this.valkey = this.connect.get();
+		Object now = this.client.get();
+		if (this.valkey == null || now != this.connectedTo) {
+			this.valkey = this.connect.apply(now);
+			this.connectedTo = now;
 		}
 		return this.valkey;
 	}
