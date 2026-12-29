@@ -34,6 +34,7 @@ let loadAnswer: (() => Response) | undefined
 const json = (status: number, body: unknown) => Response.json(body, { status })
 
 beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn())
   mine = { business, shop: null as never }
   sent = []
   saveAnswer = undefined
@@ -93,6 +94,7 @@ describe('My shop (ATC-077)', () => {
     await saveShop()
 
     expect(await screen.findByText('Your shop is saved. Farmers can see it now.')).toBeVisible()
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 })
     expect(sent).toEqual([
       {
         description: null,

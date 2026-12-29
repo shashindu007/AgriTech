@@ -53,16 +53,18 @@ function Shop({ business, shop }: Readonly<MyShop>) {
           </Link>
         </Alert>
       )}
-      {justSaved && !formOpen && (
-        <Alert tone="success">{t(business ? 'page.saved' : 'page.savedWaiting')}</Alert>
-      )}
-      <FocusBox shown={formOpen}>
+      <FocusBox shown={formOpen} className={styles.shop}>
+        {justSaved && !formOpen && (
+          <Alert tone="success">{t(business ? 'page.saved' : 'page.savedWaiting')}</Alert>
+        )}
         {formOpen ? (
           <ShopForm
             shop={shop ?? null}
             onSaved={() => {
               setJustSaved(true)
               setEditing(false)
+              // The form is long: show the message at the top, not the end of the page
+              window.scrollTo({ top: 0 })
             }}
             onCancel={shop ? () => setEditing(false) : undefined}
           />
