@@ -47,6 +47,15 @@ export function formatReportDate(isoDate: string, today: Date = new Date()): str
   return date.getFullYear() === today.getFullYear() ? text : `${text} ${date.getFullYear()}`
 }
 
+const fullDate = once(
+  () => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+)
+
+/** A server date with its year: "2026-10-14" -> "14 Oct 2026". For papers, which are read later. */
+export function formatFullDate(isoDate: string): string {
+  return isoDate ? fullDate().format(calendarDay(isoDate)) : ''
+}
+
 // Sri Lanka time for every user, so a farmer abroad or a wrong phone clock still sees the
 // time the way the rest of the app shows it (docs/rules/api.md)
 const sriLankaDateTime = once(

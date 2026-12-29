@@ -85,7 +85,15 @@ export function IncomePage() {
       <Link to="/farm" className={styles.link}>
         {t('page.back')}
       </Link>
-      <PageHeader title={t('income.title')} subtitle={t('income.intro')} />
+      <PageHeader
+        title={t('income.title')}
+        subtitle={t('income.intro')}
+        actions={
+          <Link to="/farm/summary" className={styles.link}>
+            {t('summary.open')}
+          </Link>
+        }
+      />
       {content()}
     </div>
   )
