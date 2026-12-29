@@ -120,6 +120,7 @@ export function GuidanceArticleForm({
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors, isDirty },
   } = useForm<GuidanceArticleValues>({
     resolver: zodResolver(schema),
@@ -142,7 +143,11 @@ export function GuidanceArticleForm({
 
   const submit = handleSubmit(async (values) => {
     if (checkNeeded && !values.safetyWordingChecked) {
-      markRefusedFields(setError, ['safetyWordingChecked'], 'safetyCheckRequired')
+      markRefusedFields(
+        { setError, getFieldState },
+        ['safetyWordingChecked'],
+        'safetyCheckRequired',
+      )
       return
     }
     try {
@@ -152,7 +157,7 @@ export function GuidanceArticleForm({
       setCheckAsked((asked) => asked || asksForSafetyCheck(error))
       const refused = invalidFields(error)
       markRefusedFields(
-        setError,
+        { setError, getFieldState },
         FIELDS.filter((field) => refused.includes(field)),
         (name) => (name === 'safetyWordingChecked' ? 'safetyCheckRequired' : 'serverInvalid'),
       )

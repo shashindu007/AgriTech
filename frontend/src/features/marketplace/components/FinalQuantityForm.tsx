@@ -41,6 +41,7 @@ export function FinalQuantityForm({
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<FinalQuantityValues>({
     resolver: zodResolver(finalQuantitySchema({ agreed, counted: order.unitKind === 'COUNT' })),
@@ -57,7 +58,11 @@ export function FinalQuantityForm({
       : t(`offer.error.${errorKey}`)
   }
   const markRefused = () =>
-    markRefusedFields(setError, ['finalQuantity'], 'notAccepted' satisfies FinalQuantityErrorKey)
+    markRefusedFields(
+      { setError, getFieldState },
+      ['finalQuantity'],
+      'notAccepted' satisfies FinalQuantityErrorKey,
+    )
 
   return (
     <form

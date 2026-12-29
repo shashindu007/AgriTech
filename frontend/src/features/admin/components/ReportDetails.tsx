@@ -3,6 +3,7 @@ import { formatRupees } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { ReportedListing, ReportedUser } from '../api/moderationQueries'
+import { EnlargeablePhotos } from './EnlargeablePhotos'
 import { listingName } from './listingName'
 import styles from './Verification.module.css'
 
@@ -24,6 +25,7 @@ export function ReportDetails({ user, listing }: Readonly<ReportDetailsProps>) {
   const { t, i18n } = useTranslation(['admin', 'marketplace'])
   const unit = nameIn(listing?.unit, i18n.language)
   const status = LISTING_STATUSES.find((known) => known === listing?.status)
+  const photoIds = listing?.photoIds ?? []
   const roles = ROLES.filter((role) => user?.roles?.includes(role))
 
   const details = [
@@ -54,13 +56,28 @@ export function ReportDetails({ user, listing }: Readonly<ReportDetailsProps>) {
   ].filter((detail) => !!detail)
 
   return (
-    <dl className={styles.details}>
-      {details.map(({ label, value }) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className={styles.details}>
+        {details.map(({ label, value }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {photoIds.length > 0 && (
+        <EnlargeablePhotos
+          label={t('moderation.photos')}
+          fileIds={photoIds}
+          alt={(number) =>
+            t('photos.alt', {
+              ns: 'marketplace',
+              number,
+              crop: nameIn(listing?.crop, i18n.language),
+            })
+          }
+        />
+      )}
+    </>
   )
 }
