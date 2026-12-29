@@ -82,9 +82,9 @@ class PriceAlertCheckServiceTests {
 		assertThat(sent.link()).isEqualTo("/prices/alerts?alert=17");
 		assertThat(sent.eventKey()).isEqualTo("price-alert:17:2026-12-28T20:00:05Z");
 		// No Tamil names yet: they are left out
-		assertThat(sent.params()).isEqualTo(Map.of("cropEn", "Test Beans", "cropSi", "Test Beans (si)", "unitEn",
-				"Kilogram", "unitSi", "Kilogram (si)", "market", "Test Market B", "direction", "AT_OR_ABOVE", "target",
-				"350.00", "price", "380.00", "reportDate", "2026-12-28"));
+		assertThat(sent.params()).isEqualTo(Map.of("cropEn", "Test Beans", "cropSi", "Test Beans (si)", "variety",
+				"Green", "unitEn", "Kilogram", "unitSi", "Kilogram (si)", "market", "Test Market B", "direction",
+				"AT_OR_ABOVE", "target", "350.00", "price", "380.00", "reportDate", "2026-12-28"));
 	}
 
 	@Test
@@ -161,7 +161,7 @@ class PriceAlertCheckServiceTests {
 	private static AlertMatch match(long alertId, AlertDirection direction, String market, String average) {
 		return new AlertMatch(alertId, 4, new PriceTarget(direction, new BigDecimal("350.00")),
 				new ReportedPrices(null, null, new BigDecimal(average)), REPORT_DATE, market,
-				new TranslatedNames("Test Beans", "Test Beans (si)", null),
+				new TranslatedNames("Test Beans", "Test Beans (si)", null), "Green",
 				new TranslatedNames("Kilogram", "Kilogram (si)", null));
 	}
 

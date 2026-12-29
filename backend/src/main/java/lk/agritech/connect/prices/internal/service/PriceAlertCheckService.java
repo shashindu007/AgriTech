@@ -125,6 +125,7 @@ public class PriceAlertCheckService {
 		AlertMatch match = reached.match();
 		Map<String, String> params = new HashMap<>();
 		putNames(params, "crop", match.crop());
+		putIfKnown(params, "variety", match.variety());
 		putNames(params, "unit", match.unit());
 		params.put("market", match.marketName());
 		params.put("direction", match.target().direction().name());

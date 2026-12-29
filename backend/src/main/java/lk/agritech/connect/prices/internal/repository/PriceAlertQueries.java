@@ -85,14 +85,15 @@ public class PriceAlertQueries {
 	 */
 	private static final String SELECT_MATCHES = """
 			select pa.id, pa.user_id, pa.direction, pa.target_price_lkr, mp.price_min_lkr, mp.price_max_lkr,
-			       mp.price_avg_lkr, mp.report_date, m.name as market_name, c.name_en as crop_name_en,
-			       c.name_si as crop_name_si, c.name_ta as crop_name_ta, u.name_en as unit_name_en,
-			       u.name_si as unit_name_si, u.name_ta as unit_name_ta
+			       mp.price_avg_lkr, mp.report_date, m.name as market_name, cv.name as variety_name,
+			       c.name_en as crop_name_en, c.name_si as crop_name_si, c.name_ta as crop_name_ta,
+			       u.name_en as unit_name_en, u.name_si as unit_name_si, u.name_ta as unit_name_ta
 			from market_prices mp
 			    join price_alerts pa on pa.crop_id = mp.crop_id and pa.price_type = mp.price_type
 			        and pa.unit_id = mp.unit_id and (pa.market_id is null or pa.market_id = mp.market_id)
 			    join markets m on m.id = mp.market_id
 			    join crops c on c.id = mp.crop_id
+			    left join crop_varieties cv on cv.id = mp.variety_id
 			    join units u on u.id = mp.unit_id
 			where pa.is_active
 			  and mp.report_date >= :oldestReport
@@ -258,7 +259,7 @@ public class PriceAlertQueries {
 				new ReportedPrices(row.getBigDecimal("price_min_lkr"), row.getBigDecimal("price_max_lkr"),
 						row.getBigDecimal("price_avg_lkr")),
 				row.getObject("report_date", LocalDate.class), row.getString("market_name"), names(row, "crop"),
-				names(row, "unit"));
+				row.getString("variety_name"), names(row, "unit"));
 	}
 
 	private static PriceTarget target(ResultSet row) throws SQLException {
@@ -296,9 +297,13 @@ public class PriceAlertQueries {
 
 	}
 
-	/** An active alert and one saved price it waits for. The price may not reach it. */
+	/**
+	 * An active alert and one saved price it waits for. The price may not reach it.
+	 *
+	 * @param variety {@code null} when the report gives none
+	 */
 	public record AlertMatch(long alertId, long userId, PriceTarget target, ReportedPrices reported,
-			LocalDate reportDate, String marketName, TranslatedNames crop, TranslatedNames unit) {
+			LocalDate reportDate, String marketName, TranslatedNames crop, String variety, TranslatedNames unit) {
 
 	}
 
