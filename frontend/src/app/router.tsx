@@ -17,7 +17,7 @@ import {
   orderRoutes,
   sellerRoutes,
 } from '../features/marketplace'
-import { notificationsRoutes } from '../features/notifications'
+import { notificationsRoutes, unsubscribeRoutes } from '../features/notifications'
 import { adminPricesRoutes, pricesRoutes } from '../features/prices'
 import { adminWeatherRoutes, CropAlerts, TaskWeather, weatherRoutes } from '../features/weather'
 import {
@@ -102,6 +102,7 @@ export const routes: RouteObject[] = [
             ],
           },
           ...accountsRoutes,
+          ...unsubscribeRoutes,
           {
             // Announcements are for every signed-in user (ATC-095)
             element: <RequireRole />,

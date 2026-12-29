@@ -1,4 +1,4 @@
-/* Notification settings (ATC-086): one column, and the whole row can be tapped. */
+/* Notification settings (ATC-086, ATC-087): one tile for each kind of news, with its two choices. */
 .page {
   display: flex;
   flex-direction: column;
@@ -35,36 +35,10 @@
   font-weight: 700;
 }
 
-.choice,
-.always li {
-  display: flex;
-  gap: var(--space-3);
-  min-height: var(--tap-min);
+.news {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-tile);
   background: var(--color-ground);
-}
-
-.choice {
-  align-items: center;
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-
-.choice:hover {
-  border-color: var(--color-primary);
-}
-
-.choice:focus-within {
-  border-color: var(--color-primary);
-}
-
-.choice input {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--color-primary);
 }
 
 .name,
@@ -77,8 +51,41 @@
 }
 
 .about {
+  margin: 0;
   color: var(--color-text-muted);
   font-size: var(--text-caption);
+}
+
+/* Side by side; under each other when the words are too long for a small phone */
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+}
+
+.way,
+.always {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+}
+
+.way {
+  cursor: pointer;
+}
+
+.way:has(input:disabled) {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.way input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-primary);
 }
 
 .save {
@@ -87,18 +94,5 @@
 
 .text {
   margin: 0;
-}
-
-.always {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.always li {
-  flex-direction: column;
-  gap: 0;
+  overflow-wrap: anywhere;
 }
