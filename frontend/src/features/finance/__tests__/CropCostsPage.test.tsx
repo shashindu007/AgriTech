@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
-import type { CycleCosts } from '../api/queries'
 import { accessibilityProblems } from '../../../test/axe'
+import type { CycleCosts } from '../api/queries'
 import { CropCostsPage } from '../pages/CropCostsPage'
 
 // Made-up crops and costs only (docs/rules/README.md)
