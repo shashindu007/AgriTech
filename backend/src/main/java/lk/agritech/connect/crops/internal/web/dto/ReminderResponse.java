@@ -21,6 +21,8 @@ public record ReminderResponse(long id, ReminderType reminderType,
 		@Schema(description = "False when the crop is finished or the plot was archived. "
 				+ "Then it does not repeat any more.") boolean placeInUse,
 		Instant dueAt, @Schema(nullable = true, description = "7 is every week.") Integer repeatEveryDays,
-		@Schema(nullable = true) LocalDate repeatUntil, ReminderStatus status) {
+		@Schema(nullable = true) LocalDate repeatUntil, ReminderStatus status,
+		@Schema(nullable = true, description = "What we did or will do to tell the farmer (ATC-089). "
+				+ "Empty when there is nothing to say, and always in the farm history.") ReminderNoticeResponse notice) {
 
 }
