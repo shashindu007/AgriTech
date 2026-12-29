@@ -36,7 +36,7 @@ Owner: Winuka. Stories ATC-001 to ATC-009.
 
 `EmailSender` in `shared.mail` sends in the background, so a request never waits for the email
 server. A job that has to know whether it worked calls `sendAndWait`, as the emails about news do
-([notifications.md](notifications.md#emails)). It asks `AccountsApi.findEmailRecipient` for the name,
+([notifications.md](notifications.md#emails)). It asks `AccountsApi.findEmailRecipient` for the
 address and language, and gets nothing for an account that is not active.
 
 Settings come from `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`,

@@ -25,7 +25,7 @@ class NotificationEmailTests {
 		assertThat(email.to()).isEqualTo("test.person@example.com");
 		assertThat(email.subject()).isEqualTo("Your offer was accepted");
 		assertThat(email.text()).isEqualTo("""
-				Hello Test Person,
+				Hello,
 
 				Your offer was accepted (Test Beans)
 
@@ -54,12 +54,24 @@ class NotificationEmailTests {
 	}
 
 	@Test
-	void namesTheWorkOfAReminderOnOneLine() {
+	void namesTheKindOfWorkOfAReminder() {
 		assertThat(email("EN", NotificationType.CROP_REMINDER, Map.of("work", "WATERING")).subject())
 			.isEqualTo("It is time: Watering");
 		assertThat(email("EN", NotificationType.CROP_REMINDER, Map.of()).subject()).isEqualTo("It is time: Farm work");
-		assertThat(email("EN", NotificationType.CROP_REMINDER, Map.of("work", "OTHER", "title", "Weed\r\nBcc: x"))
-			.subject()).isEqualTo("It is time: Weed Bcc: x");
+	}
+
+	/**
+	 * Nobody checks an address at registration. With their own words in the email,
+	 * someone could write to a stranger through our server.
+	 */
+	@Test
+	void hasNothingThatAUserTyped() {
+		Email email = email("EN", NotificationType.CROP_REMINDER,
+				Map.of("work", "WATERING", "title", "Call this number", "cropEn", "Test Beans"));
+
+		assertThat(email.subject()).isEqualTo("It is time: Watering");
+		assertThat(email.text()).startsWith("Hello,\n\nIt is time: Watering (Test Beans)\n")
+			.doesNotContain("Call this number");
 	}
 
 	/**
@@ -88,8 +100,8 @@ class NotificationEmailTests {
 	}
 
 	private static Email email(String language, NotificationType type, Map<String, String> params) {
-		return NotificationEmail.of(new EmailRecipient("Test Person", "test.person@example.com", language), type,
-				params, "https://agritech.example/market/orders/5", "https://agritech.example/unsubscribe#code=test",
+		return NotificationEmail.of(new EmailRecipient("test.person@example.com", language), type, params,
+				"https://agritech.example/market/orders/5", "https://agritech.example/unsubscribe#code=test",
 				"https://agritech.example/api/stop?code=test");
 	}
 

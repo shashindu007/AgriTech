@@ -42,8 +42,10 @@ does it all.
   `VERIFICATION_RESULT` and `MODERATION` are always in the app, but their emails are a choice too.
 - `PUT /api/notifications/preferences` without `email` leaves the choice for email as it is.
 - The words are in `email_en.properties` and `email_si.properties`. Tamil gets English for now. A new
-  type or `result` needs a line in both. Never put a reason, a price, an address or a phone number
-  there: other people may see an email.
+  type or `result` needs a line in both.
+- **Only our own words.** Nobody checks an address at registration, so an email can reach a stranger. It never
+  has a name, a reason, a price, an address, a phone number, or anything that a user typed. A reminder says
+  only the kind of work ("Watering"), not its title.
 
 **How it leaves the app**
 
