@@ -37,6 +37,10 @@
         "name": "Farm work reminders",
         "about": "When it is time for work you planned, such as watering."
       },
+      "PRICE_ALERT": {
+        "name": "Price alerts",
+        "about": "When a new market report reaches the price you chose."
+      },
       "OFFER_UPDATE": {
         "name": "Offers",
         "about": "When an offer is made, changed or answered, and when it is about to end."

@@ -15,6 +15,7 @@ somebody pays it.
 | Same unit only | Rs 350 for a kilogram is not Rs 350 for a piece. No unit is converted |
 | Which price is compared | The average. Without it, the lowest price for "or more" and the highest for "or less". When that is missing too, the report is skipped |
 | One message | Then the alert is off and shows "Reached". The farmer can switch it on again |
+| Messages switched off | A farmer can switch price alerts off in the notification settings (ATC-086). A reached alert then only shows "Reached" on the page |
 | Only new reports | A price that is already saved never sends a message. The form shows the latest price and says when it already reaches the target |
 | Old reports | A report from more than 7 days ago sends nothing |
 | Limits | 20 active alerts, and one active alert for the same crop, market, price type, unit and direction |

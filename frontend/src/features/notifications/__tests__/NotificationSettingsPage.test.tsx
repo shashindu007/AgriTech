@@ -19,6 +19,7 @@ beforeEach(() => {
   preferences = {
     items: [
       { type: 'CROP_REMINDER', inApp: true, canSwitchOff: true },
+      { type: 'PRICE_ALERT', inApp: false, canSwitchOff: true },
       { type: 'OFFER_UPDATE', inApp: false, canSwitchOff: true },
       { type: 'ORDER_STATUS', inApp: true, canSwitchOff: true },
       { type: 'MODERATION', inApp: true, canSwitchOff: false },
@@ -66,6 +67,7 @@ describe('Notification settings (ATC-086)', () => {
     renderPage()
 
     expect(await choice('Farm work reminders')).toBeChecked()
+    expect(await choice('Price alerts')).not.toBeChecked()
     expect(await choice('Offers')).not.toBeChecked()
     expect(await choice('Orders')).toHaveAccessibleDescription(/other person sets a date/)
     expect(await accessibilityProblems()).toEqual([])
@@ -83,6 +85,7 @@ describe('Notification settings (ATC-086)', () => {
       {
         choices: [
           { type: 'CROP_REMINDER', inApp: false },
+          { type: 'PRICE_ALERT', inApp: false },
           { type: 'OFFER_UPDATE', inApp: true },
           { type: 'ORDER_STATUS', inApp: true },
         ],
@@ -95,12 +98,13 @@ describe('Notification settings (ATC-086)', () => {
     expect(screen.queryByText('Your choices are saved.')).not.toBeInTheDocument()
   })
 
-  it('has no farm work for a buyer', async () => {
+  it('has no farm work and no price alerts for a buyer', async () => {
     signIn('BUYER')
     renderPage()
 
     expect(await choice('Offers')).toBeVisible()
     expect(screen.queryByRole('checkbox', { name: 'Farm work reminders' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Price alerts' })).not.toBeInTheDocument()
   })
 
   it('shows news about the account without a choice', async () => {

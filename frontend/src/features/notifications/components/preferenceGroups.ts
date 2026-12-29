@@ -2,10 +2,10 @@ import { hasAnyRole, type Role, type SessionUser } from '../../../stores/session
 
 /**
  * What can be switched on and off (ATC-086), and who gets it. Only what the app really sends is
- * here: add WEATHER_ALERT and PRICE_ALERT when they are connected (docs/notifications.md).
+ * here: add WEATHER_ALERT when it is connected (docs/notifications.md).
  */
 const GROUPS = [
-  { name: 'farm', roles: ['FARMER'], types: ['CROP_REMINDER'] },
+  { name: 'farm', roles: ['FARMER'], types: ['CROP_REMINDER', 'PRICE_ALERT'] },
   { name: 'trade', roles: ['FARMER', 'BUYER'], types: ['OFFER_UPDATE', 'ORDER_STATUS'] },
 ] as const satisfies readonly { name: string; roles: readonly Role[]; types: readonly string[] }[]
 
