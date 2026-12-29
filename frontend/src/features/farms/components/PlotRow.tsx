@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FocusBox } from '../../../components/layout/FocusBox'
 import { Alert, Button, Tile } from '../../../components/ui'
 import { useArchivePlot } from '../api/mutations'
 import type { FarmFormOptions, Plot } from '../api/queries'
@@ -70,47 +71,49 @@ export function PlotRow({ plot, lists, onEdit }: Readonly<PlotRowProps>) {
           </p>
         )}
       </div>
-      {confirming ? (
-        <div className={styles.confirm}>
-          <p className={styles.confirmText}>{t('plot.confirmRemove', { name: plot.name })}</p>
-          <div className={styles.buttons}>
-            <Button
-              onClick={() =>
-                archive.mutate(plot.id ?? 0, { onSuccess: () => setConfirming(false) })
-              }
-              disabled={archive.isPending}
-            >
-              {archive.isPending ? t('plot.removing') : t('plot.confirmYes')}
+      <FocusBox shown={confirming} className={confirming ? styles.confirm : styles.buttons}>
+        {confirming ? (
+          <>
+            <p className={styles.confirmText}>{t('plot.confirmRemove', { name: plot.name })}</p>
+            <div className={styles.buttons}>
+              <Button
+                onClick={() =>
+                  archive.mutate(plot.id ?? 0, { onSuccess: () => setConfirming(false) })
+                }
+                disabled={archive.isPending}
+              >
+                {archive.isPending ? t('plot.removing') : t('plot.confirmYes')}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => setConfirming(false)}
+                disabled={archive.isPending}
+              >
+                {t('plot.confirmNo')}
+              </Button>
+            </div>
+            {archive.isError && (
+              <Alert tone="error">{t(`errors.${messageKey(archive.error)}`)}</Alert>
+            )}
+          </>
+        ) : (
+          <>
+            <Button variant="secondary" onClick={onEdit}>
+              {t('plot.edit')}
             </Button>
             <Button
               variant="secondary"
-              onClick={() => setConfirming(false)}
-              disabled={archive.isPending}
+              aria-expanded={showHistory}
+              onClick={() => setShowHistory((open) => !open)}
             >
-              {t('plot.confirmNo')}
+              {showHistory ? t('history.hide') : t('history.show')}
             </Button>
-          </div>
-          {archive.isError && (
-            <Alert tone="error">{t(`errors.${messageKey(archive.error)}`)}</Alert>
-          )}
-        </div>
-      ) : (
-        <div className={styles.buttons}>
-          <Button variant="secondary" onClick={onEdit}>
-            {t('plot.edit')}
-          </Button>
-          <Button
-            variant="secondary"
-            aria-expanded={showHistory}
-            onClick={() => setShowHistory((open) => !open)}
-          >
-            {showHistory ? t('history.hide') : t('history.show')}
-          </Button>
-          <Button variant="secondary" onClick={() => setConfirming(true)}>
-            {t('plot.remove')}
-          </Button>
-        </div>
-      )}
+            <Button variant="secondary" onClick={() => setConfirming(true)}>
+              {t('plot.remove')}
+            </Button>
+          </>
+        )}
+      </FocusBox>
       {showHistory && plot.id !== undefined && (
         <PlotHistory plotId={plot.id} plotName={plot.name ?? ''} lists={lists} />
       )}

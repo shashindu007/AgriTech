@@ -58,6 +58,7 @@ function SettingsForm({ items }: Readonly<{ items: NonNullable<Preferences['item
   const { control, register, handleSubmit, setValue, formState } = useForm<Choices>({
     values: {
       CROP_REMINDER: saved('CROP_REMINDER'),
+      WEATHER_ALERT: saved('WEATHER_ALERT'),
       OFFER_UPDATE: saved('OFFER_UPDATE'),
       ORDER_STATUS: saved('ORDER_STATUS'),
       VERIFICATION_RESULT: saved('VERIFICATION_RESULT'),

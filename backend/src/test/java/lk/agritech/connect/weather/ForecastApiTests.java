@@ -46,6 +46,9 @@ class ForecastApiTests {
 
 	private static final String KANDY = PATH + "?districtId=4";
 
+	/** A public place, not a real farm. */
+	private static final String MAP_POINT = "{\"latitude\": 7.2917, \"longitude\": 80.6417}";
+
 	private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Asia/Colombo"));
 
 	@MockitoBean
@@ -168,6 +171,42 @@ class ForecastApiTests {
 	}
 
 	@Test
+	void aPlotOfSomeoneElseIs404AndAdminsHaveNoPlots() {
+		assertThat(get(PATH + "/plots/999999", "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(get(PATH + "/plots/1", "ADMIN")).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	@Test
+	void aMapPointGetsAForecastWithoutItsCoordinates() {
+		MvcTestResult result = post(MAP_POINT);
+
+		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.place.kind").isEqualTo("MAP_POINT");
+		assertThat(result).bodyJson().extractingPath("$.districtId").isNull();
+		assertThat(result).bodyText().doesNotContain("7.29", "80.64");
+		assertThat(this.jdbc.queryForObject("select max(latitude) from weather_forecasts", BigDecimal.class))
+			.isEqualByComparingTo("7.292");
+	}
+
+	@Test
+	void aMapPointMustBeInSriLanka() {
+		MvcTestResult result = post("{\"latitude\": 80.64, \"longitude\": 80.64}");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("latitude");
+	}
+
+	@Test
+	void after30MapPointsInAnHourItIs429() {
+		for (int i = 0; i < 30; i++) {
+			assertThat(post(MAP_POINT)).hasStatusOk();
+		}
+
+		assertThat(post(MAP_POINT)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+		// A district is not counted
+		assertThat(get(KANDY, "FARMER")).hasStatusOk();
+	}
+
+	@Test
 	void townsHaveTheIdsOfTheDistrictsTable() {
 		List<Map<String, Object>> districts = this.jdbc.queryForList("select id, name_en from districts order by id");
 
@@ -180,6 +219,16 @@ class ForecastApiTests {
 	private MvcTestResult get(String uri, String role) {
 		String token = this.issuer.issue(1L, Set.of(role)).value();
 		return this.mvc.get().uri(uri).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
+	}
+
+	private MvcTestResult post(String point) {
+		String token = this.issuer.issue(1L, Set.of("FARMER")).value();
+		return this.mvc.post()
+			.uri(PATH + "/map-point")
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(point)
+			.exchange();
 	}
 
 	private void makeOld() {

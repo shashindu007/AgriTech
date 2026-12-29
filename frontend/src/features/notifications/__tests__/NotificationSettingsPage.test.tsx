@@ -19,6 +19,7 @@ beforeEach(() => {
   preferences = {
     items: [
       { type: 'CROP_REMINDER', inApp: true, canSwitchOff: true, email: false },
+      { type: 'WEATHER_ALERT', inApp: false, canSwitchOff: true, email: false },
       { type: 'OFFER_UPDATE', inApp: false, canSwitchOff: true, email: false },
       { type: 'ORDER_STATUS', inApp: true, canSwitchOff: true, email: true },
       { type: 'VERIFICATION_RESULT', inApp: true, canSwitchOff: false, email: false },
@@ -73,6 +74,7 @@ describe('Notification settings (ATC-086)', () => {
     renderPage()
 
     expect(await choice('Farm work reminders')).toBeChecked()
+    expect(await choice('Weather alerts')).not.toBeChecked()
     expect(await choice('Offers')).not.toBeChecked()
     expect(await choice('Orders')).toHaveAccessibleDescription(/other person sets a date/)
     expect(await accessibilityProblems()).toEqual([])
@@ -90,6 +92,7 @@ describe('Notification settings (ATC-086)', () => {
       {
         choices: [
           { type: 'CROP_REMINDER', inApp: false, email: false },
+          { type: 'WEATHER_ALERT', inApp: false, email: false },
           { type: 'OFFER_UPDATE', inApp: true, email: false },
           { type: 'ORDER_STATUS', inApp: true, email: true },
           { type: 'VERIFICATION_RESULT', inApp: true, email: false },
@@ -104,12 +107,13 @@ describe('Notification settings (ATC-086)', () => {
     expect(screen.queryByText('Your choices are saved.')).not.toBeInTheDocument()
   })
 
-  it('has no farm work for a buyer', async () => {
+  it('has no farm work and no weather alerts for a buyer', async () => {
     signIn('BUYER')
     renderPage()
 
     expect(await choice('Offers')).toBeVisible()
     expect(screen.queryByRole('checkbox', { name: /Farm work reminders/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Weather alerts/ })).not.toBeInTheDocument()
   })
 
   it('has only the email choice for news about the account', async () => {

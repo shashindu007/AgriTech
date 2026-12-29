@@ -12,6 +12,8 @@ import java.util.Optional;
 
 import lk.agritech.connect.farms.OwnedPlot;
 import lk.agritech.connect.farms.PlotLocation;
+import lk.agritech.connect.farms.PlotOwner;
+import lk.agritech.connect.farms.PlotPlace;
 import lk.agritech.connect.farms.internal.domain.AreaMethod;
 import lk.agritech.connect.farms.internal.domain.Irrigation;
 import lk.agritech.connect.farms.internal.domain.LengthUnit;
@@ -24,8 +26,9 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Database work for plots, with plain SQL. Every query joins the farm and is limited to
- * one owner, so a plot of another farmer is simply not found. The one exception is
- * {@link #findDistricts}, for background jobs. Archived plots are left out everywhere,
+ * one owner, so a plot of another farmer is simply not found. The exceptions are
+ * {@link #findDistricts}, {@link #findLocations}, {@link #findPlaces} and
+ * {@link #findOwners}, for work on the server. Archived plots are left out everywhere,
  * except in {@link #listWithArchived}.
  */
 @Repository
@@ -66,6 +69,28 @@ public class PlotQueries {
 			select id, st_y(location::geometry) as latitude, st_x(location::geometry) as longitude
 			from plots
 			where id in (:plotIds) and archived_at is null and location is not null
+			""";
+
+	/** The plot itself comes first, then the plot of the farm that was added first. */
+	private static final String FIND_PLACES = """
+			select p.id, p.name, f.district_id, place.id as place_plot_id, place.name as place_plot_name,
+			       st_y(place.location::geometry) as latitude, st_x(place.location::geometry) as longitude
+			from plots p
+			    join farms f on f.id = p.farm_id
+			    left join lateral (
+			        select other.id, other.name, other.location
+			        from plots other
+			        where other.farm_id = p.farm_id and other.archived_at is null and other.location is not null
+			        order by (other.id = p.id) desc, other.id
+			        limit 1) place on true
+			where p.id in (:plotIds) and p.archived_at is null
+			""";
+
+	private static final String FIND_OWNERS = """
+			select p.id, p.farm_id, f.name as farm_name, f.farmer_id
+			from plots p
+			    join farms f on f.id = p.farm_id
+			where p.id in (:plotIds) and p.archived_at is null
 			""";
 
 	/** NULL when there is no place: these functions give NULL for a NULL number. */
@@ -156,6 +181,32 @@ public class PlotQueries {
 			});
 		}
 		return locations;
+	}
+
+	/** The place that stands for each plot, without an owner check (ATC-031). */
+	public Map<Long, PlotPlace> findPlaces(Collection<Long> plotIds) {
+		Map<Long, PlotPlace> places = new HashMap<>();
+		if (!plotIds.isEmpty()) {
+			this.jdbc.sql(FIND_PLACES).param("plotIds", plotIds).query((row) -> {
+				places.put(row.getLong("id"),
+						new PlotPlace(row.getLong("id"), row.getString("name"), row.getShort("district_id"),
+								location(row), row.getObject("place_plot_id", Long.class),
+								row.getString("place_plot_name")));
+			});
+		}
+		return places;
+	}
+
+	/** The farm and the farmer of each plot, for background jobs (ATC-038). */
+	public Map<Long, PlotOwner> findOwners(Collection<Long> plotIds) {
+		Map<Long, PlotOwner> owners = new HashMap<>();
+		if (!plotIds.isEmpty()) {
+			this.jdbc.sql(FIND_OWNERS).param("plotIds", plotIds).query((row) -> {
+				owners.put(row.getLong("id"), new PlotOwner(row.getLong("id"), row.getLong("farm_id"),
+						row.getString("farm_name"), row.getLong("farmer_id")));
+			});
+		}
+		return owners;
 	}
 
 	/** The unit with this code ({@code ACRE}, any case), or empty when there is none. */

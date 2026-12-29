@@ -8,6 +8,8 @@ import java.util.Optional;
 import lk.agritech.connect.farms.FarmsApi;
 import lk.agritech.connect.farms.OwnedPlot;
 import lk.agritech.connect.farms.PlotLocation;
+import lk.agritech.connect.farms.PlotOwner;
+import lk.agritech.connect.farms.PlotPlace;
 import lk.agritech.connect.farms.PlotSummary;
 import lk.agritech.connect.farms.internal.repository.PlotQueries;
 
@@ -52,6 +54,18 @@ class FarmsApiService implements FarmsApi {
 	@Transactional(readOnly = true)
 	public Map<Long, PlotLocation> findPlotLocations(Collection<Long> plotIds) {
 		return this.plots.findLocations(plotIds);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Long, PlotPlace> findPlotPlaces(Collection<Long> plotIds) {
+		return this.plots.findPlaces(plotIds);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Long, PlotOwner> findPlotOwners(Collection<Long> plotIds) {
+		return this.plots.findOwners(plotIds);
 	}
 
 	private static PlotSummary toSummary(PlotQueries.PlotRow row) {

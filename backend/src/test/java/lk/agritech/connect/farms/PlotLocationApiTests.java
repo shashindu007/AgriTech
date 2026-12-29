@@ -2,6 +2,7 @@ package lk.agritech.connect.farms;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.jayway.jsonpath.JsonPath;
@@ -148,6 +149,52 @@ class PlotLocationApiTests {
 
 		send(HttpMethod.DELETE, PLOTS + "/" + withPlace, null, this.me);
 		assertThat(this.farmsApi.findPlotLocations(List.of(withPlace))).isEmpty();
+	}
+
+	@Test
+	void onePinServesTheSmallPlotsOfTheFarm() {
+		long pinned = idOf(create(KANDY_LAKE));
+		long without = this.data.plot(this.myFarm, "Three Perches");
+		long otherFarm = this.data.plot(this.data.farm(this.me, "Low Farm"), "Far Away");
+
+		Map<Long, PlotPlace> places = this.farmsApi.findPlotPlaces(List.of(pinned, without, otherFarm));
+
+		assertThat(places.get(pinned).ownLocation()).isTrue();
+		assertThat(places.get(without).ownLocation()).isFalse();
+		assertThat(places.get(without).locationPlotName()).isEqualTo("North Field");
+		assertThat(places.get(without).location()).isEqualTo(places.get(pinned).location()).isNotNull();
+		assertThat(places.get(otherFarm).location()).isNull();
+		assertThat(this.farmsApi.findPlotPlaces(List.of())).isEmpty();
+
+		// The place of a removed plot is not used any more
+		send(HttpMethod.DELETE, PLOTS + "/" + pinned, null, this.me);
+		assertThat(this.farmsApi.findPlotPlaces(List.of(pinned, without))).containsOnlyKeys(without)
+			.allSatisfy((id, place) -> assertThat(place.location()).isNull());
+	}
+
+	@Test
+	void backgroundJobsLearnWhoseThePlotsAre() {
+		long mine = this.data.plot(this.myFarm, "Mine");
+		long removed = this.data.plot(this.myFarm, "Removed");
+		this.jdbc.update("update plots set archived_at = now() where id = ?", removed);
+		long someoneElse = this.data.farmer();
+		long otherFarm = this.data.farm(someoneElse, "Low Farm");
+		long theirs = this.data.plot(otherFarm, "Theirs");
+
+		assertThat(this.farmsApi.findPlotOwners(List.of(mine, removed, theirs))).containsOnly(
+				Map.entry(mine, new PlotOwner(mine, this.myFarm, "Hill Farm", this.me)),
+				Map.entry(theirs, new PlotOwner(theirs, otherFarm, "Low Farm", someoneElse)));
+		assertThat(this.farmsApi.findPlotOwners(List.of())).isEmpty();
+	}
+
+	@Test
+	void itsOwnPinComesBeforeAnOlderOneOnTheFarm() {
+		create(KANDY_LAKE);
+		long own = this.data.plot(this.myFarm, "Own Pin");
+		this.jdbc.update("update plots set location = st_setsrid(st_makepoint(79.8428, 6.9344), 4326) where id = ?",
+				own);
+
+		assertThat(this.farmsApi.findPlotPlaces(List.of(own)).get(own).ownLocation()).isTrue();
 	}
 
 	@Test

@@ -25,7 +25,7 @@ export function WeatherStatusCard() {
       i18n.language,
     ) || t('dataStatus.weather.district', { id })
 
-  const row = ({ districtId, fetchedAt, state }: DistrictForecastStatus) => (
+  const row = ({ districtId, fetchedAt, state, placesInUse = 0 }: DistrictForecastStatus) => (
     <li key={districtId}>
       <Tile className={styles.row}>
         <p className={styles.title}>
@@ -39,6 +39,9 @@ export function WeatherStatusCard() {
             {t('dataStatus.weather.updated')}{' '}
             <time dateTime={fetchedAt}>{formatUpdatedAt(fetchedAt)}</time>
           </p>
+        )}
+        {placesInUse > 1 && (
+          <p className={styles.quiet}>{t('dataStatus.weather.places', { number: placesInUse })}</p>
         )}
       </Tile>
     </li>

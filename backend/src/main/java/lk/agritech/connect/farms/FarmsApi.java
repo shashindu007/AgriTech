@@ -54,4 +54,22 @@ public interface FarmsApi {
 	 */
 	Map<Long, PlotLocation> findPlotLocations(Collection<Long> plotIds);
 
+	/**
+	 * The place that stands for each of these plots: its own, or that of another plot on
+	 * the same farm (ATC-031). An archived plot is left out, and its place is not used.
+	 * <p>
+	 * This does not check who owns the plots, and the place is private, as in
+	 * {@link #findPlotLocations}.
+	 * @return place by plot ID
+	 */
+	Map<Long, PlotPlace> findPlotPlaces(Collection<Long> plotIds);
+
+	/**
+	 * The farm and the farmer of each of these plots (ATC-038). An archived plot is left
+	 * out. Only for background jobs that tell the farmer something: never send who a
+	 * farmer is to another user.
+	 * @return owner by plot ID
+	 */
+	Map<Long, PlotOwner> findPlotOwners(Collection<Long> plotIds);
+
 }

@@ -1,6 +1,7 @@
 // Form rules for farms and plots (ATC-010). The same rules as the server, so most mistakes are
 // shown before anything is sent. Each message is a key in farms.json (errors.*).
 import { z } from 'zod'
+import { SRI_LANKA_BOX } from '../../../components/map/mapSettings'
 
 export type ErrorKey =
   | 'nameRequired'
@@ -70,10 +71,9 @@ function numberProblem(
   return number > max ? problems.tooLarge : undefined
 }
 
-/** A box around Sri Lanka and its islands, the same as on the server (SaveLocation). */
 const SRI_LANKA = {
-  latitude: { min: 5.8, max: 9.95, problem: 'latitudeRange' },
-  longitude: { min: 79.4, max: 82, problem: 'longitudeRange' },
+  latitude: { ...SRI_LANKA_BOX.latitude, problem: 'latitudeRange' },
+  longitude: { ...SRI_LANKA_BOX.longitude, problem: 'longitudeRange' },
 } as const
 
 /**
