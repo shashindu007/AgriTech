@@ -39,16 +39,16 @@ no other module has to. `notification_preferences` has a row only for a type tha
 |------|---------|-------|
 | `CROP_REMINDER` | crops, `DueReminderJob`, every 15 minutes | works |
 | `VERIFICATION_RESULT` | notifications, listens to `VerificationDecided` and `VerificationRemoved` of accounts | works |
-| `WEATHER_ALERT` | weather | to connect in ATC-038 |
+| `WEATHER_ALERT` | weather, `WeatherAlertJob`, every hour | works (ATC-038), see [weather.md](weather.md) |
 | `OFFER_UPDATE` | marketplace, `MarketplaceNotificationListener` | works (ATC-069) |
 | `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener` | works (ATC-070) |
 | `MODERATION` | admin, `ModerationNotifier` | works (ATC-092) |
 | `GUIDANCE_REVIEW` | guidance, `GuidanceNotifier`, to the officer who wrote the advice | works (ATC-041) |
 | `PRICE_ALERT` | prices | to connect with price alerts |
 
-`WEATHER_ALERT` and `PRICE_ALERT` have a general text now. When you connect one, add a better text with
-your params, and add it to `preferenceGroups.ts` with a name in `notifications.json` (`settings.type`).
-The reminder job runs only where `JOBS_ENABLED=true`.
+`PRICE_ALERT` has a general text now. When you connect it, add a better text with your params, and add it
+to `preferenceGroups.ts` with a name in `notifications.json` (`settings.type`). The reminder and weather
+jobs run only where `JOBS_ENABLED=true`.
 
 Accounts cannot call `NotificationsApi`, because notifications depends on accounts. That is why it
 publishes an event instead.
