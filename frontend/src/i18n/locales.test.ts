@@ -1,7 +1,11 @@
 // Every language has exactly the same keys, so no screen ever shows a raw key.
 // This is what enforces "every key also exists in ta" (docs/rules/frontend.md).
 import { describe, expect, it } from 'vitest'
-import { resources } from './resources'
+import en from './locales/en'
+import si from './locales/si'
+import ta from './locales/ta'
+
+const resources = { en, si, ta }
 
 type Tree = { [key: string]: string | Tree }
 

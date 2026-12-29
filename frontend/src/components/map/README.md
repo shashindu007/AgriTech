@@ -24,6 +24,9 @@ import { SRI_LANKA_CENTER, SRI_LANKA_ZOOM } from '../../components/map/mapSettin
 | `unavailableText` | no     | What to do when the map cannot be shown, for example type the location.  |
 | `className`       | no     | Extra class, for example to change the height (default 320px).           |
 
+On a page that shows the map only sometimes, use `LazyMapView` with the same props. The map code (45 KB) is
+then downloaded when the map appears.
+
 ## Pick a point (ATC-011)
 
 ```tsx

@@ -50,9 +50,9 @@ afterEach(() => {
   onlineManager.setOnline(true)
 })
 
-function renderPage() {
+function renderPage(routes = accountsRoutes) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createMemoryRouter(accountsRoutes, { initialEntries: ['/register'] })
+  const router = createMemoryRouter(routes, { initialEntries: ['/register'] })
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
@@ -98,6 +98,24 @@ describe('Sign-up page', () => {
       },
     ])
     expect(await screen.findByText('Your account is ready')).toBeInTheDocument()
+  })
+
+  it('cannot be sent again while the sign-in page is downloaded (ATC-104)', async () => {
+    const neverReady = () => new Promise<never>(() => {})
+    renderPage(
+      accountsRoutes.map((route) =>
+        route.path === 'sign-in' ? { path: 'sign-in', lazy: neverReady } : route,
+      ),
+    )
+    await ready()
+
+    await fillIn()
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    // Long enough for the answer to arrive
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(screen.queryByRole('button', { name: 'Create account' })).not.toBeInTheDocument()
   })
 
   it('sends the language the farmer is using', async () => {
@@ -295,7 +313,7 @@ describe('Sign-up page', () => {
 
   it('can show the password while typing it', async () => {
     renderPage()
-    const password = screen.getByLabelText('Password')
+    const password = await screen.findByLabelText('Password')
     expect(password).toHaveAttribute('type', 'password')
 
     await userEvent.click(screen.getByRole('button', { name: 'Show password' }))

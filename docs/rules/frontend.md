@@ -31,7 +31,7 @@ Inside one feature:
 
 ```
 features/marketplace/
-  routes.tsx
+  routes.ts       addresses of the pages, each with lazyPage()
   pages/          ListingSearchPage.tsx, CompareOffersPage.tsx, ...
   components/     ListingForm.tsx, OfferTable.tsx, ...
   hooks/          React hooks used only by this feature
@@ -43,6 +43,9 @@ features/marketplace/
 
 - A feature may import from `components/`, `api/`, `stores/`, `lib/` and its own folder only.
   Never import from inside another feature.
+- A new page opens with `lazyPage()` (`lib/lazyPage.ts`), so it is downloaded when somebody opens it. Never import a
+  page in `index.ts` or `routes.ts`. A form or map behind a button uses `LazyPart`
+  (`components/status`). CI stops a first download that is too big: [performance.md](../performance.md).
 
 ## Data
 - Server data goes through TanStack Query (loading, errors, caching).

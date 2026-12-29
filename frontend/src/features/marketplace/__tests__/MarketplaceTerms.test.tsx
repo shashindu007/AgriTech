@@ -110,7 +110,7 @@ describe('MarketplaceTermsNotice (ATC-068)', () => {
 })
 
 describe('terms address', () => {
-  it('opens the terms page at /market/terms inside the normal layout', () => {
+  it('opens the terms page at /market/terms inside the normal layout', async () => {
     const router = createMemoryRouter(routes, { initialEntries: ['/market/terms'] })
     render(
       <QueryClientProvider client={createQueryClient()}>
@@ -118,7 +118,9 @@ describe('terms address', () => {
       </QueryClientProvider>,
     )
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Marketplace terms' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Marketplace terms' }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Menu' })).toBeInTheDocument()
   })
 })
