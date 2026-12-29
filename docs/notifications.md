@@ -1,7 +1,7 @@
 # Notifications
 
-Owner: Winuka. Story ATC-085. The bell in the header shows the unread count, `/notifications` shows
-the list.
+Owner: Winuka. Stories ATC-085 and ATC-086. The bell in the header shows the unread count,
+`/notifications` shows the list, and `/notifications/settings` is where users choose what they want.
 
 ## Send one from your module
 
@@ -16,8 +16,22 @@ notificationsApi.send(new NewNotification(sellerId, NotificationType.OFFER_UPDAT
 - `eventKey` says what happened. The same user gets the same key only once, so a job can run again.
 - `params` are values for the text. Never put a phone number, an address or a farm location there.
 
+`send` answers with a `SendResult`: `SENT`, `ALREADY_SENT` or `SWITCHED_OFF`. Most callers ignore it.
+
 The server saves no text. `features/notifications/components/notificationText.ts` makes it from the
 type and params, in the user's language, with the texts of `notifications.json` (en, si, ta).
+
+## What users can switch off
+
+Everything is on until the user switches it off (ATC-086). `NotificationService.send` checks this, so
+no other module has to. `notification_preferences` has a row only for a type that the user chose.
+
+- `VERIFICATION_RESULT` and `MODERATION` are always on, because they are about the user's own account.
+  `PreferenceRules` decides this. A new type can be switched off unless you add it there.
+- `components/preferenceGroups.ts` says which types are on the settings page, and for which role. A type
+  that nothing sends yet is not there: a switch that does nothing would confuse people.
+- `GET` and `PUT /api/notifications/preferences`. `PUT` changes only the types in the request.
+- Only in the app for now. Email and push come with Release 2.
 
 ## What is connected
 
@@ -32,8 +46,9 @@ type and params, in the user's language, with the texts of `notifications.json` 
 | `GUIDANCE_REVIEW` | guidance, `GuidanceNotifier`, to the officer who wrote the advice | works (ATC-041) |
 | `PRICE_ALERT` | prices | to connect with price alerts |
 
-`WEATHER_ALERT` and `PRICE_ALERT` have a general text now. Add a better one, with your params, when you
-connect them. The reminder job runs only where `JOBS_ENABLED=true`.
+`WEATHER_ALERT` and `PRICE_ALERT` have a general text now. When you connect one, add a better text with
+your params, and add it to `preferenceGroups.ts` with a name in `notifications.json` (`settings.type`).
+The reminder job runs only where `JOBS_ENABLED=true`.
 
 Accounts cannot call `NotificationsApi`, because notifications depends on accounts. That is why it
 publishes an event instead.

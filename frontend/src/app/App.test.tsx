@@ -113,6 +113,7 @@ describe('Who may see what (ATC-009)', () => {
     ['/guidance/mine/new', ['OFFICER']],
     ['/admin', ['ADMIN']],
     ['/admin/master-lists', ['ADMIN']],
+    ['/admin/trades', ['ADMIN']],
     ['/admin/prices', ['ADMIN']],
     ['/admin/weather', ['ADMIN']],
     ['/admin/guidance', ['ADMIN']],

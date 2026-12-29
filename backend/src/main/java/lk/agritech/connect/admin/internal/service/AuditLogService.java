@@ -1,11 +1,7 @@
 package lk.agritech.connect.admin.internal.service;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
-import lk.agritech.connect.accounts.AccountsApi;
-import lk.agritech.connect.admin.internal.web.dto.AuditLogEntryResponse;
 import lk.agritech.connect.admin.internal.web.dto.AuditLogFilterOptionsResponse;
 import lk.agritech.connect.admin.internal.web.dto.AuditLogPageResponse;
 import lk.agritech.connect.shared.audit.AuditHistory;
@@ -31,11 +27,11 @@ public class AuditLogService {
 
 	private final AuditHistory history;
 
-	private final AccountsApi accounts;
+	private final AuditEntries entries;
 
-	AuditLogService(AuditHistory history, AccountsApi accounts) {
+	AuditLogService(AuditHistory history, AuditEntries entries) {
 		this.history = history;
-		this.accounts = accounts;
+		this.entries = entries;
 	}
 
 	/**
@@ -49,14 +45,8 @@ public class AuditLogService {
 		}
 		long total = this.history.count(search);
 		List<AuditRecord> rows = this.history.search(search, PAGE_SIZE, (long) page * PAGE_SIZE);
-		Map<Long, String> names = this.accounts
-			.findNames(rows.stream().map(AuditRecord::actorId).filter(Objects::nonNull).distinct().toList());
-		List<AuditLogEntryResponse> items = rows.stream()
-			.map((row) -> new AuditLogEntryResponse(row.id(), row.actorId(),
-					(row.actorId() != null) ? names.get(row.actorId()) : null, row.action(), row.entity(),
-					row.entityId(), row.reason(), row.before(), row.after(), row.createdAt()))
-			.toList();
-		return new AuditLogPageResponse(items, page, PAGE_SIZE, total, (int) ((total + PAGE_SIZE - 1) / PAGE_SIZE));
+		return new AuditLogPageResponse(this.entries.withNames(rows), page, PAGE_SIZE, total,
+				(int) ((total + PAGE_SIZE - 1) / PAGE_SIZE));
 	}
 
 	@Transactional(readOnly = true)
