@@ -109,6 +109,8 @@ describe('Who may see what (ATC-009)', () => {
     ['/prices', ['FARMER', 'BUYER', 'ADMIN']],
     ['/weather', ['FARMER', 'ADMIN']],
     ['/guidance', ['FARMER', 'OFFICER', 'ADMIN']],
+    ['/shop', ['DEALER']],
+    ['/shops/7', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/admin', ['ADMIN']],
     ['/admin/master-lists', ['ADMIN']],
     ['/admin/prices', ['ADMIN']],
@@ -116,8 +118,6 @@ describe('Who may see what (ATC-009)', () => {
     ['/admin/guidance', ['ADMIN']],
     ['/admin/guidance/new', ['ADMIN']],
     ['/admin/announcements', ['ADMIN']],
-    ['/shop', ['DEALER']],
-    ['/shops/7', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/announcements', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/profile', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/notifications', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
@@ -262,10 +262,10 @@ describe('App layout and pages', () => {
     ['FARMER', '/farm/reminders'],
     ['BUYER', '/market'],
     ['BUYER', '/market/terms'],
+    ['DEALER', '/shop'],
     ['FARMER', '/prices'],
     ['FARMER', '/guidance'],
     ['ADMIN', '/admin'],
-    ['DEALER', '/shop'],
   ])('has no accessibility mistakes (%s, %s)', async (role, path) => {
     signInAs(role)
     await renderAt(path)
