@@ -1,5 +1,6 @@
 /* Base styles for the whole website. Colours, sizes and fonts come only from tokens.css. */
 @import './styles/tokens.css';
+@import './styles/print.css';
 
 *,
 *::before,

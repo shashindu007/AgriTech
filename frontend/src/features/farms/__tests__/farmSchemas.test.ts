@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { areaProblem, coordinateProblem, lengthProblem } from '../schemas/farmSchemas'
+import { coordinateProblem } from '../../../lib/coordinates'
+import { areaProblem, lengthProblem } from '../schemas/farmSchemas'
 
 describe('area rule (same as the server)', () => {
   it.each(['2', '2.5', '0.125', '.5', '1000000', ' 3 '])('takes %s', (value) => {

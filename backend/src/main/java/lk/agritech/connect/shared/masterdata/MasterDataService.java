@@ -57,6 +57,15 @@ public class MasterDataService {
 	}
 
 	/**
+	 * The names of one district, also of a deactivated one: old records still show it.
+	 * @param id a district that a record points to
+	 */
+	public TranslatedNames districtNames(short id) {
+		DistrictResponse district = findDistrict(id);
+		return new TranslatedNames(district.nameEn(), district.nameSi(), district.nameTa());
+	}
+
+	/**
 	 * Units, grouped by kind (area, weight, volume, count).
 	 * @param includeInactive {@code true} for the admin list, {@code false} for forms
 	 */

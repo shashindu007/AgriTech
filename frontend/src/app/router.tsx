@@ -11,6 +11,7 @@ import {
   guidanceRoutes,
   officerGuidanceRoutes,
 } from '../features/guidance'
+import { dealerRoutes, shopRoutes } from '../features/inputshop'
 import {
   buyerRoutes,
   marketplaceRoutes,
@@ -31,6 +32,7 @@ import {
   ORDER_ROLES,
   PRICE_ROLES,
   SELL_ROLES,
+  SHOP_ROLES,
   WEATHER_ROLES,
 } from './navigation'
 import { FirstPageLoading } from './PageLoading'
@@ -95,6 +97,7 @@ export const routes: RouteObject[] = [
             element: <RequireRole roles={GUIDANCE_ROLES} />,
             children: [{ path: 'guidance', children: guidanceRoutes }],
           },
+          { element: <RequireRole roles={SHOP_ROLES} />, children: dealerRoutes },
           {
             element: <RequireRole roles={OFFICER_ROLES} />,
             children: [{ path: 'guidance/mine', children: officerGuidanceRoutes }],
@@ -113,11 +116,12 @@ export const routes: RouteObject[] = [
           ...accountsRoutes,
           ...unsubscribeRoutes,
           {
-            // Announcements are for every signed-in user (ATC-095)
+            // Announcements (ATC-095) and shops (ATC-077) are for every signed-in user
             element: <RequireRole />,
             children: [
               ...ownAccountRoutes,
               ...notificationsRoutes,
+              ...shopRoutes,
               { path: 'announcements', children: announcementRoutes },
             ],
           },

@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import lk.agritech.connect.accounts.internal.domain.PhoneNumber;
+import lk.agritech.connect.shared.contact.PhoneNumber;
 
 /**
  * What a farmer tells about themselves (ATC-004). Only the district is needed.

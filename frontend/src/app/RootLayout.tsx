@@ -41,9 +41,11 @@ export function RootLayout() {
         </>
       }
     >
-      <TamilFallbackNote />
-      <LanguageLoadNote />
-      <NextPageLoading />
+      <div className="no-print">
+        <TamilFallbackNote />
+        <LanguageLoadNote />
+        <NextPageLoading />
+      </div>
       <Outlet />
     </AppLayout>
   )

@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import lk.agritech.connect.accounts.internal.domain.PhoneNumber;
+import lk.agritech.connect.shared.contact.PhoneNumber;
 import lk.agritech.connect.accounts.internal.domain.Role;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries;
 import lk.agritech.connect.accounts.internal.repository.FarmerQueries.FarmerRow;

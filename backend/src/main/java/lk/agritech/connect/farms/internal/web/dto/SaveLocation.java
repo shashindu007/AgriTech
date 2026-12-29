@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import lk.agritech.connect.shared.geo.SriLanka;
 
 /**
  * The place of a plot, picked on the map or typed (ATC-011). Both numbers are needed. The
@@ -15,14 +16,12 @@ import jakarta.validation.constraints.NotNull;
  * @param longitude 79.4 to 82 degrees east
  */
 public record SaveLocation(
-		@NotNull(message = LATITUDE) @DecimalMin(value = "5.8", message = LATITUDE) @DecimalMax(value = "9.95",
-				message = LATITUDE) BigDecimal latitude,
-		@NotNull(message = LONGITUDE) @DecimalMin(value = "79.4", message = LONGITUDE) @DecimalMax(value = "82",
-				message = LONGITUDE) BigDecimal longitude) {
-
-	static final String LATITUDE = "Enter a latitude in Sri Lanka, from 5.8 to 9.95.";
-
-	static final String LONGITUDE = "Enter a longitude in Sri Lanka, from 79.4 to 82.";
+		@NotNull(message = SriLanka.LATITUDE) @DecimalMin(value = SriLanka.SOUTH,
+				message = SriLanka.LATITUDE) @DecimalMax(value = SriLanka.NORTH,
+						message = SriLanka.LATITUDE) BigDecimal latitude,
+		@NotNull(message = SriLanka.LONGITUDE) @DecimalMin(value = SriLanka.WEST,
+				message = SriLanka.LONGITUDE) @DecimalMax(value = SriLanka.EAST,
+						message = SriLanka.LONGITUDE) BigDecimal longitude) {
 
 	/** Never print the place, for example in a log line. */
 	@Override

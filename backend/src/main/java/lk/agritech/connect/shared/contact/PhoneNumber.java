@@ -1,4 +1,4 @@
-package lk.agritech.connect.accounts.internal.domain;
+package lk.agritech.connect.shared.contact;
 
 /**
  * Sri Lankan phone numbers. People write them in many ways (077 123 4567, +94771234567);
