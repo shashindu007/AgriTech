@@ -12,6 +12,7 @@ import java.util.Optional;
 
 import lk.agritech.connect.farms.OwnedPlot;
 import lk.agritech.connect.farms.PlotLocation;
+import lk.agritech.connect.farms.PlotOwner;
 import lk.agritech.connect.farms.PlotPlace;
 import lk.agritech.connect.farms.internal.domain.AreaMethod;
 import lk.agritech.connect.farms.internal.domain.Irrigation;
@@ -26,8 +27,9 @@ import org.springframework.stereotype.Repository;
 /**
  * Database work for plots, with plain SQL. Every query joins the farm and is limited to
  * one owner, so a plot of another farmer is simply not found. The exceptions are
- * {@link #findDistricts}, {@link #findLocations} and {@link #findPlaces}, for work on the
- * server. Archived plots are left out everywhere, except in {@link #listWithArchived}.
+ * {@link #findDistricts}, {@link #findLocations}, {@link #findPlaces} and
+ * {@link #findOwners}, for work on the server. Archived plots are left out everywhere,
+ * except in {@link #listWithArchived}.
  */
 @Repository
 public class PlotQueries {
@@ -81,6 +83,13 @@ public class PlotQueries {
 			        where other.farm_id = p.farm_id and other.archived_at is null and other.location is not null
 			        order by (other.id = p.id) desc, other.id
 			        limit 1) place on true
+			where p.id in (:plotIds) and p.archived_at is null
+			""";
+
+	private static final String FIND_OWNERS = """
+			select p.id, p.farm_id, f.name as farm_name, f.farmer_id
+			from plots p
+			    join farms f on f.id = p.farm_id
 			where p.id in (:plotIds) and p.archived_at is null
 			""";
 
@@ -186,6 +195,18 @@ public class PlotQueries {
 			});
 		}
 		return places;
+	}
+
+	/** The farm and the farmer of each plot, for background jobs (ATC-038). */
+	public Map<Long, PlotOwner> findOwners(Collection<Long> plotIds) {
+		Map<Long, PlotOwner> owners = new HashMap<>();
+		if (!plotIds.isEmpty()) {
+			this.jdbc.sql(FIND_OWNERS).param("plotIds", plotIds).query((row) -> {
+				owners.put(row.getLong("id"), new PlotOwner(row.getLong("id"), row.getLong("farm_id"),
+						row.getString("farm_name"), row.getLong("farmer_id")));
+			});
+		}
+		return owners;
 	}
 
 	/** The unit with this code ({@code ACRE}, any case), or empty when there is none. */

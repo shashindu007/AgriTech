@@ -168,6 +168,24 @@ Always "risk", never a certainty, and never "safe" when there is no alert. The c
 the source and the time of the forecast, and says that it is not an official warning. We give no farming advice
 in an alert; the card links to the guidance.
 
+### Messages in the bell (ATC-038)
+
+After each check the same job tells the farmers about new risks (`AlertNotificationService`).
+
+- One message per **farm, risk and day**, however many crops or plots it is about. It names the farm, the first crop
+  and how many other kinds of crops: "Risk of heavy rain: Fri 1 Jan", "Hill Farm · Beans and 2 more crops".
+- The key is `weather:{farmId}:{condition}:{date}`, so nobody is told twice, also when the forecast goes 51, 49, 51 mm.
+  Another crop with the same risk later gives no new message; the weather page shows it.
+- No message for a hidden alert, a finished crop or a removed plot, and none when a risk goes away: farmers could
+  read that as "the weather is safe".
+- The alerts are saved first, and each message has its own transaction. One that fails deletes nothing. The job then
+  counts as failed, and the next run sends it.
+- It opens `/weather?plotId=7&alert=HEAVY_RAIN:2027-01-01`. When that alert is not in the list any more, the page says
+  so, but not why: the forecast may have changed, or the farmer hid it or finished the crop.
+- The message never has a place, a district or coordinates.
+
+Only in the app: a farmer who does not open it sees nothing. Official warnings are not in the bell yet.
+
 ### Switching jobs on
 
 `JOBS_ENABLED=true`. It is on in Docker (local, staging, production). For `./mvnw spring-boot:run` set it in

@@ -233,6 +233,37 @@ describe('Notifications page (ATC-085)', () => {
     expect(rows[1]).toHaveTextContent('බෝංචි')
   })
 
+  it('names the risk, the day, the farm and the crops of a weather alert (ATC-038)', async () => {
+    const params = {
+      riskEn: 'Risk of heavy rain',
+      riskSi: 'තද වැසි අවදානමක්',
+      date: '2026-01-12',
+      farm: 'Hill Farm',
+      cropEn: 'Beans',
+      cropSi: 'බෝංචි',
+    }
+    const link = '/weather?plotId=7&alert=HEAVY_RAIN:2026-01-12'
+    const alert = { ...reminder, type: 'WEATHER_ALERT', link }
+    items = [
+      { ...alert, id: 12, params: { ...params, moreCrops: '2' } },
+      { ...alert, id: 11, params: { ...params, moreCrops: '1' } },
+      { ...alert, id: 10, params: { ...params, moreCrops: '0' } },
+    ]
+    renderAt('/notifications')
+
+    const rows = await screen.findAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent(/Risk of heavy rain: Mon 12 Jan/)
+    expect(rows[0]).toHaveTextContent('Hill Farm · Beans and 2 more crops')
+    expect(rows[1]).toHaveTextContent(/Beans and 1 more crop(?!s)/)
+    expect(rows[2]).toHaveTextContent('Hill Farm · Beans')
+    expect(rows[2]).not.toHaveTextContent('more crop')
+    expect(within(rows[0]!).getByRole('link')).toHaveAttribute('href', link)
+
+    act(() => usePreferencesStore.setState({ language: 'si' }))
+    expect(rows[0]).toHaveTextContent(/තද වැසි අවදානමක්: Mon 12 Jan/)
+    expect(rows[0]).toHaveTextContent('Hill Farm · බෝංචි සහ තවත් බෝග 2ක්')
+  })
+
   it('says so when there is nothing yet, or when it could not be loaded', async () => {
     items = []
     unread = 0
