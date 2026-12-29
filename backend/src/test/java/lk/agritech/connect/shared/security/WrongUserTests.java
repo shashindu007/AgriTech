@@ -66,7 +66,8 @@ class WrongUserTests {
 	private static final List<String> TABLES = List.of("farms", "plots", "plot_changes", "crop_cycles",
 			"crop_stage_changes", "farm_activities", "input_usages", "expenses", "harvests", "record_photos",
 			"farm_reminders", "farm_income", "guidance_articles", "produce_listings", "listing_photos", "offers",
-			"offer_revisions", "orders", "order_status_history", "notifications", "files", "weather_alerts");
+			"offer_revisions", "orders", "order_status_history", "price_alerts", "notifications", "files",
+			"weather_alerts");
 
 	private static final Map<String, Case> OWNED = new LinkedHashMap<>();
 
@@ -121,6 +122,9 @@ class WrongUserTests {
 		buyer("POST /api/marketplace/orders/{id}/complete", "order", "{'finalQuantity': 40}");
 		buyer("POST /api/marketplace/orders/{id}/cancel", "order", "{'reason': 'Not needed any more.'}");
 
+		farmer("PUT /api/prices/alerts/{id}", "priceAlert", "{'direction': 'AT_OR_ABOVE', 'targetPriceLkr': 400}");
+		farmer("POST /api/prices/alerts/{id}/reactivate", "priceAlert", null);
+		farmer("DELETE /api/prices/alerts/{id}", "priceAlert", null);
 		farmer("GET /api/weather/forecast/plots/{plotId}", "plot", null);
 
 		officer("GET /api/guidance/articles/mine/{id}", null);
@@ -214,6 +218,11 @@ class WrongUserTests {
 				                            forecast_fetched_at)
 				values (?, ?, ?, ?, 80, now()) returning id
 				""", plot, cycle, rule, TODAY.plusDays(1));
+		// Reached, so it can be switched on again
+		add("priceAlert", """
+				insert into price_alerts (user_id, crop_id, price_type, unit_id, direction, target_price_lkr, is_active)
+				values (?, ?, 'WHOLESALE', 5, 'AT_OR_ABOVE', 350, false) returning id
+				""", this.farmer, this.beans);
 		add("advice", """
 				insert into guidance_articles (article_type, topic, translation_group_id, language, title, body,
 				                               source_name, author_id)
@@ -226,9 +235,9 @@ class WrongUserTests {
 	@AfterEach
 	void deleteAll() {
 		SaleIncomeTestData.deleteAll(this.jdbc);
-		for (String table : List.of("guidance_articles", "weather_alerts", "notifications", "farm_reminders",
-				"order_status_history", "orders", "offer_revisions", "offers", "listing_photos", "produce_listings",
-				"record_photos", "files", "input_usages", "expenses", "farm_activities", "harvests",
+		for (String table : List.of("price_alerts", "guidance_articles", "weather_alerts", "notifications",
+				"farm_reminders", "order_status_history", "orders", "offer_revisions", "offers", "listing_photos",
+				"produce_listings", "record_photos", "files", "input_usages", "expenses", "farm_activities", "harvests",
 				"crop_stage_changes", "crop_cycles", "crops")) {
 			this.jdbc.update("delete from " + table);
 		}
@@ -312,7 +321,7 @@ class WrongUserTests {
 		for (String path : List.of("/api/farms/farms", "/api/farms/plots", "/api/crops/crop-cycles",
 				"/api/crops/crop-cycles/history", "/api/crops/reminders", "/api/finance/cycles", "/api/finance/income",
 				"/api/marketplace/listings/mine", "/api/marketplace/listings/sources", "/api/weather/alerts",
-				"/api/marketplace/listings/$listing/offers/mine")) {
+				"/api/prices/alerts", "/api/marketplace/listings/$listing/offers/mine")) {
 			MvcTestResult result = send("GET", path, null, this.stranger);
 
 			assertThat(result).as(path).hasStatusOk();
