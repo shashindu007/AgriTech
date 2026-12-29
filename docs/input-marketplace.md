@@ -4,7 +4,7 @@ Module `inputshop`, stories ATC-077 to ATC-084. Built so far: the shop of a deal
 
 ## The shop of a dealer
 
-A dealer opens **My shop** (`/shop`) and writes the address, a phone number for customers, the opening hours, a few
+A business gets the role DEALER when an administrator approves its application (ATC-006). The dealer then opens **My shop** (`/shop`) and writes the address, a phone number for customers, the opening hours, a few
 words and the place on the map. Everybody who is signed in sees it at `/shops/{dealerId}`.
 
 | Endpoint | Who | What |
