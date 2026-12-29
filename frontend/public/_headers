@@ -1,0 +1,10 @@
+# Safety headers of the website on Cloudflare Pages (ATC-100, docs/security.md).
+# nginx.conf has the same ones; src/app/safetyHeaders.test.ts compares them.
+# A new outside address (a map, a photo server) must be added here, or the browser blocks it.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.r2.cloudflarestorage.com; connect-src 'self' https://*.sentry.io; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), payment=(), geolocation=()
