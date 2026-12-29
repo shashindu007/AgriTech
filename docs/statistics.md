@@ -18,7 +18,7 @@ no farm locations.
 | Listings for sale | Listings that buyers can see (`ACTIVE`) |
 | Open orders | Agreed, but not completed or cancelled yet, whenever they were created |
 | Agreed value | What both sides agreed for the open orders. **Not** completed sales. |
-| Weather alerts | Alerts for today or later that farmers can see |
+| Weather alerts | Alerts for today or later, one for each crop and day. Only crops that still grow, on plots that are in use. A farmer sees crops in one district with the same risk on the same day as one entry, so five bean plots count 5 here and show 1 to the farmer. |
 | New orders | Orders created in the period |
 | Completed orders | Orders completed in the period, also when they were created before it |
 | Value of completed orders | Price × final quantity of those orders. The two sides pay each other directly, so it is what they confirmed, not what was paid. |

@@ -161,7 +161,7 @@
     "agreedValue": "Value of open orders",
     "agreedValueNote": "Agreed only. These sales are not completed.",
     "alerts": "Weather alerts",
-    "alertsNote": "For today and the next days",
+    "alertsNote": "For today and later, one for each crop and day",
     "byRole": "Accounts by role",
     "byRoleNote": "A person with two roles is counted in both.",
     "orders": "Orders in the last days",
