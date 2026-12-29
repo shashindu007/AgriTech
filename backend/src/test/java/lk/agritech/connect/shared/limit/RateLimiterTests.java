@@ -1,10 +1,17 @@
 package lk.agritech.connect.shared.limit;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.bucket4j.distributed.proxy.ProxyManager;
+import io.lettuce.core.RedisConnectionException;
 import io.lettuce.core.RedisException;
 import lk.agritech.connect.IntegrationTest;
 import org.junit.jupiter.api.AfterEach;
@@ -28,6 +35,8 @@ class RateLimiterTests {
 	private static final String WHO = "203.0.113.7";
 
 	private static final Limit THREE = new Limit(3, Duration.ofMinutes(1));
+
+	private static final Duration CONNECT_TIME = Duration.ofMillis(500);
 
 	@Autowired
 	private RateLimiter limiter;
@@ -105,6 +114,49 @@ class RateLimiterTests {
 		failing.startAgain();
 		failing.count(WHAT, WHO, THREE);
 		assertThat(connected).hasValue(2);
+	}
+
+	/**
+	 * When Valkey hangs, connecting takes long. Only the first request waits for it: the
+	 * requests that waited for the lock meanwhile see the error and count on this server.
+	 */
+	@Test
+	void onlyTheFirstRequestWaitsForAValkeyThatHangs() throws Exception {
+		AtomicInteger connected = new AtomicInteger();
+		RateLimiter hanging = new RateLimiter(() -> {
+			connected.incrementAndGet();
+			sleep(CONNECT_TIME);
+			throw new RedisConnectionException("Unable to connect");
+		});
+		int requests = 10;
+		CyclicBarrier together = new CyclicBarrier(requests);
+		List<Future<Duration>> tookAll = new ArrayList<>();
+
+		try (ExecutorService threads = Executors.newFixedThreadPool(requests)) {
+			for (int i = 0; i < requests; i++) {
+				String who = "203.0.113." + i;
+				tookAll.add(threads.submit(() -> {
+					together.await();
+					long start = System.nanoTime();
+					assertThat(hanging.count(WHAT, who, THREE)).isZero();
+					return Duration.ofNanos(System.nanoTime() - start);
+				}));
+			}
+			for (Future<Duration> took : tookAll) {
+				// One after another, the last one would wait ten times as long
+				assertThat(took.get()).isLessThan(CONNECT_TIME.multipliedBy(3));
+			}
+		}
+		assertThat(connected).hasValue(1);
+	}
+
+	private static void sleep(Duration time) {
+		try {
+			Thread.sleep(time);
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+		}
 	}
 
 	@SuppressWarnings("unchecked")

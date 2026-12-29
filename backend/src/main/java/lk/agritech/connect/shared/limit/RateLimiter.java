@@ -112,10 +112,13 @@ public class RateLimiter {
 		BucketConfiguration configuration = configuration(limit);
 		if (valkeyIsUsable()) {
 			try {
-				ConsumptionProbe probe = valkey().getProxy(bytes(key), () -> configuration)
-					.tryConsumeAndReturnRemaining(1);
-				this.lastError = null;
-				return waitFor(probe);
+				ProxyManager<byte[]> counts = valkey();
+				if (counts != null) {
+					ConsumptionProbe probe = counts.getProxy(bytes(key), () -> configuration)
+						.tryConsumeAndReturnRemaining(1);
+					this.lastError = null;
+					return waitFor(probe);
+				}
 			}
 			catch (RuntimeException ex) {
 				valkeyFailed(ex);
@@ -135,7 +138,10 @@ public class RateLimiter {
 		}
 		if (valkeyIsUsable()) {
 			try {
-				valkey().removeProxy(bytes(key));
+				ProxyManager<byte[]> counts = valkey();
+				if (counts != null) {
+					counts.removeProxy(bytes(key));
+				}
 			}
 			catch (RuntimeException ex) {
 				valkeyFailed(ex);
@@ -158,11 +164,25 @@ public class RateLimiter {
 	/**
 	 * Connects again when Spring has replaced the client, for example after it stopped
 	 * and started the Valkey connection. The old client is closed and would never answer.
+	 * <p>
+	 * When Valkey hangs, connecting takes seconds and the other requests wait for the
+	 * lock. So a failed connection is noted before the lock is let go, and the requests
+	 * that waited see it and count on this server: only the first one waits.
+	 * @return {@code null} when Valkey failed while this request waited for the lock
 	 */
 	private synchronized ProxyManager<byte[]> valkey() {
+		if (!valkeyIsUsable()) {
+			return null;
+		}
 		Object now = this.client.get();
 		if (this.valkey == null || now != this.connectedTo) {
-			this.valkey = this.connect.apply(now);
+			try {
+				this.valkey = this.connect.apply(now);
+			}
+			catch (RuntimeException ex) {
+				this.lastError = System.nanoTime();
+				throw ex;
+			}
 			this.connectedTo = now;
 		}
 		return this.valkey.counts();
