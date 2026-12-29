@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import lk.agritech.connect.crops.ActiveCrop;
 import lk.agritech.connect.crops.CropCyclesApi;
 import lk.agritech.connect.farms.FarmsApi;
+import lk.agritech.connect.farms.PlotPlace;
 import lk.agritech.connect.farms.PlotSummary;
 import lk.agritech.connect.shared.error.NotFoundException;
 import lk.agritech.connect.weather.internal.domain.ForecastRules;
@@ -45,9 +46,9 @@ public class AlertService {
 	}
 
 	/**
-	 * My alerts from today on, the earliest day first. Crops in one district with the
-	 * same risk on the same day are one entry, so a farmer does not read the same text
-	 * again and again.
+	 * My alerts from today on, the earliest day first. Crops in one square of about 1 km
+	 * with the same risk on the same day are one entry, so a farmer does not read the
+	 * same text again and again.
 	 */
 	@Transactional(readOnly = true)
 	public List<WeatherAlertResponse> list(long ownerId) {
@@ -57,19 +58,20 @@ public class AlertService {
 		Map<Long, ActiveCrop> active = this.crops.findActiveOnPlots(plots.keySet())
 			.stream()
 			.collect(Collectors.toMap(ActiveCrop::cycleId, Function.identity()));
+		Map<Long, PlotPlace> places = this.farms.findPlotPlaces(plots.keySet());
 		LocalDate today = LocalDate.ofInstant(this.clock.instant(), ForecastRules.SRI_LANKA);
 
 		Map<Group, List<AlertRow>> groups = new LinkedHashMap<>();
 		for (AlertRow alert : this.alerts.findOpen(plots.keySet(), today)) {
 			// A crop that was finished after the last check needs no alert any more
 			if (active.containsKey(alert.cycleId())) {
-				Group group = new Group(alert.date(), alert.ruleId(), plots.get(alert.plotId()).districtId());
+				Group group = Group.of(alert, places.get(alert.plotId()));
 				groups.computeIfAbsent(group, (key) -> new ArrayList<>()).add(alert);
 			}
 		}
-		return groups.entrySet()
+		return groups.values()
 			.stream()
-			.map((group) -> WeatherAlertResponse.of(group.getKey().districtId(), group.getValue(), active, plots))
+			.map((group) -> WeatherAlertResponse.of(places.get(group.get(0).plotId()), group, active, plots))
 			.toList();
 	}
 
@@ -86,7 +88,16 @@ public class AlertService {
 		}
 	}
 
-	private record Group(LocalDate date, int ruleId, short districtId) {
+	/**
+	 * @param townOf the district when the forecast is only the one of its main town, else
+	 * null: the text for the farmer is different, also in the same square
+	 */
+	private record Group(LocalDate date, int ruleId, String gridKey, Short townOf) {
+
+		static Group of(AlertRow alert, PlotPlace place) {
+			return new Group(alert.date(), alert.ruleId(), ForecastService.pointOf(place).gridKey(),
+					(place.location() == null) ? place.districtId() : null);
+		}
 
 	}
 
