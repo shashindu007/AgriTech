@@ -1,6 +1,7 @@
 // Form rules for farms and plots (ATC-010). The same rules as the server, so most mistakes are
 // shown before anything is sent. Each message is a key in farms.json (errors.*).
 import { z } from 'zod'
+import { coordinateProblem, NUMBER_PATTERN, type CoordinateProblem } from '../../../lib/coordinates'
 
 export type ErrorKey =
   | 'nameRequired'
@@ -17,18 +18,13 @@ export type ErrorKey =
   | 'lengthTooLarge'
   | 'farmNameTaken'
   | 'plotNameTaken'
-  | 'latitudeRange'
-  | 'longitudeRange'
-  | 'locationIncomplete'
+  | CoordinateProblem
   | 'serverInvalid'
 
 const message = (key: ErrorKey) => ({ message: key })
 
 /** Largest area the server takes, in any unit. */
 export const MAX_AREA = 1_000_000
-
-/** A plain number such as 2, 2.5 or .5: digits with at most one decimal point. */
-const NUMBER_PATTERN = /^(\d+\.?\d*|\.\d+)$/
 
 /** Largest length or width the server takes, in metres or feet. */
 export const MAX_LENGTH = 10_000
@@ -68,31 +64,6 @@ function numberProblem(
     return problems.aboveZero
   }
   return number > max ? problems.tooLarge : undefined
-}
-
-/** A box around Sri Lanka and its islands, the same as on the server (SaveLocation). */
-const SRI_LANKA = {
-  latitude: { min: 5.8, max: 9.95, problem: 'latitudeRange' },
-  longitude: { min: 79.4, max: 82, problem: 'longitudeRange' },
-} as const
-
-/**
- * The problem with one coordinate as typed. No place at all is fine, but one coordinate needs the
- * other one too.
- */
-export function coordinateProblem(
-  which: keyof typeof SRI_LANKA,
-  text: string,
-  other: string,
-): ErrorKey | undefined {
-  const value = text.trim()
-  if (value === '') {
-    return other.trim() === '' ? undefined : 'locationIncomplete'
-  }
-  const { min, max, problem } = SRI_LANKA[which]
-  return NUMBER_PATTERN.test(value) && Number(value) >= min && Number(value) <= max
-    ? undefined
-    : problem
 }
 
 const name = z.string().trim().min(1, message('nameRequired')).max(100, message('nameTooLong'))
