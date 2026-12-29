@@ -40,8 +40,8 @@ class DealerShopController {
 	@PutMapping("/dealer-profile")
 	@PreAuthorize("hasRole('DEALER')")
 	@Operation(summary = "Save my shop",
-			description = "Everything here is public. The business name and district are changed on the application "
-					+ "(/api/accounts/application), because an administrator checks them.")
+			description = "Everything here is public. The business name and district are not here: an administrator "
+					+ "approved them.")
 	MyShopResponse save(@Valid @RequestBody ShopDetails request, @AuthenticationPrincipal Jwt user) {
 		return this.service.save(dealerId(user), request);
 	}
