@@ -217,5 +217,5 @@ export const api = {
   upload: <T>(path: string, form: FormData) => request<T>(path, { method: 'POST', body: form }),
   put: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PUT', body }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body }),
-  delete: <T = void>(path: string) => request<T>(path, { method: 'DELETE' }),
+  delete: <T = void>(path: string, body?: unknown) => request<T>(path, { method: 'DELETE', body }),
 }
