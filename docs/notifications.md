@@ -1,6 +1,6 @@
 # Notifications
 
-Owner: Winuka. Stories ATC-085, ATC-086, ATC-087 and ATC-089. The bell in the header shows the unread count,
+Owner: Winuka. Stories ATC-085 to ATC-089. The bell in the header shows the unread count,
 `/notifications` shows the list, and `/notifications/settings` is where users choose what they want.
 
 ## Send one from your module
@@ -31,7 +31,7 @@ no other module has to. `notification_preferences` has a row only for a type tha
 - `components/preferenceGroups.ts` says which types are on the settings page, and for which role. A type
   that nothing sends yet is not there: a switch that does nothing would confuse people.
 - `GET` and `PUT /api/notifications/preferences`. `PUT` changes only the types in the request.
-- Each type also has a choice for email, see below. Push follows with ATC-088.
+- Each type also has a choice for email, see below. The choice for push follows with part 2 of ATC-088.
 
 ## Emails
 
@@ -84,6 +84,30 @@ WHERE created_at > now() - interval '7 days' GROUP BY status, last_error;
 
 **Not done yet:** the app does not check that an email address belongs to the user. Somebody who made a
 typing mistake sends their news to a stranger, who can stop it with the link.
+
+## Push messages (part 1 of ATC-088)
+
+The server can remember the browsers of a user. **Nothing is sent yet**, and the website does not offer
+it yet. The decision is in [ADR-009](adr/0009-web-push.md).
+
+| Endpoint | What it does |
+|----------|--------------|
+| `GET /api/notifications/push-key` | Our public key. `null` when this server has no keys: then do not offer push |
+| `POST /api/notifications/push-subscriptions` | Saves this browser. The body is `PushSubscription.toJSON()` as it is |
+| `DELETE /api/notifications/push-subscriptions` | Forgets this browser. The body has the `endpoint` |
+
+- Everybody handles only their own browsers. When somebody else signs in and switches push on in the
+  same browser, it belongs to them.
+- At most 10 browsers for each user. One more takes the place of the oldest.
+- The `endpoint` is an address that our server will call. That is why only the push services of Google,
+  Mozilla, Apple and Microsoft are allowed (`PushRules`), so nobody can make us call another address.
+- The `endpoint` is also a secret: it is never in a log or in an answer.
+- **Keys:** `node infra/docker/make-push-keys.mjs` prints a pair for the `.env`. With keys that are not a
+  pair the server does not start, because every browser that subscribes with them would be lost.
+
+**Part 2** has to add: the service worker, the question to the user, the choice for each type, sending
+with the `notification_deliveries` that emails use, deleting a subscription after 404 or 410 from the
+push service, and forgetting the browser at sign-out.
 
 ## What is connected
 
