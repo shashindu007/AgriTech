@@ -10,12 +10,13 @@ import { routes } from './router'
 import { accessibilityProblems } from '../test/axe'
 
 // Feature pages load data (for example /prices). The server answers with empty lists: no farms,
-// plots, reminders or weather alerts, and an empty page for everything else.
+// plots, reminders, weather alerts or price alerts, and an empty page for everything else.
 const LISTS = [
   '/api/farms/farms',
   '/api/farms/plots',
   '/api/crops/reminders',
   '/api/weather/alerts',
+  '/api/prices/alerts',
 ]
 
 beforeEach(() => {
@@ -107,15 +108,20 @@ describe('Who may see what (ATC-009)', () => {
     ['/market/orders', ['FARMER', 'BUYER']],
     ['/market/orders/7', ['FARMER', 'BUYER']],
     ['/prices', ['FARMER', 'BUYER', 'ADMIN']],
+    ['/prices/alerts', ['FARMER']],
     ['/weather', ['FARMER', 'ADMIN']],
     ['/guidance', ['FARMER', 'OFFICER', 'ADMIN']],
+    ['/guidance/mine', ['OFFICER']],
+    ['/guidance/mine/new', ['OFFICER']],
     ['/admin', ['ADMIN']],
     ['/admin/master-lists', ['ADMIN']],
+    ['/admin/trades', ['ADMIN']],
     ['/admin/prices', ['ADMIN']],
     ['/admin/weather', ['ADMIN']],
     ['/admin/guidance', ['ADMIN']],
     ['/admin/guidance/new', ['ADMIN']],
     ['/admin/announcements', ['ADMIN']],
+    ['/admin/statistics', ['ADMIN']],
     ['/announcements', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/profile', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/notifications', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
@@ -261,8 +267,15 @@ describe('App layout and pages', () => {
     ['BUYER', '/market'],
     ['BUYER', '/market/terms'],
     ['FARMER', '/prices'],
+    ['FARMER', '/prices/alerts'],
     ['FARMER', '/guidance'],
     ['ADMIN', '/admin'],
+    // The pages of ATC-105
+    ['FARMER', '/profile'],
+    ['FARMER', '/farm/costs'],
+    ['FARMER', '/farm/income'],
+    ['FARMER', '/notifications'],
+    ['DEALER', '/application'],
   ])('has no accessibility mistakes (%s, %s)', async (role, path) => {
     signInAs(role)
     await renderAt(path)

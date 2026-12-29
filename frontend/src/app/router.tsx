@@ -9,6 +9,7 @@ import {
   adminGuidanceRoutes,
   announcementRoutes,
   guidanceRoutes,
+  officerGuidanceRoutes,
 } from '../features/guidance'
 import {
   buyerRoutes,
@@ -18,7 +19,7 @@ import {
   sellerRoutes,
 } from '../features/marketplace'
 import { notificationsRoutes, unsubscribeRoutes } from '../features/notifications'
-import { adminPricesRoutes, pricesRoutes } from '../features/prices'
+import { adminPricesRoutes, priceAlertRoutes, pricesRoutes } from '../features/prices'
 import { adminWeatherRoutes, CropAlerts, TaskWeather, weatherRoutes } from '../features/weather'
 import {
   ADMIN_ROLES,
@@ -26,6 +27,7 @@ import {
   FARM_ROLES,
   GUIDANCE_ROLES,
   MARKET_ROLES,
+  OFFICER_ROLES,
   ORDER_ROLES,
   PRICE_ROLES,
   SELL_ROLES,
@@ -79,8 +81,11 @@ export const routes: RouteObject[] = [
             ],
           },
           {
-            element: <RequireRole roles={PRICE_ROLES} />,
-            children: [{ path: 'prices', children: pricesRoutes }],
+            path: 'prices',
+            children: [
+              { element: <RequireRole roles={PRICE_ROLES} />, children: pricesRoutes },
+              { element: <RequireRole roles={FARM_ROLES} />, children: priceAlertRoutes },
+            ],
           },
           {
             element: <RequireRole roles={WEATHER_ROLES} />,
@@ -89,6 +94,10 @@ export const routes: RouteObject[] = [
           {
             element: <RequireRole roles={GUIDANCE_ROLES} />,
             children: [{ path: 'guidance', children: guidanceRoutes }],
+          },
+          {
+            element: <RequireRole roles={OFFICER_ROLES} />,
+            children: [{ path: 'guidance/mine', children: officerGuidanceRoutes }],
           },
           {
             path: 'admin',

@@ -58,6 +58,8 @@ function SettingsForm({ items }: Readonly<{ items: NonNullable<Preferences['item
   const { control, register, handleSubmit, setValue, formState } = useForm<Choices>({
     values: {
       CROP_REMINDER: saved('CROP_REMINDER'),
+      WEATHER_ALERT: saved('WEATHER_ALERT'),
+      PRICE_ALERT: saved('PRICE_ALERT'),
       OFFER_UPDATE: saved('OFFER_UPDATE'),
       ORDER_STATUS: saved('ORDER_STATUS'),
       VERIFICATION_RESULT: saved('VERIFICATION_RESULT'),
@@ -80,7 +82,8 @@ function SettingsForm({ items }: Readonly<{ items: NonNullable<Preferences['item
     <Card title={t('settings.chooseTitle')}>
       <form className={styles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
         <p className={styles.text}>
-          {user?.email ? t('settings.emailTo', { email: user.email }) : t('settings.emailCopy')}
+          {user?.email ? t('settings.emailTo', { email: user.email }) : t('settings.emailCopy')}{' '}
+          {t('settings.emailLimit')}
         </p>
         {groups.map((group) => (
           <fieldset key={group.name} className={styles.group}>

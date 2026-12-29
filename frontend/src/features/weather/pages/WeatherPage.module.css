@@ -5,6 +5,17 @@
   max-width: 880px;
 }
 
+.place {
+  margin: 0;
+  font-size: var(--text-section);
+}
+
+.chooser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
 .loading {
   margin: 0;
   color: var(--color-text-muted);

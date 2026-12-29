@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { TaskWeather } from '../components/TaskWeather'
@@ -15,6 +15,7 @@ const day = (date: string, tempMaxC: number) => ({
 })
 const forecast = {
   districtId: 4,
+  place: { kind: 'PLOT', plotId: 7, plotName: 'North Field', locationPlotName: null },
   fetchedAt: '2026-12-24T03:30:00Z',
   stale: false,
   days: [day('2026-12-24', 24), day('2026-12-25', 25), day('2026-12-28', 28)],
@@ -48,7 +49,7 @@ function renderTasks(...dueAt: string[]) {
     >
       <MemoryRouter>
         {dueAt.map((time) => (
-          <TaskWeather key={time} districtId={4} dueAt={time} />
+          <TaskWeather key={time} plotId={7} dueAt={time} />
         ))}
       </MemoryRouter>
     </QueryClientProvider>,
@@ -84,14 +85,29 @@ describe('Weather beside a task (ATC-037)', () => {
     expect(screen.getByText('25 °C')).toBeInTheDocument()
     // The source gave no wind: never 0
     expect(screen.getByText('Not available')).toBeInTheDocument()
-    expect(await screen.findByText(/This is for Kandy town/)).toHaveTextContent(/an estimate/)
+    expect(await screen.findByText(/This is for the area of North Field/)).toHaveTextContent(
+      /an estimate/,
+    )
     expect(screen.queryByText(/can still change/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Open-Meteo/ })).toBeInTheDocument()
     expect(screen.getByText('Thu 24 Dec, 9:00 am')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See all 7 days' })).toHaveAttribute(
       'href',
-      '/weather?districtId=4',
+      '/weather?plotId=7',
     )
+  })
+
+  it('names the place that is really used (ATC-031)', async () => {
+    const other = { kind: 'FARM_PLOT', plotId: 7, plotName: 'North Field', locationPlotName: 'Hut' }
+    forecastMock.mockImplementation(async () => json(200, { ...forecast, place: other }))
+    renderTasks('2026-12-25T00:30:00Z')
+    expect(await screen.findByText(/This is for the area of Hut/)).toBeInTheDocument()
+    cleanup()
+
+    const town = { kind: 'DISTRICT_TOWN', plotId: 7, plotName: 'North Field' }
+    forecastMock.mockImplementation(async () => json(200, { ...forecast, place: town }))
+    renderTasks('2026-12-25T00:30:00Z')
+    expect(await screen.findByText(/This is for Kandy town/)).toBeInTheDocument()
   })
 
   it("shows today's forecast for late work, and says so", async () => {
@@ -102,7 +118,7 @@ describe('Weather beside a task (ATC-037)', () => {
     expect(screen.getByText('24 °C')).toBeInTheDocument()
   })
 
-  it('asks once for all tasks in a district, and says when a day can still change', async () => {
+  it('asks once for all tasks on a plot, and says when a day can still change', async () => {
     renderTasks('2026-12-25T00:30:00Z', '2026-12-28T00:30:00Z')
 
     expect(await screen.findByText('28 °C')).toBeInTheDocument()

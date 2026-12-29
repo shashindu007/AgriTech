@@ -1,0 +1,34 @@
+/* My price alerts (ATC-052): one column on phone and PC, like the prices page. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 880px;
+}
+
+.link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+/* The browser scrolls to it. The floating header must not cover its title. */
+.box {
+  scroll-margin-top: var(--space-9);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .page {
+    gap: var(--space-7);
+  }
+}

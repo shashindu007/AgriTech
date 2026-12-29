@@ -58,6 +58,7 @@ instead, because notifications depends on accounts.
 |-------|---------|-----------|
 | `OrderCompleted` | marketplace | finance |
 | `VerificationDecided` | accounts | notifications |
+| `PricesSaved`, `PriceCorrected` | prices | prices (price alerts, after the commit) |
 
 The Spring Modulith test fails the build when:
 1. modules depend on each other in a circle (for example, `crops` must never ask `marketplace`);
@@ -88,7 +89,8 @@ The Spring Modulith test fails the build when:
 - **Sign in (ATC-002):** JWT access token for 15 minutes, kept in browser memory only. Refresh token in an
   HttpOnly cookie. Only token hashes are stored in `sessions`. Reusing an old refresh token ends all of
   that user's sessions. Bucket4j + Valkey limit sign-in and reset attempts.
-- **Weather (ATC-031 to 038):** one Open-Meteo fetch per `weather_grid_key`, not per plot.
+- **Weather (ATC-031 to 038):** one Open-Meteo fetch per square of 0.01 degrees (about 1 km), not per plot
+  (`docs/weather.md`).
 - **Prices (ATC-047 to 053):** Release 1 is admin upload or typed entry; automatic HARTI import only
   after the reuse terms are confirmed.
 

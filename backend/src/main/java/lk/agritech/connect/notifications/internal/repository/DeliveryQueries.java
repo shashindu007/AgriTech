@@ -52,6 +52,13 @@ public class DeliveryQueries {
 			update notification_deliveries set next_attempt_at = :at, last_error = :error where id = :id
 			""";
 
+	private static final String COUNT_SENT = """
+			select count(*)
+			from notifications n
+			join notification_deliveries d on d.notification_id = n.id
+			where n.user_id = :userId and d.status = 'SENT' and d.last_attempt_at > :since
+			""";
+
 	private final JdbcClient jdbc;
 
 	private final JsonMapper json;
@@ -78,6 +85,15 @@ public class DeliveryQueries {
 					this.json.readValue(row.getString("params"), PARAMS), row.getString("link"),
 					row.getObject("created_at", OffsetDateTime.class).toInstant()))
 			.optional();
+	}
+
+	/** How many emails this user got after a moment. */
+	public int countSent(long userId, Instant since) {
+		return this.jdbc.sql(COUNT_SENT)
+			.param("userId", userId)
+			.param("since", at(since))
+			.query(Integer.class)
+			.single();
 	}
 
 	/**

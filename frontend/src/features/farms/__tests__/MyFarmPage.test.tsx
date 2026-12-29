@@ -137,7 +137,7 @@ describe('My farm page', () => {
     plots = [northField]
     renderPage()
 
-    expect(await screen.findByRole('link', { name: 'See what my crops cost' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Crop costs' })).toHaveAttribute(
       'href',
       '/farm/costs',
     )
@@ -770,5 +770,153 @@ describe('My farm page', () => {
 
     expect(await screen.findByText('Sign in as a farmer')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add a farm' })).not.toBeInTheDocument()
+  })
+})
+
+describe('My farm without a mouse, and when the server refuses (ATC-105)', () => {
+  const formOf = (title: string) => within(card(title))
+
+  beforeEach(() => {
+    farms = [hillFarm]
+    plots = [northField]
+  })
+
+  it('leads to every page about the farm', async () => {
+    renderPage()
+    const links = within(await screen.findByRole('navigation', { name: 'Pages about my farm' }))
+    expect(links.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'My crops',
+      'Farm calendar',
+      'Reminders',
+      'Crop costs',
+      'My income',
+    ])
+  })
+
+  it('leaves out crops and costs before there is a plot', async () => {
+    plots = []
+    renderPage()
+    const links = within(await screen.findByRole('navigation', { name: 'Pages about my farm' }))
+    expect(links.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Farm calendar',
+      'Reminders',
+      'My income',
+    ])
+  })
+
+  it('moves to the form that opens, and back when it closes', async () => {
+    renderPage()
+    const inPart = (part: HTMLElement) => part.contains(document.activeElement)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a farm' }))
+    expect(document.body).not.toHaveFocus()
+    await userEvent.click(formOf('New farm').getByRole('button', { name: 'Cancel' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit farm' }))
+    const farmForm = card('Edit farm')
+    expect(farmForm.parentElement).toHaveFocus()
+    // The next Tab reaches the first field of the form
+    await userEvent.tab()
+    expect(within(farmForm).getByLabelText('Farm name')).toHaveFocus()
+    await userEvent.click(within(farmForm).getByRole('button', { name: 'Cancel' }))
+    expect(card('Hill Farm').parentElement).toHaveFocus()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(document.body).not.toHaveFocus()
+    expect(inPart(card('Hill Farm'))).toBe(true)
+    expect(document.activeElement).toHaveTextContent('Remove the plot “North Field”?')
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }))
+    expect(document.activeElement).toContainElement(screen.getByRole('button', { name: 'Remove' }))
+    expect(requests).toEqual([])
+  })
+
+  it('stays in the farm after a plot is removed', async () => {
+    changeAnswer = () => {
+      plots = []
+      return json(204)
+    }
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, remove' }))
+
+    await waitFor(() => expect(screen.queryByText('North Field')).not.toBeInTheDocument())
+    expect(card('Hill Farm')).toContainElement(document.activeElement as HTMLElement)
+  })
+
+  it('keeps the plot and says so when removing fails', async () => {
+    changeAnswer = () => json(500, { status: 500 })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, remove' }))
+
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(screen.getByText('North Field')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Yes, remove' })).toBeEnabled()
+  })
+
+  it('saves a changed farm', async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit farm' }))
+    await userEvent.clear(screen.getByLabelText(/village/i))
+    await userEvent.click(formOf('Edit farm').getByRole('button', { name: 'Save farm' }))
+
+    await screen.findByRole('heading', { name: 'Hill Farm' })
+    expect(requests).toEqual([
+      {
+        method: 'PUT',
+        path: '/api/farms/farms/1',
+        body: { name: 'Hill Farm', districtId: 4, village: null },
+      },
+    ])
+  })
+
+  it('marks the district when the server refuses it, and goes there', async () => {
+    changeAnswer = () => json(400, { code: 'VALIDATION_FAILED', errors: [{ field: 'districtId' }] })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit farm' }))
+    await userEvent.click(formOf('Edit farm').getByRole('button', { name: 'Save farm' }))
+
+    const district = screen.getByLabelText('District')
+    await waitFor(() => expect(district).toHaveAccessibleDescription(/./))
+    expect(district).toBeInvalid()
+    expect(district).toHaveFocus()
+  })
+
+  it.each([
+    ['farm', 'Edit farm', 'Edit farm', 'Save farm'],
+    ['plot', 'Edit', 'Edit plot', 'Save plot'],
+  ])('keeps what was typed when the %s cannot be saved', async (_, edit, title, save) => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: edit }))
+    const form = formOf(title)
+    const name = form.getAllByRole('textbox')[0] as HTMLElement
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Typed name')
+
+    changeAnswer = () => json(500, { status: 500 })
+    await userEvent.click(form.getByRole('button', { name: save }))
+    expect(await form.findByRole('alert')).toBeVisible()
+    expect(name).toHaveValue('Typed name')
+
+    // Removed on another device meanwhile
+    changeAnswer = () => json(404, { status: 404, code: 'NOT_FOUND' })
+    await userEvent.click(form.getByRole('button', { name: save }))
+    await waitFor(() => expect(form.getByRole('alert')).toHaveTextContent(/no longer|not found/i))
+    expect(name).toHaveValue('Typed name')
+    expect(await accessibilityProblems()).toEqual([])
+  })
+
+  it('loads the farms again after a problem', async () => {
+    listStatus = 500
+    renderPage()
+    const again = await screen.findByRole('button', { name: 'Try again' })
+    expect(await accessibilityProblems()).toEqual([])
+
+    listStatus = undefined
+    await userEvent.click(again)
+
+    expect(await screen.findByRole('heading', { name: 'Hill Farm' })).toBeVisible()
   })
 })

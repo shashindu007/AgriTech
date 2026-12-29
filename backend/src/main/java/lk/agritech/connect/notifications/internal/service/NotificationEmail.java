@@ -2,7 +2,6 @@ package lk.agritech.connect.notifications.internal.service;
 
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.ResourceBundle;
 
 import lk.agritech.connect.accounts.EmailRecipient;
@@ -14,6 +13,9 @@ import lk.agritech.connect.shared.mail.Email;
  * link and how to stop. The words are in {@code email_en.properties} and
  * {@code email_si.properties}. Tamil gets the English text until a Tamil translation is
  * checked.
+ * <p>
+ * An address is not checked when somebody registers, so this email can reach a stranger.
+ * That is why it has only our own words: no name, and nothing that a user typed.
  */
 final class NotificationEmail {
 
@@ -49,9 +51,8 @@ final class NotificationEmail {
 				%s
 
 				AgriTech Connect
-				""".formatted(words.getString("hello").replace("{name}", to.name()),
-				(crop != null) ? news + " (" + crop + ")" : news, words.getString("openIt"), link,
-				words.getString("why"), words.getString("stop"), stopLink);
+				""".formatted(words.getString("hello"), (crop != null) ? news + " (" + crop + ")" : news,
+				words.getString("openIt"), link, words.getString("why"), words.getString("stop"), stopLink);
 		return new Email(to.email(), news, text, stopUrl);
 	}
 
@@ -59,14 +60,13 @@ final class NotificationEmail {
 	private static String news(ResourceBundle words, NotificationType type, Map<String, String> params) {
 		String exact = type + "." + params.get("result");
 		String line = words.getString(words.containsKey(exact) ? exact : type.name());
-		return line.replace("{work}", work(words, params)).replaceAll("\\p{Cntrl}+", " ").strip();
+		return line.replace("{work}", work(words, params));
 	}
 
-	/** The farmer's own words for the work, or the kind of work. */
+	/** The kind of work, never the words of the farmer for it. */
 	private static String work(ResourceBundle words, Map<String, String> params) {
 		String kind = "work." + params.get("work");
-		return Objects.requireNonNullElseGet(params.get("title"),
-				() -> words.getString(words.containsKey(kind) ? kind : "work.OTHER"));
+		return words.getString(words.containsKey(kind) ? kind : "work.OTHER");
 	}
 
 	/** Never another language than the one asked for. */

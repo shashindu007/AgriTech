@@ -11,6 +11,15 @@ public final class DeliveryRules {
 	public static final Duration MOST_AGE = Duration.ofDays(1);
 
 	/**
+	 * Most emails for one user in 24 hours. Nobody checks an address at registration, so
+	 * this also protects a stranger. The news itself is always in the app.
+	 */
+	public static final int MOST_PER_DAY = 10;
+
+	/** Saved as the problem of an email above {@link #MOST_PER_DAY}. */
+	public static final String TOO_MANY = "DailyLimit";
+
+	/**
 	 * A short problem is over in minutes, a long one in hours. After the last wait we
 	 * stop.
 	 */

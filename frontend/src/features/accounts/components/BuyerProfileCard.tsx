@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FocusBox } from '../../../components/layout/FocusBox'
 import { Alert, Button, Card } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
 import { useBuyerProfile, useRequestBuyerVerification } from '../api/buyerProfile'
@@ -15,6 +16,7 @@ export function BuyerProfileCard({ accountName }: Readonly<{ accountName: string
   const ask = useRequestBuyerVerification()
   const lists = useRegisterFormOptions()
   const [editing, setEditing] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
 
   if (buyer.isPending) {
     return <p role="status">{t('buyer.loading')}</p>
@@ -33,43 +35,55 @@ export function BuyerProfileCard({ accountName }: Readonly<{ accountName: string
   }
 
   const saved = buyer.data
-  if (editing || saved === null) {
-    return (
-      <Card title={t('buyer.title')} className={styles.card}>
-        <BuyerProfileForm
-          accountName={accountName}
-          profile={saved}
-          onDone={() => setEditing(false)}
-          onCancel={saved ? () => setEditing(false) : undefined}
-        />
-      </Card>
-    )
+  const formOpen = editing || saved === null
+  const edit = () => {
+    setJustSaved(false)
+    setEditing(true)
   }
-
-  const details = saved.profile
+  const finish = () => {
+    setJustSaved(true)
+    setEditing(false)
+  }
+  const details = saved?.profile
   const district = lists.data?.districts?.find(({ id }) => id === details?.districtId)
   return (
     <>
-      <Card title={t('buyer.title')}>
-        <dl className={styles.details}>
-          <dt>{t('buyer.businessName')}</dt>
-          <dd>{details?.businessName ?? t('buyer.notGiven')}</dd>
-          <dt>{t('buyer.district')}</dt>
-          <dd>{nameIn(district, i18n.language) || '…'}</dd>
-          <dt>{t('buyer.phone')}</dt>
-          <dd>{details?.phone ?? t('buyer.notGiven')}</dd>
-        </dl>
-        <Button variant="secondary" onClick={() => setEditing(true)}>
-          {t('buyer.edit')}
-        </Button>
-      </Card>
-      <OwnVerificationCard
-        role="BUYER"
-        verification={saved.verification}
-        hasPhone={Boolean(details?.phone)}
-        ask={ask}
-        onAddPhone={() => setEditing(true)}
-      />
+      <FocusBox shown={formOpen}>
+        {formOpen ? (
+          <Card title={t('buyer.title')} className={styles.card}>
+            <BuyerProfileForm
+              accountName={accountName}
+              profile={saved}
+              onDone={finish}
+              onCancel={saved ? () => setEditing(false) : undefined}
+            />
+          </Card>
+        ) : (
+          <Card title={t('buyer.title')}>
+            {justSaved && <Alert tone="success">{t('profile.saved')}</Alert>}
+            <dl className={styles.details}>
+              <dt>{t('buyer.view.businessName')}</dt>
+              <dd>{details?.businessName ?? t('buyer.notGiven')}</dd>
+              <dt>{t('buyer.district')}</dt>
+              <dd>{nameIn(district, i18n.language) || '…'}</dd>
+              <dt>{t('buyer.view.phone')}</dt>
+              <dd>{details?.phone ?? t('buyer.notGiven')}</dd>
+            </dl>
+            <Button variant="secondary" onClick={edit}>
+              {t('buyer.edit')}
+            </Button>
+          </Card>
+        )}
+      </FocusBox>
+      {!formOpen && (
+        <OwnVerificationCard
+          role="BUYER"
+          verification={saved.verification}
+          hasPhone={Boolean(details?.phone)}
+          ask={ask}
+          onAddPhone={edit}
+        />
+      )}
     </>
   )
 }

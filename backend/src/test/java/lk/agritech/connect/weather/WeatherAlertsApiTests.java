@@ -9,13 +9,18 @@ import java.util.Set;
 
 import com.jayway.jsonpath.JsonPath;
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.crops.CropCyclesApi;
+import lk.agritech.connect.farms.FarmsApi;
 import lk.agritech.connect.farms.FarmsTestData;
+import lk.agritech.connect.notifications.NotificationsApi;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import lk.agritech.connect.weather.internal.client.OpenMeteoClient;
 import lk.agritech.connect.weather.internal.client.WeatherSourceException;
 import lk.agritech.connect.weather.internal.domain.DistrictTown;
 import lk.agritech.connect.weather.internal.domain.ForecastDay;
 import lk.agritech.connect.weather.internal.job.WeatherAlertJob;
+import lk.agritech.connect.weather.internal.repository.AlertQueries;
+import lk.agritech.connect.weather.internal.service.AlertNotificationService;
 import org.jobrunr.storage.StorageProvider;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,11 +38,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -77,6 +84,18 @@ class WeatherAlertsApiTests {
 
 	@Autowired
 	private StringRedisTemplate redis;
+
+	@Autowired
+	private AlertQueries alertQueries;
+
+	@Autowired
+	private CropCyclesApi cropCycles;
+
+	@Autowired
+	private FarmsApi farmsApi;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
 
 	private FarmsTestData farms;
 
@@ -164,6 +183,29 @@ class WeatherAlertsApiTests {
 	}
 
 	@Test
+	void anAlertSaysWhichPlaceItIsFor() {
+		check("62.5", "0", "0");
+		assertThat(list(this.me)).bodyJson().extractingPath("$[0].place.kind").isEqualTo("DISTRICT_TOWN");
+
+		// One pin serves the small plots beside it
+		pin(this.myPlot, 80.6417);
+		cycle(this.farms.plot(this.myFarm, "Three Perches"), this.beans);
+		check("62.5", "0", "0");
+
+		MvcTestResult result = list(this.me);
+		assertThat(result).bodyJson().extractingPath("$.length()").isEqualTo(1);
+		assertThat(result).bodyJson().extractingPath("$[0].place.kind").isEqualTo("PLOT");
+		assertThat(result).bodyJson().extractingPath("$[0].crops.length()").isEqualTo(2);
+		assertThat(result).bodyText().doesNotContain("80.64");
+
+		// Too far away to share a forecast
+		pin(this.farms.plot(this.myFarm, "Far Field"), 80.9);
+		cycle(this.jdbc.queryForObject("select id from plots where name = 'Far Field'", Long.class), this.beans);
+		check("62.5", "0", "0");
+		assertThat(alertCount(this.me)).isEqualTo(2);
+	}
+
+	@Test
 	void aSecondRunMakesNoSecondAlertAndUpdatesTheValue() {
 		check("62.5", "0", "0");
 		check("80", "0", "0");
@@ -214,7 +256,7 @@ class WeatherAlertsApiTests {
 	}
 
 	@Test
-	void oneDistrictThatFailsDoesNotStopTheOthersButTheJobCountsAsFailed() {
+	void onePlaceThatFailsDoesNotStopTheOthersButTheJobCountsAsFailed() {
 		long galleFarm = this.jdbc.queryForObject(
 				"insert into farms (farmer_id, name, district_id) values (?, 'Coast Farm', ?) returning id", Long.class,
 				this.me, GALLE);
@@ -222,7 +264,7 @@ class WeatherAlertsApiTests {
 		given(this.source.fetchDays(DistrictTown.KANDY.point())).willThrow(new IllegalArgumentException("a bug"));
 		given(this.source.fetchDays(DistrictTown.GALLE.point())).willReturn(days("62.5", "0", "0"));
 
-		assertThatIllegalStateException().isThrownBy(() -> this.job.run()).withMessageContaining("[4]");
+		assertThatIllegalStateException().isThrownBy(() -> this.job.run()).withMessageContaining("[7.29,80.63]");
 
 		assertThat(alertCount(this.me)).isEqualTo(1);
 		assertThat(list(this.me)).bodyJson().extractingPath("$[0].districtId").isEqualTo(GALLE);
@@ -314,6 +356,74 @@ class WeatherAlertsApiTests {
 			.bodyJson()
 			.extractingPath("$.code")
 			.isEqualTo("VALIDATION_FAILED");
+	}
+
+	@Test
+	void theFarmerIsToldOnceAlsoWhenTheForecastGoesUpAndDown() {
+		cycle(this.farms.plot(this.myFarm, "South Field"), crop("Test Carrot"));
+
+		check("51", "0", "0");
+		check("51", "0", "0");
+		check("49", "0", "0");
+		check("51", "0", "0");
+
+		MvcTestResult result = notifications(this.me);
+		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.totalItems").isEqualTo(1);
+		assertThat(result).bodyJson().extractingPath("$.items[0].type").isEqualTo("WEATHER_ALERT");
+		assertThat(result).bodyJson()
+			.extractingPath("$.items[0].link")
+			.isEqualTo("/weather?plotId=" + this.myPlot + "&alert=HEAVY_RAIN:" + TODAY);
+		assertThat(result).bodyJson().extractingPath("$.items[0].params.farm").isEqualTo("Hill Farm");
+		assertThat(result).bodyJson().extractingPath("$.items[0].params.moreCrops").isEqualTo("1");
+		assertThat(notificationCount(this.farms.farmer())).isZero();
+	}
+
+	@Test
+	void aHiddenAlertGivesNoMessage() {
+		check("62.5", "0", "0");
+		dismiss(this.me, "[" + alertId(this.myBeans) + "]");
+		this.jdbc.update("delete from notifications");
+
+		check("70", "0", "0");
+
+		assertThat(notificationCount(this.me)).isZero();
+	}
+
+	@Test
+	void aMessageThatFailsDeletesNothingAndIsSentByTheNextRun() {
+		check("62.5", "0", "0");
+		this.jdbc.update("delete from notifications");
+		NotificationsApi failing = mock(NotificationsApi.class);
+		given(failing.send(any())).willThrow(new IllegalArgumentException("made-up problem"));
+		AlertNotificationService broken = new AlertNotificationService(this.alertQueries, this.cropCycles,
+				this.farmsApi, failing, this.transactionManager);
+
+		assertThatIllegalStateException().isThrownBy(broken::sendNew);
+
+		assertThat(notificationCount(this.me)).isZero();
+		assertThat(alertCount(this.me)).isEqualTo(1);
+		assertThat(this.jdbc.queryForObject("select count(*) from crop_cycles", Integer.class)).isEqualTo(1);
+		assertThat(this.jdbc.queryForObject("select count(*) from plots", Integer.class)).isEqualTo(1);
+
+		this.job.run();
+		assertThat(notificationCount(this.me)).isEqualTo(1);
+	}
+
+	private MvcTestResult notifications(long userId) {
+		return this.mvc.get()
+			.uri("/api/notifications/notifications")
+			.header(HttpHeaders.AUTHORIZATION, bearer(userId))
+			.exchange();
+	}
+
+	private int notificationCount(long userId) {
+		Integer count = JsonPath.read(body(notifications(userId)), "$.totalItems");
+		return count;
+	}
+
+	private void pin(long plotId, double longitude) {
+		this.jdbc.update("update plots set location = st_setsrid(st_makepoint(?, 7.2917), 4326) where id = ?",
+				longitude, plotId);
 	}
 
 	/** A new forecast with this rain for today and the next two days, then the job. */

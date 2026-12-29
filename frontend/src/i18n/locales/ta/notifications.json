@@ -12,7 +12,7 @@
     "loadErrorText": "Check your internet connection and try again.",
     "retry": "Try again",
     "emptyTitle": "No notifications yet",
-    "emptyText": "We tell you here when farm work is due, or when an offer, an order or your account changes.",
+    "emptyText": "We tell you here when farm work is due, when the weather may be a risk for your crops, or when an offer, an order or your account changes.",
     "new": "New"
   },
   "pager": {
@@ -38,6 +38,14 @@
         "name": "Farm work reminders",
         "about": "When it is time for work you planned, such as watering."
       },
+      "WEATHER_ALERT": {
+        "name": "Weather alerts",
+        "about": "When the forecast shows a risk for your crops, such as heavy rain."
+      },
+      "PRICE_ALERT": {
+        "name": "Price alerts",
+        "about": "When a new market report reaches the price you chose."
+      },
       "OFFER_UPDATE": {
         "name": "Offers",
         "about": "When an offer is made, changed or answered, and when it is about to end."
@@ -61,6 +69,7 @@
     "notSaved": "Your choices were not saved. Check your internet connection and try again.",
     "emailTo": "Emails go to {{email}}. An email is a copy of what is in the app, so it only comes when the app is on too.",
     "emailCopy": "An email is a copy of what is in the app, so it only comes when the app is on too.",
+    "emailLimit": "There is a limit on emails for each day. After it, news comes only in the app.",
     "accountText": "You always see this news in the app, because it is about your own account.",
     "inApp": "In the app",
     "email": "By email",
@@ -130,7 +139,9 @@
     }
   },
   "WEATHER_ALERT": {
-    "title": "Weather alert for your crop"
+    "title": "Weather alert for your crop",
+    "moreCrops_one": "{{crop}} and {{count}} more crop",
+    "moreCrops_other": "{{crop}} and {{count}} more crops"
   },
   "OFFER_UPDATE": {
     "title": "News about an offer",
@@ -195,6 +206,14 @@
     }
   },
   "PRICE_ALERT": {
-    "title": "Price alert"
+    "title": "Price alert",
+    "reached": "{{crop}} reached your price",
+    "price": "{{price}} for 1 {{unit}}",
+    "orMore": "{{report}}. You chose {{target}} or more. A reference price, not an offer.",
+    "orLess": "{{report}}. You chose {{target}} or less. A reference price, not an offer."
+  },
+  "GUIDANCE_REVIEW": {
+    "PUBLISHED": "Your advice is published",
+    "SENT_BACK": "Your advice was sent back"
   }
 }

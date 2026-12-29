@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { formatUpdatedAt } from '../../../lib/format'
+import { formatReportDate, formatRupees, formatUpdatedAt } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import type { Notification } from '../api/notifications'
 
@@ -24,6 +24,7 @@ const MODERATION_NEWS = [
   'LISTING_REMOVED',
   'LISTING_SHOWN_AGAIN',
 ] as const
+const GUIDANCE_NEWS = ['PUBLISHED', 'SENT_BACK'] as const
 const ORDER_NEWS = [
   'AWAITING_CONFIRMATION',
   'READY_FOR_COLLECTION',
@@ -92,9 +93,50 @@ export function notificationText(
         text: withCrop(params.reason ?? t(`MODERATION.${news}.text`)),
       }
     }
-    case 'WEATHER_ALERT':
-    case 'PRICE_ALERT':
-      return { title: t(`${type}.title`), text: t('open') }
+    case 'WEATHER_ALERT': {
+      const risk = nameIn(
+        { nameEn: params.riskEn, nameSi: params.riskSi, nameTa: params.riskTa },
+        language,
+      )
+      if (!risk || !params.date) return { title: t('WEATHER_ALERT.title'), text: t('open') }
+      const more = Number(params.moreCrops) || 0
+      const crops = more > 0 ? t('WEATHER_ALERT.moreCrops', { crop, count: more }) : crop
+      return {
+        // With the day and not "today": the message is still in the list next week
+        title: `${risk}: ${formatReportDate(params.date)}`,
+        text: [params.farm, crops].filter(Boolean).join(' · '),
+      }
+    }
+    case 'PRICE_ALERT': {
+      if (!crop || !params.price || !params.reportDate) {
+        return { title: t('PRICE_ALERT.title'), text: t('open') }
+      }
+      const unit = nameIn(
+        { nameEn: params.unitEn, nameSi: params.unitSi, nameTa: params.unitTa },
+        language,
+      )
+      const report = [
+        t('PRICE_ALERT.price', { price: formatRupees(Number(params.price)), unit }),
+        params.variety,
+        params.market,
+        formatReportDate(params.reportDate),
+      ]
+      return {
+        title: t('PRICE_ALERT.reached', { crop }),
+        text: t(params.direction === 'AT_OR_BELOW' ? 'PRICE_ALERT.orLess' : 'PRICE_ALERT.orMore', {
+          report: report.filter(Boolean).join(' · '),
+          target: formatRupees(Number(params.target)),
+        }),
+      }
+    }
+    case 'GUIDANCE_REVIEW': {
+      const news = GUIDANCE_NEWS.find((known) => known === params.result)
+      if (!news) return { title: t('other'), text: t('open') }
+      return {
+        title: t(`GUIDANCE_REVIEW.${news}`),
+        text: [params.title, params.reason].filter(Boolean).join(' · '),
+      }
+    }
     default:
       return { title: t('other'), text: t('open') }
   }

@@ -96,6 +96,10 @@ public class EmailDeliveryService {
 			this.deliveries.finish(due.id(), DeliveryStatus.SKIPPED, null);
 			return true;
 		}
+		if (this.deliveries.countSent(due.userId(), now.minus(Duration.ofDays(1))) >= DeliveryRules.MOST_PER_DAY) {
+			this.deliveries.finish(due.id(), DeliveryStatus.SKIPPED, DeliveryRules.TOO_MANY);
+			return true;
+		}
 		try {
 			StopLinks stop = this.unsubscribe.linksFor(due.userId());
 			this.emails.sendAndWait(NotificationEmail.of(recipient, due.type(), due.params(),

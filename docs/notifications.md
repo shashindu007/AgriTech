@@ -42,8 +42,13 @@ does it all.
   `VERIFICATION_RESULT` and `MODERATION` are always in the app, but their emails are a choice too.
 - `PUT /api/notifications/preferences` without `email` leaves the choice for email as it is.
 - The words are in `email_en.properties` and `email_si.properties`. Tamil gets English for now. A new
-  type or `result` needs a line in both. Never put a reason, a price, an address or a phone number
-  there: other people may see an email.
+  type or `result` needs a line in both.
+- **Only our own words.** Nobody checks an address at registration, so an email can reach a stranger. It never
+  has a name, a reason, a price, an address, a phone number, or anything that a user typed. A reminder says
+  only the kind of work ("Watering"), not its title.
+
+- **At most 10 emails for one user in 24 hours** (`DeliveryRules.MOST_PER_DAY`). The rest is only in the app,
+  and its row says `SKIPPED` with `DailyLimit`.
 
 **How it leaves the app**
 
@@ -59,7 +64,7 @@ does it all.
 | `WAITING` | Will be sent at `next_attempt_at` |
 | `SENT` | The email server took it |
 | `FAILED` | 5 tries, none worked. `last_error` is the kind of problem |
-| `SKIPPED` | The user switched it off, the account is not active, or the news is older than one day |
+| `SKIPPED` | The user switched it off, the account is not active, the news is older than one day, or the user got enough emails today (`DailyLimit`) |
 
 When the app stops between sending and saving `SENT`, the email goes out twice. It is never lost. The log
 has the ID of the row and the kind of problem, never the address or the text.
@@ -115,15 +120,16 @@ push service, and forgetting the browser at sign-out.
 |------|---------|-------|
 | `CROP_REMINDER` | crops, `DueReminderJob`, every 15 minutes | works |
 | `VERIFICATION_RESULT` | notifications, listens to `VerificationDecided` and `VerificationRemoved` of accounts | works |
-| `WEATHER_ALERT` | weather | to connect in ATC-038 |
+| `WEATHER_ALERT` | weather, `WeatherAlertJob`, every hour | works (ATC-038), see [weather.md](weather.md) |
 | `OFFER_UPDATE` | marketplace, `MarketplaceNotificationListener` | works (ATC-069) |
 | `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener` | works (ATC-070) |
 | `MODERATION` | admin, `ModerationNotifier` | works (ATC-092) |
-| `PRICE_ALERT` | prices | to connect with price alerts |
+| `GUIDANCE_REVIEW` | guidance, `GuidanceNotifier`, to the officer who wrote the advice | works (ATC-041) |
+| `PRICE_ALERT` | prices, `PriceAlertCheckService` ([price-alerts.md](price-alerts.md)) | works (ATC-052) |
 
-`WEATHER_ALERT` and `PRICE_ALERT` have a general text now. When you connect one, add a better text with
-your params, and add it to `preferenceGroups.ts` with a name in `notifications.json` (`settings.type`).
-The reminder job runs only where `JOBS_ENABLED=true`.
+When you add a new type, add a text with your params to `notificationText.ts`, and add the type to
+`preferenceGroups.ts` with a name in `notifications.json` (`settings.type`). The reminder and weather jobs
+run only where `JOBS_ENABLED=true`.
 
 Accounts cannot call `NotificationsApi`, because notifications depends on accounts. That is why it
 publishes an event instead.

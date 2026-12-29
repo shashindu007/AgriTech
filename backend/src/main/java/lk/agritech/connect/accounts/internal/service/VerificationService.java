@@ -83,7 +83,7 @@ class VerificationService implements AccountsApi {
 	public Optional<EmailRecipient> findEmailRecipient(long userId) {
 		return this.users.findById(userId)
 			.filter((user) -> user.active() && user.email() != null)
-			.map((user) -> new EmailRecipient(user.fullName(), user.email(), user.preferredLanguage()));
+			.map((user) -> new EmailRecipient(user.email(), user.preferredLanguage()));
 	}
 
 	@Override

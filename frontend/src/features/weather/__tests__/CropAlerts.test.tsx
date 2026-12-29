@@ -17,6 +17,7 @@ const heavyRain = {
   messageTa: null,
   forecastValue: 62.5,
   districtId: 4,
+  place: { kind: 'DISTRICT_TOWN', plotId: 7, plotName: 'North' },
   source: 'OPEN_METEO',
   fetchedAt: '2026-12-23T03:30:00Z',
   crops: [
@@ -96,12 +97,20 @@ describe('Weather alerts for my crops', () => {
     expect(screen.getByText('Wed 23 Dec, 9:00 am')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See the forecast' })).toHaveAttribute(
       'href',
-      '/weather?districtId=4',
+      '/weather?plotId=7',
     )
     expect(screen.getByRole('link', { name: 'Open farming guidance' })).toHaveAttribute(
       'href',
       '/guidance',
     )
+  })
+
+  it('names the plot when the forecast is for its own place (ATC-031)', async () => {
+    alerts = [{ ...heavyRain, place: { kind: 'PLOT', plotId: 7, plotName: 'North' } }]
+    renderAlerts()
+
+    expect(await screen.findByText(/forecast for the area of North/)).toBeInTheDocument()
+    expect(screen.queryByText(/Kandy town/)).not.toBeInTheDocument()
   })
 
   it('says when the risk is today', async () => {
