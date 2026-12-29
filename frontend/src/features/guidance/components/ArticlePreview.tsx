@@ -22,7 +22,11 @@ export function ArticlePreview({ article, options }: Readonly<ArticlePreviewProp
   )
   return (
     <Card title={t('admin.article.previewTitle')}>
-      <DistrictBadge districts={districts} showAll />
+      {districts.length > 0 && (
+        <div className={styles.badges}>
+          <DistrictBadge districts={districts} showAll />
+        </div>
+      )}
       {isSafetyArticle(article, options?.officerTopics ?? []) && <OfficerAdvice about="article" />}
       <ol
         className={styles.steps}

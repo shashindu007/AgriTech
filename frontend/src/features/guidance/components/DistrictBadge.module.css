@@ -1,0 +1,4 @@
+/* Every district of an article: the names go on more lines, so a phone page never scrolls sideways */
+.all {
+  white-space: normal;
+}
