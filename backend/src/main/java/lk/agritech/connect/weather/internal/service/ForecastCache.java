@@ -21,7 +21,8 @@ import org.springframework.stereotype.Component;
  * <li>who is refreshing a place now, so many farmers opening the page together cause one
  * Open-Meteo call, not many (they see the saved forecast meanwhile; only a place that was
  * never saved can get several calls, once);</li>
- * <li>a short pause after a failed call.</li>
+ * <li>a short pause after a failed call;</li>
+ * <li>how many map points each user asked for in the last hour (ATC-031).</li>
  * </ul>
  * The database stays the source of truth. When Valkey does not answer, everything here
  * acts as "nothing known", so the weather page keeps working, only slower.
@@ -38,6 +39,11 @@ public class ForecastCache {
 	static final Duration REFRESH_AT_MOST = Duration.ofSeconds(30);
 
 	static final Duration PAUSE_AFTER_FAILURE = Duration.ofMinutes(1);
+
+	/**
+	 * Enough to try many places, too few to use up the calls we may make to the source.
+	 */
+	static final int MAP_POINTS_PER_HOUR = 30;
 
 	/** Change the version when {@link Forecast} changes, so old copies are not read. */
 	static final String PREFIX = "weather:v1:";
@@ -102,6 +108,25 @@ public class ForecastCache {
 		return Boolean.TRUE.equals(ask(() -> this.redis.hasKey(pauseKey(gridKey))));
 	}
 
+	/**
+	 * Counts one request for a point on the map.
+	 * @return {@code false} when this user asked for too many in one hour. Without Valkey
+	 * nothing is counted, and the answer is {@code true}
+	 */
+	public boolean allowMapPoint(long userId) {
+		Long asked = ask(() -> {
+			String key = mapPointsKey(userId);
+			// The hour is set first, so a count can never stay for ever
+			this.redis.opsForValue().setIfAbsent(key, "0", Duration.ofHours(1));
+			Long count = this.redis.opsForValue().increment(key);
+			if (count != null && count == 1) {
+				this.redis.expire(key, Duration.ofHours(1));
+			}
+			return count;
+		});
+		return asked == null || asked <= MAP_POINTS_PER_HOUR;
+	}
+
 	private void tell(Runnable command) {
 		ask(() -> {
 			command.run();
@@ -133,6 +158,10 @@ public class ForecastCache {
 
 	static String refreshKey(String gridKey) {
 		return PREFIX + "refreshing:" + gridKey;
+	}
+
+	static String mapPointsKey(long userId) {
+		return PREFIX + "map-points:" + userId;
 	}
 
 	static String pauseKey(String gridKey) {

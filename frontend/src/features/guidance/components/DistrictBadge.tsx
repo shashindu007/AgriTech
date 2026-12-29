@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui'
 import { districtName, DISTRICTS_SHOWN, type GuidanceDistrict } from './districts'
+import styles from './DistrictBadge.module.css'
 
 type DistrictBadgeProps = {
   districts: GuidanceDistrict[] | undefined
@@ -23,8 +24,10 @@ export function DistrictBadge({ districts, showAll = false }: Readonly<DistrictB
   const more = districts.length - shown.length
   return (
     <Badge>
-      {t('list.districts', { names })}
-      {more > 0 && ` ${t('list.moreDistricts', { count: more })}`}
+      <span className={showAll ? styles.all : undefined}>
+        {t('list.districts', { names })}
+        {more > 0 && ` ${t('list.moreDistricts', { count: more })}`}
+      </span>
     </Badge>
   )
 }

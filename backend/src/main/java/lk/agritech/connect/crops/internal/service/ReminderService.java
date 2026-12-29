@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import lk.agritech.connect.crops.internal.domain.CycleStatus;
+import lk.agritech.connect.crops.internal.domain.ReminderNotice;
 import lk.agritech.connect.crops.internal.domain.ReminderRules;
 import lk.agritech.connect.crops.internal.domain.ReminderStatus;
 import lk.agritech.connect.crops.internal.domain.RepeatRule;
@@ -18,10 +19,13 @@ import lk.agritech.connect.crops.internal.repository.ReminderQueries.Reminder;
 import lk.agritech.connect.crops.internal.repository.ReminderQueries.ReminderRow;
 import lk.agritech.connect.crops.internal.web.dto.CropCycleResponse;
 import lk.agritech.connect.crops.internal.web.dto.FinishedReminderResponse;
+import lk.agritech.connect.crops.internal.web.dto.ReminderNoticeResponse;
 import lk.agritech.connect.crops.internal.web.dto.ReminderResponse;
 import lk.agritech.connect.crops.internal.web.dto.SaveReminderRequest;
 import lk.agritech.connect.farms.FarmsApi;
 import lk.agritech.connect.farms.PlotSummary;
+import lk.agritech.connect.notifications.NotificationType;
+import lk.agritech.connect.notifications.NotificationsApi;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.InvalidField;
 import lk.agritech.connect.shared.error.InvalidInputException;
@@ -49,10 +53,14 @@ public class ReminderService {
 
 	private final FarmsApi farms;
 
-	ReminderService(ReminderQueries reminders, CropCycleService cycles, FarmsApi farms) {
+	private final NotificationsApi notifications;
+
+	ReminderService(ReminderQueries reminders, CropCycleService cycles, FarmsApi farms,
+			NotificationsApi notifications) {
 		this.reminders = reminders;
 		this.cycles = cycles;
 		this.farms = farms;
+		this.notifications = notifications;
 	}
 
 	/**
@@ -68,7 +76,9 @@ public class ReminderService {
 				throw new InvalidInputException(List.of(new InvalidField("status", "Choose OPEN or DONE.")));
 		};
 		Map<Long, PlotSummary> plots = plotsInUse(farmerId);
-		return rows.stream().map((row) -> toResponse(row, plots)).toList();
+		boolean wanted = remindersWanted(farmerId);
+		Instant now = Instant.now();
+		return rows.stream().map((row) -> toResponse(row, plots, noticeOf(row, wanted, now))).toList();
 	}
 
 	/**
@@ -232,7 +242,19 @@ public class ReminderService {
 
 	private ReminderResponse get(long reminderId, long farmerId) {
 		ReminderRow row = this.reminders.find(reminderId, farmerId).orElseThrow(ReminderService::notFound);
-		return toResponse(row, plotsInUse(farmerId));
+		return toResponse(row, plotsInUse(farmerId), noticeOf(row, remindersWanted(farmerId), Instant.now()));
+	}
+
+	private boolean remindersWanted(long farmerId) {
+		return this.notifications.isWanted(farmerId, NotificationType.CROP_REMINDER);
+	}
+
+	private static ReminderNoticeResponse noticeOf(ReminderRow row, boolean wanted, Instant now) {
+		return ReminderNotice
+			.of(row.reminder().dueAt(), row.status() == ReminderStatus.OPEN, row.delivery(), wanted, now)
+			.map((notice) -> new ReminderNoticeResponse(notice,
+					(notice == ReminderNotice.SENT) ? row.delivery().at() : null))
+			.orElse(null);
 	}
 
 	/** The farmer's plots in use, by ID. An archived plot is not in it. */
@@ -248,14 +270,18 @@ public class ReminderService {
 		return plotInUse && (row.cycleStatus() == null || row.cycleStatus() == CycleStatus.ACTIVE);
 	}
 
-	static ReminderResponse toResponse(ReminderRow row, Map<Long, PlotSummary> plots) {
+	/**
+	 * @param notice what to say about its notification, or null to say nothing
+	 */
+	static ReminderResponse toResponse(ReminderRow row, Map<Long, PlotSummary> plots, ReminderNoticeResponse notice) {
 		Reminder reminder = row.reminder();
 		RepeatRule repeat = reminder.repeat();
 		PlotSummary plot = (reminder.plotId() != null) ? plots.get(reminder.plotId()) : null;
 		return new ReminderResponse(row.id(), reminder.type(), reminder.title(), reminder.cropCycleId(), row.crop(),
 				reminder.plotId(), (plot != null) ? plot.name() : null,
 				(plot != null) ? Integer.valueOf(plot.districtId()) : null, isInUse(row, plots), reminder.dueAt(),
-				(repeat != null) ? repeat.everyDays() : null, (repeat != null) ? repeat.until() : null, row.status());
+				(repeat != null) ? repeat.everyDays() : null, (repeat != null) ? repeat.until() : null, row.status(),
+				notice);
 	}
 
 	private static NotFoundException notFound() {

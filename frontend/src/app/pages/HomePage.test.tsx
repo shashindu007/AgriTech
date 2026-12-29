@@ -223,10 +223,11 @@ describe('Home page', () => {
     expect(cardRequests().sort()).toEqual(['/api/marketplace/orders', '/api/prices/market-prices'])
   })
 
-  it('gives an officer the guidance link', () => {
+  it('gives an officer the guidance and advice links', () => {
     showHome('OFFICER')
 
     expect(linkTo('Open the guidance')).toBe('/guidance')
+    expect(linkTo('Open my advice')).toBe('/guidance/mine')
     expect(linkTo('See announcements')).toBe('/announcements')
     expect(cardRequests()).toEqual([])
   })

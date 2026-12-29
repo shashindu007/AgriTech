@@ -1,5 +1,6 @@
 package lk.agritech.connect.guidance;
 
+import java.util.Locale;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,6 +14,8 @@ class GuidanceTestData {
 	static final String SOURCE = "Test source";
 
 	private static final String ADMIN_EMAIL = "test.guidance.admin@example.com";
+
+	private static final String OFFICER_EMAIL = "@guidance-test.example.com";
 
 	/**
 	 * A made-up reviewer. reviewed_by gets its foreign key when the users table exists.
@@ -99,6 +102,19 @@ class GuidanceTestData {
 				""", Long.class, ADMIN_EMAIL);
 	}
 
+	/** A made-up officer whom an administrator approved (ATC-090). */
+	long officer(String name) {
+		long id = this.jdbc.queryForObject("""
+				insert into users (full_name, email, password_hash)
+				values (?, ?, 'not-a-real-hash') returning id
+				""", Long.class, name, name.toLowerCase(Locale.ROOT).replace(' ', '-') + OFFICER_EMAIL);
+		this.jdbc.update("""
+				insert into verification_requests (user_id, role_id, status, decided_at)
+				select ?, id, 'APPROVED', now() from roles where code = 'OFFICER'
+				""", id);
+		return id;
+	}
+
 	/**
 	 * Removes every row the tests added, children first. Only the guidance test user is
 	 * removed, so the test users of other modules are left alone.
@@ -107,7 +123,10 @@ class GuidanceTestData {
 		this.jdbc.update("delete from guidance_article_districts");
 		this.jdbc.update("delete from guidance_articles");
 		this.jdbc.update("delete from crops");
-		this.jdbc.update("delete from users where email = ?", ADMIN_EMAIL);
+		this.jdbc.update("""
+				delete from verification_requests where user_id in (select id from users where email like ?)
+				""", "%" + OFFICER_EMAIL);
+		this.jdbc.update("delete from users where email = ? or email like ?", ADMIN_EMAIL, "%" + OFFICER_EMAIL);
 	}
 
 }

@@ -31,9 +31,9 @@ class DistrictTownTests {
 	}
 
 	@Test
-	void gridKeyIsRoundedToOneDecimal() {
-		assertThat(DistrictTown.KANDY.point().gridKey()).isEqualTo("7.3,80.6");
-		assertThat(DistrictTown.NUWARA_ELIYA.point().gridKey()).isEqualTo("7.0,80.8");
+	void gridKeyIsRoundedToTwoDecimals() {
+		assertThat(DistrictTown.KANDY.point().gridKey()).isEqualTo("7.29,80.63");
+		assertThat(DistrictTown.NUWARA_ELIYA.point().gridKey()).isEqualTo("6.97,80.78");
 	}
 
 }

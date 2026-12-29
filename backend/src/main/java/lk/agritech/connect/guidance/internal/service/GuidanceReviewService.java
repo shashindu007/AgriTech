@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import lk.agritech.connect.accounts.AccountsApi;
 import lk.agritech.connect.guidance.internal.domain.ArticleContent;
 import lk.agritech.connect.guidance.internal.domain.ArticleStatus;
 import lk.agritech.connect.guidance.internal.domain.GuidanceLanguage;
@@ -33,11 +34,12 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Review and publish guidance (ATC-042), so only approved advice is public.
  * <p>
- * An administrator writes a draft and sends it for review. A reviewer (an administrator
- * in Release 1, who may also be the writer) corrects it if needed, then publishes it or
- * sends it back to draft with a reason. Nothing is shown to farmers until it is
- * published. A published article can be corrected, with a reason, or archived; it keeps
- * its first publish date and source, and farmers see when it was updated (ATC-040).
+ * An administrator writes a draft and sends it for review, or an agricultural officer
+ * ({@link OfficerGuidanceService}, ATC-041). A reviewer (an administrator, who may also
+ * be the writer) corrects it if needed, then publishes it or sends it back to draft with
+ * a reason. Nothing is shown to farmers until it is published. A published article can be
+ * corrected, with a reason, or archived; it keeps its first publish date and source, and
+ * farmers see when it was updated (ATC-040).
  * <p>
  * The source is needed before an article goes to review, so only sourced advice is ever
  * shown as official guidance (ATC-040; the database checks this again on publish).
@@ -60,19 +62,28 @@ public class GuidanceReviewService {
 
 	private final GuidanceAuditTrail audit;
 
+	private final GuidanceNotifier notifier;
+
+	private final AccountsApi accounts;
+
 	public GuidanceReviewService(GuidanceReviewQueries queries, GuidanceDistrictQueries districts,
-			GuidanceAuditTrail audit) {
+			GuidanceAuditTrail audit, GuidanceNotifier notifier, AccountsApi accounts) {
 		this.queries = queries;
 		this.districts = districts;
 		this.audit = audit;
+		this.notifier = notifier;
+		this.accounts = accounts;
 	}
 
-	/** One page of articles in one status, or in all of them, newest change first. */
+	/**
+	 * One page of articles in one status, or in all of them, newest change first.
+	 * @param authorId only what this user wrote, or null for every writer
+	 */
 	@Transactional(readOnly = true)
-	public AdminGuidanceListResponse list(ArticleStatus status, int page, int size) {
-		long totalItems = this.queries.count(status);
+	public AdminGuidanceListResponse list(ArticleStatus status, Long authorId, int page, int size) {
+		long totalItems = this.queries.count(status, authorId);
 		List<AdminGuidanceSummary> items = (totalItems == 0) ? List.of()
-				: this.queries.findPage(status, size, (long) page * size)
+				: this.queries.findPage(status, authorId, size, (long) page * size)
 					.stream()
 					.map(GuidanceReviewService::toSummary)
 					.toList();
@@ -176,6 +187,7 @@ public class GuidanceReviewService {
 		this.queries.sendBack(id, reason);
 		AdminArticleRow saved = find(id);
 		this.audit.sentBack(saved, reviewerId, reason);
+		this.notifier.sentBack(saved);
 		return toResponse(saved);
 	}
 
@@ -198,6 +210,7 @@ public class GuidanceReviewService {
 		this.queries.publish(id, reviewerId);
 		AdminArticleRow saved = find(id);
 		this.audit.published(saved, reviewerId);
+		this.notifier.published(saved);
 		return toResponse(saved);
 	}
 
@@ -364,9 +377,14 @@ public class GuidanceReviewService {
 		return new AdminGuidanceArticleResponse(row.id(), row.translationGroupId(), row.status(), content.articleType(),
 				crop(row), content.cropStage(), content.topic(), row.language(), content.title(), content.body(),
 				content.sourceName(), content.sourceUrl(), content.sourcePublishedOn(), content.districtIds(),
-				row.authorId(), row.reviewNote(), row.reviewedBy(), row.reviewedAt(), row.publishedAt(),
-				row.createdAt(), row.updatedAt(), content.officerAdvised(), versions(row.translationGroupId()),
-				SafetyWording.isCheckNeeded(row.language(), content), row.safetyCheckedBy(), row.safetyCheckedAt());
+				row.authorId(), authorName(row.authorId()), row.reviewNote(), row.reviewedBy(), row.reviewedAt(),
+				row.publishedAt(), row.createdAt(), row.updatedAt(), content.officerAdvised(),
+				versions(row.translationGroupId()), SafetyWording.isCheckNeeded(row.language(), content),
+				row.safetyCheckedBy(), row.safetyCheckedAt());
+	}
+
+	private String authorName(Long authorId) {
+		return (authorId != null) ? this.accounts.findNames(List.of(authorId)).get(authorId) : null;
 	}
 
 	private List<AdminGuidanceVersion> versions(UUID group) {

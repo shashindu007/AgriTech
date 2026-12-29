@@ -14,7 +14,7 @@ import { problemKey } from '../components/reminderText'
 import styles from './RemindersPage.module.css'
 
 /** The forecast for a day in a district (ATC-037). It comes from the weather feature. */
-export type TaskWeatherComponent = ComponentType<{ districtId: number; dueAt: string }>
+export type TaskWeatherComponent = ComponentType<{ plotId: number; dueAt: string }>
 
 /**
  * My reminders (ATC-036): planned farm work, the late work first. The server shows each farmer
@@ -93,10 +93,10 @@ export function RemindersPage({ TaskWeather }: Readonly<{ TaskWeather?: TaskWeat
           pointedAt={reminder.id === wanted}
           weather={
             TaskWeather &&
+            reminder.plotId != null &&
+            // Empty when the plot was removed
             reminder.districtId != null &&
-            reminder.dueAt && (
-              <TaskWeather districtId={reminder.districtId} dueAt={reminder.dueAt} />
-            )
+            reminder.dueAt && <TaskWeather plotId={reminder.plotId} dueAt={reminder.dueAt} />
           }
           pending={act.isPending}
           onAction={(action) => act.mutate({ id: reminder.id ?? 0, action })}

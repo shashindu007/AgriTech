@@ -147,8 +147,8 @@ public class TimelineService {
 				Reminder reminder = row.reminder();
 				LocalDate day = ReminderRules.dayOf(reminder.dueAt());
 				CropCycleResponse crop = (reminder.cropCycleId() != null) ? crops.get(reminder.cropCycleId()) : null;
-				TimelineItemResponse item = TimelineItemResponse.ofReminder(day, ReminderService.toResponse(row, plots),
-						(crop != null) ? crop.variety() : null);
+				TimelineItemResponse item = TimelineItemResponse.ofReminder(day,
+						ReminderService.toResponse(row, plots, null), (crop != null) ? crop.variety() : null);
 				if (row.status() == ReminderStatus.OPEN && reminder.dueAt().isBefore(now)) {
 					late.add(item);
 				}

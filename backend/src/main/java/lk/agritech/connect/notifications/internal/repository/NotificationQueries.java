@@ -57,15 +57,18 @@ public class NotificationQueries {
 		this.json = json;
 	}
 
-	/** Does nothing when the user got the same event before. */
-	public void insert(NewNotification notification) {
-		this.jdbc.sql(INSERT)
+	/**
+	 * @return {@code false} when the user got the same event before; then nothing is
+	 * saved
+	 */
+	public boolean insert(NewNotification notification) {
+		return this.jdbc.sql(INSERT)
 			.param("userId", notification.userId())
 			.param("type", notification.type().name())
 			.param("params", this.json.writeValueAsString(notification.params()))
 			.param("link", notification.link())
 			.param("eventKey", notification.eventKey())
-			.update();
+			.update() == 1;
 	}
 
 	/** One page, the newest first. */

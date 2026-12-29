@@ -3,6 +3,7 @@ package lk.agritech.connect.weather.internal.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -16,9 +17,14 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import lk.agritech.connect.farms.FarmsApi;
+import lk.agritech.connect.farms.PlotLocation;
+import lk.agritech.connect.farms.PlotPlace;
+import lk.agritech.connect.farms.PlotSummary;
 import lk.agritech.connect.shared.error.ApiException;
 import lk.agritech.connect.shared.error.ErrorCode;
 import lk.agritech.connect.shared.error.NotFoundException;
@@ -27,8 +33,10 @@ import lk.agritech.connect.weather.internal.client.WeatherSourceException;
 import lk.agritech.connect.weather.internal.domain.DistrictTown;
 import lk.agritech.connect.weather.internal.domain.Forecast;
 import lk.agritech.connect.weather.internal.domain.ForecastDay;
+import lk.agritech.connect.weather.internal.domain.PlaceKind;
 import lk.agritech.connect.weather.internal.domain.WeatherPoint;
 import lk.agritech.connect.weather.internal.repository.ForecastQueries;
+import lk.agritech.connect.weather.internal.web.dto.ForecastPlace;
 import lk.agritech.connect.weather.internal.web.dto.ForecastResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,7 +50,17 @@ class ForecastServiceTests {
 
 	private static final WeatherPoint POINT = DistrictTown.KANDY.point();
 
-	private static final String KEY = "7.3,80.6";
+	private static final String KEY = "7.29,80.63";
+
+	private static final long FARMER = 5;
+
+	private static final long PLOT = 7;
+
+	/** A public viewpoint, not a real farm. */
+	private static final PlotLocation HILL = PlotLocation.of(new BigDecimal("6.999912"), new BigDecimal("80.760049"));
+
+	private static final WeatherPoint ROUNDED_HILL = new WeatherPoint(new BigDecimal("7.000"),
+			new BigDecimal("80.760"));
 
 	/** 20 Dec, 10:00 in Sri Lanka. */
 	private static final Instant NOW = Instant.parse("2026-12-20T04:30:00Z");
@@ -54,6 +72,8 @@ class ForecastServiceTests {
 	private final ForecastQueries queries = mock(ForecastQueries.class);
 
 	private final OpenMeteoClient source = mock(OpenMeteoClient.class);
+
+	private final FarmsApi farms = mock(FarmsApi.class);
 
 	private ForecastService service;
 
@@ -184,8 +204,76 @@ class ForecastServiceTests {
 		assertThat(response.days()).extracting(ForecastResponse.Day::date).containsExactly(TODAY.plusDays(1));
 	}
 
+	@Test
+	void aPlotGetsTheForecastOfItsOwnPlaceButTheSourceNeverGetsTheExactOne() {
+		plot(new PlotPlace(PLOT, "North", (short) KANDY, HILL, PLOT, "North"));
+
+		ForecastResponse response = this.service.forPlot(PLOT, FARMER);
+
+		assertThat(response.place()).isEqualTo(new ForecastPlace(PlaceKind.PLOT, PLOT, "North", null));
+		assertThat(response.districtId()).isEqualTo(KANDY);
+		verify(this.source).fetchDays(ROUNDED_HILL);
+		verify(this.queries).save(eq(ROUNDED_HILL), any());
+	}
+
+	@Test
+	void aPlotWithoutAPlaceUsesAnotherPlotOfTheFarmAndSaysSo() {
+		plot(new PlotPlace(PLOT, "North", (short) KANDY, HILL, 8L, "South"));
+
+		assertThat(this.service.forPlot(PLOT, FARMER).place())
+			.isEqualTo(new ForecastPlace(PlaceKind.FARM_PLOT, PLOT, "North", "South"));
+		verify(this.source).fetchDays(ROUNDED_HILL);
+	}
+
+	@Test
+	void aFarmWithoutAnyPlaceUsesTheTown() {
+		plot(new PlotPlace(PLOT, "North", (short) KANDY, null, null, null));
+
+		assertThat(this.service.forPlot(PLOT, FARMER).place())
+			.isEqualTo(new ForecastPlace(PlaceKind.DISTRICT_TOWN, PLOT, "North", null));
+		verify(this.source).fetchDays(POINT);
+	}
+
+	@Test
+	void aPlotOfSomeoneElseIsNotFound() {
+		given(this.farms.findOwnedPlot(PLOT, FARMER)).willReturn(Optional.empty());
+
+		assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> this.service.forPlot(PLOT, FARMER));
+		verifyNoInteractions(this.source);
+	}
+
+	@Test
+	void aMapPointHasNoDistrict() {
+		given(this.cache.allowMapPoint(FARMER)).willReturn(true);
+		given(this.cache.startRefresh(ROUNDED_HILL.gridKey())).willReturn(true);
+		given(this.source.fetchDays(ROUNDED_HILL)).willReturn(List.of(day(TODAY)));
+
+		ForecastResponse response = this.service.forMapPoint(HILL.latitude(), HILL.longitude(), FARMER);
+
+		assertThat(response.districtId()).isNull();
+		assertThat(response.place().kind()).isEqualTo(PlaceKind.MAP_POINT);
+	}
+
+	@Test
+	void tooManyMapPointsAreRefused() {
+		given(this.cache.allowMapPoint(FARMER)).willReturn(false);
+
+		assertThatExceptionOfType(ApiException.class)
+			.isThrownBy(() -> this.service.forMapPoint(HILL.latitude(), HILL.longitude(), FARMER))
+			.satisfies((ex) -> assertThat(ex.code()).isEqualTo(ErrorCode.TOO_MANY_REQUESTS));
+		verifyNoInteractions(this.source);
+	}
+
+	private void plot(PlotPlace place) {
+		given(this.farms.findOwnedPlot(PLOT, FARMER))
+			.willReturn(Optional.of(new PlotSummary(PLOT, 1, "North", new BigDecimal("76"), (short) KANDY)));
+		given(this.farms.findPlotPlaces(List.of(PLOT))).willReturn(Map.of(PLOT, place));
+		given(this.cache.startRefresh(ROUNDED_HILL.gridKey())).willReturn(true);
+		given(this.source.fetchDays(ROUNDED_HILL)).willReturn(List.of(day(TODAY)));
+	}
+
 	private ForecastService at(Instant now) {
-		return new ForecastService(this.cache, this.queries, this.source, Clock.fixed(now, ZoneOffset.UTC));
+		return new ForecastService(this.cache, this.queries, this.source, this.farms, Clock.fixed(now, ZoneOffset.UTC));
 	}
 
 	private void sourceFails() {
