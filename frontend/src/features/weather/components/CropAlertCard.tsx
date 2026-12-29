@@ -24,6 +24,11 @@ export function CropAlertCard({ alert, districtName, onDismissed }: Readonly<Cro
   )
   const date = formatReportDate(alert.forecastDate ?? '')
   const day = alert.forecastDate === todayInSriLanka() ? t('card.today', { date }) : date
+  // The plot, or the town when the farm has no place on the map (ATC-031)
+  const place =
+    alert.place?.kind === 'DISTRICT_TOWN'
+      ? districtName && t('card.place', { district: districtName })
+      : t('card.plotPlace', { plot: alert.place?.locationPlotName ?? alert.place?.plotName })
   const title = `${risk}: ${day}`
 
   return (
@@ -43,7 +48,7 @@ export function CropAlertCard({ alert, districtName, onDismissed }: Readonly<Cro
           </ul>
         </div>
         <p>
-          {districtName && <>{t('card.place', { district: districtName })} </>}
+          {place && <>{place} </>}
           {t('card.notCertain')}
         </p>
         <p className={styles.source}>
@@ -59,7 +64,7 @@ export function CropAlertCard({ alert, districtName, onDismissed }: Readonly<Cro
         </p>
         {dismiss.isError && <p role="alert">{t('card.dismissError')}</p>}
         <div className={styles.actions}>
-          <Link to={`/weather?districtId=${String(alert.districtId)}`}>{t('card.forecast')}</Link>
+          <Link to={`/weather?plotId=${String(alert.place?.plotId)}`}>{t('card.forecast')}</Link>
           <Link to="/guidance">{t('card.guidance')}</Link>
           <Button
             variant="secondary"

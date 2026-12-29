@@ -49,7 +49,7 @@ const problems: ImportProblemList = {
 const weather: DistrictForecastStatus[] = [
   { districtId: 4, fetchedAt: '2026-12-24T03:30:00Z', state: 'OK' },
   { districtId: 6, fetchedAt: '2026-12-20T03:30:00Z', state: 'NOT_IN_USE' },
-  { districtId: 7, fetchedAt: '2026-12-22T12:30:00Z', state: 'LATE' },
+  { districtId: 7, fetchedAt: '2026-12-22T12:30:00Z', state: 'LATE', placesInUse: 3 },
 ]
 
 let answers: Record<string, () => Response>
