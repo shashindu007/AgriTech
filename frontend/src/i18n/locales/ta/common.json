@@ -24,7 +24,8 @@
     "profile": "Profile",
     "signIn": "Sign in",
     "weather": "Weather",
-    "admin": "Admin"
+    "admin": "Admin",
+    "myProducts": "My products"
   },
   "error": {
     "title": "Something went wrong",
@@ -104,7 +105,10 @@
     "myAdviceText": "Write local advice and send it for review.",
     "openMyAdvice": "Open my advice",
     "adminTitle": "Admin",
-    "openAdmin": "Open the admin pages"
+    "openAdmin": "Open the admin pages",
+    "productsTitle": "My products",
+    "productsText": "The supplies you sell to farmers.",
+    "openProducts": "Open my products"
   },
   "verificationRules": {
     "title": "How we verify",

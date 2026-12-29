@@ -22,6 +22,7 @@ export const PRICE_ROLES: readonly Role[] = ['FARMER', 'BUYER', 'ADMIN']
 export const WEATHER_ROLES: readonly Role[] = ['FARMER', 'ADMIN']
 export const GUIDANCE_ROLES: readonly Role[] = ['FARMER', 'OFFICER', 'ADMIN']
 export const OFFICER_ROLES: readonly Role[] = ['OFFICER']
+export const SHOP_ROLES: readonly Role[] = ['DEALER']
 export const ADMIN_ROLES: readonly Role[] = ['ADMIN']
 
 type LabelKey =
@@ -33,6 +34,7 @@ type LabelKey =
   | 'nav.weather'
   | 'nav.guidance'
   | 'nav.admin'
+  | 'nav.myProducts'
   | 'nav.profile'
   | 'nav.signIn'
 
@@ -54,6 +56,7 @@ const PC_MENU: readonly MenuEntry[] = [
   { to: '/prices', label: 'nav.prices', icon: PricesIcon, roles: PRICE_ROLES },
   { to: '/weather', label: 'nav.weather', icon: HomeIcon, roles: WEATHER_ROLES },
   { to: '/guidance', label: 'nav.guidance', icon: GuidanceIcon, roles: GUIDANCE_ROLES },
+  { to: '/my-products', label: 'nav.myProducts', icon: SproutIcon, roles: SHOP_ROLES },
   { to: '/admin', label: 'nav.admin', icon: AdminIcon, roles: ADMIN_ROLES },
 ]
 
@@ -64,6 +67,7 @@ const PHONE_MENU: readonly MenuEntry[] = [
   { to: '/market', label: 'nav.market', icon: MarketIcon, roles: MARKET_ROLES },
   { to: '/prices', label: 'nav.prices', icon: PricesIcon, roles: PRICE_ROLES },
   { to: '/guidance', label: 'nav.guidance', icon: GuidanceIcon, roles: GUIDANCE_ROLES },
+  { to: '/my-products', label: 'nav.myProducts', icon: SproutIcon, roles: SHOP_ROLES },
 ]
 
 /** The phone bar holds 5: Home, up to 3 pages, and Profile */

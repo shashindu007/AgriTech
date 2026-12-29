@@ -11,6 +11,7 @@ import {
   guidanceRoutes,
   officerGuidanceRoutes,
 } from '../features/guidance'
+import { productRoutes } from '../features/inputshop'
 import {
   buyerRoutes,
   marketplaceRoutes,
@@ -31,6 +32,7 @@ import {
   ORDER_ROLES,
   PRICE_ROLES,
   SELL_ROLES,
+  SHOP_ROLES,
   WEATHER_ROLES,
 } from './navigation'
 import { FirstPageLoading } from './PageLoading'
@@ -99,6 +101,7 @@ export const routes: RouteObject[] = [
             element: <RequireRole roles={OFFICER_ROLES} />,
             children: [{ path: 'guidance/mine', children: officerGuidanceRoutes }],
           },
+          { element: <RequireRole roles={SHOP_ROLES} />, children: productRoutes },
           {
             path: 'admin',
             element: <RequireRole roles={ADMIN_ROLES} />,

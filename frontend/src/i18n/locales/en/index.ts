@@ -11,6 +11,7 @@ import marketplace from './marketplace.json'
 import notifications from './notifications.json'
 import priceAlerts from './priceAlerts.json'
 import prices from './prices.json'
+import products from './products.json'
 import reminders from './reminders.json'
 import timeline from './timeline.json'
 import weather from './weather.json'
@@ -29,6 +30,7 @@ export default {
   notifications,
   priceAlerts,
   prices,
+  products,
   reminders,
   timeline,
   weather,

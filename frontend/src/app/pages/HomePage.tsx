@@ -13,6 +13,7 @@ import {
   FARM_ROLES,
   OFFICER_ROLES,
   ORDER_ROLES,
+  SHOP_ROLES,
   WEATHER_ROLES,
 } from '../navigation'
 import styles from './HomePage.module.css'
@@ -118,6 +119,14 @@ export function HomePage() {
               link={t('home.openGuidance')}
             />
           </>
+        )}
+        {hasAnyRole(user, SHOP_ROLES) && (
+          <LinkCard
+            title={t('home.productsTitle')}
+            text={t('home.productsText')}
+            to="/my-products"
+            link={t('home.openProducts')}
+          />
         )}
         {hasAnyRole(user, ADMIN_ROLES) && (
           <LinkCard title={t('home.adminTitle')} to="/admin" link={t('home.openAdmin')} />

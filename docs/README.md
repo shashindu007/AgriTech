@@ -15,6 +15,7 @@
 | `moderation.md`         | Reports of users, and how administrators warn, hide a listing or suspend an account  |
 | `audit.md`              | Audit history: how a module records a change, and which changes are recorded |
 | `crop-photos.md`       | Photos of crops, farm work and harvests: limits, endpoints, who sees them |
+| `dealer-products.md`    | Products of agro-dealers: permitted categories, statuses, who may change what |
 | `finance.md`            | Farm finance: expense totals from the `crop_cycle_summary` view, the finance endpoints |
 | `guidance.md`           | Farming guidance: who writes, reviews and publishes it, and the steps |
 | `outside-services.md`   | What users see when weather, map, photos or email do not work, and how a page keeps old data |
