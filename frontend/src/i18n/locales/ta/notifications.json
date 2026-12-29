@@ -117,6 +117,14 @@
     "LISTING_SHOWN_AGAIN": {
       "title": "Your listing is not hidden any more",
       "text": "It is paused. Publish it again when you are ready."
+    },
+    "PRODUCT_APPROVED": {
+      "title": "An administrator approved your product",
+      "text": "Farmers can see it now."
+    },
+    "PRODUCT_REJECTED": {
+      "title": "Your product was not approved",
+      "text": "Correct it to send it for review again."
     }
   },
   "WEATHER_ALERT": {

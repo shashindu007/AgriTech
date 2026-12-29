@@ -5,23 +5,19 @@ import { Button, Chip, Textarea } from '../../../components/ui'
 import { reasonSchema, type ReasonValues } from '../schemas/verificationSchema'
 import styles from './Verification.module.css'
 
-const QUICK_REASONS = {
-  reject: ['photo', 'number', 'missing'],
-  remove: ['untrue', 'abuse'],
-} as const
-
 type ReasonFormProps = {
-  action: 'reject' | 'remove'
-  name: string
+  /** Common reasons to start from */
+  quickReasons: readonly string[]
+  submitLabel: string
   saving: boolean
   onSubmit: (reason: string) => void
   onCancel: () => void
 }
 
-/** The reason for refusing a request or removing a badge. The user reads it. */
+/** The reason for refusing a request or product, or removing a badge. The user reads it. */
 export function ReasonForm({
-  action,
-  name,
+  quickReasons,
+  submitLabel,
   saving,
   onSubmit,
   onCancel,
@@ -44,14 +40,9 @@ export function ReasonForm({
       onSubmit={(event) => void handleSubmit(({ reason }) => onSubmit(reason))(event)}
     >
       <div className={styles.chips} role="group" aria-label={t('verification.quickReasons')}>
-        {QUICK_REASONS[action].map((key) => (
-          <Chip
-            key={key}
-            onClick={() =>
-              setValue('reason', t(`verification.quickReason.${key}`), { shouldValidate: true })
-            }
-          >
-            {t(`verification.quickReason.${key}`)}
+        {quickReasons.map((reason) => (
+          <Chip key={reason} onClick={() => setValue('reason', reason, { shouldValidate: true })}>
+            {reason}
           </Chip>
         ))}
       </div>
@@ -66,7 +57,7 @@ export function ReasonForm({
       />
       <div className={styles.buttons}>
         <Button type="submit" disabled={saving}>
-          {saving ? t('verification.saving') : t(`verification.${action}Yes`, { name })}
+          {saving ? t('verification.saving') : submitLabel}
         </Button>
         <Button variant="secondary" disabled={saving} onClick={onCancel}>
           {t('verification.cancel')}

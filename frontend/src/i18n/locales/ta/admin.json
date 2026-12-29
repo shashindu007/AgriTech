@@ -13,6 +13,7 @@
     "verification": "Verification",
     "reports": "Reports",
     "listings": "Listings",
+    "products": "Dealer products",
     "waiting_one": "{{count}} waiting",
     "waiting_other": "{{count}} waiting"
   },
@@ -261,7 +262,9 @@
       "ORDER_DATE_CONFIRMED": "Collection date confirmed",
       "ORDER_QUANTITY_ENTERED": "Final quantity entered",
       "ORDER_COMPLETED": "Order completed",
-      "ORDER_CANCELLED": "Order cancelled"
+      "ORDER_CANCELLED": "Order cancelled",
+      "PRODUCT_APPROVED": "Product approved",
+      "PRODUCT_REJECTED": "Product refused"
     }
   },
   "trades": {
@@ -526,5 +529,50 @@
       "searchButton": "Search",
       "empty": "No listings found"
     }
+  },
+  "products": {
+    "title": "Dealer products",
+    "intro": "Check each product before farmers can see it. Approve only permitted supplies with correct details.",
+    "loading": "Loading products…",
+    "loadError": "The products could not be loaded.",
+    "empty": "No products are waiting",
+    "list": "Products",
+    "pages": "Pages of products",
+    "since": "Waiting since {{date}}",
+    "field": {
+      "business": "Business name",
+      "dealer": "Dealer",
+      "brand": "Brand",
+      "package": "Package",
+      "price": "Price for one package",
+      "stock": "Stock",
+      "description": "Description"
+    },
+    "stock": {
+      "IN_STOCK": "In stock",
+      "LOW": "Low stock",
+      "OUT": "Out of stock"
+    },
+    "photos": "Photos of the product",
+    "photo": "Photo {{number}} of {{name}}",
+    "noPhotos": "The dealer added no photos.",
+    "notVerified": "This dealer is not verified now. Farmers will not see the product until the dealer is verified again.",
+    "own": "This is your own product. Another administrator has to decide it.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "confirmApprove": "Approve {{name}}? Farmers can see it then.",
+    "approveYes": "Yes, approve",
+    "rejectTitle": "Reject {{name}}?",
+    "rejectYes": "Reject {{name}}",
+    "quickReason": {
+      "notPermitted": "This product is not permitted here.",
+      "details": "The details are not correct or not complete.",
+      "photo": "The photo does not show this product."
+    },
+    "done": {
+      "approve": "{{name}} is approved.",
+      "reject": "{{name}} is rejected."
+    },
+    "stale": "This product changed or was decided already. The list is up to date now."
   }
 }

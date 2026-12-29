@@ -23,6 +23,8 @@ const MODERATION_NEWS = [
   'LISTING_HIDDEN',
   'LISTING_REMOVED',
   'LISTING_SHOWN_AGAIN',
+  'PRODUCT_APPROVED',
+  'PRODUCT_REJECTED',
 ] as const
 const GUIDANCE_NEWS = ['PUBLISHED', 'SENT_BACK'] as const
 const ORDER_NEWS = [
@@ -90,7 +92,10 @@ export function notificationText(
       if (!news) return { title: t('other'), text: t('open') }
       return {
         title: t(`MODERATION.${news}.title`),
-        text: withCrop(params.reason ?? t(`MODERATION.${news}.text`)),
+        // About a listing or about a product of a dealer
+        text: [params.product, withCrop(params.reason ?? t(`MODERATION.${news}.text`))]
+          .filter(Boolean)
+          .join(' · '),
       }
     }
     case 'WEATHER_ALERT': {

@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import lk.agritech.connect.inputshop.ProductToReview;
 import lk.agritech.connect.inputshop.internal.domain.ProductStatus;
 import lk.agritech.connect.inputshop.internal.domain.StockStatus;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductCategoryResponse;
@@ -32,7 +33,7 @@ public class ProductQueries {
 
 	private static final String SELECT = """
 			select p.id, p.category_id, p.name, p.brand, p.description, p.package_size, p.package_unit_id,
-			       p.price_lkr, p.stock_qty, p.stock_status, p.status, p.version,
+			       p.price_lkr, p.stock_qty, p.stock_status, p.status, p.version, p.dealer_id, p.updated_at,
 			       c.name_en as category_en, c.name_si as category_si, c.name_ta as category_ta,
 			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
 			       array(select f.file_id from product_photos f where f.product_id = p.id
@@ -40,12 +41,13 @@ public class ProductQueries {
 			from input_products p
 			    join product_categories c on c.id = p.category_id
 			    join units u on u.id = p.package_unit_id
-			where p.dealer_id = :dealerId
 			""";
 
-	private static final String LIST = SELECT + "order by p.created_at desc, p.id desc";
+	private static final String OWN = SELECT + "where p.dealer_id = :dealerId ";
 
-	private static final String FIND = SELECT + "and p.id = :id";
+	private static final String LIST = OWN + "order by p.created_at desc, p.id desc";
+
+	private static final String FIND = OWN + "and p.id = :id";
 
 	/** Two changes to one product wait for each other. */
 	private static final String FIND_FOR_UPDATE = FIND + " for update of p";
@@ -67,6 +69,22 @@ public class ProductQueries {
 			    reviewed_by = case when :status = 'PENDING_REVIEW' then null else reviewed_by end,
 			    reviewed_at = case when :status = 'PENDING_REVIEW' then null else reviewed_at end,
 			    version = version + 1, updated_at = now()
+			where id = :id
+			""";
+
+	private static final String WAITING = SELECT + """
+			where p.status = 'PENDING_REVIEW' order by p.updated_at, p.id limit :limit offset :offset
+			""";
+
+	private static final String LOCK_FOR_REVIEW = """
+			select dealer_id, name, status, version from input_products where id = :id for update
+			""";
+
+	/** The new version stops a dealer who still has the product open as it was before. */
+	private static final String REVIEW = """
+			update input_products
+			set status = :status, reviewed_by = :adminId, reviewed_at = now(), version = version + 1,
+			    updated_at = now()
 			where id = :id
 			""";
 
@@ -124,6 +142,35 @@ public class ProductQueries {
 		withDetails(this.jdbc.sql(UPDATE), product).param("id", productId).param("status", status.name()).update();
 	}
 
+	/** Products of all dealers that wait for a review, the longest waiting first. */
+	public List<ProductToReview> findWaiting(int limit, long offset) {
+		return this.jdbc.sql(WAITING)
+			.param("limit", limit)
+			.param("offset", offset)
+			.query((row, number) -> toReview(row))
+			.list();
+	}
+
+	public long countWaiting() {
+		return this.jdbc.sql("select count(*) from input_products where status = 'PENDING_REVIEW'")
+			.query(Long.class)
+			.single();
+	}
+
+	/** What a decision needs. The dealer cannot change the product until it is saved. */
+	public Optional<ReviewRow> lockForReview(long productId) {
+		return this.jdbc.sql(LOCK_FOR_REVIEW)
+			.param("id", productId)
+			.query((row, number) -> new ReviewRow(row.getLong("dealer_id"), row.getString("name"),
+					ProductStatus.valueOf(row.getString("status")), row.getInt("version")))
+			.optional();
+	}
+
+	/** Saves the decision of an administrator. */
+	public void review(long productId, ProductStatus status, long adminId) {
+		this.jdbc.sql(REVIEW).param("id", productId).param("status", status.name()).param("adminId", adminId).update();
+	}
+
 	public boolean photoUsedByAnotherProduct(Collection<Long> fileIds, long productId) {
 		return this.jdbc.sql(PHOTO_USED_BY_ANOTHER)
 			.param("fileIds", fileIds)
@@ -173,6 +220,14 @@ public class ProductQueries {
 				row.getInt("version"), ids(row.getArray("photo_ids")));
 	}
 
+	private static ProductToReview toReview(ResultSet row) throws SQLException {
+		ProductResponse product = product(row);
+		return new ProductToReview(product.id(), product.version(), row.getLong("dealer_id"), product.name(),
+				product.brand(), product.description(), product.category(), product.packageSize(),
+				product.packageUnit(), product.priceLkr(), product.stockQty(), product.stockStatus().name(),
+				row.getTimestamp("updated_at").toInstant(), product.photoIds());
+	}
+
 	/** 50 instead of 50.000, and not 5E+1. */
 	private static BigDecimal withoutZeros(BigDecimal value) {
 		BigDecimal stripped = value.stripTrailingZeros();
@@ -186,6 +241,11 @@ public class ProductQueries {
 	private static TranslatedNames names(ResultSet row, String prefix) throws SQLException {
 		return new TranslatedNames(row.getString(prefix + "_en"), row.getString(prefix + "_si"),
 				row.getString(prefix + "_ta"));
+	}
+
+	/** A product as it is when an administrator decides. */
+	public record ReviewRow(long dealerId, String name, ProductStatus status, int version) {
+
 	}
 
 }

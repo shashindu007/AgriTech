@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Badge, Card, PageHeader, Tile } from '../../../components/ui'
 import { useModerationCounts } from '../api/moderationQueries'
+import { useWaitingProducts } from '../api/productReviewQueries'
 import { useVerificationCounts } from '../api/verificationQueries'
 import styles from './AdminHomePage.module.css'
 
@@ -11,6 +12,7 @@ export function AdminHomePage() {
   const counts = useVerificationCounts().data
   const waiting = (counts?.dealersAndOfficers ?? 0) + (counts?.farmers ?? 0) + (counts?.buyers ?? 0)
   const reports = useModerationCounts().data?.openCases ?? 0
+  const products = useWaitingProducts(0).data?.totalItems ?? 0
   const pages = [
     {
       to: '/admin/verifications',
@@ -23,6 +25,11 @@ export function AdminHomePage() {
       note: reports > 0 ? t('home.waiting', { count: reports }) : undefined,
     },
     { to: '/admin/listings', label: t('home.listings') },
+    {
+      to: '/admin/products',
+      label: t('home.products'),
+      note: products > 0 ? t('home.waiting', { count: products }) : undefined,
+    },
     { to: '/admin/master-lists', label: t('home.masterLists') },
     { to: '/admin/prices', label: t('home.prices') },
     { to: '/admin/guidance', label: t('home.guidance') },

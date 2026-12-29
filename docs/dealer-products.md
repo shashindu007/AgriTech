@@ -1,7 +1,7 @@
-# Products of agro-dealers (ATC-078)
+# Products of agro-dealers (ATC-078, ATC-084)
 
 Module `inputshop`, owner Gayash. A dealer lists supplies on **My products** (`/my-products`). An administrator
-checks every product before farmers see it (ATC-084, not built yet).
+checks every product on **Dealer products** (`/admin/products`) before farmers see it.
 
 | Endpoint | Who | What |
 |----------|-----|------|
@@ -29,8 +29,23 @@ checks every product before farmers see it (ATC-084, not built yet).
 - **Package:** a unit of weight, volume or pieces, never an area. The price is for one package, in rupees.
 - **Photos:** at most 3, uploaded as `PRODUCT_PHOTO` ([uploads.md](uploads.md)).
 
+## Review by an administrator (ATC-084)
+
+| Endpoint | What |
+|----------|------|
+| `GET /api/admin/products?page=0` | waiting products, 10 per page, the longest waiting first |
+| `POST /api/admin/products/{id}/approve` | needs `version`; the product is `ACTIVE` then |
+| `POST /api/admin/products/{id}/reject` | needs `version` and `reason`; the product is `REJECTED` then |
+
+- The endpoints are in `admin`. The rules are in `inputshop` (`ProductReviewApi`), which does not check who is asking.
+- **409** when the product does not wait any more, when the dealer changed it after the administrator opened the page
+  (the `version` is old), or when it is the administrator's own product.
+- The status, the audit row (`PRODUCT_APPROVED`, `PRODUCT_REJECTED`) and the `MODERATION` notification are saved in one
+  transaction. The reason is kept in the audit history and the notification: the ER diagram has no column for it.
+- A dealer who is not verified now has no business name on the page, and a warning is shown. The product can be decided
+  anyway, because farmers see only products of verified dealers.
+
 ## For the next stories
 
-- ATC-084 sets `status`, `reviewed_by` and `reviewed_at`, tells the dealer the reason and writes the audit history.
 - ATC-080 and ATC-081 show only `ACTIVE` products of dealers who are verified now. `dealer_id` is the user ID.
 - `product_crop_suitability` (ER diagram) has no table yet. It comes with the search by crop (ATC-080).
