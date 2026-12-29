@@ -311,6 +311,19 @@ describe('Sign-up page', () => {
     ).toBeInTheDocument()
   })
 
+  it('says to wait after too many new accounts from one place (ATC-100)', async () => {
+    registerAnswer = () => json(429, { status: 429, code: 'TOO_MANY_REQUESTS' })
+    renderPage()
+    await ready()
+
+    await fillIn()
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(
+      await screen.findByText('Too many attempts. Wait a few minutes and try again.'),
+    ).toBeVisible()
+  })
+
   it('can show the password while typing it', async () => {
     renderPage()
     const password = await screen.findByLabelText('Password')

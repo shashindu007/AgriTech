@@ -6,6 +6,7 @@ import { Alert, Button, Card, Input, PageHeader } from '../../../components/ui'
 import { useRequestResetLink } from '../api/passwordReset'
 import formStyles from '../components/AccountForm.module.css'
 import { invalidFields } from '../components/serverFields'
+import { isTooMany } from '../components/tooMany'
 import {
   resetLinkSchema,
   type PasswordResetErrorKey,
@@ -56,7 +57,11 @@ export function ForgotPasswordPage() {
               {...field('email')}
             />
             {requestLink.isError && !serverSaysInvalid && (
-              <Alert tone="error">{t('errors.requestFailed')}</Alert>
+              <Alert tone="error">
+                {t(
+                  isTooMany(requestLink.error) ? 'errors.tooManyAttempts' : 'errors.requestFailed',
+                )}
+              </Alert>
             )}
             <Button type="submit" withIcon fullWidth disabled={requestLink.isPending}>
               {requestLink.isPending ? t('passwordReset.sending') : t('passwordReset.send')}
