@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Button, Card, EmptyState, PageHeader, Pager } from '../../../components/ui'
 import { isNoAccess } from '../../../lib/queryProblems'
+import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { guidanceLanguage, useGuidanceList } from '../api/queries'
 import { GuidanceFilterPanel } from '../components/GuidanceFilterPanel'
 import { GuidanceStatus } from '../components/GuidanceStatus'
@@ -14,10 +16,12 @@ import styles from './GuidancePages.module.css'
 /**
  * Farming guidance by crop, crop stage and topic (ATC-039). Only published guidance from
  * approved sources is listed, in the order of the work on a farm, each with its source and
- * date (ATC-040). Under the list, a farmer who is not sure is sent to an officer (ATC-044).
+ * date (ATC-040). Under the list, a farmer who is not sure is sent to an officer (ATC-044). An
+ * officer finds their own advice from here (ATC-041).
  */
 export function GuidanceListPage() {
   const { t, i18n } = useTranslation('guidance')
+  const officer = useSessionStore((state) => hasAnyRole(state.user, ['OFFICER']))
   const { filters, setFilter, clearFilters, hasFilters } = useGuidanceFilters()
 
   // The page number belongs to one set of filters: new filters start again at page 1
@@ -33,6 +37,11 @@ export function GuidanceListPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('page.title')} subtitle={t('page.intro')} />
+      {officer && (
+        <Link to="/guidance/mine" className={styles.mine}>
+          {t('mine.title')}
+        </Link>
+      )}
       <GuidanceFilterPanel
         filters={filters}
         onChange={setFilter}

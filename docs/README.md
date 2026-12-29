@@ -16,6 +16,7 @@
 | `audit.md`              | Audit history: how a module records a change, and which changes are recorded |
 | `crop-photos.md`       | Photos of crops, farm work and harvests: limits, endpoints, who sees them |
 | `finance.md`            | Farm finance: expense totals from the `crop_cycle_summary` view, the finance endpoints |
+| `guidance.md`           | Farming guidance: who writes, reviews and publishes it, and the steps |
 | `outside-services.md`   | What users see when weather, map, photos or email do not work, and how a page keeps old data |
 | `performance.md`        | Targets for speed, the last results, the load test, and how to find a slow query |
 | `testing.md`           | How to write backend tests (`@IntegrationTest`, `@ModuleTest`, coverage report) and run the browser tests |

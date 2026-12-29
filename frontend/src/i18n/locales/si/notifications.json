@@ -178,5 +178,9 @@
   },
   "PRICE_ALERT": {
     "title": "මිල දැනුම්දීම"
+  },
+  "GUIDANCE_REVIEW": {
+    "PUBLISHED": "ඔබේ උපදෙස ප්‍රකාශ කර ඇත",
+    "SENT_BACK": "ඔබේ උපදෙස ආපසු එවා ඇත"
   }
 }
