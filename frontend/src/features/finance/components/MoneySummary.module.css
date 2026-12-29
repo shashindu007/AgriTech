@@ -75,6 +75,7 @@
 .number {
   flex: none;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .crop {
@@ -90,6 +91,7 @@
 }
 
 @media (min-width: 600px) {
+  .fields,
   .totals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

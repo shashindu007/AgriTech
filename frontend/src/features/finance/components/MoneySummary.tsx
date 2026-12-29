@@ -119,12 +119,16 @@ export function MoneySummary({ summary }: Readonly<{ summary: Summary }>) {
             {
               header: t('summary.costs'),
               align: 'end',
-              cell: (row) => formatRupees(row.costLkr ?? 0),
+              cell: (row) => (
+                <span className={styles.number}>{formatRupees(row.costLkr ?? 0)}</span>
+              ),
             },
             {
               header: t('summary.income'),
               align: 'end',
-              cell: (row) => formatRupees(row.incomeLkr ?? 0),
+              cell: (row) => (
+                <span className={styles.number}>{formatRupees(row.incomeLkr ?? 0)}</span>
+              ),
             },
             { header: t('result.title'), align: 'end', cell: (row) => resultText(row.resultLkr) },
           ]}
