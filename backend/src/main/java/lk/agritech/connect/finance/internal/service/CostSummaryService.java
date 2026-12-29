@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CostSummaryService {
 
 	/** Largest first; the same amount keeps the order of the category list. */
-	private static final Comparator<CategoryCost> LARGEST_FIRST = Comparator
+	static final Comparator<CategoryCost> LARGEST_FIRST = Comparator
 		.comparing(CategoryCost::amountLkr, Comparator.reverseOrder())
 		.thenComparing(CategoryCost::category);
 
