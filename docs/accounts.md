@@ -130,6 +130,7 @@ accountsApi.approveVerification(requestId, adminId);
 accountsApi.rejectVerification(requestId, adminId, reason); // the user sees the reason
 accountsApi.removeVerification(requestId, adminId, reason); // takes an approved badge back
 accountsApi.findVerified(userIds, "BUYER"); // who gets a badge on a screen
+accountsApi.findApprovedDealer(userId); // the business farmers may see, empty when suspended or not approved
 ```
 
 - An administrator opens a document with `GET /api/shared/files/{id}`.

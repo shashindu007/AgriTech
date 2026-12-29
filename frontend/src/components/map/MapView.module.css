@@ -6,8 +6,7 @@
   border-radius: var(--radius-card);
   background: var(--color-ground);
   overflow: hidden;
-  
-/* Leaflet's buttons have a high z-index. Inside the map only, or they cover the phone menu */
+  /* Leaflet's buttons have a high z-index. Inside the map only, or they cover the phone menu */
   isolation: isolate;
 }
 
