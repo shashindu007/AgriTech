@@ -17,7 +17,9 @@ import jakarta.validation.constraints.Size;
  * @param priceAvg average price in rupees, or empty
  * @param reason why the price is corrected, kept in the audit history
  */
-public record CorrectPriceRequest(@NotBlank(message = "Choose a unit.") String unit,
+public record CorrectPriceRequest(
+		@NotBlank(message = "Choose a unit.") @Size(max = CreatePriceRequest.NAME_MAX,
+				message = CreatePriceRequest.LONG_NAME) String unit,
 		@Schema(nullable = true) BigDecimal priceMin, @Schema(nullable = true) BigDecimal priceMax,
 		@Schema(nullable = true) BigDecimal priceAvg,
 		@NotBlank(message = "Say why the price is corrected.") @Size(max = 300,

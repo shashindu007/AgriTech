@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lk.agritech.connect.prices.internal.domain.PriceType;
 
 /**
@@ -22,12 +23,20 @@ import lk.agritech.connect.prices.internal.domain.PriceType;
  * @param priceMax highest price in rupees, or empty
  * @param priceAvg average price in rupees, or empty
  */
-public record CreatePriceRequest(@NotBlank(message = "Choose a price source.") String sourceCode,
+public record CreatePriceRequest(
+		@NotBlank(message = "Choose a price source.") @Size(max = NAME_MAX, message = LONG_NAME) String sourceCode,
 		@NotNull(message = "Enter the report date.") LocalDate reportDate,
-		@NotBlank(message = "Choose a crop.") String crop, @Schema(nullable = true) String variety,
-		@NotBlank(message = "Choose a market.") String market,
+		@NotBlank(message = "Choose a crop.") @Size(max = NAME_MAX, message = LONG_NAME) String crop,
+		@Schema(nullable = true) @Size(max = NAME_MAX, message = LONG_NAME) String variety,
+		@NotBlank(message = "Choose a market.") @Size(max = NAME_MAX, message = LONG_NAME) String market,
 		@NotNull(message = "Choose a price type.") PriceType priceType,
-		@NotBlank(message = "Choose a unit.") String unit, @Schema(nullable = true) BigDecimal priceMin,
-		@Schema(nullable = true) BigDecimal priceMax, @Schema(nullable = true) BigDecimal priceAvg) {
+		@NotBlank(message = "Choose a unit.") @Size(max = NAME_MAX, message = LONG_NAME) String unit,
+		@Schema(nullable = true) BigDecimal priceMin, @Schema(nullable = true) BigDecimal priceMax,
+		@Schema(nullable = true) BigDecimal priceAvg) {
+
+	/** The longest name in our lists. */
+	public static final int NAME_MAX = 150;
+
+	public static final String LONG_NAME = "Use at most 150 characters.";
 
 }
