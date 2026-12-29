@@ -52,6 +52,13 @@
     "confirmYes": "Yes, remove",
     "confirmNo": "Keep it"
   },
+  "told": {
+    "PLANNED": "We will tell you in the app at this time.",
+    "SWITCHED_OFF": "Reminders are switched off, so we will not tell you.",
+    "SENT": "We told you in the app: {{time}}",
+    "NOT_SENT": "We did not tell you, because reminders were switched off.",
+    "settings": "Notification settings"
+  },
   "form": {
     "newTitle": "New reminder",
     "editTitle": "Change the reminder",
