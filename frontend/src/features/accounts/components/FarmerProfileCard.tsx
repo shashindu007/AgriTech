@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FocusBox } from '../../../components/layout/FocusBox'
 import { Alert, Button, Card } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
 import { useFarmerProfile, useRequestFarmerVerification } from '../api/farmerProfile'
@@ -15,6 +16,7 @@ export function FarmerProfileCard({ accountName }: Readonly<{ accountName: strin
   const ask = useRequestFarmerVerification()
   const lists = useRegisterFormOptions()
   const [editing, setEditing] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
 
   if (farmer.isPending) {
     return <p role="status">{t('farmer.loading')}</p>
@@ -33,49 +35,61 @@ export function FarmerProfileCard({ accountName }: Readonly<{ accountName: strin
   }
 
   const saved = farmer.data
-  if (editing || saved === null) {
-    return (
-      <Card title={t('farmer.title')} className={styles.card}>
-        <FarmerProfileForm
-          accountName={accountName}
-          profile={saved}
-          onDone={() => setEditing(false)}
-          onCancel={saved ? () => setEditing(false) : undefined}
-        />
-      </Card>
-    )
+  const formOpen = editing || saved === null
+  const edit = () => {
+    setJustSaved(false)
+    setEditing(true)
   }
-
-  const details = saved.profile
+  const finish = () => {
+    setJustSaved(true)
+    setEditing(false)
+  }
+  const details = saved?.profile
   const district = lists.data?.districts?.find(({ id }) => id === details?.districtId)
   const notGiven = t('buyer.notGiven')
   return (
     <>
-      <Card title={t('farmer.title')}>
-        <dl className={styles.details}>
-          <dt>{t('register.district')}</dt>
-          <dd>{nameIn(district, i18n.language) || '…'}</dd>
-          <dt>{t('farmer.village')}</dt>
-          <dd>{details?.village ?? notGiven}</dd>
-          <dt>{t('farmer.phone')}</dt>
-          <dd>{details?.phone ?? notGiven}</dd>
-          <dt>{t('farmer.farmingSince')}</dt>
-          <dd>{details?.farmingSince ?? notGiven}</dd>
-          <dt>{t('farmer.about')}</dt>
-          <dd>{details?.about ?? notGiven}</dd>
-        </dl>
-        <p className={styles.text}>{t('farmer.privateHint')}</p>
-        <Button variant="secondary" onClick={() => setEditing(true)}>
-          {t('buyer.edit')}
-        </Button>
-      </Card>
-      <OwnVerificationCard
-        role="FARMER"
-        verification={saved.verification}
-        hasPhone={Boolean(details?.phone)}
-        ask={ask}
-        onAddPhone={() => setEditing(true)}
-      />
+      <FocusBox shown={formOpen}>
+        {formOpen ? (
+          <Card title={t('farmer.title')} className={styles.card}>
+            <FarmerProfileForm
+              accountName={accountName}
+              profile={saved}
+              onDone={finish}
+              onCancel={saved ? () => setEditing(false) : undefined}
+            />
+          </Card>
+        ) : (
+          <Card title={t('farmer.title')}>
+            {justSaved && <Alert tone="success">{t('profile.saved')}</Alert>}
+            <dl className={styles.details}>
+              <dt>{t('register.district')}</dt>
+              <dd>{nameIn(district, i18n.language) || '…'}</dd>
+              <dt>{t('farmer.view.village')}</dt>
+              <dd>{details?.village ?? notGiven}</dd>
+              <dt>{t('farmer.view.phone')}</dt>
+              <dd>{details?.phone ?? notGiven}</dd>
+              <dt>{t('farmer.view.farmingSince')}</dt>
+              <dd>{details?.farmingSince ?? notGiven}</dd>
+              <dt>{t('farmer.view.about')}</dt>
+              <dd>{details?.about ?? notGiven}</dd>
+            </dl>
+            <p className={styles.text}>{t('farmer.privateHint')}</p>
+            <Button variant="secondary" onClick={edit}>
+              {t('buyer.edit')}
+            </Button>
+          </Card>
+        )}
+      </FocusBox>
+      {!formOpen && (
+        <OwnVerificationCard
+          role="FARMER"
+          verification={saved.verification}
+          hasPhone={Boolean(details?.phone)}
+          ask={ask}
+          onAddPhone={edit}
+        />
+      )}
     </>
   )
 }

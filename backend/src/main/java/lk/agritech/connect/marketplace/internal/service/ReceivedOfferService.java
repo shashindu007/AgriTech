@@ -37,13 +37,16 @@ public class ReceivedOfferService {
 
 	private final ApplicationEventPublisher events;
 
+	private final MarketplaceAuditTrail audit;
+
 	ReceivedOfferService(ListingQueries listings, ListingPhotoQueries photos, OfferQueries offers, AccountsApi accounts,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, MarketplaceAuditTrail audit) {
 		this.photos = photos;
 		this.listings = listings;
 		this.offers = offers;
 		this.accounts = accounts;
 		this.events = events;
+		this.audit = audit;
 	}
 
 	/**
@@ -76,6 +79,7 @@ public class ReceivedOfferService {
 			.orElseThrow(() -> new NotFoundException("Offer"));
 		checkCanAnswer(offer, revisionNo);
 		this.offers.answer(offerId, OfferStatus.REJECTED);
+		this.audit.offerRejected(offer);
 		this.events.publishEvent(new OfferRejected(offerId, offer.listingId(), farmerId, offer.buyerId()));
 		return new AnsweredOfferResponse(offerId, OfferStatus.REJECTED, null);
 	}

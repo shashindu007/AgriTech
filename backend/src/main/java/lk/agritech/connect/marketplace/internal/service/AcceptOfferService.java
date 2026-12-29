@@ -29,13 +29,16 @@ public class AcceptOfferService {
 
 	private final ApplicationEventPublisher events;
 
+	private final MarketplaceAuditTrail audit;
+
 	AcceptOfferService(OfferQueries offers, ListingQueries listings, ListingStockService stock, OrderQueries orders,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, MarketplaceAuditTrail audit) {
 		this.offers = offers;
 		this.listings = listings;
 		this.stock = stock;
 		this.orders = orders;
 		this.events = events;
+		this.audit = audit;
 	}
 
 	/**
@@ -63,6 +66,7 @@ public class AcceptOfferService {
 		this.stock.sell(listingId, farmerId, offer.quantity());
 		this.offers.answer(offerId, OfferStatus.ACCEPTED);
 		long orderId = this.orders.insert(offerId);
+		this.audit.offerAccepted(offer, orderId);
 		this.events.publishEvent(new OfferAccepted(offerId, listingId, farmerId, offer.buyerId(), orderId));
 		return new AnsweredOfferResponse(offerId, OfferStatus.ACCEPTED, orderId);
 	}

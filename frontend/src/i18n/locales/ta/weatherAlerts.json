@@ -9,6 +9,7 @@
     },
     "crops": "Crops that may be affected:",
     "place": "This is the forecast for {{district}} town, not for your exact plot.",
+    "plotPlace": "This is the forecast for the area of {{plot}}.",
     "notCertain": "Forecasts can change. This is a possible risk, not an official warning.",
     "credit": "Weather data by Open-Meteo.com",
     "updated": "Updated:",
