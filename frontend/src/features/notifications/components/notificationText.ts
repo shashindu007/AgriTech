@@ -93,6 +93,20 @@ export function notificationText(
         text: withCrop(params.reason ?? t(`MODERATION.${news}.text`)),
       }
     }
+    case 'WEATHER_ALERT': {
+      const risk = nameIn(
+        { nameEn: params.riskEn, nameSi: params.riskSi, nameTa: params.riskTa },
+        language,
+      )
+      if (!risk || !params.date) return { title: t('WEATHER_ALERT.title'), text: t('open') }
+      const more = Number(params.moreCrops) || 0
+      const crops = more > 0 ? t('WEATHER_ALERT.moreCrops', { crop, count: more }) : crop
+      return {
+        // With the day and not "today": the message is still in the list next week
+        title: `${risk}: ${formatReportDate(params.date)}`,
+        text: [params.farm, crops].filter(Boolean).join(' · '),
+      }
+    }
     case 'PRICE_ALERT': {
       if (!crop || !params.price || !params.reportDate) {
         return { title: t('PRICE_ALERT.title'), text: t('open') }
@@ -123,8 +137,6 @@ export function notificationText(
         text: [params.title, params.reason].filter(Boolean).join(' · '),
       }
     }
-    case 'WEATHER_ALERT':
-      return { title: t('WEATHER_ALERT.title'), text: t('open') }
     default:
       return { title: t('other'), text: t('open') }
   }

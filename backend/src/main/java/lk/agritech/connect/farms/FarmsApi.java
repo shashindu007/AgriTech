@@ -64,4 +64,12 @@ public interface FarmsApi {
 	 */
 	Map<Long, PlotPlace> findPlotPlaces(Collection<Long> plotIds);
 
+	/**
+	 * The farm and the farmer of each of these plots (ATC-038). An archived plot is left
+	 * out. Only for background jobs that tell the farmer something: never send who a
+	 * farmer is to another user.
+	 * @return owner by plot ID
+	 */
+	Map<Long, PlotOwner> findPlotOwners(Collection<Long> plotIds);
+
 }

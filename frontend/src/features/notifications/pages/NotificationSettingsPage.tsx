@@ -57,6 +57,7 @@ function SettingsForm({
   const { register, handleSubmit, formState } = useForm<Choices>({
     values: {
       CROP_REMINDER: isOn('CROP_REMINDER'),
+      WEATHER_ALERT: isOn('WEATHER_ALERT'),
       PRICE_ALERT: isOn('PRICE_ALERT'),
       OFFER_UPDATE: isOn('OFFER_UPDATE'),
       ORDER_STATUS: isOn('ORDER_STATUS'),
