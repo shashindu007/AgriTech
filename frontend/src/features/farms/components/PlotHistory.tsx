@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button } from '../../../components/ui'
+import { Alert, Button, CardSubheading } from '../../../components/ui'
 import { formatArea } from '../../../lib/area'
 import { formatUpdatedAt } from '../../../lib/format'
 import { usePlotChanges, type FarmFormOptions, type PlotChange } from '../api/queries'
@@ -58,9 +58,9 @@ export function PlotHistory({ plotId, plotName, lists }: Readonly<PlotHistoryPro
 
   return (
     <section className={styles.history} aria-labelledby={headingId}>
-      <h4 id={headingId} className={styles.title}>
+      <CardSubheading id={headingId} className={styles.title}>
         {t('history.title', { name: plotName })}
-      </h4>
+      </CardSubheading>
       {history.isPending && <p className={styles.note}>{t('history.loading')}</p>}
       {history.isError && (
         <Alert tone="error">

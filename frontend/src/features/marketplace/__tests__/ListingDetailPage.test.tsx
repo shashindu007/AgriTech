@@ -7,6 +7,7 @@ import i18n from '../../../i18n'
 import { daysAfter, todayInSriLanka } from '../../../lib/format'
 import type { FoundListing } from '../api/queries'
 import { marketplaceRoutes } from '../routes'
+import { accessibilityProblems } from '../../../test/axe'
 
 // Made-up listing
 const beans: FoundListing = {
@@ -113,6 +114,7 @@ describe('listing details (ATC-059)', () => {
     expect(screen.getByText('Asking price')).toBeInTheDocument()
     expect(screen.getByText('Rs 180.50')).toBeInTheDocument()
     expect(screen.getByText('for 1 Kilogram')).toBeInTheDocument()
+    expect(await accessibilityProblems()).toEqual([])
   })
 
   it('leaves out what the farmer did not say, and marks what is not harvested yet', async () => {

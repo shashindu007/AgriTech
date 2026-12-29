@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { usePreferencesStore } from '../../../stores/preferences'
 import type { MarketPrice, PriceFilterOptions, PriceList } from '../api/queries'
 import { ReferencePricesPage } from '../pages/ReferencePricesPage'
+import { accessibilityProblems } from '../../../test/axe'
 
 const beans: MarketPrice = {
   id: 1,
@@ -120,6 +121,7 @@ describe('Reference prices page', () => {
     expect(screen.getByText(/A reference price, not an offer/)).toBeInTheDocument()
     await screen.findByText('Beans', inList)
     expect(document.body.textContent).not.toMatch(/live|real-time/i)
+    expect(await accessibilityProblems()).toEqual([])
   })
 
   it('labels every date card as reference prices, never as an asking price or offer', async () => {
@@ -212,7 +214,7 @@ describe('Reference prices page', () => {
     await screen.findByText('Beans', inList)
     // Only the date cards; the price trend card has a heading too
     const dates = screen
-      .getAllByRole('heading', { level: 3 })
+      .getAllByRole('heading', { level: 2 })
       .map((heading) => heading.textContent)
       .filter((text) => text !== 'Price trend')
     expect(dates).toEqual(['Wed 14 Oct', 'Tue 13 Oct'])

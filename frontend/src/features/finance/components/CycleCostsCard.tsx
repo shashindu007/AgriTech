@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Badge, Card } from '../../../components/ui'
+import { Badge, Card, CardSubheading } from '../../../components/ui'
 import { formatReportDate, formatRupees } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import type { CycleCosts } from '../api/queries'
@@ -60,9 +60,9 @@ export function CycleCostsCard({ cycle }: Readonly<CycleCostsCardProps>) {
               </>
             )}
           </p>
-          <h4 id={listId} className={styles.heading}>
+          <CardSubheading id={listId} className={styles.heading}>
             {t('cycle.byKind')}
-          </h4>
+          </CardSubheading>
           <ul className={styles.kinds} aria-labelledby={listId}>
             {(cycle.categories ?? []).map(({ category = 'OTHER', amountLkr = 0 }) => {
               const percent = percentOf(amountLkr, total)

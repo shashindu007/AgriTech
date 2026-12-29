@@ -200,13 +200,17 @@ describe('Filters and sorting of the Market page (ATC-058)', () => {
     act(() => onlineManager.setOnline(false))
     optionsAnswer = () => Promise.reject(new TypeError('Failed to fetch'))
     const opened = openAt('/market')
-    expect(await screen.findAllByText('This list could not be loaded.')).toHaveLength(3)
+    expect(
+      await screen.findAllByText('This list could not be loaded. Reload the page to try again.'),
+    ).toHaveLength(3)
     expect(screen.getByLabelText('Crop')).toBeDisabled()
 
     optionsAnswer = () => json(200, options)
     act(() => onlineManager.setOnline(true))
     await opened
-    expect(screen.queryByText('This list could not be loaded.')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('This list could not be loaded. Reload the page to try again.'),
+    ).not.toBeInTheDocument()
   })
 
   it('shows Sinhala names in the lists', async () => {

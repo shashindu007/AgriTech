@@ -52,7 +52,7 @@ export function AdminPricesPage() {
         marketId: options.markets.find((market) => market.value === saved.market)?.id,
       },
     }))
-    correctionCard.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    correctionCard.current?.scrollIntoView?.({ block: 'start' })
   }
 
   return (

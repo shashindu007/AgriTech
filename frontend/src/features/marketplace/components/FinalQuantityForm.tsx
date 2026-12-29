@@ -5,6 +5,7 @@ import { Button, Input, Tile } from '../../../components/ui'
 import { formatRupees } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import type { Order } from '../api/queries'
 import { offerTotal } from '../schemas/offerSchemas'
 import {
@@ -40,6 +41,7 @@ export function FinalQuantityForm({
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<FinalQuantityValues>({
     resolver: zodResolver(finalQuantitySchema({ agreed, counted: order.unitKind === 'COUNT' })),
@@ -56,7 +58,11 @@ export function FinalQuantityForm({
       : t(`offer.error.${errorKey}`)
   }
   const markRefused = () =>
-    setError('finalQuantity', { message: 'notAccepted' satisfies FinalQuantityErrorKey })
+    markRefusedFields(
+      { setError, getFieldState },
+      ['finalQuantity'],
+      'notAccepted' satisfies FinalQuantityErrorKey,
+    )
 
   return (
     <form

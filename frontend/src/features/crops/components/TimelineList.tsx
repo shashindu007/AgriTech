@@ -17,7 +17,7 @@ type TimelineListProps = {
 export function TimelineList({ title, items, now, empty }: Readonly<TimelineListProps>) {
   if (items.length === 0 && !empty) return null
   return (
-    <Card title={title}>
+    <Card title={title} headingLevel={3}>
       {items.length === 0 ? (
         <p className={styles.empty}>{empty}</p>
       ) : (

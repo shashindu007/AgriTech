@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Badge } from '../../../components/ui'
+import { Badge, CardSubheading } from '../../../components/ui'
 import { formatRupees } from '../../../lib/format'
 import type { CycleCosts } from '../api/queries'
 import styles from './CycleResult.module.css'
@@ -32,7 +32,7 @@ export function CycleResult({ cycle }: Readonly<CycleResultProps>) {
   return (
     <div className={styles.result}>
       <div className={styles.head}>
-        <h4 className={styles.heading}>{t('result.title')}</h4>
+        <CardSubheading className={styles.heading}>{t('result.title')}</CardSubheading>
         <Badge>{t('result.estimate')}</Badge>
       </div>
       {result == null ? (

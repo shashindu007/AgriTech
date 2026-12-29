@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { UnitSelect } from '../../../components/form'
-import { Alert, Button, Input, Select } from '../../../components/ui'
+import { Alert, Button, CardSubheading, Input, Select } from '../../../components/ui'
 import { CROP_CATEGORIES, type Crop, type SaveCropRequest } from '../api/queries'
 import { cropSchema, type CropFormValues } from '../schemas/masterListSchemas'
 import styles from './MasterListForm.module.css'
@@ -54,7 +54,7 @@ export function CropForm({ title, crop, onSave, onCancel }: CropFormProps) {
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate aria-label={title}>
-      <h4 className={styles.title}>{title}</h4>
+      <CardSubheading className={styles.title}>{title}</CardSubheading>
       <Input
         label={t('form.nameEn')}
         autoComplete="off"

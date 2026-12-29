@@ -63,7 +63,7 @@ export function PreviousCropsPage() {
               {t('history.planted', { year })}
             </h2>
             {cycles.map((cycle) => (
-              <CropCycleCard key={cycle.id} cycle={cycle} />
+              <CropCycleCard key={cycle.id} cycle={cycle} headingLevel={3} />
             ))}
           </section>
         ))}

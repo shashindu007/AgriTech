@@ -7,6 +7,7 @@ import i18n from '../../../i18n'
 import { usePreferencesStore } from '../../../stores/preferences'
 import type { Forecast, WeatherWarning } from '../api/queries'
 import { WeatherPage } from '../pages/WeatherPage'
+import { accessibilityProblems } from '../../../test/axe'
 
 const districts = [
   { id: 4, nameEn: 'Kandy', nameSi: 'මහනුවර', active: true },
@@ -143,6 +144,7 @@ describe('Weather page', () => {
     expect(valueOf(today, 'Chance of rain')).toBe('75 %')
     expect(valueOf(today, 'Strongest wind')).toBe('10.4 km/h')
     expect(valueOf(today, 'Average humidity')).toBe('89 %')
+    expect(await accessibilityProblems()).toEqual([])
   })
 
   it('says "Not available" for a missing value, never 0', async () => {

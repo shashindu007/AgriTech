@@ -7,6 +7,7 @@ import { todayInSriLanka } from '../../../lib/format'
 import { usePreferencesStore } from '../../../stores/preferences'
 import type { CropCycle, Expense, FarmActivity, Harvest, Plot } from '../api/queries'
 import { MyCropsPage } from '../pages/MyCropsPage'
+import { accessibilityProblems } from '../../../test/axe'
 
 // Made-up crops and plots only (docs/rules/README.md)
 const northField: Plot = { id: 9, farmId: 1, name: 'North Field' }
@@ -188,6 +189,7 @@ describe('My crops page (ATC-016)', () => {
     expect(card.getByText('Mon 1 Mar 2021')).toBeInTheDocument()
     expect(card.getByText('Expected harvest (not actual)')).toBeInTheDocument()
     expect(card.getByText('1,250.5 Kilogram')).toBeInTheDocument()
+    expect(await accessibilityProblems()).toEqual([])
   })
 
   it('plans a crop, sends empty fields as null and closes the form', async () => {
@@ -284,7 +286,10 @@ describe('My crops page (ATC-016)', () => {
 
   it.each([
     [400, 'The server did not accept the form. Check the fields and try again.'],
-    [404, 'This crop or plot was not found. It may have been removed.'],
+    [
+      404,
+      'This crop or plot was not found. It may have been removed. Reload the page to see your crops.',
+    ],
     [409, 'This crop is finished, so its plan cannot be changed.'],
     [500, 'The crop could not be saved. Check your internet connection and try again.'],
   ])('keeps the form open and says why a save failed (%i)', async (status, text) => {
@@ -695,7 +700,10 @@ describe('Farm work (ATC-018)', () => {
 
   it.each([
     [409, 'This crop is finished, so no work can be added.'],
-    [404, 'This crop or plot was not found. It may have been removed.'],
+    [
+      404,
+      'This crop or plot was not found. It may have been removed. Reload the page to see your crops.',
+    ],
     [500, 'The work could not be saved. Check your internet connection and try again.'],
   ])('says why the work was not saved (%i)', async (status, text) => {
     saveAnswer = () => json(status, { status })

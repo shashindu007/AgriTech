@@ -128,7 +128,7 @@ describe('My reminders (ATC-036)', () => {
     expect(late.getByText('Watering')).toBeInTheDocument()
     expect(late.getByText('Test beans · North Field · Every 3 days')).toBeInTheDocument()
     expect((await group('Next 7 days')).getByText('Buy seeds')).toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 3 })[0]).toHaveTextContent('Late')
+    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('Late')
     expect(screen.queryByText(/already done or was removed/)).not.toBeInTheDocument()
   })
 

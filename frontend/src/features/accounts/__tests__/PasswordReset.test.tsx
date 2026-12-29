@@ -127,7 +127,11 @@ describe('Forgotten password (ATC-003)', () => {
     await userEvent.clear(screen.getByLabelText('New password'))
     await userEvent.clear(screen.getByLabelText('New password again'))
     await chooseNewPassword('chilli2027garden', 'chilli2027gardem')
-    expect(await screen.findByText('The two passwords are not the same.')).toBeVisible()
+    expect(
+      await screen.findByText(
+        'The two passwords are not the same. Enter the same password in both.',
+      ),
+    ).toBeVisible()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

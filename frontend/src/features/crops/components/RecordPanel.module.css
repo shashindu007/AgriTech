@@ -6,9 +6,14 @@
   gap: var(--space-4);
 }
 
-.panel p,
+.panel p {
+  margin: 0;
+}
+
 .title {
   margin: 0;
+  font-size: var(--text-body);
+  font-weight: 700;
 }
 
 .list {

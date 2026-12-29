@@ -7,6 +7,7 @@ import { App } from './App'
 import { useSessionStore } from '../stores/session'
 import { createQueryClient } from './queryClient'
 import { routes } from './router'
+import { accessibilityProblems } from '../test/axe'
 
 // Feature pages load data (for example /prices). The server answers with empty lists: no farms,
 // plots, reminders or weather alerts, and an empty page for everything else.
@@ -247,6 +248,45 @@ describe('App layout and pages', () => {
 
     expect(screen.getByRole('link', { name: 'Skip to the page' })).toHaveAttribute('href', '#main')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
+  })
+
+  it.each([
+    ['FARMER', '/'],
+    ['FARMER', '/farm'],
+    ['FARMER', '/farm/crops'],
+    ['FARMER', '/farm/reminders'],
+    ['BUYER', '/market'],
+    ['BUYER', '/market/terms'],
+    ['FARMER', '/prices'],
+    ['FARMER', '/guidance'],
+    ['ADMIN', '/admin'],
+  ])('has no accessibility mistakes (%s, %s)', async (role, path) => {
+    signInAs(role)
+    renderAt(path)
+    await screen.findByRole('heading', { level: 1 })
+
+    expect(await accessibilityProblems()).toEqual([])
+  })
+
+  it('moves the focus to a page that opens, and names the browser tab', async () => {
+    renderAt('/')
+    expect(document.body).toHaveFocus()
+    expect(document.title).toBe('Home · AgriTech Connect')
+
+    await userEvent.click(menuLink(phoneMenu(), 'Prices')!)
+
+    expect(screen.getByRole('main')).toHaveFocus()
+    expect(document.title).toBe('Reference prices · AgriTech Connect')
+  })
+
+  it('keeps the focus when only the filters in the address change', async () => {
+    const router = renderAt('/market')
+    const field = await screen.findByRole('searchbox')
+    field.focus()
+
+    await act(() => router.navigate('/market?page=2'))
+
+    expect(field).toHaveFocus()
   })
 
   it('logo goes back to Home', async () => {

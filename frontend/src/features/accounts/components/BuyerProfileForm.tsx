@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Input } from '../../../components/ui'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import { useSaveBuyerProfile, type BuyerProfile } from '../api/buyerProfile'
 import { useRegisterFormOptions } from '../api/registration'
 import {
@@ -41,6 +42,7 @@ export function BuyerProfileForm({
     register: field,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchemas.BUYER),
@@ -64,10 +66,10 @@ export function BuyerProfileForm({
       {
         onSuccess: onDone,
         onError: (error) => {
-          for (const invalid of invalidFields(error)) {
-            const name = FIELDS.find((known) => known === invalid) ?? 'fullName'
-            setError(name, { message: 'serverInvalid' })
-          }
+          const names = invalidFields(error).map(
+            (invalid) => FIELDS.find((known) => known === invalid) ?? 'fullName',
+          )
+          markRefusedFields({ setError, getFieldState }, names, 'serverInvalid')
         },
       },
     )

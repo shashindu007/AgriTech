@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button, Input } from '../../../components/ui'
 import { daysAfter, todayInSriLanka } from '../../../lib/format'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import {
   COLLECTION_MAX_DAYS,
   collectionDateSchema,
@@ -35,6 +36,7 @@ export function CollectionDateForm({
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<CollectionDateValues>({
     resolver: zodResolver(collectionDateSchema(today)),
@@ -42,7 +44,11 @@ export function CollectionDateForm({
   })
   const errorKey = errors.collectionDate?.message as CollectionDateErrorKey | undefined
   const markRefused = () =>
-    setError('collectionDate', { message: 'dateInvalid' satisfies CollectionDateErrorKey })
+    markRefusedFields(
+      { setError, getFieldState },
+      ['collectionDate'],
+      'dateInvalid' satisfies CollectionDateErrorKey,
+    )
 
   return (
     <form

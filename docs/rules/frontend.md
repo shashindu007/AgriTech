@@ -71,7 +71,8 @@ features/marketplace/
 
 ## Phone first and accessibility
 - Design for the phone first. No sideways scrolling.
-- Everything works with a keyboard. Contrast meets the design system.
+- Everything works with a keyboard. Contrast meets the design system. The rules and the automatic check
+  for a new page are in [accessibility.md](../accessibility.md).
 
 ## Tests
 - Vitest + React Testing Library for components and screens.

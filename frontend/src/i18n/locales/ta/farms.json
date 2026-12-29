@@ -166,7 +166,7 @@
     "unitRequired": "Choose a unit.",
     "farmNameTaken": "You already have a farm with this name. Use another name.",
     "plotNameTaken": "This farm already has a plot with this name. Use another name.",
-    "serverInvalid": "Check this field.",
+    "serverInvalid": "The server did not accept this. Check it and try again.",
     "notFound": "This farm or plot no longer exists. The list has been updated.",
     "saveFailed": "It could not be saved. Check your internet connection and try again.",
     "latitudeRange": "Enter a latitude in Sri Lanka, from 5.8 to 9.95.",

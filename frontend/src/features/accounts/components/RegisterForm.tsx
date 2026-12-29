@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { Alert, Button, Card, Input } from '../../../components/ui'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import {
   useRegister,
   useRegisterFormOptions,
@@ -78,6 +79,7 @@ export function RegisterForm() {
     register: field,
     handleSubmit,
     setError,
+    getFieldState,
     clearErrors,
     formState: { errors },
   } = useForm<RegisterFormValues>({
@@ -91,12 +93,12 @@ export function RegisterForm() {
         void navigate(`/sign-in?registered=${needsApproval(kind) ? 'waiting' : '1'}`),
       onError: (error) => {
         if (error instanceof ApiError && error.status === 409) {
-          setError('email', { message: 'emailTaken' })
+          markRefusedFields({ setError, getFieldState }, ['email'], 'emailTaken')
         } else {
-          for (const invalid of invalidFields(error)) {
-            const name = FIELDS.find((known) => known === invalid) ?? 'fullName'
-            setError(name, { message: 'serverInvalid' })
-          }
+          const names = invalidFields(error).map(
+            (invalid) => FIELDS.find((known) => known === invalid) ?? 'fullName',
+          )
+          markRefusedFields({ setError, getFieldState }, names, 'serverInvalid')
         }
       },
     })
