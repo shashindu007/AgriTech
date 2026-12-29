@@ -12,6 +12,7 @@ import lk.agritech.connect.IntegrationTest;
 import lk.agritech.connect.crops.CropCyclesApi;
 import lk.agritech.connect.farms.FarmsApi;
 import lk.agritech.connect.farms.FarmsTestData;
+import lk.agritech.connect.notifications.NotificationsApi;
 import lk.agritech.connect.shared.security.AccessTokenIssuer;
 import lk.agritech.connect.weather.internal.client.OpenMeteoClient;
 import lk.agritech.connect.weather.internal.client.WeatherSourceException;
@@ -43,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -391,10 +393,10 @@ class WeatherAlertsApiTests {
 	void aMessageThatFailsDeletesNothingAndIsSentByTheNextRun() {
 		check("62.5", "0", "0");
 		this.jdbc.update("delete from notifications");
+		NotificationsApi failing = mock(NotificationsApi.class);
+		given(failing.send(any())).willThrow(new IllegalArgumentException("made-up problem"));
 		AlertNotificationService broken = new AlertNotificationService(this.alertQueries, this.cropCycles,
-				this.farmsApi, (notification) -> {
-					throw new IllegalArgumentException("made-up problem");
-				}, this.transactionManager);
+				this.farmsApi, failing, this.transactionManager);
 
 		assertThatIllegalStateException().isThrownBy(broken::sendNew);
 

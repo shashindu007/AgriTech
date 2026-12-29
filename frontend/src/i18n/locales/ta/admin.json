@@ -8,6 +8,7 @@
     "weather": "Weather warnings",
     "dataStatus": "Data status",
     "auditLog": "Audit history",
+    "trades": "Offer and order history",
     "verification": "Verification",
     "reports": "Reports",
     "listings": "Listings",
@@ -171,6 +172,7 @@
     "removedUser": "a removed account",
     "reason": "Reason:",
     "showValues": "Show before and after",
+    "wholeHistory": "See the whole offer and order",
     "field": "Field",
     "before": "Before",
     "after": "After",
@@ -200,7 +202,80 @@
       "REPORTS_DISMISSED": "Reports dismissed",
       "LISTING_HIDDEN": "Listing hidden",
       "LISTING_SHOWN_AGAIN": "Listing shown again",
-      "LISTING_REMOVED": "Listing removed"
+      "LISTING_REMOVED": "Listing removed",
+      "OFFER_SENT": "Offer sent",
+      "OFFER_CHANGED": "Offer changed",
+      "OFFER_WITHDRAWN": "Offer withdrawn",
+      "OFFER_ACCEPTED": "Offer accepted",
+      "OFFER_REJECTED": "Offer rejected",
+      "OFFER_EXPIRED": "Offer expired",
+      "OFFER_ENDED": "Offer closed by the system",
+      "ORDER_CREATED": "Order created",
+      "ORDER_DATE_SUGGESTED": "Collection date suggested",
+      "ORDER_DATE_CONFIRMED": "Collection date confirmed",
+      "ORDER_QUANTITY_ENTERED": "Final quantity entered",
+      "ORDER_COMPLETED": "Order completed",
+      "ORDER_CANCELLED": "Order cancelled"
+    }
+  },
+  "trades": {
+    "title": "Offer and order history",
+    "intro": "See step by step what happened to one offer and its order, and who did it.",
+    "find": "Find an offer or order",
+    "kindLabel": "What do you have?",
+    "kind": {
+      "orders": "An order number",
+      "offers": "An offer number"
+    },
+    "number": "Number",
+    "numberHint": "For example 12.",
+    "show": "Show the history",
+    "error": {
+      "number": "Enter a whole number above 0."
+    },
+    "loading": "Loading the history…",
+    "loadError": "The history could not be loaded. Check your internet connection and try again.",
+    "noAccessTitle": "Only administrators can see this history",
+    "notFound": {
+      "orders": "There is no order {{id}}",
+      "offers": "There is no offer {{id}}"
+    },
+    "notFoundText": "Check the number, and whether it is the number of an order or of an offer.",
+    "offer": "Offer {{id}}",
+    "order": "Order {{id}}",
+    "orderNone": "Order",
+    "notAccepted": "None: the offer was not accepted",
+    "person": "{{name}} (user {{id}})",
+    "role": {
+      "farmer": "Farmer (sells)",
+      "buyer": "Buyer"
+    },
+    "by": {
+      "farmer": "Farmer {{name}}",
+      "buyer": "Buyer {{name}}"
+    },
+    "steps": "What happened",
+    "emptyTitle": "No recorded steps",
+    "notRecorded": "Steps are recorded since this page was added. Earlier steps are missing.",
+    "private": "What people wrote in notes and cancel reasons is not shown here.",
+    "was": "(was {{value}})",
+    "field": {
+      "pricePerUnit": "Price",
+      "quantity": "Quantity",
+      "total": "Total",
+      "expiresAt": "Open until",
+      "collectionDate": "Collection date",
+      "notes": "Notes"
+    },
+    "notes": {
+      "NONE": "None",
+      "GIVEN": "With notes",
+      "CHANGED": "Notes changed"
+    },
+    "because": {
+      "LISTING_REMOVED": "The listing was removed.",
+      "FARMER_SUSPENDED": "The farmer's account was suspended.",
+      "BUYER_SUSPENDED": "The buyer's account was suspended."
     }
   },
   "verification": {

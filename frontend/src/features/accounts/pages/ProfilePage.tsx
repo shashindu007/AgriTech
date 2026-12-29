@@ -40,6 +40,9 @@ export function ProfilePage() {
       {hasAnyRole(user, ['FARMER']) && <FarmerProfileCard accountName={user?.fullName ?? ''} />}
       {hasAnyRole(user, ['BUYER']) && <BuyerProfileCard accountName={user?.fullName ?? ''} />}
       <PrivacyCard />
+      <p className={styles.switch}>
+        <Link to="/notifications/settings">{t('profile.notifications')}</Link>
+      </p>
     </div>
   )
 }

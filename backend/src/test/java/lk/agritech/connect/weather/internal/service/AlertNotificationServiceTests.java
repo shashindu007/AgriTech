@@ -16,6 +16,8 @@ import lk.agritech.connect.farms.FarmsApi;
 import lk.agritech.connect.farms.PlotOwner;
 import lk.agritech.connect.notifications.NewNotification;
 import lk.agritech.connect.notifications.NotificationType;
+import lk.agritech.connect.notifications.NotificationsApi;
+import lk.agritech.connect.notifications.SendResult;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 import lk.agritech.connect.weather.internal.domain.AlertCondition;
 import lk.agritech.connect.weather.internal.repository.AlertQueries;
@@ -27,6 +29,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
@@ -57,11 +60,13 @@ class AlertNotificationServiceTests {
 		AlertQueries alerts = mock(AlertQueries.class);
 		CropCyclesApi crops = mock(CropCyclesApi.class);
 		FarmsApi farms = mock(FarmsApi.class);
+		NotificationsApi notifications = mock(NotificationsApi.class);
 		// 30 Dec in Sri Lanka, still 29 Dec in UTC
 		given(alerts.findAllOpen(TODAY)).willReturn(this.open);
 		given(crops.findAllActive()).willReturn(this.active);
 		given(farms.findPlotOwners(anyCollection())).willReturn(this.owners);
-		this.service = new AlertNotificationService(alerts, crops, farms, this::send,
+		given(notifications.send(any())).willAnswer((call) -> send(call.getArgument(0)));
+		this.service = new AlertNotificationService(alerts, crops, farms, notifications,
 				mock(PlatformTransactionManager.class),
 				Clock.fixed(Instant.parse("2026-12-29T20:00:00Z"), ZoneOffset.UTC));
 	}
@@ -157,11 +162,12 @@ class AlertNotificationServiceTests {
 		assertThat(this.sent).extracting(NewNotification::userId).containsExactly(2L);
 	}
 
-	private void send(NewNotification notification) {
+	private SendResult send(NewNotification notification) {
 		if (notification.userId() == this.failingUser) {
 			throw new IllegalArgumentException("made-up problem");
 		}
 		this.sent.add(notification);
+		return SendResult.SENT;
 	}
 
 	/** One crop on this plot. The cycle has the ID of the plot. */

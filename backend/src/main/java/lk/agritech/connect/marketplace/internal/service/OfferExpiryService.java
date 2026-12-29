@@ -18,9 +18,12 @@ public class OfferExpiryService {
 
 	private final ApplicationEventPublisher events;
 
-	OfferExpiryService(OfferQueries offers, ApplicationEventPublisher events) {
+	private final MarketplaceAuditTrail audit;
+
+	OfferExpiryService(OfferQueries offers, ApplicationEventPublisher events, MarketplaceAuditTrail audit) {
 		this.offers = offers;
 		this.events = events;
+		this.audit = audit;
 	}
 
 	/**
@@ -29,7 +32,7 @@ public class OfferExpiryService {
 	 */
 	@Transactional
 	public void expireOver() {
-		this.offers.expireOver();
+		this.audit.offersExpired(this.offers.expireOver());
 	}
 
 	/**

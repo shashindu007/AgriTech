@@ -45,9 +45,12 @@ public class OfferService {
 
 	private final ApplicationEventPublisher events;
 
-	OfferService(OfferQueries offers, ApplicationEventPublisher events) {
+	private final MarketplaceAuditTrail audit;
+
+	OfferService(OfferQueries offers, ApplicationEventPublisher events, MarketplaceAuditTrail audit) {
 		this.offers = offers;
 		this.events = events;
+		this.audit = audit;
 	}
 
 	/**
@@ -70,12 +73,13 @@ public class OfferService {
 		BigDecimal total = OfferRules.total(request.pricePerUnit(), request.quantity());
 		check(request, listing, total);
 		Instant expiresAt = OfferRules.endOf(request.lastDay());
-		this.offers.expireOld(listingId, buyerId);
-		long offerId = this.offers
-			.insert(new NewOffer(listingId, buyerId, request.pricePerUnit(), request.quantity(), total, expiresAt,
-					request.notes()))
+		this.audit.offersExpired(this.offers.expireOld(listingId, buyerId));
+		NewOffer offer = new NewOffer(listingId, buyerId, request.pricePerUnit(), request.quantity(), total, expiresAt,
+				request.notes());
+		long offerId = this.offers.insert(offer)
 			.orElseThrow(() -> new ApiException(ErrorCode.OFFER_EXISTS,
 					"You already have an open offer on this listing. Change or withdraw that one."));
+		this.audit.offerSent(offerId, offer);
 		this.events.publishEvent(new OfferSubmitted(offerId, listingId, listing.farmerId(), buyerId));
 		return new OfferResponse(offerId, listingId, request.pricePerUnit(), request.quantity(), listing.unit(), total,
 				expiresAt, request.notes(), OfferStatus.PENDING, 1);
@@ -137,10 +141,12 @@ public class OfferService {
 		if (isSame(offer, request, expiresAt)) {
 			return toResponse(offer);
 		}
-		if (!this.offers.change(offerId, new NewOffer(listingId, buyerId, request.pricePerUnit(), request.quantity(),
-				total, expiresAt, request.notes()))) {
+		NewOffer changed = new NewOffer(listingId, buyerId, request.pricePerUnit(), request.quantity(), total,
+				expiresAt, request.notes());
+		if (!this.offers.change(offerId, changed)) {
 			throw closed();
 		}
+		this.audit.offerChanged(offer, changed);
 		this.events
 			.publishEvent(new OfferUpdated(offerId, listingId, offer.farmerId(), buyerId, offer.revisionNo() + 1));
 		return new OfferResponse(offerId, listingId, request.pricePerUnit(), request.quantity(), offer.unit(), total,
@@ -159,6 +165,7 @@ public class OfferService {
 		if (!this.offers.withdraw(offerId)) {
 			throw closed();
 		}
+		this.audit.offerWithdrawn(offerId, buyerId);
 		this.events.publishEvent(new OfferWithdrawn(offerId, offer.listingId(), offer.farmerId(), buyerId));
 		// Read again: a change at the same moment may have been saved first
 		return this.offers.find(offerId, buyerId).map(OfferService::toResponse).orElseThrow();
