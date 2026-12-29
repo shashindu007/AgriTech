@@ -38,6 +38,12 @@ class CropCyclesApiService implements CropCyclesApi {
 			.toList();
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public long countActive() {
+		return this.cycles.countActive();
+	}
+
 	private static ActiveCrop toActiveCrop(CropCycleRow cycle) {
 		return new ActiveCrop(cycle.id(), cycle.plotId(), cycle.cropId(), cycle.crop(), cycle.stage().name());
 	}

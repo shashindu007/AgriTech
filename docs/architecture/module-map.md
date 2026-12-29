@@ -17,7 +17,7 @@ own service, but today it is just a Java package.
 | `crops`         | E3 (+036) | 016-025, 036                              | Gayash, Kalshan                   | shared, accounts, farms, notifications |
 | `finance`       | E4        | 026-030 (+072 listener)                   | Winuka                            | shared, accounts, farms, crops, marketplace events |
 | `weather`       | E5        | 031-035, 037, 038                         | Kalshan                           | shared, accounts, farms, crops, notifications |
-| `guidance`      | E6        | 039-046, 116                              | Kalshan                           | shared, accounts |
+| `guidance`      | E6        | 039-046, 116                              | Kalshan                           | shared, accounts, notifications |
 | `prices`        | E7        | 047-053                                   | Kalshan                           | shared, accounts, notifications |
 | `marketplace`   | E8, E9    | 054-076                                   | Gayash (+073 Kalshan, 075 Winuka) | shared, accounts, farms, crops, notifications |
 | `inputshop`     | E10       | 077-084                                   | Gayash, Winuka, Kalshan           | shared, accounts, notifications |
@@ -45,9 +45,9 @@ form cycles, which `ModularityTests` rejects:
         \          |        |        |          |
          crops ----+        |        |          |
            |                |        |          |
-         farms        notifications -+          |
-           |                |                   |
-        accounts -----------+-------------------+
+         farms        notifications -+----------+
+           |                |
+        accounts -----------+
            |
          shared
 ```

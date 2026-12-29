@@ -7,15 +7,13 @@ import styles from './ForecastResult.module.css'
 
 type ForecastResultProps = {
   forecast: Forecast
-  /** The chosen district in the screen's language */
-  districtName: string
 }
 
 /**
- * A forecast with its place, period, update time and source. An old forecast is clearly
+ * A forecast with its period, update time and source. An old forecast is clearly
  * marked, because the weather may have changed since.
  */
-export function ForecastResult({ forecast, districtName }: Readonly<ForecastResultProps>) {
+export function ForecastResult({ forecast }: Readonly<ForecastResultProps>) {
   const { t } = useTranslation('weather')
   const days = forecast.days ?? []
   const first = days[0]?.date
@@ -34,7 +32,6 @@ export function ForecastResult({ forecast, districtName }: Readonly<ForecastResu
         </Alert>
       )}
       <div className={styles.about}>
-        <h2>{t('result.title', { district: districtName })}</h2>
         <p>
           {t('result.period', { from: formatReportDate(first), to: formatReportDate(last) })}{' '}
           {t('result.estimate')}

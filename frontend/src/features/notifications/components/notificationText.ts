@@ -24,6 +24,7 @@ const MODERATION_NEWS = [
   'LISTING_REMOVED',
   'LISTING_SHOWN_AGAIN',
 ] as const
+const GUIDANCE_NEWS = ['PUBLISHED', 'SENT_BACK'] as const
 const ORDER_NEWS = [
   'AWAITING_CONFIRMATION',
   'READY_FOR_COLLECTION',
@@ -90,6 +91,14 @@ export function notificationText(
       return {
         title: t(`MODERATION.${news}.title`),
         text: withCrop(params.reason ?? t(`MODERATION.${news}.text`)),
+      }
+    }
+    case 'GUIDANCE_REVIEW': {
+      const news = GUIDANCE_NEWS.find((known) => known === params.result)
+      if (!news) return { title: t('other'), text: t('open') }
+      return {
+        title: t(`GUIDANCE_REVIEW.${news}`),
+        text: [params.title, params.reason].filter(Boolean).join(' · '),
       }
     }
     case 'WEATHER_ALERT':

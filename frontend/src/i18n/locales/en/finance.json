@@ -41,6 +41,24 @@
       "income": "Not known yet. Save the income of this crop to see an estimate."
     }
   },
+  "harvest": {
+    "title": "Expected and actual harvest",
+    "expected": "You expected",
+    "harvested": "You harvested",
+    "harvestedSoFar": "Harvested so far",
+    "bar": "Harvested, compared with what you expected",
+    "more": "{{amount}} more than expected",
+    "less": "{{amount}} less than expected",
+    "same": "The same as expected",
+    "lessSoFar": "{{amount}} still to reach what you expected",
+    "lost": "{{amount}} of the harvest was lost.",
+    "missing": {
+      "NO_EXPECTATION": "Not known. You did not save an expected harvest for this crop.",
+      "NO_HARVEST": "No harvest saved yet. Save each harvest in My crops to compare.",
+      "NO_HARVEST_FINISHED": "No harvest was saved for this crop, so there is nothing to compare.",
+      "DIFFERENT_UNITS": "Some harvests were saved in another kind of unit, such as pieces and not kilograms. They cannot be compared."
+    }
+  },
   "status": {
     "ACTIVE": "Growing",
     "COMPLETED": "Finished",

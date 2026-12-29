@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../../../app/queryClient'
 import { formatUpdatedAt } from '../../../lib/format'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { accessibilityProblems } from '../../../test/axe'
 import type { Reminder } from '../api/reminderQueries'
 import { RemindersPage } from '../pages/RemindersPage'
 
@@ -145,10 +146,43 @@ describe('My reminders (ATC-036)', () => {
     expect(await screen.findByText('This work is already done or was removed.')).toBeInTheDocument()
   })
 
+  it('says if and when we tell the farmer (ATC-089)', async () => {
+    open = [
+      {
+        ...watering,
+        dueAt: '2026-01-10T00:30:00Z',
+        notice: { state: 'SENT', sentAt: '2026-01-10T00:31:00Z' },
+      },
+      { ...buySeeds, notice: { state: 'PLANNED', sentAt: null } },
+    ]
+    renderPage()
+
+    expect((await group('Late')).getByText(/^We told you in the app:.*6:01 am$/)).toBeVisible()
+    expect(
+      (await group('Next 7 days')).getByText('We will tell you in the app at this time.'),
+    ).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Notification settings' })).not.toBeInTheDocument()
+    expect(await accessibilityProblems()).toEqual([])
+  })
+
+  it.each([
+    ['SWITCHED_OFF', /switched off, so we will not tell you/],
+    ['NOT_SENT', /because reminders were switched off/],
+  ] as const)('shows the way to the settings when it is %s (ATC-089)', async (state, text) => {
+    open = [{ ...buySeeds, notice: { state, sentAt: null } }]
+    renderPage()
+
+    expect(await screen.findByText(text)).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Notification settings' })).toHaveAttribute(
+      'href',
+      '/notifications/settings',
+    )
+  })
+
   it('shows the weather only beside open work with a plot in use (ATC-037)', async () => {
     open = [{ ...watering, districtId: 4 }, buySeeds]
-    const TaskWeather = ({ districtId, dueAt }: { districtId: number; dueAt: string }) => (
-      <p>{`Weather of ${districtId} for ${dueAt}`}</p>
+    const TaskWeather = ({ plotId, dueAt }: { plotId: number; dueAt: string }) => (
+      <p>{`Weather of ${plotId} for ${dueAt}`}</p>
     )
     render(
       <QueryClientProvider client={createQueryClient()}>
@@ -159,7 +193,9 @@ describe('My reminders (ATC-036)', () => {
     )
 
     const late = await group('Late')
-    expect(late.getByText(`Weather of 4 for ${watering.dueAt}`)).toBeInTheDocument()
+    expect(
+      late.getByText(`Weather of ${watering.plotId} for ${watering.dueAt}`),
+    ).toBeInTheDocument()
     await click('Show finished work')
     expect(await screen.findByText('Old work')).toBeInTheDocument()
     expect(screen.getAllByText(/^Weather of/)).toHaveLength(1)

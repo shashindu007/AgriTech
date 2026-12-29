@@ -21,6 +21,46 @@
     "older": "Older",
     "status": "Page {{page}} of {{total}}"
   },
+  "settings": {
+    "back": "Back to notifications",
+    "link": "Notification settings",
+    "title": "Notification settings",
+    "intro": "Choose what we tell you about in the app. Everything is on until you switch it off.",
+    "loadErrorTitle": "Your settings could not be loaded",
+    "chooseTitle": "Tell me about",
+    "group": {
+      "farm": "My farm",
+      "trade": "Buying and selling"
+    },
+    "type": {
+      "CROP_REMINDER": {
+        "name": "Farm work reminders",
+        "about": "When it is time for work you planned, such as watering."
+      },
+      "OFFER_UPDATE": {
+        "name": "Offers",
+        "about": "When an offer is made, changed or answered, and when it is about to end."
+      },
+      "ORDER_STATUS": {
+        "name": "Orders",
+        "about": "When the other person sets a date, enters the quantity, or cancels."
+      },
+      "VERIFICATION_RESULT": {
+        "name": "Your verification",
+        "about": "When your request is approved or refused."
+      },
+      "MODERATION": {
+        "name": "Messages from an administrator",
+        "about": "When a listing is hidden, you get a warning, or your report was reviewed."
+      }
+    },
+    "save": "Save my choices",
+    "saving": "Saving…",
+    "saved": "Your choices are saved.",
+    "notSaved": "Your choices were not saved. Check your internet connection and try again.",
+    "alwaysTitle": "Always on",
+    "alwaysText": "This news is about your own account, so you cannot switch it off."
+  },
   "open": "Open it to see what changed.",
   "other": "There is news for you",
   "CROP_REMINDER": {
@@ -138,5 +178,9 @@
   },
   "PRICE_ALERT": {
     "title": "Price alert"
+  },
+  "GUIDANCE_REVIEW": {
+    "PUBLISHED": "Your advice is published",
+    "SENT_BACK": "Your advice was sent back"
   }
 }

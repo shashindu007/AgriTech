@@ -1,14 +1,15 @@
-// Review and publish guidance by an administrator (ATC-042): write a draft, send it for review,
-// publish it or send it back, correct or archive published guidance. Types come from the
+// Write and review guidance. Administrators (ATC-042) and officers (ATC-041) write a draft and send
+// it for review; only administrators publish it, send it back, correct or archive it. Types come from the
 // backend's OpenAPI description, never written by hand.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'
 import {
-  ADMIN_GUIDANCE_PATH,
-  adminGuidanceKeys,
+  DESK_PATHS,
+  deskKeys,
   guidanceKeys,
   type AdminGuidanceArticle,
+  type GuidanceDesk,
 } from './queries'
 
 export type SaveGuidanceArticle = components['schemas']['SaveGuidanceArticleRequest']
@@ -20,7 +21,6 @@ export type TranslateGuidanceArticle = components['schemas']['TranslateGuidanceA
  * Sinhala safety article needs its wording checked first (ATC-046).
  */
 export type GuidanceAction =
-  | { action: 'submit' }
   | { action: 'publish'; safetyWordingChecked?: boolean }
   | { action: 'send-back'; reason: string }
   | { action: 'archive'; reason: string }
@@ -29,35 +29,35 @@ export type GuidanceAction =
  * After a change: the saved article is shown at once, and the lists are asked again. Farmers'
  * lists too, as publishing, correcting and archiving change what they see.
  */
-function useAfterChange() {
+function useAfterChange(desk: GuidanceDesk) {
   const queryClient = useQueryClient()
   return (article: AdminGuidanceArticle) => {
     if (article.id !== undefined) {
-      queryClient.setQueryData(adminGuidanceKeys.article(article.id), article)
+      queryClient.setQueryData(deskKeys.article(desk, article.id), article)
     }
     return Promise.all([
-      queryClient.invalidateQueries({ queryKey: adminGuidanceKeys.all }),
+      queryClient.invalidateQueries({ queryKey: deskKeys.all }),
       queryClient.invalidateQueries({ queryKey: guidanceKeys.all }),
     ])
   }
 }
 
 /** Saves a new draft. */
-export function useCreateGuidanceArticle() {
-  const afterChange = useAfterChange()
+export function useCreateGuidanceArticle(desk: GuidanceDesk) {
+  const afterChange = useAfterChange(desk)
   return useMutation({
     mutationFn: (article: SaveGuidanceArticle) =>
-      api.post<AdminGuidanceArticle>(ADMIN_GUIDANCE_PATH, article),
+      api.post<AdminGuidanceArticle>(DESK_PATHS[desk], article),
     onSuccess: afterChange,
   })
 }
 
 /** Changes a draft, or corrects an article in review before it is published. */
-export function useUpdateGuidanceArticle(id: number) {
-  const afterChange = useAfterChange()
+export function useUpdateGuidanceArticle(desk: GuidanceDesk, id: number) {
+  const afterChange = useAfterChange(desk)
   return useMutation({
     mutationFn: (article: SaveGuidanceArticle) =>
-      api.put<AdminGuidanceArticle>(`${ADMIN_GUIDANCE_PATH}/${id}`, article),
+      api.put<AdminGuidanceArticle>(`${DESK_PATHS[desk]}/${id}`, article),
     onSuccess: afterChange,
   })
 }
@@ -68,24 +68,24 @@ export function useUpdateGuidanceArticle(id: number) {
  */
 export function useTranslateGuidanceArticle(id: number) {
   const queryClient = useQueryClient()
-  const afterChange = useAfterChange()
+  const afterChange = useAfterChange('admin')
   return useMutation({
     mutationFn: (translation: TranslateGuidanceArticle) =>
-      api.post<AdminGuidanceArticle>(`${ADMIN_GUIDANCE_PATH}/${id}/translations`, translation),
+      api.post<AdminGuidanceArticle>(`${DESK_PATHS.admin}/${id}/translations`, translation),
     onSuccess: afterChange,
     onError: (error) =>
       error instanceof ApiError && error.status === 409
-        ? queryClient.invalidateQueries({ queryKey: adminGuidanceKeys.article(id) })
+        ? queryClient.invalidateQueries({ queryKey: deskKeys.article('admin', id) })
         : undefined,
   })
 }
 
 /** Corrects published guidance, with the reason. It stays published. */
 export function useCorrectGuidanceArticle(id: number) {
-  const afterChange = useAfterChange()
+  const afterChange = useAfterChange('admin')
   return useMutation({
     mutationFn: (correction: CorrectGuidanceArticle) =>
-      api.post<AdminGuidanceArticle>(`${ADMIN_GUIDANCE_PATH}/${id}/correct`, correction),
+      api.post<AdminGuidanceArticle>(`${DESK_PATHS.admin}/${id}/correct`, correction),
     onSuccess: afterChange,
   })
 }
@@ -100,12 +100,21 @@ function stepBody(step: GuidanceAction) {
     : undefined
 }
 
-/** Sends for review, publishes, sends back or archives an article. */
+/** Sends a draft for review. */
+export function useSubmitGuidanceArticle(desk: GuidanceDesk, id: number) {
+  const afterChange = useAfterChange(desk)
+  return useMutation({
+    mutationFn: () => api.post<AdminGuidanceArticle>(`${DESK_PATHS[desk]}/${id}/submit`),
+    onSuccess: afterChange,
+  })
+}
+
+/** Publishes, sends back or archives an article. Only for administrators. */
 export function useGuidanceAction(id: number) {
-  const afterChange = useAfterChange()
+  const afterChange = useAfterChange('admin')
   return useMutation({
     mutationFn: (step: GuidanceAction) =>
-      api.post<AdminGuidanceArticle>(`${ADMIN_GUIDANCE_PATH}/${id}/${step.action}`, stepBody(step)),
+      api.post<AdminGuidanceArticle>(`${DESK_PATHS.admin}/${id}/${step.action}`, stepBody(step)),
     onSuccess: afterChange,
   })
 }
