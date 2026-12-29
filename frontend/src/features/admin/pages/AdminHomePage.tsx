@@ -28,6 +28,7 @@ export function AdminHomePage() {
     { to: '/admin/guidance', label: t('home.guidance') },
     { to: '/admin/announcements', label: t('home.announcements') },
     { to: '/admin/weather', label: t('home.weather') },
+    { to: '/admin/statistics', label: t('home.statistics') },
     { to: '/admin/data-status', label: t('home.dataStatus') },
     { to: '/admin/audit-logs', label: t('home.auditLog') },
   ]

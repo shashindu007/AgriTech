@@ -23,6 +23,8 @@ export const adminRoutes: RouteObject[] = [
     path: 'master-lists',
     lazy: lazyPage(() => import('./pages/MasterListsPage'), 'MasterListsPage'),
   },
+  // How the platform is used (ATC-096)
+  { path: 'statistics', lazy: lazyPage(() => import('./pages/StatisticsPage'), 'StatisticsPage') },
   // Whether prices and weather are fresh (ATC-094)
   { path: 'data-status', lazy: lazyPage(() => import('./pages/DataStatusPage'), 'DataStatusPage') },
   // Who changed what, when and why (ATC-097)
