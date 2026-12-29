@@ -78,3 +78,26 @@ The API sends it as `resultLkr`.
 - Income saved without a crop is in no result.
 
 Each crop on **What my crops cost** shows it below the income, in words ("Rs 500 less than you spent").
+
+## Money summary and printing (ATC-030)
+
+The page **My money summary** (`/farm/summary`), linked from the costs and income pages, shows the
+costs and income between two days, for all crops or one: costs by kind, income by type, the estimated
+result and a row for each crop. The days and the crop are in the address, so a reload shows the same.
+
+| Endpoint | What it gives |
+|---|---|
+| `GET /api/finance/summary?from=&to=&cropCycleId=` | Totals of these days, first and last day included. At most 5 years; 404 when the crop is not mine |
+
+- The view **`farm_money_entries`** has one row for each cost and each income. The database adds the
+  rows up, so a long period is as light as a short one.
+- A cost has no farmer, only a crop cycle. The service passes in the farmer's own cycles, also those
+  on removed plots.
+- `resultLkr` is null while there is no cost or no income in these days, as in ATC-028.
+- Income without a crop has its own row, and is left out when one crop is chosen.
+
+**Printing** uses the browser's own print window, which can also save a PDF. No PDF library, and no
+file on our server. `styles/print.css` sets A4 and has two classes for every page: `no-print` (only on
+the screen) and `print-only` (only on paper). The menus, cards and tables have their own `@media print`
+rules, so any page prints without the menus. The paper shows the name of the farmer, the days, the
+day it was printed, and that it is an estimate and not an official document.
