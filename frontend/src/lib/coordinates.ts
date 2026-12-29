@@ -1,13 +1,13 @@
 // A place that somebody typed or picked on a map: the plot of a farmer (ATC-011) and the shop of a
 // dealer (ATC-077).
+import { SRI_LANKA_BOX } from '../components/map/mapSettings'
 
 /** A plain number such as 2, 2.5 or .5: digits with at most one decimal point. */
 export const NUMBER_PATTERN = /^(\d+\.?\d*|\.\d+)$/
 
-/** A box around Sri Lanka and its islands, the same as on the server (SriLanka) */
 const SRI_LANKA = {
-  latitude: { min: 5.8, max: 9.95, problem: 'latitudeRange' },
-  longitude: { min: 79.4, max: 82, problem: 'longitudeRange' },
+  latitude: { ...SRI_LANKA_BOX.latitude, problem: 'latitudeRange' },
+  longitude: { ...SRI_LANKA_BOX.longitude, problem: 'longitudeRange' },
 } as const
 
 export type CoordinateProblem = 'latitudeRange' | 'longitudeRange' | 'locationIncomplete'

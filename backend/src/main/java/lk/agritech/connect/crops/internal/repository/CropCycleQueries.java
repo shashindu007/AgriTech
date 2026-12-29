@@ -49,6 +49,8 @@ public class CropCycleQueries {
 
 	private static final String LIST_ACTIVE = SELECT_CYCLES + "where c.status = 'ACTIVE' order by c.id";
 
+	private static final String COUNT_ACTIVE = "select count(*) from crop_cycles where status = 'ACTIVE'";
+
 	private static final String FIND = SELECT_CYCLES + "where c.id = :id";
 
 	private static final String INSERT = """
@@ -113,6 +115,11 @@ public class CropCycleQueries {
 	/** The active cycles of all farmers, for background jobs (ATC-034). */
 	public List<CropCycleRow> listActive() {
 		return this.jdbc.sql(LIST_ACTIVE).query(CropCycleQueries::row).list();
+	}
+
+	/** How many crops all farmers grow now (ATC-096). */
+	public long countActive() {
+		return this.jdbc.sql(COUNT_ACTIVE).query(Long.class).single();
 	}
 
 	/** Any cycle with this ID. The caller checks that its plot is the farmer's. */

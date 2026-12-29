@@ -11,6 +11,7 @@ import {
   ADMIN_ROLES,
   BUY_ROLES,
   FARM_ROLES,
+  OFFICER_ROLES,
   ORDER_ROLES,
   SHOP_ROLES,
   WEATHER_ROLES,
@@ -112,8 +113,20 @@ export function HomePage() {
             link={t('home.openShop')}
           />
         )}
-        {hasAnyRole(user, ['OFFICER']) && (
-          <LinkCard title={t('home.guidanceTitle')} to="/guidance" link={t('home.openGuidance')} />
+        {hasAnyRole(user, OFFICER_ROLES) && (
+          <>
+            <LinkCard
+              title={t('home.myAdviceTitle')}
+              text={t('home.myAdviceText')}
+              to="/guidance/mine"
+              link={t('home.openMyAdvice')}
+            />
+            <LinkCard
+              title={t('home.guidanceTitle')}
+              to="/guidance"
+              link={t('home.openGuidance')}
+            />
+          </>
         )}
         {hasAnyRole(user, ADMIN_ROLES) && (
           <LinkCard title={t('home.adminTitle')} to="/admin" link={t('home.openAdmin')} />

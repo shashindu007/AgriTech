@@ -15,8 +15,8 @@ import styles from './TaskWeather.module.css'
 const TASK_VALUES = ['rainChance', 'rain', 'tempMax', 'wind'] as const
 
 type TaskWeatherProps = {
-  /** The district of the task's plot. Its main town is used until ATC-031. */
-  districtId: number
+  /** The plot of the task */
+  plotId: number
   /** When the work is planned, as the server sends it */
   dueAt: string
 }
@@ -25,22 +25,32 @@ type TaskWeatherProps = {
  * The forecast beside a planned task (ATC-037). It gives numbers and says how sure they are, never
  * that a day is safe or good: the farmer decides. A problem here never stops the task itself.
  */
-export function TaskWeather({ districtId, dueAt }: Readonly<TaskWeatherProps>) {
+export function TaskWeather({ plotId, dueAt }: Readonly<TaskWeatherProps>) {
   const { t, i18n } = useTranslation('weather')
   const { date, late, canChange } = taskDay(dueAt)
-  // Tasks in the same district share one request. A day too far ahead asks nothing.
-  const { data: forecast, error } = useForecast(date === null ? undefined : districtId)
+  // Tasks on the same plot share one request. A day too far ahead asks nothing.
+  const { data: forecast, error } = useForecast(
+    date === null ? undefined : { kind: 'plot', id: plotId },
+  )
   const districts = useActiveDistricts()
   const town = nameIn(
-    districts.data?.find((district) => district.id === districtId),
+    districts.data?.find((district) => district.id === forecast?.districtId),
     i18n.language,
   )
+
+  // The plot itself, another plot on the farm, or the town when the farm has no place (ATC-031)
+  const place = forecast?.place
+  const placePlot = place?.locationPlotName ?? place?.plotName
+  const placeText =
+    place?.kind === 'PLOT' || place?.kind === 'FARM_PLOT'
+      ? t('task.plotPlace', { plot: placePlot })
+      : town && t('task.place', { district: town })
 
   if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return null
   if (date === null) return <Note>{t('task.tooFar')}</Note>
 
   const weekLink = (
-    <Link to={`/weather?districtId=${String(districtId)}`} className={styles.link}>
+    <Link to={`/weather?plotId=${String(plotId)}`} className={styles.link}>
       {t('task.week')}
     </Link>
   )
@@ -71,7 +81,7 @@ export function TaskWeather({ districtId, dueAt }: Readonly<TaskWeatherProps>) {
       {late && <p>{t('task.late')}</p>}
       <ForecastValues day={day} names={TASK_VALUES} />
       <p className={styles.about}>
-        {town && <>{t('task.place', { district: town })} </>}
+        {placeText && <>{placeText} </>}
         {t('task.estimate')}
         {canChange && <> {t('task.canChange')}</>}
         {forecast.stale && <> {t('task.oldText')}</>}

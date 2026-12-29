@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '../../../api/client'
+import { FocusBox } from '../../../components/layout/FocusBox'
 import { Alert, Button, Card, EmptyState, PageHeader } from '../../../components/ui'
 import { useRecordIncome } from '../api/mutations'
 import { useCycleCosts, useIncome } from '../api/queries'
@@ -42,26 +43,26 @@ export function IncomePage() {
     return (
       <>
         {save.isSuccess && <Alert tone="success">{t('income.saved')}</Alert>}
-        {adding ? (
-          <Card title={t('income.add')}>
-            {save.error && (
-              <Alert tone="error">{t(`income.problem.${problemKey(save.error)}`)}</Alert>
-            )}
-            <IncomeForm
-              cycles={cycles.data ?? []}
-              cropsFailed={cycles.isError}
-              onSave={(values) => save.mutate(values, { onSuccess: () => setAdding(false) })}
-              onClose={() => setAdding(false)}
-              pending={save.isPending}
-            />
-          </Card>
-        ) : (
-          <div>
+        <FocusBox shown={adding}>
+          {adding ? (
+            <Card title={t('income.add')}>
+              {save.error && (
+                <Alert tone="error">{t(`income.problem.${problemKey(save.error)}`)}</Alert>
+              )}
+              <IncomeForm
+                cycles={cycles.data ?? []}
+                cropsFailed={cycles.isError}
+                onSave={(values) => save.mutate(values, { onSuccess: () => setAdding(false) })}
+                onClose={() => setAdding(false)}
+                pending={save.isPending}
+              />
+            </Card>
+          ) : (
             <Button withIcon onClick={open}>
               {t('income.add')}
             </Button>
-          </div>
-        )}
+          )}
+        </FocusBox>
         {/* When only a reload fails, the list stays, but the farmer knows it may be old */}
         {failed && (
           <Alert tone="error" title={t('income.loadErrorTitle')}>

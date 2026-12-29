@@ -39,6 +39,9 @@ export function NotificationsPage() {
       {markRead.isError && <Alert tone="error">{t('page.markError')}</Alert>}
       <OldDataNotice queries={[list]} />
       {content()}
+      <Link to="/notifications/settings" className={styles.settings}>
+        {t('settings.link')}
+      </Link>
     </div>
   )
 

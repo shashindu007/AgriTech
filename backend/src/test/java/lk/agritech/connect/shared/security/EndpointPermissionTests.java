@@ -58,6 +58,7 @@ class EndpointPermissionTests {
 		RULES.put("/api/crops/**", Set.of("FARMER"));
 		RULES.put("/api/finance/**", Set.of("FARMER"));
 		RULES.put("/api/guidance/announcements", ALL_ROLES);
+		RULES.put("/api/guidance/articles/mine/**", Set.of("OFFICER"));
 		RULES.put("/api/guidance/**", Set.of("FARMER", "OFFICER", "ADMIN"));
 		RULES.put("/api/prices/**", Set.of("FARMER", "BUYER", "ADMIN"));
 		RULES.put("GET /api/marketplace/listings", Set.of("FARMER", "BUYER", "ADMIN"));
@@ -77,6 +78,7 @@ class EndpointPermissionTests {
 		RULES.put("/api/inputshop/dealer-profile", Set.of("DEALER"));
 		RULES.put("GET /api/inputshop/dealers/*", ALL_ROLES);
 		RULES.put("/api/weather/alerts/**", Set.of("FARMER"));
+		RULES.put("/api/weather/forecast/plots/**", Set.of("FARMER"));
 		RULES.put("/api/weather/**", Set.of("FARMER", "ADMIN"));
 	}
 

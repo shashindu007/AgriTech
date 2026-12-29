@@ -156,9 +156,11 @@
       "submitTitle": "Send for review",
       "submitNote": "A reviewer checks the text and the source, then publishes it or sends it back.",
       "submitNeedsSource": "Add the source and save the draft before sending it for review.",
+      "submitNeedsSave": "Save your changes before sending the draft for review.",
       "archivedTitle": "Archived",
       "archivedText": "Farmers no longer see this article. It is kept for the record.",
       "reviewed": "Approved {{date}}",
+      "writtenBy": "Written by {{name}}",
       "previewTitle": "As farmers will see it"
     },
     "review": {
@@ -265,6 +267,25 @@
       "languageTaken": "The {{language}} version of this article already exists. Change that one instead.",
       "tagsShared": "This article is published in {{language}}, and every language shares the same type, crop, stage, topic, areas and officer advice. To change them, correct the published version.",
       "openVersion": "Open the {{language}} version"
+    }
+  },
+  "mine": {
+    "title": "My advice",
+    "intro": "Write local advice for farmers. An administrator checks it before farmers see it.",
+    "toGuidance": "Back to guidance",
+    "new": "New advice",
+    "back": "Back to my advice",
+    "emptyText": "Start with new advice for a crop or district you know.",
+    "newTitle": "New advice",
+    "newIntro": "It is saved as a draft. Farmers see it only after an administrator publishes it.",
+    "status": {
+      "IN_REVIEW": "An administrator is checking it. You can change it again if it is sent back.",
+      "PUBLISHED": "Farmers can see this advice. Only an administrator can correct it now.",
+      "ARCHIVED": "Farmers no longer see this advice. It is kept for the record."
+    },
+    "state": {
+      "noAccessTitle": "Only agricultural officers can write advice here",
+      "noAccessText": "Sign in with an approved officer account."
     }
   }
 }
