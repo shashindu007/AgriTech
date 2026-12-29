@@ -149,8 +149,6 @@
     "same": "සමානයි",
     "costsByKind": "වර්ගය අනුව වියදම්",
     "incomeByKind": "වර්ගය අනුව ආදායම්",
-    "kind": "වර්ගය",
-    "amount": "මුදල",
     "byCrop": "එක් එක් බෝගය",
     "cropColumn": "බෝගය",
     "withoutCrop": "බෝගයක් නැති ආදායම"

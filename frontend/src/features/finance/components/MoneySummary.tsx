@@ -47,6 +47,20 @@ export function MoneySummary({ summary }: Readonly<{ summary: Summary }>) {
     </Tile>
   )
 
+  const amounts = (title: string, rows: readonly (readonly [name: string, amount: number])[]) =>
+    rows.length > 0 && (
+      <Card title={title}>
+        <ul className={styles.amounts} aria-label={title}>
+          {rows.map(([name, amount]) => (
+            <li key={name} className={styles.row}>
+              <span>{name}</span>
+              <span className={styles.number}>{formatRupees(amount)}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    )
+
   return (
     <>
       <Card
@@ -84,42 +98,16 @@ export function MoneySummary({ summary }: Readonly<{ summary: Summary }>) {
       </Card>
 
       <div className={styles.lists}>
-        {costs.length > 0 && (
-          <Card title={t('summary.costs')}>
-            <Table
-              caption={t('summary.costsByKind')}
-              columns={[
-                {
-                  header: t('summary.kind'),
-                  cell: (row) => t(`category.${row.category ?? 'OTHER'}`),
-                },
-                {
-                  header: t('summary.amount'),
-                  align: 'end',
-                  cell: (row) => formatRupees(row.amountLkr ?? 0),
-                },
-              ]}
-              rows={costs}
-              rowKey={(row) => row.category ?? 'OTHER'}
-            />
-          </Card>
+        {amounts(
+          t('summary.costsByKind'),
+          costs.map(({ category = 'OTHER', amountLkr = 0 }) => [
+            t(`category.${category}`),
+            amountLkr,
+          ]),
         )}
-        {income.length > 0 && (
-          <Card title={t('summary.income')}>
-            <Table
-              caption={t('summary.incomeByKind')}
-              columns={[
-                { header: t('summary.kind'), cell: (row) => t(`income.${row.source ?? 'OTHER'}`) },
-                {
-                  header: t('summary.amount'),
-                  align: 'end',
-                  cell: (row) => formatRupees(row.amountLkr ?? 0),
-                },
-              ]}
-              rows={income}
-              rowKey={(row) => row.source ?? 'OTHER'}
-            />
-          </Card>
+        {amounts(
+          t('summary.incomeByKind'),
+          income.map(({ source = 'OTHER', amountLkr = 0 }) => [t(`income.${source}`), amountLkr]),
         )}
       </div>
 

@@ -54,6 +54,29 @@
   color: var(--color-text-soft);
 }
 
+.amounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-tile);
+  background: var(--color-ground);
+}
+
+.number {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
 .crop {
   display: flex;
   flex-direction: column;
@@ -97,5 +120,17 @@
   .lists {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
+  }
+
+  /* Like the rows of a table on paper */
+  .amounts {
+    gap: 0;
+  }
+
+  .row {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+    break-inside: avoid;
   }
 }

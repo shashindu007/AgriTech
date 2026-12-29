@@ -149,8 +149,6 @@
     "same": "The same",
     "costsByKind": "Costs by kind",
     "incomeByKind": "Income by type",
-    "kind": "Type",
-    "amount": "Amount",
     "byCrop": "Each crop",
     "cropColumn": "Crop",
     "withoutCrop": "Income without a crop"
