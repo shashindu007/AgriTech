@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { FocusBox } from '../../../components/layout/FocusBox'
 import { Button, Card } from '../../../components/ui'
 import type { Farm, FarmFormOptions, Plot } from '../api/queries'
 import { districtName } from './farmText'
@@ -37,6 +38,8 @@ export function FarmCard({
     t('farm.plots', { count: plots.length }),
   ].filter(Boolean)
 
+  const addingPlot = plotEditing !== undefined && plotEditing.plotId === undefined
+
   const form = (plot?: Plot) => (
     <PlotForm
       farmId={farmId}
@@ -61,32 +64,30 @@ export function FarmCard({
       {plots.length === 0 && plotEditing === undefined && (
         <p className={styles.noPlots}>{t('farm.noPlots')}</p>
       )}
-      <div className={styles.plots}>
-        {plots.map((plot) =>
-          plotEditing?.plotId === plot.id ? (
-            <div key={plot.id}>{form(plot)}</div>
-          ) : (
-            <PlotRow
-              key={plot.id}
-              plot={plot}
-              lists={lists}
-              onEdit={() => onEditPlot({ plotId: plot.id })}
-            />
-          ),
+      {/* A removed plot takes the button that was used with it */}
+      <FocusBox shown={plots.length} className={styles.plots}>
+        {plots.map((plot) => {
+          const editingPlot = plotEditing !== undefined && plotEditing.plotId === plot.id
+          return (
+            <FocusBox key={plot.id} shown={editingPlot}>
+              {editingPlot ? (
+                form(plot)
+              ) : (
+                <PlotRow plot={plot} lists={lists} onEdit={() => onEditPlot({ plotId: plot.id })} />
+              )}
+            </FocusBox>
+          )
+        })}
+      </FocusBox>
+      <FocusBox shown={addingPlot}>
+        {addingPlot ? (
+          form()
+        ) : (
+          <Button variant="secondary" withIcon onClick={() => onEditPlot({})}>
+            {t('farm.addPlot')}
+          </Button>
         )}
-      </div>
-      {plotEditing !== undefined && plotEditing.plotId === undefined ? (
-        form()
-      ) : (
-        <Button
-          variant="secondary"
-          withIcon
-          className={styles.addPlot}
-          onClick={() => onEditPlot({})}
-        >
-          {t('farm.addPlot')}
-        </Button>
-      )}
+      </FocusBox>
     </Card>
   )
 }

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayInSriLanka } from '../../../lib/format'
 import { usePreferencesStore } from '../../../stores/preferences'
 import type { CycleCosts, Income } from '../api/queries'
+import { accessibilityProblems } from '../../../test/axe'
 import { IncomePage } from '../pages/IncomePage'
 
 // Made-up crops and amounts only (docs/rules/README.md)
@@ -223,5 +224,19 @@ describe('My income', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'මගේ ආදායම' })).toBeInTheDocument()
     expect(await screen.findByText(/බෝංචි/)).toBeInTheDocument()
+  })
+
+  it('moves to the form and back for somebody without a mouse (ATC-105)', async () => {
+    renderPage()
+    await openForm()
+    expect(document.activeElement).toContainElement(screen.getByLabelText('Amount (Rs)'))
+    expect(await accessibilityProblems()).toEqual([])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(document.activeElement).toContainElement(
+      screen.getByRole('button', { name: 'Add income' }),
+    )
+    expect(await accessibilityProblems()).toEqual([])
   })
 })

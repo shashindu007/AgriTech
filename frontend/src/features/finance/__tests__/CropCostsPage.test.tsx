@@ -254,4 +254,19 @@ describe('What my crops cost', () => {
 
     expect(await screen.findByText('Sign in as a farmer')).toBeInTheDocument()
   })
+
+  it('has no accessibility mistakes (ATC-105)', async () => {
+    renderPage()
+    await screen.findByRole('heading', { name: 'Test Beans' })
+
+    expect(await accessibilityProblems()).toEqual([])
+  })
+
+  it('shows one date when all costs are from the same day (ATC-105)', async () => {
+    answer = () =>
+      json(200, [{ ...beans, firstExpenseDate: '2026-12-02', lastExpenseDate: '2026-12-02' }])
+    renderPage()
+
+    expect(await screen.findByText(/costs saved · Wed 2 Dec$/)).toBeVisible()
+  })
 })

@@ -17,7 +17,7 @@ frontend/src/
   components/       shared parts used by many features
     ui/             design-system components (see ui-design.md)
     form/           shared form fields
-    layout/         app layout pieces
+    layout/         app layout pieces, FocusBox for forms that open in a page
     map/            shared Leaflet map
     status/         shared notice for old data
     price/          shared price label: reference price, asking price, buyer offer

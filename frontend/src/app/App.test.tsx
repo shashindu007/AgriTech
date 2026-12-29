@@ -267,6 +267,12 @@ describe('App layout and pages', () => {
     ['FARMER', '/prices'],
     ['FARMER', '/guidance'],
     ['ADMIN', '/admin'],
+    // The pages of ATC-105
+    ['FARMER', '/profile'],
+    ['FARMER', '/farm/costs'],
+    ['FARMER', '/farm/income'],
+    ['FARMER', '/notifications'],
+    ['DEALER', '/application'],
   ])('has no accessibility mistakes (%s, %s)', async (role, path) => {
     signInAs(role)
     await renderAt(path)

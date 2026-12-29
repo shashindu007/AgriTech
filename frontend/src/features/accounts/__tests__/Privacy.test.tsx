@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../../../stores/session'
 import type { Privacy } from '../api/privacy'
+import { accessibilityProblems } from '../../../test/axe'
 import { PrivacyCard } from '../components/PrivacyCard'
 
 const URL = '/api/accounts/me/privacy'
@@ -120,5 +121,19 @@ describe('Privacy controls (ATC-006)', () => {
 
     expect(await screen.findByText(/Your choices were not saved/)).toBeVisible()
     expect(shown('Name').getByText('Hidden')).toBeVisible()
+  })
+
+  it('loads the choices again after a problem', async () => {
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async () => json(500, { status: 500 }))
+    renderCard()
+    const again = await screen.findByRole('button', { name: 'Try again' })
+    expect(await accessibilityProblems()).toEqual([])
+    vi.stubGlobal('fetch', answer)
+
+    await userEvent.click(again)
+
+    expect(await screen.findByRole('checkbox', { name: 'My name' })).toBeVisible()
+    expect(await accessibilityProblems()).toEqual([])
   })
 })
