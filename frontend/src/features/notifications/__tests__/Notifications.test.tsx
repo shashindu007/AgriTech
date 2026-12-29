@@ -5,6 +5,7 @@ import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
 import { comeBack } from '../../../test/comeBack'
+import { accessibilityProblems } from '../../../test/axe'
 import { useSessionStore } from '../../../stores/session'
 import { NotificationBell, notificationsRoutes } from '..'
 import type { Notification } from '../api/notifications'
@@ -262,5 +263,11 @@ describe('Notifications when a reload fails (ATC-103)', () => {
 
     expect(await screen.findByText('This may be out of date')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('has no accessibility mistakes, (ATC-105)', async () => {
+    renderAt('/notifications')
+    await screen.findByText(/Beans/)
+    expect(await accessibilityProblems()).toEqual([])
   })
 })
