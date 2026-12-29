@@ -30,6 +30,7 @@ export function AdminHomePage() {
     { to: '/admin/weather', label: t('home.weather') },
     { to: '/admin/data-status', label: t('home.dataStatus') },
     { to: '/admin/audit-logs', label: t('home.auditLog') },
+    { to: '/admin/trades', label: t('home.trades') },
   ]
 
   return (

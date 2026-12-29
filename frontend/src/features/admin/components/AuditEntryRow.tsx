@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Badge, Tile } from '../../../components/ui'
 import { formatUpdatedAt } from '../../../lib/format'
 import type { AuditLogEntry } from '../api/auditQueries'
+import { isTradeKind, tradeAddress } from '../api/tradeQueries'
 import styles from './AuditLog.module.css'
 
 type Values = Record<string, unknown> | null | undefined
@@ -41,6 +43,11 @@ export function AuditEntryRow({
         <p>
           <strong>{t('auditLog.reason')}</strong> {entry.reason}
         </p>
+      )}
+      {isTradeKind(entry.entity) && (
+        <Link className={styles.link} to={tradeAddress(entry.entity, entry.entityId ?? 0)}>
+          {t('auditLog.wholeHistory')}
+        </Link>
       )}
       {names.length > 0 && (
         <details className={styles.values}>
