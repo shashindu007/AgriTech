@@ -6,6 +6,13 @@
   max-width: 880px;
 }
 
+.link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
 .list,
 .error {
   display: flex;

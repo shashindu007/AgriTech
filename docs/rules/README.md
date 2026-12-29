@@ -86,3 +86,4 @@ the same pull request.
 | 10 | Frontend feature folders | `auth`, `profile`, `farms`, `crops`, `calendar`, `prices`, ... | Was `identity`, `farm`, `crop`, `pricing`, ... | **Current code.** One folder per backend module, same name (`accounts`, `farms`, `crops`, `finance`, ...) |
 | 11 | Tailwind | File Structure lists `tailwind.config.ts` | Not installed | Not used. Styles use `tokens.css` variables only |
 | 12 | Final quantity of an order | ER diagram has no column for it | `orders.final_quantity` and `orders.final_quantity_by` (ATC-071) | **Current code**, the team still has to confirm it. The quantity that one side enters must be kept until the other side confirms |
+| 13 | Unit of a price alert | ER diagram has no column for it | `price_alerts.unit_id` (ATC-052) | **Current code**, the team still has to confirm it. Without a unit, a target for a kilogram could be compared with the price of a piece |
