@@ -14,6 +14,7 @@ import { useForecast, useMyFarms, useMyPlots, type WeatherPlace } from '../api/q
 import { CropAlerts } from '../components/CropAlerts'
 import { ForecastResult } from '../components/ForecastResult'
 import { MapPlaceForm } from '../components/MapPlaceForm'
+import { OpenedAlertNote } from '../components/OpenedAlertNote'
 import { PlaceChooser, type PlaceChoice } from '../components/PlaceChooser'
 import { PlotPlaceNote } from '../components/PlotPlaceNote'
 import { WarningBanner } from '../components/WarningBanner'
@@ -35,6 +36,8 @@ export function WeatherPage() {
   const plots = useMyPlots(isFarmer)
   const farms = useMyFarms(isFarmer)
 
+  // From a notification (ATC-038)
+  const openedAlert = searchParams.get('alert')
   const wantsMap = searchParams.get('place') === 'map'
   const wantsDistrict = searchParams.get('place') === 'district' || searchParams.has('districtId')
   const wantsPlot = !wantsMap && !wantsDistrict
@@ -75,6 +78,7 @@ export function WeatherPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('page.title')} subtitle={t('page.intro')} />
+      {openedAlert && <OpenedAlertNote key={openedAlert} alert={openedAlert} />}
       <CropAlerts />
       {wantsPlot && plots.isLoading ? (
         <p role="status" className={styles.loading}>

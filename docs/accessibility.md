@@ -19,8 +19,9 @@ first time. Most of what they need is in the shared parts, so a new screen gets 
 
 **Keyboard**
 - Use a real `button` or link. Never put `onClick` on a `div`.
-- When another page opens, the focus moves to `<main>` (`app/useFocusOnPageChange.ts`). When something opens or
-  closes on the same page, move the focus yourself, as `ReportPanel` does.
+- When another page opens, the focus moves to `<main>` (`app/useFocusOnPageChange.ts`). When a button opens
+  or closes a form on the same page, put both in a `FocusBox` (`components/layout`): it takes the focus when the button
+  is gone.
 
 **Fields and errors**
 - Every field has a visible label: `Input`, `Select`, `Textarea`. A group of checkboxes is a `fieldset` with a

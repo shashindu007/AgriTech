@@ -66,13 +66,17 @@ public class AlertQueries {
 			       a.forecast_fetched_at, r.condition, r.message_en, r.message_si, r.message_ta
 			from weather_alerts a
 			    join weather_alert_rules r on r.id = a.rule_id
-			where a.plot_id in (:plotIds)
-			  and a.forecast_date >= :today
+			where a.forecast_date >= :today
 			  and a.withdrawn_at is null
 			  and a.dismissed_at is null
 			  and r.is_active
-			order by a.forecast_date, a.rule_id, a.id
 			""";
+
+	private static final String BY_DAY = "order by a.forecast_date, a.rule_id, a.id";
+
+	private static final String SELECT_OPEN_ON_PLOTS = SELECT_OPEN + " and a.plot_id in (:plotIds) " + BY_DAY;
+
+	private static final String SELECT_ALL_OPEN = SELECT_OPEN + BY_DAY;
 
 	/** The open alerts of these crops, one for each crop and day (ATC-096). */
 	private static final String COUNT_OPEN = """
@@ -141,11 +145,16 @@ public class AlertQueries {
 		if (plotIds.isEmpty()) {
 			return List.of();
 		}
-		return this.jdbc.sql(SELECT_OPEN)
+		return this.jdbc.sql(SELECT_OPEN_ON_PLOTS)
 			.param("plotIds", plotIds)
 			.param("today", today)
 			.query(AlertQueries::row)
 			.list();
+	}
+
+	/** The alerts of all farmers from today on, for background jobs only (ATC-038). */
+	public List<AlertRow> findAllOpen(LocalDate today) {
+		return this.jdbc.sql(SELECT_ALL_OPEN).param("today", today).query(AlertQueries::row).list();
 	}
 
 	/**

@@ -173,6 +173,21 @@ class PlotLocationApiTests {
 	}
 
 	@Test
+	void backgroundJobsLearnWhoseThePlotsAre() {
+		long mine = this.data.plot(this.myFarm, "Mine");
+		long removed = this.data.plot(this.myFarm, "Removed");
+		this.jdbc.update("update plots set archived_at = now() where id = ?", removed);
+		long someoneElse = this.data.farmer();
+		long otherFarm = this.data.farm(someoneElse, "Low Farm");
+		long theirs = this.data.plot(otherFarm, "Theirs");
+
+		assertThat(this.farmsApi.findPlotOwners(List.of(mine, removed, theirs))).containsOnly(
+				Map.entry(mine, new PlotOwner(mine, this.myFarm, "Hill Farm", this.me)),
+				Map.entry(theirs, new PlotOwner(theirs, otherFarm, "Low Farm", someoneElse)));
+		assertThat(this.farmsApi.findPlotOwners(List.of())).isEmpty();
+	}
+
+	@Test
 	void itsOwnPinComesBeforeAnOlderOneOnTheFarm() {
 		create(KANDY_LAKE);
 		long own = this.data.plot(this.myFarm, "Own Pin");

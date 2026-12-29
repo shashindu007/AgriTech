@@ -12,7 +12,7 @@
     "loadErrorText": "Check your internet connection and try again.",
     "retry": "Try again",
     "emptyTitle": "No notifications yet",
-    "emptyText": "We tell you here when farm work is due, or when an offer, an order or your account changes.",
+    "emptyText": "We tell you here when farm work is due, when the weather may be a risk for your crops, or when an offer, an order or your account changes.",
     "new": "New"
   },
   "pager": {
@@ -36,6 +36,10 @@
       "CROP_REMINDER": {
         "name": "Farm work reminders",
         "about": "When it is time for work you planned, such as watering."
+      },
+      "WEATHER_ALERT": {
+        "name": "Weather alerts",
+        "about": "When the forecast shows a risk for your crops, such as heavy rain."
       },
       "OFFER_UPDATE": {
         "name": "Offers",
@@ -112,7 +116,9 @@
     }
   },
   "WEATHER_ALERT": {
-    "title": "Weather alert for your crop"
+    "title": "Weather alert for your crop",
+    "moreCrops_one": "{{crop}} and {{count}} more crop",
+    "moreCrops_other": "{{crop}} and {{count}} more crops"
   },
   "OFFER_UPDATE": {
     "title": "News about an offer",

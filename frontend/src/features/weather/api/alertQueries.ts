@@ -20,6 +20,8 @@ export function useWeatherAlerts() {
   return useQuery({
     queryKey: alertsKey,
     queryFn: ({ signal }) => api.get<WeatherAlert[]>('/api/weather/alerts', signal),
+    // A notification may be newer than the list we have (ATC-038)
+    staleTime: 0,
     networkMode: 'always',
     refetchOnReconnect: true,
     refetchInterval: REFRESH_EVERY,
