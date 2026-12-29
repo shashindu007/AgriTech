@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { useSessionStore } from '../../../stores/session'
 import { comeBack } from '../../../test/comeBack'
 import type { MarketPrice, PriceFilterOptions, PriceList } from '../api/queries'
 import { ReferencePricesPage } from '../pages/ReferencePricesPage'
@@ -434,6 +435,23 @@ describe('Price filters', () => {
     expect(screen.getByLabelText('Price type')).toHaveValue('RETAIL')
     expect(screen.getByLabelText('From')).toHaveValue('2026-10-01')
     expect(screen.getByLabelText('To')).toHaveValue('2026-10-14')
+  })
+
+  it('opens the price alerts of a farmer with the same filters (ATC-052)', async () => {
+    const signIn = (role: string) =>
+      useSessionStore.getState().signIn('token', { id: 1, fullName: 'Test Person', roles: [role] })
+    fetchMock.mockImplementation(async () => json(200, list([beans])))
+    signIn('BUYER')
+    renderPage('/prices?cropId=3')
+    await screen.findByText('Beans', inList)
+    expect(screen.queryByRole('link', { name: 'Price alerts' })).not.toBeInTheDocument()
+
+    act(() => signIn('FARMER'))
+    expect(screen.getByRole('link', { name: 'Price alerts' })).toHaveAttribute(
+      'href',
+      '/prices/alerts?cropId=3',
+    )
+    act(() => useSessionStore.getState().clear())
   })
 
   it('ignores broken values in the address instead of showing an error', async () => {

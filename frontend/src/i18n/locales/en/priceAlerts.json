@@ -1,0 +1,87 @@
+{
+  "page": {
+    "title": "Price alerts",
+    "intro": "We tell you once when a new market report reaches the price you choose. These are reference prices, not offers.",
+    "back": "Back to reference prices",
+    "add": "Add a price alert",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "gone": "This price alert is not in your list any more.",
+    "emptyTitle": "No price alerts yet",
+    "emptyText": "Choose a crop and a price, so you do not have to look at the prices every day.",
+    "noAccessTitle": "Sign in as a farmer",
+    "noAccessText": "Only farmers can have price alerts. Sign in with your farmer account.",
+    "loadErrorTitle": "Your price alerts could not be loaded",
+    "loadErrorText": "Check your internet connection and try again."
+  },
+  "group": {
+    "waiting": "Waiting for a report",
+    "reached": "Reached"
+  },
+  "row": {
+    "AT_OR_ABOVE": "{{price}} or more",
+    "AT_OR_BELOW": "{{price}} or less",
+    "reachedAt": "Reached on {{time}}",
+    "prices": "See the reference prices",
+    "change": "Change",
+    "reactivate": "Switch on again",
+    "remove": "Remove",
+    "confirm": "Remove this price alert?",
+    "confirmYes": "Yes, remove",
+    "confirmNo": "Keep it"
+  },
+  "form": {
+    "newTitle": "New price alert",
+    "changeTitle": "Change the price alert",
+    "anyMarket": "Any market",
+    "unit": "Unit",
+    "direction": "Tell me when the reference price is",
+    "AT_OR_ABOVE": "My price or more",
+    "AT_OR_BELOW": "My price or less",
+    "price": "My price (Rs)",
+    "priceHint": "For 1 {{unit}}",
+    "listsError": "The crops, markets and units could not be loaded. Check your internet connection and try again.",
+    "save": "Save alert",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "latest": {
+    "price": "Latest reference price: {{price}}",
+    "loading": "Loading the latest reference price…",
+    "loadError": "The latest reference price could not be loaded. You can still save the alert.",
+    "none": "There is no reference price to compare yet.",
+    "otherUnit": "The latest reports use another unit: {{units}}.",
+    "reached": "The latest report already reaches your price. We tell you when the next one does."
+  },
+  "notice": {
+    "created": {
+      "title": "The price alert is saved",
+      "text": "We tell you when a new market report reaches your price."
+    },
+    "changed": {
+      "title": "The new price is saved",
+      "text": "We tell you when a new market report reaches it."
+    },
+    "reactivate": {
+      "title": "The price alert is on again",
+      "text": "It waits for the next market report."
+    },
+    "remove": {
+      "title": "The price alert was removed"
+    }
+  },
+  "problem": {
+    "checkFields": "The server did not accept the form. Check the fields and try again.",
+    "notFound": "This price alert was not found. It may have been removed.",
+    "conflict": "You already have an active alert for these prices, or 20 active alerts. Change or remove one first.",
+    "saveFailed": "The change could not be saved. Check your internet connection and try again."
+  },
+  "errors": {
+    "cropRequired": "Choose a crop.",
+    "priceTypeRequired": "Choose a price type.",
+    "unitRequired": "Choose a unit.",
+    "priceRequired": "Enter your price.",
+    "priceInvalid": "Write only the rupees as a number above 0, for example 350 or 350.50.",
+    "notAccepted": "The server did not accept this value. Check it and try again."
+  }
+}
