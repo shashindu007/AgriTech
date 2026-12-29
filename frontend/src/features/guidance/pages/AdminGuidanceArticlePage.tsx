@@ -1,34 +1,28 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
-import { ApiError } from '../../../api/client'
-import { Alert, Badge, Button, Card, PageHeader } from '../../../components/ui'
-import { formatReportDate } from '../../../lib/format'
+import { Alert, Button, Card } from '../../../components/ui'
 import {
   useCorrectGuidanceArticle,
-  useCreateGuidanceArticle,
   useGuidanceAction,
+  useSubmitGuidanceArticle,
   useUpdateGuidanceArticle,
   type GuidanceAction,
 } from '../api/mutations'
-import {
-  useAdminGuidanceArticle,
-  useGuidanceFormOptions,
-  type AdminGuidanceArticle,
-} from '../api/queries'
+import { useGuidanceFormOptions, type AdminGuidanceArticle } from '../api/queries'
 import { ActionError } from '../components/ActionError'
-import { ArticleStatusBadge } from '../components/ArticleStatusBadge'
-import { DistrictBadge } from '../components/DistrictBadge'
-import type { GuidanceDistrict } from '../components/districts'
-import { formatSriLankaDay } from '../components/dates'
+import { ArticleHead } from '../components/ArticleHead'
+import { ArticleLoader } from '../components/ArticleLoader'
+import { ArticlePreview } from '../components/ArticlePreview'
 import { GuidanceArticleForm } from '../components/GuidanceArticleForm'
 import { LanguageVersions } from '../components/LanguageVersions'
+import { NewArticle } from '../components/NewArticle'
 import { ReasonForm } from '../components/ReasonForm'
-import { OfficerAdvice } from '../components/OfficerAdvice'
 import { SafetyCheck } from '../components/SafetyCheck'
 import { asksForSafetyCheck } from '../components/serverErrors'
-import { stepsOf } from '../components/steps'
-import { draftConflict, isSafetyArticle, type VersionConflict } from '../components/versionRules'
+import { StepDone } from '../components/StepDone'
+import { SubmitCard } from '../components/SubmitCard'
+import { draftConflict } from '../components/versionRules'
+import { useArticleSteps, type ArticleStep } from '../hooks/useArticleSteps'
 import {
   toCorrectRequest,
   toSaveRequest,
@@ -36,50 +30,16 @@ import {
 } from '../schemas/guidanceArticleSchemas'
 import styles from '../components/AdminGuidance.module.css'
 
-/** The ID in the address, or undefined when it is not a whole number from 1. */
-function readId(value: string | undefined): number | undefined {
-  return value !== undefined && /^\d{1,18}$/.test(value) && Number(value) >= 1
-    ? Number(value)
-    : undefined
-}
-
-/** What worked last, shown as a green message until the next step. */
-type Done = 'saved' | 'submitted' | 'published' | 'sentBack' | 'corrected' | 'archived'
-
-/**
- * Write a new guidance draft (ATC-042). After it is saved, the page of the new draft opens.
- */
+/** Write a new guidance draft (ATC-042). */
 export function AdminGuidanceNewPage() {
   const { t } = useTranslation('guidance')
-  const navigate = useNavigate()
-  const options = useGuidanceFormOptions()
-  const create = useCreateGuidanceArticle()
-
-  const save = async (values: GuidanceArticleValues) => {
-    const article = await create.mutateAsync(toSaveRequest(values))
-    await navigate(`../${article.id}`, { replace: true, relative: 'path' })
-  }
-
   return (
-    <div className={styles.page}>
-      <Link to=".." relative="path" className={styles.back}>
-        {t('admin.article.back')}
-      </Link>
-      <PageHeader title={t('admin.article.newTitle')} subtitle={t('admin.article.newIntro')} />
-      <ActionError error={create.error} />
-      <Card>
-        <GuidanceArticleForm
-          mode="create"
-          crops={options.data?.crops ?? []}
-          districts={options.data?.districts ?? []}
-          officerTopics={options.data?.officerTopics ?? []}
-          cropsUnavailable={!options.data}
-          submitLabel={t('admin.action.saveDraft')}
-          pending={create.isPending}
-          onSave={save}
-        />
-      </Card>
-    </div>
+    <NewArticle
+      desk="admin"
+      back={t('admin.article.back')}
+      title={t('admin.article.newTitle')}
+      intro={t('admin.article.newIntro')}
+    />
   )
 }
 
@@ -91,90 +51,30 @@ export function AdminGuidanceNewPage() {
  */
 export function AdminGuidanceArticlePage() {
   const { t } = useTranslation('guidance')
-  const id = readId(useParams().id)
-  const article = useAdminGuidanceArticle(id)
-
-  const back = (
-    <Link to=".." relative="path" className={styles.back}>
-      {t('admin.article.back')}
-    </Link>
-  )
-
-  if (id === undefined || (article.error instanceof ApiError && article.error.status === 404)) {
-    return (
-      <div className={styles.page}>
-        {back}
-        <Alert tone="warning" title={t('admin.article.notFoundTitle')}>
-          {t('admin.article.notFoundText')}
-        </Alert>
-      </div>
-    )
-  }
-
-  if (article.isPending) {
-    return (
-      <div className={styles.page}>
-        {back}
-        <p role="status" className={styles.loading}>
-          {t('state.loading')}
-        </p>
-      </div>
-    )
-  }
-
-  if (article.isError) {
-    return (
-      <div className={styles.page}>
-        {back}
-        <ActionError error={article.error} />
-        <Button variant="secondary" onClick={() => void article.refetch()}>
-          {t('state.retry')}
-        </Button>
-      </div>
-    )
-  }
-
   return (
-    <div className={styles.page}>
-      {back}
-      <ArticleReview key={id} id={id} article={article.data} />
-    </div>
+    <ArticleLoader desk="admin" back={t('admin.article.back')}>
+      {(id, article) => <ArticleReview id={id} article={article} />}
+    </ArticleLoader>
   )
 }
 
 function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGuidanceArticle }>) {
   const { t } = useTranslation('guidance')
-  const options = useGuidanceFormOptions()
-  const update = useUpdateGuidanceArticle(id)
+  const options = useGuidanceFormOptions('admin')
+  const update = useUpdateGuidanceArticle('admin', id)
   const correct = useCorrectGuidanceArticle(id)
   const action = useGuidanceAction(id)
-  const [done, setDone] = useState<Done>()
-  const [error, setError] = useState<Error | null>(null)
-  const [conflict, setConflict] = useState<VersionConflict>()
+  const submit = useSubmitGuidanceArticle('admin', id)
+  const { run, done, error, conflict } = useArticleSteps()
+  const [unsaved, setUnsaved] = useState(false)
 
-  /**
-   * Runs one step: clears the last message, then shows what worked or why it failed.
-   * "reason" is the language version that a refusal (409) would be about, if any.
-   */
-  const run = async (step: () => Promise<unknown>, success: Done, reason?: VersionConflict) => {
-    setDone(undefined)
-    setError(null)
-    setConflict(reason)
-    try {
-      await step()
-      setDone(success)
-    } catch (failure) {
-      setError(failure as Error)
-      throw failure
-    }
-  }
-
-  const step = (next: GuidanceAction, success: Done) => run(() => action.mutateAsync(next), success)
+  const step = (next: GuidanceAction, success: ArticleStep) =>
+    run(() => action.mutateAsync(next), success)
 
   const crops = options.data?.crops ?? []
   const districts = options.data?.districts ?? []
   const officerTopics = options.data?.officerTopics ?? []
-  const pending = update.isPending || correct.isPending || action.isPending
+  const pending = update.isPending || correct.isPending || action.isPending || submit.isPending
   const status = article.status
 
   const saveDraft = (values: GuidanceArticleValues) => {
@@ -187,21 +87,8 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
 
   return (
     <>
-      <div lang={article.language?.toLowerCase()}>
-        <PageHeader title={article.title ?? ''} />
-      </div>
-      <div className={styles.badges}>
-        {status && <ArticleStatusBadge status={status} />}
-        {article.language && <Badge>{t(`admin.language.${article.language}`)}</Badge>}
-        {article.topic && <Badge>{t(`topic.${article.topic}`)}</Badge>}
-      </div>
-      <Dates article={article} />
-
-      {done && (
-        <Alert tone="success" title={t(`admin.done.${done}`)}>
-          {t(`admin.done.${done}Text`)}
-        </Alert>
-      )}
+      <ArticleHead article={article} />
+      <StepDone done={done} />
       <ActionError error={error} conflict={conflict} />
 
       {status === 'DRAFT' && article.reviewNote && (
@@ -210,15 +97,7 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
         </Alert>
       )}
 
-      {status !== 'DRAFT' && (
-        <Preview
-          article={article}
-          contactOfficer={isSafetyArticle(article, officerTopics)}
-          districts={districts.filter(
-            (district) => district.id !== undefined && article.districtIds?.includes(district.id),
-          )}
-        />
-      )}
+      {status !== 'DRAFT' && <ArticlePreview article={article} options={options.data} />}
 
       {status === 'IN_REVIEW' && (
         <Card title={t('admin.review.title')}>
@@ -250,6 +129,7 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
           <GuidanceArticleForm
             key={version}
             mode="edit"
+            onUnsavedChange={setUnsaved}
             article={article}
             crops={crops}
             districts={districts}
@@ -263,22 +143,12 @@ function ArticleReview({ id, article }: Readonly<{ id: number; article: AdminGui
       )}
 
       {status === 'DRAFT' && (
-        <Card title={t('admin.article.submitTitle')}>
-          <div className={styles.actions}>
-            <p className={styles.intro}>
-              {t(
-                article.sourceName ? 'admin.article.submitNote' : 'admin.article.submitNeedsSource',
-              )}
-            </p>
-            <Button
-              withIcon
-              disabled={pending || !article.sourceName}
-              onClick={() => void step({ action: 'submit' }, 'submitted').catch(() => {})}
-            >
-              {t('admin.action.submit')}
-            </Button>
-          </div>
-        </Card>
+        <SubmitCard
+          article={article}
+          pending={pending}
+          unsaved={unsaved}
+          onSubmit={() => run(() => submit.mutateAsync(), 'submitted')}
+        />
       )}
 
       {status === 'PUBLISHED' && (
@@ -360,54 +230,5 @@ function PublishStep({
         {t('admin.action.publish')}
       </Button>
     </>
-  )
-}
-
-/** When it was saved, published and last approved. */
-function Dates({ article }: Readonly<{ article: AdminGuidanceArticle }>) {
-  const { t } = useTranslation('guidance')
-  return (
-    <p className={styles.meta}>
-      {article.updatedAt && t('admin.list.changed', { date: formatSriLankaDay(article.updatedAt) })}
-      {article.publishedAt &&
-        ` · ${t('list.published', { date: formatSriLankaDay(article.publishedAt) })}`}
-      {article.reviewedAt &&
-        ` · ${t('admin.article.reviewed', { date: formatSriLankaDay(article.reviewedAt) })}`}
-    </p>
-  )
-}
-
-/** The steps and source as farmers will see them, to check before publishing. */
-function Preview({
-  article,
-  contactOfficer,
-  districts,
-}: Readonly<{
-  article: AdminGuidanceArticle
-  /** Farmers are told to contact an officer (ATC-044) */
-  contactOfficer: boolean
-  districts: GuidanceDistrict[]
-}>) {
-  const { t } = useTranslation('guidance')
-  return (
-    <Card title={t('admin.article.previewTitle')}>
-      <DistrictBadge districts={districts} showAll />
-      {contactOfficer && <OfficerAdvice about="article" />}
-      <ol
-        className={styles.steps}
-        aria-label={t('article.stepsLabel')}
-        lang={article.language?.toLowerCase()}
-      >
-        {stepsOf(article.body).map((line, index) => (
-          // Steps have no ID of their own; their place in the list is what they are
-          <li key={index}>{line}</li>
-        ))}
-      </ol>
-      <p className={styles.meta}>
-        {t('list.source', { name: article.sourceName ?? t('admin.list.noSource') })}
-        {article.sourcePublishedOn && ` · ${formatReportDate(article.sourcePublishedOn)}`}
-        {article.sourceUrl && ` · ${article.sourceUrl}`}
-      </p>
-    </Card>
   )
 }
