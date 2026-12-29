@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import lk.agritech.connect.accounts.internal.domain.PhoneNumber;
+import lk.agritech.connect.shared.contact.PhoneNumber;
 
 /**
  * What a buyer or trader tells about themselves (ATC-007).
