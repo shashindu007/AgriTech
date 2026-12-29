@@ -7,6 +7,8 @@ import java.util.HexFormat;
 
 import jakarta.servlet.http.Cookie;
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.limit.LimitCounts;
+import lk.agritech.connect.shared.limit.RateLimiter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,6 +52,9 @@ class PasswordResetApiTests {
 	@Autowired
 	private StringRedisTemplate redis;
 
+	@Autowired
+	private RateLimiter limiter;
+
 	private long userId;
 
 	@BeforeEach
@@ -68,7 +73,7 @@ class PasswordResetApiTests {
 		this.jdbc.update("delete from farmer_profiles");
 		this.jdbc.update("delete from user_roles");
 		this.jdbc.update("delete from users");
-		this.redis.delete(this.redis.keys("limits:v1:sign-in*"));
+		LimitCounts.clear(this.limiter, this.redis, "sign-in");
 	}
 
 	@Test

@@ -18,6 +18,8 @@ import io.github.bucket4j.distributed.ExpirationAfterWriteStrategy;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
 import io.github.bucket4j.redis.lettuce.Bucket4jLettuce;
 import io.lettuce.core.RedisClient;
+import io.lettuce.core.api.StatefulRedisConnection;
+import io.lettuce.core.codec.ByteArrayCodec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,10 +53,13 @@ public class RateLimiter {
 	 */
 	private final Supplier<Object> client;
 
-	private final Function<Object, ProxyManager<byte[]>> connect;
+	private final Function<Object, Connection> connect;
 
-	/** Made at the first request, so the app also starts while Valkey is down. */
-	private ProxyManager<byte[]> valkey;
+	/**
+	 * Made at the first request, so the app also starts while Valkey is down.
+	 * {@code null} again after an error: the next try makes a new one.
+	 */
+	private Connection valkey;
 
 	/** The client that {@link #valkey} uses. */
 	private Object connectedTo;
@@ -71,22 +76,28 @@ public class RateLimiter {
 
 	@Autowired
 	RateLimiter(LettuceConnectionFactory connections) {
-		this(connections::getRequiredNativeClient,
-				(client) -> Bucket4jLettuce.casBasedBuilder((RedisClient) client)
-					.expirationAfterWrite(
-							ExpirationAfterWriteStrategy.basedOnTimeForRefillingBucketUpToMax(Duration.ofMinutes(1)))
-					.requestTimeout(VALKEY_TIMEOUT)
-					.build());
+		this(connections::getRequiredNativeClient, (client) -> connect((RedisClient) client));
 	}
 
 	/** Tests pass in a Valkey that does not answer. */
 	public RateLimiter(Supplier<ProxyManager<byte[]>> connect) {
-		this(() -> RateLimiter.class, (client) -> connect.get());
+		this(() -> RateLimiter.class, (client) -> new Connection(connect.get(), () -> {
+		}));
 	}
 
-	RateLimiter(Supplier<Object> client, Function<Object, ProxyManager<byte[]>> connect) {
+	private RateLimiter(Supplier<Object> client, Function<Object, Connection> connect) {
 		this.client = client;
 		this.connect = connect;
+	}
+
+	private static Connection connect(RedisClient client) {
+		StatefulRedisConnection<byte[], byte[]> connection = client.connect(ByteArrayCodec.INSTANCE);
+		ProxyManager<byte[]> counts = Bucket4jLettuce.casBasedBuilder(connection)
+			.expirationAfterWrite(
+					ExpirationAfterWriteStrategy.basedOnTimeForRefillingBucketUpToMax(Duration.ofMinutes(1)))
+			.requestTimeout(VALKEY_TIMEOUT)
+			.build();
+		return new Connection(counts, connection::closeAsync);
 	}
 
 	/**
@@ -132,6 +143,14 @@ public class RateLimiter {
 		}
 	}
 
+	/** Tests start without the counts and the last error of the test before. */
+	void startAgain() {
+		synchronized (this.local) {
+			this.local.clear();
+		}
+		this.lastError = null;
+	}
+
 	private static Duration waitFor(ConsumptionProbe probe) {
 		return probe.isConsumed() ? Duration.ZERO : Duration.ofNanos(Math.max(1, probe.getNanosToWaitForRefill()));
 	}
@@ -146,7 +165,14 @@ public class RateLimiter {
 			this.valkey = this.connect.apply(now);
 			this.connectedTo = now;
 		}
-		return this.valkey;
+		return this.valkey.counts();
+	}
+
+	private synchronized void disconnect() {
+		if (this.valkey != null) {
+			this.valkey.close().run();
+			this.valkey = null;
+		}
 	}
 
 	private boolean valkeyIsUsable() {
@@ -156,6 +182,7 @@ public class RateLimiter {
 
 	private void valkeyFailed(RuntimeException ex) {
 		this.lastError = System.nanoTime();
+		disconnect();
 		log.warn("Valkey does not answer, requests are counted on this server for now: {}", ex.getMessage());
 	}
 
@@ -183,6 +210,11 @@ public class RateLimiter {
 
 	private static Bucket localBucket(BucketConfiguration limit) {
 		return Bucket.builder().addLimit(limit.getBandwidths()[0]).build();
+	}
+
+	/** The counts in Valkey, and how to close the connection to them. */
+	private record Connection(ProxyManager<byte[]> counts, Runnable close) {
+
 	}
 
 }

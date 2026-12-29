@@ -2,7 +2,10 @@ package lk.agritech.connect.shared.limit;
 
 import java.time.Duration;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import io.github.bucket4j.distributed.proxy.ProxyManager;
+import io.lettuce.core.RedisException;
 import lk.agritech.connect.IntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +15,9 @@ import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactor
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 
 /** Counting in a real Valkey (ATC-100). */
 @IntegrationTest
@@ -34,7 +40,7 @@ class RateLimiterTests {
 
 	@AfterEach
 	void cleanUp() {
-		this.redis.delete(counts());
+		LimitCounts.clear(this.limiter, this.redis, WHAT);
 	}
 
 	@Test
@@ -77,6 +83,35 @@ class RateLimiterTests {
 		// Gone in Valkey means gone: nothing was counted on this server
 		this.redis.delete(counts());
 		assertThat(this.limiter.count(WHAT, WHO, THREE)).isZero();
+	}
+
+	/**
+	 * A connection that failed is not used again, whatever the reason: the next try makes
+	 * a new one.
+	 */
+	@Test
+	void makesANewConnectionAfterAnError() {
+		AtomicInteger connected = new AtomicInteger();
+		RateLimiter failing = new RateLimiter(() -> {
+			connected.incrementAndGet();
+			return closedConnection();
+		});
+
+		failing.count(WHAT, WHO, THREE);
+		failing.count(WHAT, WHO, THREE);
+		// Valkey is left alone for a while, and this server counts
+		assertThat(connected).hasValue(1);
+
+		failing.startAgain();
+		failing.count(WHAT, WHO, THREE);
+		assertThat(connected).hasValue(2);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static ProxyManager<byte[]> closedConnection() {
+		ProxyManager<byte[]> closed = mock(ProxyManager.class);
+		given(closed.getProxy(any(), any())).willThrow(new RedisException("Connection is closed"));
+		return closed;
 	}
 
 	private Set<String> counts() {
