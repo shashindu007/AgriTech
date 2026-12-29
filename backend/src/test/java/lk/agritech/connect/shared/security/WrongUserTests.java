@@ -35,11 +35,11 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Nobody reaches the records of someone else (ATC-100, NFR-SEC-10). A farmer and a buyer
- * have one of everything. A stranger, who is a farmer and a buyer too, calls every
- * endpoint with their IDs: the answer is 404, the same as for an ID that does not exist,
- * and nothing in the database changes. The owner then makes the same call, which proves
- * that the call itself was right.
+ * Nobody reaches the records of someone else (ATC-100, NFR-SEC-10). A farmer, a buyer and
+ * an officer have one of everything. A stranger with the same roles calls every endpoint
+ * with their IDs: the answer is 404, the same as for an ID that does not exist, and
+ * nothing in the database changes. The owner then makes the same call, which proves that
+ * the call itself was right.
  * <p>
  * A new endpoint with an ID in its path needs a line in {@link #OWNED} or
  * {@link #NOBODYS}; until then a test fails. People, farms and crops are made up.
@@ -57,14 +57,16 @@ class WrongUserTests {
 			// The market is for everyone; my offers on a listing are only mine
 			"GET /api/marketplace/listings/{id}", "POST /api/marketplace/listings/{id}/offers",
 			"GET /api/marketplace/listings/{id}/offers/mine",
+			// The shop of an approved dealer, as farmers see it (ATC-077)
+			"GET /api/inputshop/dealers/{id}",
 			// Open with the signature in the link (FileApiTests)
 			"GET /api/shared/files/content/{key}");
 
 	/** Everything a test can change, to see that nothing did. */
 	private static final List<String> TABLES = List.of("farms", "plots", "plot_changes", "crop_cycles",
 			"crop_stage_changes", "farm_activities", "input_usages", "expenses", "harvests", "record_photos",
-			"farm_reminders", "farm_income", "produce_listings", "listing_photos", "offers", "offer_revisions",
-			"orders", "order_status_history", "notifications", "files", "weather_alerts");
+			"farm_reminders", "farm_income", "guidance_articles", "produce_listings", "listing_photos", "offers",
+			"offer_revisions", "orders", "order_status_history", "notifications", "files", "weather_alerts");
 
 	private static final Map<String, Case> OWNED = new LinkedHashMap<>();
 
@@ -119,6 +121,13 @@ class WrongUserTests {
 		buyer("POST /api/marketplace/orders/{id}/complete", "order", "{'finalQuantity': 40}");
 		buyer("POST /api/marketplace/orders/{id}/cancel", "order", "{'reason': 'Not needed any more.'}");
 
+		farmer("GET /api/weather/forecast/plots/{plotId}", "plot", null);
+
+		officer("GET /api/guidance/articles/mine/{id}", null);
+		officer("PUT /api/guidance/articles/mine/{id}", "{'articleType': 'GUIDE', 'topic': 'IRRIGATION', "
+				+ "'language': 'EN', 'title': 'Changed', 'body': 'Test step.', 'officerAdvised': false}");
+		officer("POST /api/guidance/articles/mine/{id}/submit", null);
+
 		farmer("GET /api/shared/files/{id}", "freeFile", null);
 		farmer("DELETE /api/shared/files/{id}", "freeFile", null);
 		farmer("POST /api/notifications/notifications/{id}/read", "notification", null);
@@ -143,6 +152,8 @@ class WrongUserTests {
 
 	private long buyer;
 
+	private long officer;
+
 	private long stranger;
 
 	private int beans;
@@ -150,11 +161,15 @@ class WrongUserTests {
 	private final Map<String, Long> ids = new LinkedHashMap<>();
 
 	private static void farmer(String endpoint, String id, String body) {
-		OWNED.put(endpoint, new Case(endpoint, id, body, true));
+		OWNED.put(endpoint, new Case(endpoint, id, body, Owner.FARMER));
 	}
 
 	private static void buyer(String endpoint, String id, String body) {
-		OWNED.put(endpoint, new Case(endpoint, id, body, false));
+		OWNED.put(endpoint, new Case(endpoint, id, body, Owner.BUYER));
+	}
+
+	private static void officer(String endpoint, String body) {
+		OWNED.put(endpoint, new Case(endpoint, "advice", body, Owner.OFFICER));
 	}
 
 	static Stream<Case> owned() {
@@ -167,6 +182,7 @@ class WrongUserTests {
 		deleteAll();
 		this.farmer = this.farms.farmer();
 		this.buyer = this.farms.farmer();
+		this.officer = this.farms.farmer();
 		this.stranger = this.farms.farmer();
 		this.beans = this.jdbc.queryForObject(
 				"insert into crops (name_en, category) values ('Test Beans', 'VEGETABLE') returning id", Integer.class);
@@ -198,16 +214,22 @@ class WrongUserTests {
 				                            forecast_fetched_at)
 				values (?, ?, ?, ?, 80, now()) returning id
 				""", plot, cycle, rule, TODAY.plusDays(1));
+		add("advice", """
+				insert into guidance_articles (article_type, topic, translation_group_id, language, title, body,
+				                               source_name, author_id)
+				values ('GUIDE', 'IRRIGATION', gen_random_uuid(), 'EN', 'Test advice', 'Test step.', 'Test source', ?)
+				returning id
+				""", this.officer);
 		sell(cycle);
 	}
 
 	@AfterEach
 	void deleteAll() {
 		SaleIncomeTestData.deleteAll(this.jdbc);
-		for (String table : List.of("weather_alerts", "notifications", "farm_reminders", "order_status_history",
-				"orders", "offer_revisions", "offers", "listing_photos", "produce_listings", "record_photos", "files",
-				"input_usages", "expenses", "farm_activities", "harvests", "crop_stage_changes", "crop_cycles",
-				"crops")) {
+		for (String table : List.of("guidance_articles", "weather_alerts", "notifications", "farm_reminders",
+				"order_status_history", "orders", "offer_revisions", "offers", "listing_photos", "produce_listings",
+				"record_photos", "files", "input_usages", "expenses", "farm_activities", "harvests",
+				"crop_stage_changes", "crop_cycles", "crops")) {
 			this.jdbc.update("delete from " + table);
 		}
 		this.farms.deleteAll();
@@ -240,7 +262,7 @@ class WrongUserTests {
 		assertThat(everything()).isEqualTo(before);
 		// The owner is let in: the 404 was about the person, not about a mistake in the
 		// call
-		assertThat(call(test, test.farmer() ? this.farmer : this.buyer))
+		assertThat(call(test, ownerOf(test)))
 			.satisfies((result) -> assertThat(result.getResponse().getStatus()).isNotIn(400, 401, 403, 404, 405, 500));
 	}
 
@@ -299,7 +321,7 @@ class WrongUserTests {
 				.doesNotContain("Test Farm\"", "Test Field", "Test Beans", "Buy seeds");
 		}
 		for (String path : List.of("/api/marketplace/offers/mine", "/api/marketplace/orders",
-				"/api/notifications/notifications")) {
+				"/api/notifications/notifications", "/api/guidance/articles/mine")) {
 			assertThat(send("GET", path, null, this.stranger)).as(path)
 				.hasStatusOk()
 				.bodyJson()
@@ -354,6 +376,14 @@ class WrongUserTests {
 		return rows;
 	}
 
+	private long ownerOf(Case test) {
+		return switch (test.owner()) {
+			case FARMER -> this.farmer;
+			case BUYER -> this.buyer;
+			case OFFICER -> this.officer;
+		};
+	}
+
 	private MvcTestResult call(Case test, long userId) {
 		String[] parts = test.endpoint().split(" ");
 		String path = parts[1].replace("{cycleId}", "$cycle").replaceAll("\\{[^}]+}", "\\$" + test.id());
@@ -364,7 +394,7 @@ class WrongUserTests {
 		var request = this.mvc.method(HttpMethod.valueOf(method))
 			.uri(fill(path))
 			.header(HttpHeaders.AUTHORIZATION,
-					"Bearer " + this.issuer.issue(userId, Set.of("FARMER", "BUYER")).value());
+					"Bearer " + this.issuer.issue(userId, Set.of("FARMER", "BUYER", "OFFICER")).value());
 		if (body != null) {
 			request.contentType(MediaType.APPLICATION_JSON).content(fill(body).replace('\'', '"'));
 		}
@@ -384,14 +414,21 @@ class WrongUserTests {
 		return filled;
 	}
 
+	/** Whose record it is. */
+	enum Owner {
+
+		FARMER, BUYER, OFFICER
+
+	}
+
 	/**
 	 * One call to a record that belongs to someone.
 	 *
 	 * @param id which of the records the path is about
 	 * @param body with {@code '} for {@code "}, or null
-	 * @param farmer the farmer makes this call; otherwise the buyer
+	 * @param owner who may make this call
 	 */
-	record Case(String endpoint, String id, String body, boolean farmer) {
+	record Case(String endpoint, String id, String body, Owner owner) {
 
 		@Override
 		public String toString() {
