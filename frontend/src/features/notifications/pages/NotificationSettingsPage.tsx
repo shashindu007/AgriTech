@@ -61,6 +61,7 @@ function SettingsForm({
       PRICE_ALERT: isOn('PRICE_ALERT'),
       OFFER_UPDATE: isOn('OFFER_UPDATE'),
       ORDER_STATUS: isOn('ORDER_STATUS'),
+      GUIDANCE_REVIEW: isOn('GUIDANCE_REVIEW'),
     },
   })
   const groups = groupsFor(user)

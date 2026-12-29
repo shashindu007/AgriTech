@@ -24,6 +24,7 @@ beforeEach(() => {
       { type: 'OFFER_UPDATE', inApp: false, canSwitchOff: true },
       { type: 'ORDER_STATUS', inApp: true, canSwitchOff: true },
       { type: 'MODERATION', inApp: true, canSwitchOff: false },
+      { type: 'GUIDANCE_REVIEW', inApp: true, canSwitchOff: true },
     ],
   }
   status = 200
@@ -44,7 +45,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function signIn(role: 'FARMER' | 'BUYER' | 'OFFICER') {
+function signIn(role: 'FARMER' | 'BUYER' | 'OFFICER' | 'ADMIN') {
   useSessionStore.getState().signIn('token-1', { id: 1, fullName: 'Test Person', roles: [role] })
 }
 
@@ -109,10 +110,26 @@ describe('Notification settings (ATC-086)', () => {
     expect(screen.queryByRole('checkbox', { name: 'Farm work reminders' })).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'Weather alerts' })).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'Price alerts' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Your advice' })).not.toBeInTheDocument()
+  })
+
+  it('lets an officer switch off news about their advice (ATC-041)', async () => {
+    signIn('OFFICER')
+    renderPage()
+
+    expect(await choice('Your advice')).toBeChecked()
+    expect(await choice('Your advice')).toHaveAccessibleDescription(/publishes your advice/)
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+
+    await userEvent.click(await choice('Your advice'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save my choices' }))
+
+    expect(await screen.findByText('Your choices are saved.')).toBeVisible()
+    expect(saved).toEqual([{ choices: [{ type: 'GUIDANCE_REVIEW', inApp: false }] }])
   })
 
   it('shows news about the account without a choice', async () => {
-    signIn('OFFICER')
+    signIn('ADMIN')
     renderPage()
 
     expect(await screen.findByText('Your verification')).toBeVisible()

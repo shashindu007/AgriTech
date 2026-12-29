@@ -30,6 +30,8 @@ no other module has to. `notification_preferences` has a row only for a type tha
   `PreferenceRules` decides this. A new type can be switched off unless you add it there.
 - `components/preferenceGroups.ts` says which types are on the settings page, and for which role. A type
   that nothing sends yet is not there: a switch that does nothing would confuse people.
+- Officers have one switch, `GUIDANCE_REVIEW`. With it off, an officer still sees in "My advice" what was
+  published or sent back.
 - `GET` and `PUT /api/notifications/preferences`. `PUT` changes only the types in the request.
 - Only in the app for now. Email and push come with Release 2.
 
