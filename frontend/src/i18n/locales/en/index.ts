@@ -7,6 +7,7 @@ import crops from './crops.json'
 import farms from './farms.json'
 import finance from './finance.json'
 import guidance from './guidance.json'
+import inputshop from './inputshop.json'
 import marketplace from './marketplace.json'
 import notifications from './notifications.json'
 import priceAlerts from './priceAlerts.json'
@@ -25,6 +26,7 @@ export default {
   farms,
   finance,
   guidance,
+  inputshop,
   marketplace,
   notifications,
   priceAlerts,

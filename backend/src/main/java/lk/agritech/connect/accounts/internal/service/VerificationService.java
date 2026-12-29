@@ -4,9 +4,11 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import lk.agritech.connect.accounts.AccountsApi;
+import lk.agritech.connect.accounts.ApprovedDealer;
 import lk.agritech.connect.accounts.SharedContact;
 import lk.agritech.connect.accounts.VerificationRequest;
 import lk.agritech.connect.accounts.events.VerificationDecided;
@@ -68,6 +70,12 @@ class VerificationService implements AccountsApi {
 	@Override
 	public SharedContact findSharedContact(long userId) {
 		return this.privacy.sharedContact(userId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<ApprovedDealer> findApprovedDealer(long userId) {
+		return this.verifications.approvedDealer(userId);
 	}
 
 	@Override

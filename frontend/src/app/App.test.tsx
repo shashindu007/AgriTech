@@ -70,7 +70,7 @@ describe('Who may see what (ATC-009)', () => {
   it.each([
     ['FARMER', ['Home', 'My farm', 'Market', 'Prices', 'Weather', 'Guidance']],
     ['BUYER', ['Home', 'Market', 'Prices']],
-    ['DEALER', ['Home']],
+    ['DEALER', ['Home', 'My shop']],
     ['OFFICER', ['Home', 'Guidance']],
     ['ADMIN', ['Home', 'Market', 'Prices', 'Weather', 'Guidance', 'Admin']],
   ])('%s sees only the menus of that role', async (role, menu) => {
@@ -113,6 +113,8 @@ describe('Who may see what (ATC-009)', () => {
     ['/guidance', ['FARMER', 'OFFICER', 'ADMIN']],
     ['/guidance/mine', ['OFFICER']],
     ['/guidance/mine/new', ['OFFICER']],
+    ['/shop', ['DEALER']],
+    ['/shops/7', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/admin', ['ADMIN']],
     ['/admin/master-lists', ['ADMIN']],
     ['/admin/trades', ['ADMIN']],
@@ -266,6 +268,7 @@ describe('App layout and pages', () => {
     ['FARMER', '/farm/reminders'],
     ['BUYER', '/market'],
     ['BUYER', '/market/terms'],
+    ['DEALER', '/shop'],
     ['FARMER', '/prices'],
     ['FARMER', '/prices/alerts'],
     ['FARMER', '/guidance'],
