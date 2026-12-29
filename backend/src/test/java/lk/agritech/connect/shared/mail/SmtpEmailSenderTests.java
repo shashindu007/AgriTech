@@ -3,6 +3,7 @@ package lk.agritech.connect.shared.mail;
 import java.net.URI;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -13,8 +14,10 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mail.javamail.MimeMessagePreparator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.BDDMockito.willThrow;
@@ -94,6 +97,38 @@ class SmtpEmailSenderTests {
 		assertThat(output).contains("An email \"Reset your password\" could not be sent: MailSendException")
 			.doesNotContain("test.person@example.com")
 			.doesNotContain("secret-code");
+	}
+
+	@Test
+	void theJobWaitsAndTheReaderCanUnsubscribeInTheMailProgram() throws Exception {
+		JavaMailSenderImpl real = new JavaMailSenderImpl();
+		MimeMessage message = real.createMimeMessage();
+		willAnswer((invocation) -> {
+			invocation.<MimeMessagePreparator>getArgument(0).prepare(message);
+			return null;
+		}).given(this.mail).send(any(MimeMessagePreparator.class));
+
+		new SmtpEmailSender(this.mail, "no-reply@example.com")
+			.sendAndWait(new Email("test.person@example.com", "ඇණවුමක්", "පණිවිඩය", "https://agritech.example/stop"));
+
+		assertThat(message.getSubject()).isEqualTo("ඇණවුමක්");
+		assertThat(message.getContent()).isEqualTo("පණිවිඩය");
+		assertThat(message.getAllRecipients()).extracting(Object::toString).containsExactly("test.person@example.com");
+		assertThat(message.getFrom()).extracting(Object::toString).containsExactly("no-reply@example.com");
+		assertThat(message.getHeader("List-Unsubscribe")).containsExactly("<https://agritech.example/stop>");
+		assertThat(message.getHeader("List-Unsubscribe-Post")).containsExactly("List-Unsubscribe=One-Click");
+	}
+
+	@Test
+	void theJobHearsOnlyTheKindOfProblem() {
+		willThrow(new MailSendException("550 no mailbox test.person@example.com")).given(this.mail)
+			.send(any(MimeMessagePreparator.class));
+
+		assertThatExceptionOfType(EmailNotSentException.class)
+			.isThrownBy(() -> new SmtpEmailSender(this.mail, "no-reply@example.com").sendAndWait(EMAIL))
+			.withMessage("MailSendException")
+			.withNoCause();
+		assertThatExceptionOfType(EmailNotSentException.class).isThrownBy(() -> new NoEmailSender().sendAndWait(EMAIL));
 	}
 
 	private static MailProperties properties(String username, boolean startTls) {

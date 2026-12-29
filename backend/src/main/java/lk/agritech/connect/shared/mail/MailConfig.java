@@ -21,7 +21,7 @@ class MailConfig {
 			return new SmtpEmailSender(properties);
 		}
 		log.warn("No email server is set (MAIL_HOST), so no email is sent. Fine on a laptop, not on a server.");
-		return (email) -> log.warn("Email \"{}\" not sent: no email server is set", email.subject());
+		return new NoEmailSender();
 	}
 
 }
