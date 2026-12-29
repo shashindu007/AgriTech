@@ -16,8 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The browsers that a user wants to get push messages on (ATC-088). Nothing is sent yet:
- * that is part 2.
+ * The browsers that a user wants to get push messages on (ATC-088).
+ * {@link PushDeliveryService} sends to them.
  */
 @Service
 @EnableConfigurationProperties(PushProperties.class)
