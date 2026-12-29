@@ -68,17 +68,6 @@ with the label "Sold in the app".
   `@ApplicationModuleListener`, so each one must be safe to run twice.
 - The amount is what both sides agreed on. The app does not know if the buyer has paid.
 
-## Income minus costs (ATC-028)
-
-`result_lkr` in the view is the saved income minus the saved costs of one crop, so a loss is below 0.
-The API sends it as `resultLkr`.
-
-- It is always labelled **Estimate**: it only knows what the farmer saved.
-- With no cost or no income saved it is null, not 0. The page then says which records are missing.
-- Income saved without a crop is in no result.
-
-Each crop on **What my crops cost** shows it below the income, in words ("Rs 500 less than you spent").
-
 ## Money summary and printing (ATC-030)
 
 The page **My money summary** (`/farm/summary`), linked from the costs and income pages, shows the
@@ -101,3 +90,14 @@ file on our server. `styles/print.css` sets A4 and has two classes for every pag
 the screen) and `print-only` (only on paper). The menus, cards and tables have their own `@media print`
 rules, so any page prints without the menus. The paper shows the name of the farmer, the days, the
 day it was printed, and that it is an estimate and not an official document.
+
+## Income minus costs (ATC-028)
+
+`result_lkr` in the view is the saved income minus the saved costs of one crop, so a loss is below 0.
+The API sends it as `resultLkr`.
+
+- It is always labelled **Estimate**: it only knows what the farmer saved.
+- With no cost or no income saved it is null, not 0. The page then says which records are missing.
+- Income saved without a crop is in no result.
+
+Each crop on **What my crops cost** shows it below the income, in words ("Rs 500 less than you spent").
