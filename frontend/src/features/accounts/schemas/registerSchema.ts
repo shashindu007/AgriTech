@@ -1,6 +1,7 @@
 // Form rules for sign-up (ATC-001, ATC-007, ATC-008). The same rules as the server, so most mistakes are
 // shown before anything is sent. Each message is a key in accounts.json (errors.*).
 import { z } from 'zod'
+import { isPhoneNumber } from '../../../lib/phone'
 
 export type ErrorKey =
   | 'nameRequired'
@@ -28,9 +29,6 @@ const message = (key: ErrorKey) => ({ message: key })
 
 /** BCrypt (on the server) uses only the first 72 bytes, so a longer password is refused. */
 const MAX_PASSWORD_BYTES = 72
-
-/** 0, +94 or 0094 and then 9 digits, with spaces or dashes in between (PhoneNumber on the server) */
-const PHONE = /^(?:\+94|0094|0)(?:[ -]?\d){9}$/
 
 const bytes = (text: string) => new TextEncoder().encode(text).length
 
@@ -65,7 +63,7 @@ const accountFields = {
 export const phone = z
   .string()
   .trim()
-  .refine((value) => value === '' || PHONE.test(value), message('phoneFormat'))
+  .refine((value) => value === '' || isPhoneNumber(value), message('phoneFormat'))
 
 const required = (max: number, missing: ErrorKey, tooLong: ErrorKey) =>
   z.string().trim().min(1, message(missing)).max(max, message(tooLong))

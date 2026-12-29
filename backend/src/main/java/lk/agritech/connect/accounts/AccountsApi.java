@@ -91,4 +91,10 @@ public interface AccountsApi {
 	 */
 	SharedContact findSharedContact(long userId);
 
+	/**
+	 * The business of a dealer whose shop farmers may see (ATC-077).
+	 * @return empty when this user is not a dealer, is not approved now, or is suspended
+	 */
+	Optional<ApprovedDealer> findApprovedDealer(long userId);
+
 }

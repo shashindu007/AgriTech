@@ -117,5 +117,58 @@
       "amountInvalid": "Enter an amount above 0, with up to 2 decimals.",
       "descriptionTooLong": "Keep the details to 200 characters or fewer."
     }
+  },
+  "summary": {
+    "open": "Open my money summary",
+    "title": "My money summary",
+    "intro": "Your saved costs and income between two days. Print it, or save it as a PDF.",
+    "choose": "What to show",
+    "quick": "Quick choices",
+    "period": {
+      "month": "This month",
+      "quarter": "Last 3 months",
+      "year": "This year"
+    },
+    "from": "First day",
+    "to": "Last day",
+    "crop": "Crop",
+    "allCrops": "All crops",
+    "cropsFailed": "Your crops could not be loaded. The summary shows all crops.",
+    "errors": {
+      "dateMissing": "Choose a date.",
+      "yearWrong": "Choose a year from 2000 to 2100.",
+      "endBeforeStart": "The last day cannot be before the first day.",
+      "tooLong": "Choose at most 5 years."
+    },
+    "loading": "Adding up your money…",
+    "loadErrorTitle": "Your summary could not be loaded",
+    "noAccessText": "Only farmers can see a money summary.",
+    "noCropTitle": "This crop was not found",
+    "showAll": "Show all crops",
+    "emptyTitle": "Nothing saved for these days",
+    "emptyText": "Choose other days, or save your costs and income first.",
+    "print": "Print or save as PDF",
+    "printHint": "For a PDF, choose \"Save as PDF\" in the print window.",
+    "farmer": "Farmer: {{name}}",
+    "printedOn": "Printed on {{date}}",
+    "ownRecords": "An estimate from the farmer's own records in AgriTech Connect. It is not an official document.",
+    "between": "{{from}} to {{to}}",
+    "costs": "Costs",
+    "income": "Income",
+    "costCount_one": "{{count}} cost saved",
+    "costCount_other": "{{count}} costs saved",
+    "incomeCount_one": "{{count}} income saved",
+    "incomeCount_other": "{{count}} incomes saved",
+    "notKnown": "Not known",
+    "missing": "There is no result until both costs and income are saved for these days.",
+    "note": "Saved income minus saved costs. Anything not saved is not counted, so the real result can be different.",
+    "more": "{{amount}} more",
+    "less": "{{amount}} less",
+    "same": "The same",
+    "costsByKind": "Costs by kind",
+    "incomeByKind": "Income by type",
+    "byCrop": "Each crop",
+    "cropColumn": "Crop",
+    "withoutCrop": "Income without a crop"
   }
 }
