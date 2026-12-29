@@ -21,12 +21,14 @@ export const ORDER_ROLES: readonly Role[] = ['FARMER', 'BUYER']
 export const PRICE_ROLES: readonly Role[] = ['FARMER', 'BUYER', 'ADMIN']
 export const WEATHER_ROLES: readonly Role[] = ['FARMER', 'ADMIN']
 export const GUIDANCE_ROLES: readonly Role[] = ['FARMER', 'OFFICER', 'ADMIN']
+export const SHOP_ROLES: readonly Role[] = ['DEALER']
 export const ADMIN_ROLES: readonly Role[] = ['ADMIN']
 
 type LabelKey =
   | 'nav.home'
   | 'nav.myFarm'
   | 'nav.farm'
+  | 'nav.myShop'
   | 'nav.market'
   | 'nav.prices'
   | 'nav.weather'
@@ -49,6 +51,7 @@ const HOME: MenuEntry = { to: '/', label: 'nav.home', icon: HomeIcon }
 const PC_MENU: readonly MenuEntry[] = [
   HOME,
   { to: '/farm', label: 'nav.myFarm', icon: SproutIcon, roles: FARM_ROLES },
+  { to: '/shop', label: 'nav.myShop', icon: MarketIcon, roles: SHOP_ROLES },
   { to: '/market', label: 'nav.market', icon: MarketIcon, roles: MARKET_ROLES },
   { to: '/prices', label: 'nav.prices', icon: PricesIcon, roles: PRICE_ROLES },
   { to: '/weather', label: 'nav.weather', icon: HomeIcon, roles: WEATHER_ROLES },
@@ -59,6 +62,7 @@ const PC_MENU: readonly MenuEntry[] = [
 /** Bottom menu on phone (docs/rules/ui-design.md): the first ones that fit the user's roles */
 const PHONE_MENU: readonly MenuEntry[] = [
   { to: '/farm', label: 'nav.farm', icon: SproutIcon, roles: FARM_ROLES },
+  { to: '/shop', label: 'nav.myShop', icon: MarketIcon, roles: SHOP_ROLES },
   { to: '/admin', label: 'nav.admin', icon: AdminIcon, roles: ADMIN_ROLES },
   { to: '/market', label: 'nav.market', icon: MarketIcon, roles: MARKET_ROLES },
   { to: '/prices', label: 'nav.prices', icon: PricesIcon, roles: PRICE_ROLES },

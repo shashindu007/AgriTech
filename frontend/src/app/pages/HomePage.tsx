@@ -7,7 +7,14 @@ import { HomeOrders } from '../../features/marketplace'
 import { HomePrices } from '../../features/prices'
 import { CropAlerts } from '../../features/weather'
 import { hasAnyRole, hasNoRole, useSessionStore } from '../../stores/session'
-import { ADMIN_ROLES, BUY_ROLES, FARM_ROLES, ORDER_ROLES, WEATHER_ROLES } from '../navigation'
+import {
+  ADMIN_ROLES,
+  BUY_ROLES,
+  FARM_ROLES,
+  ORDER_ROLES,
+  SHOP_ROLES,
+  WEATHER_ROLES,
+} from '../navigation'
 import styles from './HomePage.module.css'
 
 type LinkCardProps = { title: string; text?: string; to: string; link: string }
@@ -97,6 +104,14 @@ export function HomePage() {
         )}
         {hasAnyRole(user, ORDER_ROLES) && <HomeOrders />}
         {(farmer || buyer) && <HomePrices />}
+        {hasAnyRole(user, SHOP_ROLES) && (
+          <LinkCard
+            title={t('home.shopTitle')}
+            text={t('home.shopText')}
+            to="/shop"
+            link={t('home.openShop')}
+          />
+        )}
         {hasAnyRole(user, ['OFFICER']) && (
           <LinkCard title={t('home.guidanceTitle')} to="/guidance" link={t('home.openGuidance')} />
         )}
