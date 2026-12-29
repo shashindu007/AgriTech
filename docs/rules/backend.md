@@ -20,7 +20,7 @@ A module writes only its own tables.
 | `prices` | 06 | price_sources, markets, price_imports, market_prices, price_alerts | R1 (alerts R2) |
 | `marketplace` | 07 | produce_listings, listing_photos, offers, offer_revisions, orders, order_status_history | R1 |
 | `inputshop` | 08 | product_categories, input_products, product_photos, product_crop_suitability, input_orders, input_order_items | R2 |
-| `notifications` | 09 | notifications, notification_deliveries, notification_preferences, push_subscriptions | R1 in-app, R2 email/push |
+| `notifications` | 09 | notifications, notification_deliveries, notification_preferences, email_unsubscribe_codes, push_subscriptions | R1 in-app, R2 email/push |
 | `admin` | 09 | reports, moderation_actions | R1 |
 
 `finance` is a separate module, not part of `crops` (see [README.md](README.md#open-decisions), row 2).

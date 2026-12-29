@@ -1,6 +1,6 @@
 # Notifications
 
-Owner: Winuka. Stories ATC-085, ATC-086 and ATC-089. The bell in the header shows the unread count,
+Owner: Winuka. Stories ATC-085, ATC-086, ATC-087 and ATC-089. The bell in the header shows the unread count,
 `/notifications` shows the list, and `/notifications/settings` is where users choose what they want.
 
 ## Send one from your module
@@ -31,7 +31,59 @@ no other module has to. `notification_preferences` has a row only for a type tha
 - `components/preferenceGroups.ts` says which types are on the settings page, and for which role. A type
   that nothing sends yet is not there: a switch that does nothing would confuse people.
 - `GET` and `PUT /api/notifications/preferences`. `PUT` changes only the types in the request.
-- Only in the app for now. Email and push come with Release 2.
+- Each type also has a choice for email, see below. Push follows with ATC-088.
+
+## Emails
+
+An email is a copy of a notification in the app (ATC-087). No module has to do anything for it: `send`
+does it all.
+
+- **Off until the user switches it on**, for each type. A type that is off in the app sends no email.
+  `VERIFICATION_RESULT` and `MODERATION` are always in the app, but their emails are a choice too.
+- `PUT /api/notifications/preferences` without `email` leaves the choice for email as it is.
+- The words are in `email_en.properties` and `email_si.properties`. Tamil gets English for now. A new
+  type or `result` needs a line in both. Never put a reason, a price, an address or a phone number
+  there: other people may see an email.
+
+**How it leaves the app**
+
+1. `send` saves a row in `notification_deliveries`, in the transaction of the change. When the change is
+   undone, there is no email.
+2. `EmailDeliveryJob` runs every minute, only where `JOBS_ENABLED=true`. It takes one row at a time, so two
+   servers never send the same one, and talks to the email server without a transaction.
+3. When the email server refuses, it tries again after 1, 5, 30 and 120 minutes. After 5 tries it stops.
+   After 3 failures in a row the run ends, because then the server has the problem.
+
+| `status` | Meaning |
+|----------|---------|
+| `WAITING` | Will be sent at `next_attempt_at` |
+| `SENT` | The email server took it |
+| `FAILED` | 5 tries, none worked. `last_error` is the kind of problem |
+| `SKIPPED` | The user switched it off, the account is not active, or the news is older than one day |
+
+When the app stops between sending and saving `SENT`, the email goes out twice. It is never lost. The log
+has the ID of the row and the kind of problem, never the address or the text.
+
+To see what did not work in the last week:
+
+```sql
+SELECT status, last_error, count(*) FROM notification_deliveries
+WHERE created_at > now() - interval '7 days' GROUP BY status, last_error;
+```
+
+**How a user stops them**
+
+- On the settings page, or with the link in every email. It opens `/unsubscribe#code=...`, which works
+  without signing in: one button stops all emails. The app stays as it is.
+- Mail programs show their own button, because of the headers `List-Unsubscribe` and
+  `List-Unsubscribe-Post` (RFC 8058). They call `POST /api/notifications/unsubscribe?code=`.
+- Each user has one random code (`email_unsubscribe_codes`). All it can do is switch emails off. Opening
+  the link changes nothing, because some mail programs open every link to check it.
+
+**On a laptop** every email shows in Mailpit at http://localhost:8025 ([accounts.md](accounts.md#emails)).
+
+**Not done yet:** the app does not check that an email address belongs to the user. Somebody who made a
+typing mistake sends their news to a stranger, who can stop it with the link.
 
 ## What is connected
 
