@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { comeBack } from '../../../test/comeBack'
 import type { PriceFilterOptions, PriceFilters } from '../api/queries'
 import type { PriceTrend, PriceTrendSeries } from '../api/trendQueries'
 import { PriceTrendCard } from '../components/PriceTrendCard'
@@ -68,6 +69,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -223,6 +225,20 @@ describe('Price trend card', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('img')).toBeInTheDocument()
+  })
+
+  it('keeps the chart when a reload fails (ATC-103)', async () => {
+    trendMock.mockResolvedValueOnce(json(200, trend([line()])))
+    trendMock.mockResolvedValue(json(503, { code: 'SERVICE_UNAVAILABLE' }))
+    renderCard()
+    await screen.findByRole('img')
+
+    // Later, so that the trend is not new any more
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 24 * 60 * 60 * 1000 })
+    comeBack()
+
+    expect(await screen.findByText('This may be out of date')).toBeInTheDocument()
+    expect(screen.getByRole('img')).toBeInTheDocument()
   })
 
   it('stays away while the dates are the wrong way round', () => {

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useRouteError } from 'react-router'
 import { Button, EmptyState, PageHeader } from '../../components/ui'
+import { PageLoadError } from '../../lib/lazyPage'
 import styles from './ErrorPage.module.css'
 
 /**
@@ -10,12 +11,14 @@ import styles from './ErrorPage.module.css'
  */
 export function ErrorPage() {
   const { t } = useTranslation()
+  // Nothing is broken: the page is only not here yet (ATC-104)
+  const notDownloaded = useRouteError() instanceof PageLoadError
 
   return (
     <>
-      <PageHeader title={t('error.title')} />
+      <PageHeader title={t(notDownloaded ? 'error.notDownloadedTitle' : 'error.title')} />
       <EmptyState
-        title={t('error.text')}
+        title={t(notDownloaded ? 'error.notDownloadedText' : 'error.text')}
         action={
           <div className={styles.actions}>
             <Button withIcon onClick={() => globalThis.location.reload()}>

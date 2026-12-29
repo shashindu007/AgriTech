@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Select, Textarea } from '../../../components/ui'
 import type { components } from '../../../api/generated/schema'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import type { AdminGuidanceArticle, GuidanceTopic } from '../api/queries'
 import { STAGES, TOPICS } from '../hooks/useGuidanceFilters'
 import {
@@ -102,6 +103,9 @@ export function GuidanceArticleForm({
   onSave,
 }: Readonly<GuidanceArticleFormProps>) {
   const { t, i18n } = useTranslation('guidance')
+  const districtsHintId = useId()
+  const districtsErrorId = useId()
+  const officerErrorId = useId()
   const today = guidanceToday()
   const correcting = mode === 'correct'
   const schema = useMemo(
@@ -113,6 +117,7 @@ export function GuidanceArticleForm({
     register,
     handleSubmit,
     setError,
+    getFieldState,
     formState: { errors },
   } = useForm<GuidanceArticleValues>({
     resolver: zodResolver(schema),
@@ -134,7 +139,11 @@ export function GuidanceArticleForm({
 
   const submit = handleSubmit(async (values) => {
     if (checkNeeded && !values.safetyWordingChecked) {
-      setError('safetyWordingChecked', { message: 'safetyCheckRequired' })
+      markRefusedFields(
+        { setError, getFieldState },
+        ['safetyWordingChecked'],
+        'safetyCheckRequired',
+      )
       return
     }
     try {
@@ -142,14 +151,12 @@ export function GuidanceArticleForm({
       await onSave({ ...values, safetyWordingChecked: checkNeeded && values.safetyWordingChecked })
     } catch (error) {
       setCheckAsked((asked) => asked || asksForSafetyCheck(error))
-      for (const invalid of invalidFields(error)) {
-        const name = FIELDS.find((field) => field === invalid)
-        if (name) {
-          setError(name, {
-            message: name === 'safetyWordingChecked' ? 'safetyCheckRequired' : 'serverInvalid',
-          })
-        }
-      }
+      const refused = invalidFields(error)
+      markRefusedFields(
+        { setError, getFieldState },
+        FIELDS.filter((field) => refused.includes(field)),
+        (name) => (name === 'safetyWordingChecked' ? 'safetyCheckRequired' : 'serverInvalid'),
+      )
       // Other failures are shown by the page (ActionError)
     }
   })
@@ -263,9 +270,16 @@ export function GuidanceArticleForm({
         </div>
       </fieldset>
 
-      <fieldset className={styles.fieldset}>
+      <fieldset
+        className={styles.fieldset}
+        aria-describedby={
+          errors.districtIds ? `${districtsHintId} ${districtsErrorId}` : districtsHintId
+        }
+      >
         <legend className={styles.legend}>{t('admin.field.districtsTitle')}</legend>
-        <p className={styles.note}>{t('admin.field.districtsHint')}</p>
+        <p id={districtsHintId} className={styles.note}>
+          {t('admin.field.districtsHint')}
+        </p>
         <div className={styles.checks}>
           {districts.map((district) => (
             <label key={district.id} className={styles.check}>
@@ -275,7 +289,7 @@ export function GuidanceArticleForm({
           ))}
         </div>
         {errors.districtIds && (
-          <p className={styles.error}>
+          <p id={districtsErrorId} className={styles.error}>
             {t(
               `admin.errors.${(errors.districtIds.message ?? 'serverInvalid') as GuidanceErrorKey}`,
             )}
@@ -291,12 +305,21 @@ export function GuidanceArticleForm({
           <>
             <p className={styles.note}>{t('admin.field.officerHint')}</p>
             <label className={styles.check}>
-              <input type="checkbox" {...register('officerAdvised')} />
+              <input
+                type="checkbox"
+                aria-invalid={errors.officerAdvised ? true : undefined}
+                aria-describedby={errors.officerAdvised ? officerErrorId : undefined}
+                {...register('officerAdvised')}
+              />
               {t('admin.field.officerAdvised')}
             </label>
           </>
         )}
-        {errors.officerAdvised && <p className={styles.error}>{t('admin.errors.serverInvalid')}</p>}
+        {errors.officerAdvised && (
+          <p id={officerErrorId} className={styles.error}>
+            {t('admin.errors.serverInvalid')}
+          </p>
+        )}
       </fieldset>
 
       {checkNeeded && <SafetyCheck {...field('safetyWordingChecked')} />}

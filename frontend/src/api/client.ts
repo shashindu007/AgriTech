@@ -53,9 +53,10 @@ type RequestOptions = {
 /**
  * renewed = a new access token for the same user;
  * changed = the cookie now belongs to another user, because they signed in in another tab;
- * failed = no new token.
+ * failed = the server said no: the user is signed out;
+ * unreachable = nobody could say, so the user stays signed in.
  */
-type Refresh = 'renewed' | 'changed' | 'failed'
+type Refresh = 'renewed' | 'changed' | 'failed' | 'unreachable'
 
 // While one refresh is running, other requests that get 401 wait for it instead of starting their own.
 let refreshInFlight: Promise<Refresh> | null = null
@@ -77,7 +78,8 @@ export function onUserChange(forget: () => void) {
  * them: then the data of the last user is thrown away at once.
  */
 export async function refreshAccessToken(): Promise<boolean> {
-  return (await refresh()) !== 'failed'
+  const result = await refresh()
+  return result === 'renewed' || result === 'changed'
 }
 
 function refresh(): Promise<Refresh> {
@@ -87,7 +89,7 @@ function refresh(): Promise<Refresh> {
       const response = await fetch(REFRESH_URL, { method: 'POST', credentials: 'include' })
       if (response.status >= 500) {
         reportUnreachable()
-        return 'failed'
+        return 'unreachable'
       }
       const data = response.ok
         ? ((await response.json()) as components['schemas']['SignedInResponse'])
@@ -110,7 +112,7 @@ function refresh(): Promise<Refresh> {
       return changed ? 'changed' : 'renewed'
     } catch {
       reportUnreachable()
-      return 'failed'
+      return 'unreachable'
     } finally {
       refreshInFlight = null
     }
@@ -190,6 +192,10 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     if (renewal === 'changed' || (sentFor !== undefined && nowFor !== sentFor)) {
       // The request was meant for the last user: never send it again as someone else
       throw new ApiError(401, 'Someone else signed in on this browser.', 'USER_CHANGED')
+    }
+    if (renewal === 'unreachable') {
+      // Not a 401: the user is still signed in, so pages keep their data and open forms (ATC-103)
+      throw new ApiError(0, 'The server could not be reached.', 'NETWORK_ERROR')
     }
     if (renewal === 'renewed') {
       response = await send(path, options)

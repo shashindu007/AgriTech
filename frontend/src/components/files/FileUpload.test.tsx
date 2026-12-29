@@ -139,7 +139,9 @@ describe('FileUpload', () => {
     [400, 'FILE_TYPE_NOT_ALLOWED', 'Choose a JPEG or PNG photo.'],
     [400, 'FILE_UNREADABLE', 'This photo is damaged.'],
     [429, 'TOO_MANY_REQUESTS', 'You uploaded many photos today.'],
-    [503, 'SERVICE_UNAVAILABLE', 'The photo could not be uploaded.'],
+    [503, 'SERVICE_UNAVAILABLE', 'Photos cannot be sent now. What you typed is still here.'],
+    [500, 'INTERNAL_ERROR', 'Photos cannot be sent now.'],
+    [403, 'FORBIDDEN', 'The photo could not be uploaded.'],
   ])('explains the answer %i %s of the server', async (status, code, text) => {
     uploadAnswer = () => json(status, { status, code })
     renderForm()

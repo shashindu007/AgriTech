@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LazyPart } from '../../../components/status/LazyPart'
 import { Alert, Button } from '../../../components/ui'
 import { formatRupees, formatUpdatedAt } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
@@ -7,7 +8,6 @@ import { formatQuantity } from '../../../lib/quantity'
 import type { Offer } from '../api/mutations'
 import type { FoundListing } from '../api/queries'
 import styles from './ListingCard.module.css'
-import { OfferForm } from './OfferForm'
 
 type MakeOfferProps = {
   listing: FoundListing
@@ -28,14 +28,18 @@ export function MakeOffer({ listing, onSent }: Readonly<MakeOfferProps>) {
   if (sent) return <OfferSent offer={sent} />
   if (open) {
     return (
-      <OfferForm
-        listing={listing}
-        onSaved={onSent ?? setSent}
-        onCancel={() => {
-          setOpen(false)
-          setCancelled(true)
-        }}
-      />
+      <LazyPart name="offer form" download={() => import('./OfferForm')}>
+        {({ OfferForm }) => (
+          <OfferForm
+            listing={listing}
+            onSaved={onSent ?? setSent}
+            onCancel={() => {
+              setOpen(false)
+              setCancelled(true)
+            }}
+          />
+        )}
+      </LazyPart>
     )
   }
   return (

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { StoredPhoto } from '../../../components/files'
+import { Photo, StoredPhoto } from '../../../components/files'
 import styles from './ListingPhotos.module.css'
 
 type ListingPhotosProps = {
@@ -20,7 +20,7 @@ export function ListingPhotos({ crop, urls = [], fileIds = [] }: Readonly<Listin
     <ul className={styles.photos}>
       {urls.map((url, index) => (
         <li key={url}>
-          <img src={url} alt={alt(index)} className={styles.photo} loading="lazy" />
+          <Photo src={url} alt={alt(index)} loading="lazy" />
         </li>
       ))}
       {fileIds.map((fileId, index) => (

@@ -13,6 +13,7 @@
   --color-surface: #ffffff;
   --color-ground: #f5f7f2;
   --color-border: #dde5dc;
+  --color-border-field: #7c8a80; /* Fields only: people must see where to type (3:1) */
   --color-divider: #edf1ec;
 
   /* Text and neutrals */
@@ -65,8 +66,15 @@
   --text-page-title: 30px;
   --text-section: 20px;
   --text-card-title: 20px;
-  --text-body: 14px;
-  --text-caption: 12px;
+  --text-body: 16px;
+  --text-caption: 14px;
+  --text-menu: 12px; /* Only the phone menu: five Sinhala words side by side, each with an icon */
+}
+
+@media (min-width: 400px) {
+  :root {
+    --text-menu: 14px;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -78,7 +86,5 @@
     --text-page-title: 46px;
     --text-section: 24px;
     --text-card-title: 22px;
-    --text-body: 16px;
-    --text-caption: 13px;
   }
 }

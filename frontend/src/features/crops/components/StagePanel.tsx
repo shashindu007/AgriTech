@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../api/client'
-import { Alert, Button, Select, Tile } from '../../../components/ui'
+import { Alert, Button, CardSubheading, Select, Tile } from '../../../components/ui'
 import { formatUpdatedAt } from '../../../lib/format'
 import { useChangeStage } from '../api/mutations'
 import { useStageChanges, type CropCycle } from '../api/queries'
@@ -47,7 +47,7 @@ export function StagePanel({ cycle, onClose }: Readonly<StagePanelProps>) {
 
   return (
     <Tile className={styles.panel}>
-      <h4 className={styles.title}>{t('stage.history')}</h4>
+      <CardSubheading className={styles.title}>{t('stage.history')}</CardSubheading>
       {history.isPending && <p role="status">{t('stage.loading')}</p>}
       {history.isError && <Alert tone="error">{t('stage.loadError')}</Alert>}
       {history.data && (

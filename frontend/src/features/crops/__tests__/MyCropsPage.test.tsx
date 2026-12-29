@@ -3,10 +3,13 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { REFRESH_URL } from '../../../api/client'
 import { todayInSriLanka } from '../../../lib/format'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { comeBack } from '../../../test/comeBack'
 import type { CropCycle, Expense, FarmActivity, Harvest, Plot } from '../api/queries'
 import { MyCropsPage } from '../pages/MyCropsPage'
+import { accessibilityProblems } from '../../../test/axe'
 
 // Made-up crops and plots only (docs/rules/README.md)
 const northField: Plot = { id: 9, farmId: 1, name: 'North Field' }
@@ -76,6 +79,8 @@ beforeEach(() => {
   choicesFail = undefined
   choicesAsked = 0
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    // No session to renew: a 401 means signed out
+    if (String(path) === REFRESH_URL) return json(401, { status: 401 })
     const method = init?.method ?? 'GET'
     const address = String(path)
     if (method !== 'GET') {
@@ -188,6 +193,7 @@ describe('My crops page (ATC-016)', () => {
     expect(card.getByText('Mon 1 Mar 2021')).toBeInTheDocument()
     expect(card.getByText('Expected harvest (not actual)')).toBeInTheDocument()
     expect(card.getByText('1,250.5 Kilogram')).toBeInTheDocument()
+    expect(await accessibilityProblems()).toEqual([])
   })
 
   it('plans a crop, sends empty fields as null and closes the form', async () => {
@@ -284,7 +290,10 @@ describe('My crops page (ATC-016)', () => {
 
   it.each([
     [400, 'The server did not accept the form. Check the fields and try again.'],
-    [404, 'This crop or plot was not found. It may have been removed.'],
+    [
+      404,
+      'This crop or plot was not found. It may have been removed. Reload the page to see your crops.',
+    ],
     [409, 'This crop is finished, so its plan cannot be changed.'],
     [500, 'The crop could not be saved. Check your internet connection and try again.'],
   ])('keeps the form open and says why a save failed (%i)', async (status, text) => {
@@ -372,6 +381,18 @@ describe('My crops page (ATC-016)', () => {
     await userEvent.click(retry)
 
     expect(await screen.findByText('No crops yet')).toBeInTheDocument()
+  })
+
+  it('says that the crops may be old when a reload fails (ATC-103)', async () => {
+    cycles = [beans]
+    renderPage()
+    await screen.findByRole('button', { name: 'Plan a crop' })
+
+    listStatus = 503
+    comeBack()
+
+    expect(await screen.findByText('This may be out of date')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Plan a crop' })).toBeInTheDocument()
   })
 
   it('keeps the open form when a save fails and the crops cannot load again', async () => {
@@ -695,7 +716,10 @@ describe('Farm work (ATC-018)', () => {
 
   it.each([
     [409, 'This crop is finished, so no work can be added.'],
-    [404, 'This crop or plot was not found. It may have been removed.'],
+    [
+      404,
+      'This crop or plot was not found. It may have been removed. Reload the page to see your crops.',
+    ],
     [500, 'The work could not be saved. Check your internet connection and try again.'],
   ])('says why the work was not saved (%i)', async (status, text) => {
     saveAnswer = () => json(status, { status })

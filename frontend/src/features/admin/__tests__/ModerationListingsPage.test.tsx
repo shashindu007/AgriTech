@@ -41,6 +41,9 @@ beforeEach(() => {
         ? new Response(null, { status: 204 })
         : new Response(JSON.stringify({ status: postStatus }), { status: postStatus })
     }
+    if (path.startsWith('/api/shared/files/')) {
+      return new Response(JSON.stringify({ url: `/photo-${path.split('/').pop()}` }))
+    }
     gets.push(path)
     return new Response(JSON.stringify({ items, totalPages: items.length ? 1 : 0 }))
   })
@@ -73,6 +76,23 @@ describe('ModerationListingsPage', () => {
     expect(within(list).getByText('Test Beans')).toBeInTheDocument()
     expect(within(list).getByText('Test Farmer')).toBeInTheDocument()
     expect(gets).toEqual([`${PATH}?status=ACTIVE&q=&page=0`])
+  })
+
+  it('shows the photos and enlarges one', async () => {
+    items = [{ ...beans, listing: { ...beans.listing, photoIds: [11, 12] } }]
+    renderPage()
+
+    const photos = within(await screen.findByRole('list', { name: 'Photos of the listing' }))
+    expect(await photos.findByRole('img', { name: 'Photo 1 of Test Beans' })).toHaveAttribute(
+      'src',
+      '/photo-11',
+    )
+    const second = await photos.findByRole('button', { name: 'Photo 2 of Test Beans' })
+    expect(second).toHaveAttribute('aria-pressed', 'false')
+
+    await userEvent.click(second)
+
+    expect(second).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('searches in the chosen status', async () => {

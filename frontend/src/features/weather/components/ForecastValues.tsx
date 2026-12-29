@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
+import { once } from '../../../lib/once'
 import type { ForecastDay } from '../api/queries'
 import styles from './ForecastValues.module.css'
 
-const oneDecimal = new Intl.NumberFormat('en-LK', { maximumFractionDigits: 1 })
+const oneDecimal = once(() => new Intl.NumberFormat('en-LK', { maximumFractionDigits: 1 }))
 
 const VALUES = {
   tempMax: { field: 'tempMaxC', unit: '°C' },
@@ -38,7 +39,7 @@ export function ForecastValues({ day, names }: Readonly<ForecastValuesProps>) {
           <div key={name} className={styles.value}>
             <dt>{t(`day.${name}`)}</dt>
             <dd className={missing ? styles.missing : undefined}>
-              {missing ? t('day.notAvailable') : `${oneDecimal.format(value)} ${unit}`}
+              {missing ? t('day.notAvailable') : `${oneDecimal().format(value)} ${unit}`}
             </dd>
           </div>
         )

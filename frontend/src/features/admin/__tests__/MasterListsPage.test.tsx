@@ -87,7 +87,9 @@ describe('MasterListsPage', () => {
   it('lists every crop with its names, category, unit and an Inactive badge', async () => {
     renderPage()
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Master lists' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Master lists' }),
+    ).toBeInTheDocument()
     // The name in the screen language, and again in the line with all three names
     expect(await screen.findAllByText('Beans')).toHaveLength(2)
     expect(screen.getByText('බෝංචි')).toBeInTheDocument()
@@ -231,7 +233,7 @@ describe('MasterListsPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(screen.getByRole('button', { name: 'Units' }))
+    await user.click(await screen.findByRole('button', { name: 'Units' }))
 
     expect(await screen.findByText('Code: KG')).toBeInTheDocument()
     expect(screen.getByText('Weight')).toBeInTheDocument()

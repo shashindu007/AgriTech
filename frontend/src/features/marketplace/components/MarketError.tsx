@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Alert, Button } from '../../../components/ui'
 import styles from './MarketError.module.css'
-import { isNoAccess } from './noAccess'
+import { isNoAccess } from '../../../lib/queryProblems'
 
 type MarketErrorProps = {
   error: Error

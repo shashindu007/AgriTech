@@ -31,6 +31,7 @@ import {
   SELL_ROLES,
   WEATHER_ROLES,
 } from './navigation'
+import { FirstPageLoading } from './PageLoading'
 import { ErrorPage } from './pages/ErrorPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -39,7 +40,7 @@ import { RootLayout } from './RootLayout'
 
 /**
  * All pages of the website. Each feature replaces its placeholder with its own routes
- * (features/<name>/routes.tsx, docs/rules/frontend.md).
+ * (features/<name>/routes.ts, docs/rules/frontend.md).
  * RequireRole says who may open which page (ATC-009). A new page goes inside the right one.
  */
 export const routes: RouteObject[] = [
@@ -51,6 +52,7 @@ export const routes: RouteObject[] = [
       {
         // A page crashed: show the error page inside the layout, so the menu still works
         errorElement: <ErrorPage />,
+        hydrateFallbackElement: <FirstPageLoading />,
         children: [
           { index: true, element: <HomePage /> },
           {

@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayInSriLanka } from '../../../lib/format'
 import { usePreferencesStore } from '../../../stores/preferences'
+import { comeBack } from '../../../test/comeBack'
 import type { GrowingCrop, HarvestStock, Listing } from '../api/queries'
 import { MyListingsPage } from '../pages/MyListingsPage'
 
@@ -387,6 +388,18 @@ describe('My listings (ATC-054)', () => {
     listings = [harvested]
     await click('Try again')
     expect(await screen.findByText('Draft')).toBeInTheDocument()
+  })
+
+  it('says that the listings may be old when a reload fails (ATC-103)', async () => {
+    listings = [harvested]
+    renderPage()
+    await screen.findByText('Draft')
+
+    listStatus = 503
+    comeBack()
+
+    expect(await screen.findByText('This may be out of date')).toBeInTheDocument()
+    expect(screen.getByText('Draft')).toBeInTheDocument()
   })
 
   it('is shown in Sinhala', async () => {

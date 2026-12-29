@@ -1,0 +1,32 @@
+# The whole app for the load test (docs/performance.md). Used on top of compose.local.yaml and
+# compose.e2e.yaml, with the made-up passwords of .env.example. .github/workflows/load-test.yml has
+# the full command.
+#
+# It has its own name, so its database is never the one you develop with.
+name: agritech-load
+
+# The server and the database share the same 2 processors, like the planned Oracle server
+# (docs/adr/0008-hosting.md), with the memory of compose.prod.yaml. k6 runs on the other processors.
+services:
+  postgres:
+    cpuset: "0,1"
+    mem_limit: 2g
+    # Writes how PostgreSQL ran each query that took longer than 100 ms, with the real row counts
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=auto_explain
+      - -c
+      - auto_explain.log_min_duration=100ms
+      - -c
+      - auto_explain.log_analyze=on
+      - -c
+      - auto_explain.log_timing=off
+
+  valkey:
+    cpuset: "0,1"
+    mem_limit: 300m
+
+  backend:
+    cpuset: "0,1"
+    mem_limit: 2g

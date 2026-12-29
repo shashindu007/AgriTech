@@ -52,17 +52,17 @@ describe('Forgotten password (ATC-003)', () => {
   it('leads from sign-in to the request for a link', async () => {
     const { router } = renderAt('/sign-in')
 
-    await userEvent.click(screen.getByRole('link', { name: 'Forgot your password?' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Forgot your password?' }))
 
-    expect(router.state.location.pathname).toBe('/forgot-password')
     expect(await screen.findByRole('heading', { name: 'Forgot your password?' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/forgot-password')
   })
 
   it('asks for a link and says the same whatever the server knows', async () => {
     fetchMock.mockResolvedValueOnce(answer(202))
     renderAt('/forgot-password')
 
-    await userEvent.type(screen.getByLabelText('Email address'), ' test@example.com ')
+    await userEvent.type(await screen.findByLabelText('Email address'), ' test@example.com ')
     await userEvent.click(screen.getByRole('button', { name: 'Send the link' }))
 
     expect(await screen.findByText('Check your email')).toBeVisible()
@@ -76,7 +76,7 @@ describe('Forgotten password (ATC-003)', () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     renderAt('/forgot-password')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Send the link' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Send the link' }))
     expect(await screen.findByText('Enter your email address.')).toBeVisible()
     expect(fetchMock).not.toHaveBeenCalled()
 
@@ -127,7 +127,11 @@ describe('Forgotten password (ATC-003)', () => {
     await userEvent.clear(screen.getByLabelText('New password'))
     await userEvent.clear(screen.getByLabelText('New password again'))
     await chooseNewPassword('chilli2027garden', 'chilli2027gardem')
-    expect(await screen.findByText('The two passwords are not the same.')).toBeVisible()
+    expect(
+      await screen.findByText(
+        'The two passwords are not the same. Enter the same password in both.',
+      ),
+    ).toBeVisible()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

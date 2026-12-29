@@ -201,9 +201,10 @@ describe('My orders (ATC-070)', () => {
     expect(await screen.findByRole('heading', { name: 'Test beans' })).toBeInTheDocument()
   })
 
-  it('is linked from the Market page, only for farmers and buyers', () => {
+  it('is linked from the Market page, only for farmers and buyers', async () => {
     answer = () => ({ status: 500, body: {} })
     showPage('/market')
+    await screen.findByRole('heading', { level: 1 })
     const link = () => screen.queryByRole('link', { name: 'See my orders' })
     const signInAs = (role: Role) =>
       act(() => useSessionStore.getState().signIn('token-1', { id: 1, roles: [role] }))

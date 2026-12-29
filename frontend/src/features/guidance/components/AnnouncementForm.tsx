@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { DistrictChecks, type District } from '../../../components/form'
 import { Button, Input, Select, Textarea } from '../../../components/ui'
 import { todayInSriLanka } from '../../../lib/format'
+import { markRefusedFields } from '../../../lib/refusedFields'
 import type { AdminAnnouncement } from '../api/announcements'
 import { useAudience } from '../hooks/useAudience'
 import {
@@ -68,6 +69,7 @@ export function AnnouncementForm({
     handleSubmit,
     reset,
     setError,
+    getFieldState,
     setValue,
     formState: { errors },
   } = useForm<AnnouncementValues>({
@@ -82,9 +84,11 @@ export function AnnouncementForm({
       if (!correcting) reset()
     } catch (error) {
       const refused = invalidFields(error)
-      for (const name of FIELDS.filter((field) => refused.includes(field))) {
-        setError(name, { message: 'serverInvalid' })
-      }
+      markRefusedFields(
+        { setError, getFieldState },
+        FIELDS.filter((field) => refused.includes(field)),
+        'serverInvalid',
+      )
       // The page shows why it failed (ActionError)
     }
   })

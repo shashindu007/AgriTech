@@ -7,6 +7,7 @@ import { App } from './App'
 import { useSessionStore } from '../stores/session'
 import { createQueryClient } from './queryClient'
 import { routes } from './router'
+import { accessibilityProblems } from '../test/axe'
 
 // Feature pages load data (for example /prices). The server answers with empty lists: no farms,
 // plots, reminders or weather alerts, and an empty page for everything else.
@@ -44,14 +45,17 @@ function signInAs(...roles: string[]) {
   useSessionStore.getState().signIn('token-1', { id: 1, fullName: 'Test Person', roles })
 }
 
-/** Opens the website at one address, without a real browser */
-function renderAt(path: string) {
+/** Opens the website at one address, without a real browser, and waits for the page's code */
+async function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
     <QueryClientProvider client={createQueryClient()}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  await waitFor(() => expect(router.state.initialized).toBe(true))
+  // React draws the page a moment after the router is ready
+  await act(async () => {})
   return router
 }
 
@@ -68,9 +72,9 @@ describe('Who may see what (ATC-009)', () => {
     ['DEALER', ['Home']],
     ['OFFICER', ['Home', 'Guidance']],
     ['ADMIN', ['Home', 'Market', 'Prices', 'Weather', 'Guidance', 'Admin']],
-  ])('%s sees only the menus of that role', (role, menu) => {
+  ])('%s sees only the menus of that role', async (role, menu) => {
     signInAs(role)
-    renderAt('/')
+    await renderAt('/')
 
     expect(linkNames(pcMenu())).toEqual(menu)
     expect(linkNames(phoneMenu()).at(-1)).toBe('Profile')
@@ -81,7 +85,7 @@ describe('Who may see what (ATC-009)', () => {
     'someone who waits for approval sees the application instead of %s (ATC-008)',
     async (path) => {
       signInAs()
-      const router = renderAt(path)
+      const router = await renderAt(path)
 
       expect(
         await screen.findByRole('heading', { level: 1, name: 'My application' }),
@@ -116,10 +120,10 @@ describe('Who may see what (ATC-009)', () => {
     ['/profile', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/notifications', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/application', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
-  ])('%s opens only for its roles', (path, allowed) => {
+  ])('%s opens only for its roles', async (path, allowed) => {
     for (const role of ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']) {
       signInAs(role)
-      renderAt(path)
+      await renderAt(path)
       const refused = screen.queryByText('Your account cannot use this page.') !== null
       expect(refused, `${role} at ${path}`).toBe(!allowed.includes(role))
       cleanup()
@@ -128,9 +132,9 @@ describe('Who may see what (ATC-009)', () => {
 
   it('asks a visitor to sign in, then opens the page they wanted', async () => {
     useSessionStore.getState().clear()
-    const router = renderAt('/prices?page=2')
+    const router = await renderAt('/prices?page=2')
 
-    expect(router.state.location.pathname).toBe('/sign-in')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'))
     expect(linkNames(phoneMenu())).toEqual(['Home', 'Sign in'])
 
     act(() => signInAs('BUYER'))
@@ -138,16 +142,16 @@ describe('Who may see what (ATC-009)', () => {
     expect(router.state.location.search).toBe('?page=2')
   })
 
-  it('leaves the marketplace terms open to everyone', () => {
+  it('leaves the marketplace terms open to everyone', async () => {
     useSessionStore.getState().clear()
-    const router = renderAt('/market/terms')
+    const router = await renderAt('/market/terms')
 
     expect(router.state.location.pathname).toBe('/market/terms')
   })
 
-  it('waits while it is not known who is signed in', () => {
+  it('waits while it is not known who is signed in', async () => {
     useSessionStore.setState({ status: 'checking', accessToken: null, user: null })
-    const router = renderAt('/farm')
+    const router = await renderAt('/farm')
 
     expect(router.state.location.pathname).toBe('/farm')
     expect(screen.getByText('One moment…')).toBeInTheDocument()
@@ -155,7 +159,7 @@ describe('Who may see what (ATC-009)', () => {
 
   it('offers to try again without internet, and does not ask to sign in', async () => {
     useSessionStore.setState({ status: 'unreachable', accessToken: null, user: null })
-    const router = renderAt('/farm')
+    const router = await renderAt('/farm')
     vi.stubGlobal('fetch', async (path: string) =>
       String(path) === '/api/accounts/auth/refresh'
         ? Response.json({ accessToken: 'token-2', user: { id: 1, roles: ['FARMER'] } })
@@ -168,9 +172,9 @@ describe('Who may see what (ATC-009)', () => {
     expect(router.state.location.pathname).toBe('/farm')
   })
 
-  it('gives administrators a page with links to their pages', () => {
+  it('gives administrators a page with links to their pages', async () => {
     signInAs('ADMIN')
-    renderAt('/admin')
+    await renderAt('/admin')
 
     expect(screen.getByRole('link', { name: 'Master lists' })).toHaveAttribute(
       'href',
@@ -184,7 +188,7 @@ describe('Who may see what (ATC-009)', () => {
 })
 
 describe('App layout and pages', () => {
-  it('starts the real app on the Home page', () => {
+  it('starts the real app on the Home page', async () => {
     // With the same provider as in main.tsx
     render(
       <QueryClientProvider client={createQueryClient()}>
@@ -195,8 +199,8 @@ describe('App layout and pages', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
   })
 
-  it('has the PC header menu from the Final UI', () => {
-    renderAt('/')
+  it('has the PC header menu from the Final UI', async () => {
+    await renderAt('/')
 
     expect(linkNames(pcMenu())).toEqual([
       'Home',
@@ -208,15 +212,15 @@ describe('App layout and pages', () => {
     ])
   })
 
-  it('shows the phone menu with 5 items, and hides the PC menu on a phone', () => {
-    renderAt('/')
+  it('shows the phone menu with 5 items, and hides the PC menu on a phone', async () => {
+    await renderAt('/')
 
     expect(linkNames(phoneMenu())).toEqual(['Home', 'Farm', 'Market', 'Prices', 'Profile'])
     expect(screen.queryByRole('navigation', { name: 'Main menu' })).not.toBeInTheDocument()
   })
 
-  it('marks the current page in both menus', () => {
-    renderAt('/prices')
+  it('marks the current page in both menus', async () => {
+    await renderAt('/prices')
 
     for (const menu of [pcMenu(), phoneMenu()]) {
       expect(menuLink(menu, 'Prices')).toHaveAttribute('aria-current', 'page')
@@ -226,47 +230,86 @@ describe('App layout and pages', () => {
   })
 
   it('moves to another page when a menu link is tapped', async () => {
-    const router = renderAt('/')
+    const router = await renderAt('/')
 
     await userEvent.click(within(phoneMenu()).getByRole('link', { name: 'Farm' }))
 
+    expect(await screen.findByRole('heading', { level: 1, name: 'My farm' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/farm')
-    expect(screen.getByRole('heading', { level: 1, name: 'My farm' })).toBeInTheDocument()
   })
 
   it('opens the weather from Home, because the phone menu has no place for it', async () => {
-    const router = renderAt('/')
+    const router = await renderAt('/')
 
     await userEvent.click(screen.getByRole('link', { name: 'See the weather forecast' }))
 
-    expect(router.state.location.pathname).toBe('/weather')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/weather'))
   })
 
-  it('has a skip link and a main area for keyboard users', () => {
-    renderAt('/')
+  it('has a skip link and a main area for keyboard users', async () => {
+    await renderAt('/')
 
     expect(screen.getByRole('link', { name: 'Skip to the page' })).toHaveAttribute('href', '#main')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
   })
 
+  it.each([
+    ['FARMER', '/'],
+    ['FARMER', '/farm'],
+    ['FARMER', '/farm/crops'],
+    ['FARMER', '/farm/reminders'],
+    ['BUYER', '/market'],
+    ['BUYER', '/market/terms'],
+    ['FARMER', '/prices'],
+    ['FARMER', '/guidance'],
+    ['ADMIN', '/admin'],
+  ])('has no accessibility mistakes (%s, %s)', async (role, path) => {
+    signInAs(role)
+    await renderAt(path)
+    await screen.findByRole('heading', { level: 1 })
+
+    expect(await accessibilityProblems()).toEqual([])
+  })
+
+  it('moves the focus to a page that opens, and names the browser tab', async () => {
+    await renderAt('/')
+    expect(document.body).toHaveFocus()
+    expect(document.title).toBe('Home · AgriTech Connect')
+
+    await userEvent.click(menuLink(phoneMenu(), 'Prices')!)
+
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
+    expect(document.title).toBe('Reference prices · AgriTech Connect')
+  })
+
+  it('keeps the focus when only the filters in the address change', async () => {
+    const router = await renderAt('/market')
+    const field = await screen.findByRole('searchbox')
+    field.focus()
+
+    await act(() => router.navigate('/market?page=2'))
+
+    expect(field).toHaveFocus()
+  })
+
   it('logo goes back to Home', async () => {
-    const router = renderAt('/market')
+    const router = await renderAt('/market')
 
     await userEvent.click(screen.getByRole('link', { name: 'AgriTech Connect' }))
 
-    expect(router.state.location.pathname).toBe('/')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })
 
-  it('shows "Page not found" for an unknown address, inside the layout', () => {
-    renderAt('/no-such-page')
+  it('shows "Page not found" for an unknown address, inside the layout', async () => {
+    await renderAt('/no-such-page')
 
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/')
     expect(phoneMenu()).toBeInTheDocument()
   })
 
-  it('has the language switch in the header', () => {
-    renderAt('/')
+  it('has the language switch in the header', async () => {
+    await renderAt('/')
 
     const header = screen.getByRole('banner')
     expect(within(header).getByRole('group', { name: 'Language' })).toBeInTheDocument()

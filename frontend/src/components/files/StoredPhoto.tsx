@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useFileLink } from '../../api/files'
 import styles from './Files.module.css'
+import { Photo } from './Photo'
 
 type StoredPhotoProps = {
   fileId: number
@@ -14,7 +15,7 @@ export function StoredPhoto({ fileId, alt }: Readonly<StoredPhotoProps>) {
   const link = useFileLink(fileId)
 
   if (link.data?.url) {
-    return <img src={link.data.url} alt={alt} className={styles.photo} />
+    return <Photo src={link.data.url} alt={alt} />
   }
   return (
     <span className={styles.placeholder} role="status">
