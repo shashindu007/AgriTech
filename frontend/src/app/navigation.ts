@@ -23,6 +23,7 @@ export const WEATHER_ROLES: readonly Role[] = ['FARMER', 'ADMIN']
 export const GUIDANCE_ROLES: readonly Role[] = ['FARMER', 'OFFICER', 'ADMIN']
 export const OFFICER_ROLES: readonly Role[] = ['OFFICER']
 export const SHOP_ROLES: readonly Role[] = ['DEALER']
+export const SUPPLY_ROLES: readonly Role[] = ['FARMER', 'ADMIN']
 export const ADMIN_ROLES: readonly Role[] = ['ADMIN']
 
 type LabelKey =

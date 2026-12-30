@@ -75,7 +75,13 @@ class VerificationService implements AccountsApi {
 	@Override
 	@Transactional(readOnly = true)
 	public Optional<ApprovedDealer> findApprovedDealer(long userId) {
-		return this.verifications.approvedDealer(userId);
+		return Optional.ofNullable(findApprovedDealers(Set.of(userId)).get(userId));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Long, ApprovedDealer> findApprovedDealers(Collection<Long> userIds) {
+		return userIds.isEmpty() ? Map.of() : this.verifications.approvedDealers(userIds);
 	}
 
 	@Override

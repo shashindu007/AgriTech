@@ -20,7 +20,7 @@ export function useWaitingProducts(page: number) {
 
 /** With the version the administrator saw, so the server refuses it after a change by the dealer */
 export type ProductDecision =
-  | { id: number; version: number; action: 'approve' }
+  | { id: number; version: number; action: 'approve'; cropIds?: number[]; cropSource?: string }
   | { id: number; version: number; action: 'reject'; reason: string }
 
 /** Approves or refuses. The list loads again, also after a refused decision. */

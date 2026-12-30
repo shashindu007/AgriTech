@@ -6,7 +6,9 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -105,13 +107,13 @@ public class VerificationQueries {
 			where v.status = 'APPROVED' and r.code = :role and v.user_id in (:userIds)
 			""";
 
-	private static final String APPROVED_DEALER = """
-			select d.business_name, d.district_id
+	private static final String APPROVED_DEALERS = """
+			select d.user_id, d.business_name, d.district_id
 			from dealer_profiles d
 			    join users u on u.id = d.user_id and u.status = 'ACTIVE'
 			    join verification_requests v on v.user_id = d.user_id and v.status = 'APPROVED'
 			    join roles r on r.id = v.role_id and r.code = 'DEALER'
-			where d.user_id = :userId
+			where d.user_id in (:userIds)
 			""";
 
 	private static final String REMOVE = """
@@ -215,11 +217,13 @@ public class VerificationQueries {
 		return this.jdbc.sql(COUNT_APPROVED).param("roles", roles).query(Long.class).single();
 	}
 
-	public Optional<ApprovedDealer> approvedDealer(long userId) {
-		return this.jdbc.sql(APPROVED_DEALER)
-			.param("userId", userId)
-			.query((row, number) -> new ApprovedDealer(row.getString("business_name"), row.getShort("district_id")))
-			.optional();
+	public Map<Long, ApprovedDealer> approvedDealers(Collection<Long> userIds) {
+		Map<Long, ApprovedDealer> dealers = new HashMap<>();
+		this.jdbc.sql(APPROVED_DEALERS).param("userIds", userIds).query((row) -> {
+			dealers.put(row.getLong("user_id"),
+					new ApprovedDealer(row.getString("business_name"), row.getShort("district_id")));
+		});
+		return dealers;
 	}
 
 	public Set<Long> approvedAmong(Collection<Long> userIds, String role) {

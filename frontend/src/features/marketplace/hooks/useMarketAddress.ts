@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
-import { readDate, readId } from '../../../lib/addressValues'
+import { readDate, readId, readPage, setOrDelete } from '../../../lib/addressValues'
 import { isQuantity } from '../../../lib/quantity'
 
 /** The longest text the server accepts */
@@ -41,11 +41,6 @@ export function readListingFilters(params: URLSearchParams): ListingFilters {
   ) as ListingFilters
 }
 
-/** The page of the address counts from 1, the server from 0. Anything else is the first page. */
-export function readPage(value: string | null) {
-  return value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) - 1 : 0
-}
-
 /**
  * What the Market page shows (ATC-057, ATC-058), kept in the page address, for example
  * /market?q=beans&districtId=4&sort=SOONEST&page=2. A reload or a shared link shows the same
@@ -80,13 +75,5 @@ export function useMarketAddress() {
     setSort: (sort: ListingSort) =>
       change((next) => setOrDelete(next, 'sort', sort === 'NEWEST' ? '' : sort), true),
     clearFilters: () => change((next) => FILTER_NAMES.forEach((name) => next.delete(name)), true),
-  }
-}
-
-function setOrDelete(params: URLSearchParams, name: string, value: string) {
-  if (value) {
-    params.set(name, value)
-  } else {
-    params.delete(name)
   }
 }

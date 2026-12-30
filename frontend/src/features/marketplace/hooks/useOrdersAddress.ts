@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router'
+import { readPage } from '../../../lib/addressValues'
 import type { OrderStatus } from '../api/queries'
-import { readPage } from './useMarketAddress'
 
 /** In the order in which a sale goes through them */
 export const ORDER_STATUSES: readonly OrderStatus[] = [

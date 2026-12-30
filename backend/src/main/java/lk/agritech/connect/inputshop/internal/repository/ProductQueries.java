@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 import lk.agritech.connect.inputshop.ProductToReview;
+import lk.agritech.connect.inputshop.VerifiedCrops;
 import lk.agritech.connect.inputshop.internal.domain.ProductStatus;
 import lk.agritech.connect.inputshop.internal.domain.StockStatus;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductCategoryResponse;
@@ -86,6 +87,11 @@ public class ProductQueries {
 			set status = :status, reviewed_by = :adminId, reviewed_at = now(), version = version + 1,
 			    updated_at = now()
 			where id = :id
+			""";
+
+	private static final String ADD_CROP = """
+			insert into product_crop_suitability (product_id, crop_id, verified_by, source_note)
+			values (:productId, :cropId, :adminId, :source)
 			""";
 
 	private static final String PHOTO_USED_BY_ANOTHER = """
@@ -171,6 +177,27 @@ public class ProductQueries {
 		this.jdbc.sql(REVIEW).param("id", productId).param("status", status.name()).param("adminId", adminId).update();
 	}
 
+	/**
+	 * Puts these checked crops on the product, in place of the earlier ones (ATC-080).
+	 */
+	public void replaceCrops(long productId, VerifiedCrops crops, long adminId) {
+		removeCrops(productId);
+		for (int cropId : crops.cropIds()) {
+			this.jdbc.sql(ADD_CROP)
+				.param("productId", productId)
+				.param("cropId", cropId)
+				.param("adminId", adminId)
+				.param("source", crops.source())
+				.update();
+		}
+	}
+
+	public void removeCrops(long productId) {
+		this.jdbc.sql("delete from product_crop_suitability where product_id = :productId")
+			.param("productId", productId)
+			.update();
+	}
+
 	public boolean photoUsedByAnotherProduct(Collection<Long> fileIds, long productId) {
 		return this.jdbc.sql(PHOTO_USED_BY_ANOTHER)
 			.param("fileIds", fileIds)
@@ -229,7 +256,7 @@ public class ProductQueries {
 	}
 
 	/** 50 instead of 50.000, and not 5E+1. */
-	private static BigDecimal withoutZeros(BigDecimal value) {
+	static BigDecimal withoutZeros(BigDecimal value) {
 		BigDecimal stripped = value.stripTrailingZeros();
 		return (stripped.scale() < 0) ? stripped.setScale(0) : stripped;
 	}

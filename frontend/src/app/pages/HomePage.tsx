@@ -14,6 +14,7 @@ import {
   OFFICER_ROLES,
   ORDER_ROLES,
   SHOP_ROLES,
+  SUPPLY_ROLES,
   WEATHER_ROLES,
 } from '../navigation'
 import styles from './HomePage.module.css'
@@ -105,6 +106,15 @@ export function HomePage() {
         )}
         {hasAnyRole(user, ORDER_ROLES) && <HomeOrders />}
         {(farmer || buyer) && <HomePrices />}
+        {/* Farm supplies are in no menu: the menus are as in the Final UI */}
+        {hasAnyRole(user, SUPPLY_ROLES) && (
+          <LinkCard
+            title={t('home.suppliesTitle')}
+            text={t('home.suppliesText')}
+            to="/supplies"
+            link={t('home.openSupplies')}
+          />
+        )}
         {hasAnyRole(user, SHOP_ROLES) && (
           <LinkCard
             title={t('home.shopTitle')}

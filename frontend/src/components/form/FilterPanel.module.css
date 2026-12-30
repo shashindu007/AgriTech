@@ -1,5 +1,5 @@
-/* Filters of the Market page (ATC-058). On a phone they open with a button; wider screens always
-   show them, side by side. */
+/* Filters above a list of results (ATC-058, ATC-080). On a phone they open with a button; wider
+   screens always show them, side by side. */
 .panel,
 .body {
   display: flex;

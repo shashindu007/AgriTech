@@ -77,6 +77,8 @@ class ProductApiTests {
 	void deleteAll() {
 		this.jdbc.update("delete from product_photos");
 		this.jdbc.update("delete from files");
+		this.jdbc.update("delete from product_crop_suitability");
+		this.jdbc.update("delete from crops where name_en = 'Test Crop'");
 		this.jdbc.update("delete from input_products");
 		this.jdbc.update("delete from verification_requests");
 		this.users.deleteAll();
@@ -240,6 +242,22 @@ class ProductApiTests {
 	}
 
 	@Test
+	void aChangeOfTheDetailsTakesTheCheckedCropsAway() {
+		long productId = approved();
+		this.jdbc.update("""
+				with crop as (insert into crops (name_en, category) values ('Test Crop', 'VEGETABLE') returning id)
+				insert into product_crop_suitability (product_id, crop_id, verified_by, source_note)
+				select ?, id, ?, 'Test label' from crop
+				""", productId, this.dealer);
+
+		assertThat(change(productId, 0, Map.of("priceLkr", 99))).hasStatusOk();
+		assertThat(checkedCrops()).isOne();
+
+		assertThat(change(productId, 1, Map.of("priceLkr", 99, "name", "Other Spade"))).hasStatusOk();
+		assertThat(checkedCrops()).isZero();
+	}
+
+	@Test
 	void onlyMyOwnProductPhotosAreTaken() {
 		long mine = photo(this.dealer);
 		long used = photo(this.dealer);
@@ -252,6 +270,10 @@ class ProductApiTests {
 		assertRefused(
 				create(Map.of("photoIds", List.of(mine, photo(this.dealer), photo(this.dealer), photo(this.dealer)))),
 				"photoIds");
+	}
+
+	private int checkedCrops() {
+		return this.jdbc.queryForObject("select count(*) from product_crop_suitability", Integer.class);
 	}
 
 	private long verifiedDealer() {

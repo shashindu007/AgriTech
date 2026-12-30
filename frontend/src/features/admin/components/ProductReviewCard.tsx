@@ -5,6 +5,7 @@ import { formatRupees, formatUpdatedAt } from '../../../lib/format'
 import { nameIn } from '../../../lib/names'
 import { formatQuantity } from '../../../lib/quantity'
 import type { ProductDecision, ProductReviewItem } from '../api/productReviewQueries'
+import { ApproveProductForm } from './ApproveProductForm'
 import { EnlargeablePhotos } from './EnlargeablePhotos'
 import { ReasonForm } from './ReasonForm'
 import styles from './Verification.module.css'
@@ -80,14 +81,11 @@ export function ProductReviewCard({ item, saving, onDecide }: Readonly<ProductRe
       {step === 'approve' && (
         <div className={styles.step}>
           <p className={styles.question}>{t('products.confirmApprove', { name })}</p>
-          <div className={styles.buttons}>
-            <Button disabled={saving} onClick={() => onDecide({ id, version, action: 'approve' })}>
-              {saving ? t('verification.saving') : t('products.approveYes')}
-            </Button>
-            <Button variant="secondary" disabled={saving} onClick={() => setStep(null)}>
-              {t('verification.cancel')}
-            </Button>
-          </div>
+          <ApproveProductForm
+            saving={saving}
+            onSubmit={(checked) => onDecide({ id, version, action: 'approve', ...checked })}
+            onCancel={() => setStep(null)}
+          />
         </div>
       )}
 

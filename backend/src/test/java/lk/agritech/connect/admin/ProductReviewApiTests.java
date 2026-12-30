@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Administrators review the products of dealers (ATC-084): real tokens, the whole
@@ -63,9 +64,11 @@ class ProductReviewApiTests {
 
 	@AfterEach
 	void deleteAll() {
-		for (String table : List.of("notifications", "input_products", "verification_requests", "dealer_profiles")) {
+		for (String table : List.of("notifications", "product_crop_suitability", "input_products",
+				"verification_requests", "dealer_profiles")) {
 			this.jdbc.update("delete from " + table);
 		}
+		this.jdbc.update("delete from crops where name_en like 'Test Crop%'");
 		this.users.deleteAll();
 	}
 
@@ -135,6 +138,44 @@ class ProductReviewApiTests {
 			.containsExactly(new AuditTestRows.Row(this.admin, "PRODUCT_APPROVED", null,
 					"{\"status\": \"PENDING_REVIEW\"}", "{\"status\": \"ACTIVE\"}"));
 		assertThat(waiting(0)).bodyJson().extractingPath("$.items").asArray().isEmpty();
+	}
+
+	@Test
+	void theCropsTheAdministratorCheckedAreSavedWithTheirSource() {
+		List<Integer> crops = List.of(crop("Test Crop A"), crop("Test Crop B"));
+
+		assertThat(approve(this.product, crops, "  Test label  ")).hasStatus(HttpStatus.NO_CONTENT);
+
+		assertThat(this.jdbc.queryForList("select * from product_crop_suitability order by crop_id"))
+			.extracting((row) -> row.get("product_id"), (row) -> row.get("crop_id"), (row) -> row.get("verified_by"),
+					(row) -> row.get("source_note"))
+			.containsExactly(tuple(this.product, crops.get(0), this.admin, "Test label"),
+					tuple(this.product, crops.get(1), this.admin, "Test label"));
+		assertThat(new AuditTestRows(this.jdbc).of("input_products", this.product)).singleElement()
+			.satisfies((row) -> assertThat(row.after()).contains("\"cropSource\": \"Test label\"", "\"cropIds\": ["));
+	}
+
+	@Test
+	void cropsNeedASource() {
+		MvcTestResult result = approve(this.product, List.of(crop("Test Crop A")), "  ");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray().containsExactly("cropSource");
+		assertNothingDecided();
+	}
+
+	@Test
+	void onlyActiveCropsCanBeChosenAndEachOnlyOnce() {
+		List<Integer> crops = List.of(crop("Test Crop A"), crop("Test Crop B"));
+		this.jdbc.update("update crops set is_active = false where id = ?", crops.get(0));
+
+		for (List<Integer> wrong : List.of(List.of(crops.get(0)), List.of(999_999),
+				List.of(crops.get(1), crops.get(1)))) {
+			MvcTestResult result = approve(this.product, wrong, "Test label");
+			assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+			assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray().containsExactly("cropIds");
+		}
+		assertNothingDecided();
 	}
 
 	@Test
@@ -280,6 +321,17 @@ class ProductReviewApiTests {
 	private MvcTestResult approve(long productId, int version) {
 		return send(HttpMethod.POST, PATH + "/" + productId + "/approve", "{\"version\": " + version + "}", this.admin,
 				"ADMIN");
+	}
+
+	private MvcTestResult approve(long productId, List<Integer> cropIds, String source) {
+		return send(HttpMethod.POST, PATH + "/" + productId + "/approve",
+				"{\"version\": 0, \"cropIds\": " + cropIds + ", \"cropSource\": \"" + source + "\"}", this.admin,
+				"ADMIN");
+	}
+
+	private int crop(String name) {
+		return this.jdbc.queryForObject("insert into crops (name_en, category) values (?, 'VEGETABLE') returning id",
+				Integer.class, name);
 	}
 
 	private MvcTestResult reject(long productId, int version, String reason) {
