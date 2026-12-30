@@ -20,14 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Which notifications a user wants (ATC-086). Everything is on in the app until the user
- * switches it off, and off for email until the user switches it on (ATC-087).
+ * switches it off, and off for email until the user switches it on (ATC-087). Push is on
+ * for every type once the user turns on a browser (ATC-088).
  * {@link NotificationService#send} asks here, so no other module has to know about it.
  */
 @Service
 public class PreferenceService {
-
-	/** On in the app, off for email. */
-	private static final SavedChoice NO_CHOICE = new SavedChoice(true, false);
 
 	private final PreferenceQueries preferences;
 
@@ -40,10 +38,9 @@ public class PreferenceService {
 	public PreferencesResponse get(long userId) {
 		Map<NotificationType, SavedChoice> saved = this.preferences.findAll(userId);
 		return new PreferencesResponse(Arrays.stream(NotificationType.values()).map((type) -> {
-			SavedChoice choice = saved.getOrDefault(type, NO_CHOICE);
-			boolean canSwitchOff = PreferenceRules.canSwitchOff(type);
-			boolean inApp = !canSwitchOff || choice.inApp();
-			return new PreferenceResponse(type, inApp, canSwitchOff, inApp && choice.email());
+			SavedChoice choice = inEffect(type, saved.getOrDefault(type, SavedChoice.NONE));
+			return new PreferenceResponse(type, choice.inApp(), PreferenceRules.canSwitchOff(type), choice.email(),
+					choice.push());
 		}).toList());
 	}
 
@@ -64,23 +61,23 @@ public class PreferenceService {
 			throw new InvalidInputException(refused);
 		}
 		for (Choice choice : request.choices()) {
-			this.preferences.save(userId, choice.type(), choice.inApp(), choice.email());
+			this.preferences.save(userId, choice.type(), choice.inApp(), choice.email(), choice.push());
 		}
 		return get(userId);
 	}
 
-	/** Whether this user wants to be told about this type. */
-	boolean wants(long userId, NotificationType type) {
-		return !PreferenceRules.canSwitchOff(type) || this.preferences.find(userId, type).orElse(NO_CHOICE).inApp();
+	/** How this user wants to be told about this type. */
+	SavedChoice choice(long userId, NotificationType type) {
+		return inEffect(type, this.preferences.find(userId, type).orElse(SavedChoice.NONE));
 	}
 
 	/**
-	 * Whether this user also wants an email about this type (ATC-087). An email is a copy
-	 * of what is in the app, so there is none for a type that is off there.
+	 * An email or a push message is a copy of what is in the app, so there is none for a
+	 * type that is off there.
 	 */
-	boolean wantsEmail(long userId, NotificationType type) {
-		SavedChoice choice = this.preferences.find(userId, type).orElse(NO_CHOICE);
-		return choice.email() && (choice.inApp() || !PreferenceRules.canSwitchOff(type));
+	private static SavedChoice inEffect(NotificationType type, SavedChoice saved) {
+		boolean inApp = saved.inApp() || !PreferenceRules.canSwitchOff(type);
+		return new SavedChoice(inApp, inApp && saved.email(), inApp && saved.push());
 	}
 
 	/** Switches off every email of this user; the app stays as it is. */

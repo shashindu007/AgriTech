@@ -14,6 +14,7 @@ import lk.agritech.connect.accounts.AccountsApi;
 import lk.agritech.connect.farms.FarmsTestData;
 import lk.agritech.connect.notifications.NewNotification;
 import lk.agritech.connect.notifications.NotificationType;
+import lk.agritech.connect.notifications.internal.domain.DeliveryChannel;
 import lk.agritech.connect.notifications.internal.domain.DeliveryRules;
 import lk.agritech.connect.notifications.internal.repository.DeliveryQueries;
 import lk.agritech.connect.shared.mail.Email;
@@ -193,7 +194,7 @@ class EmailDeliveryTests {
 		wantEmail(true, true);
 		news("offer:1");
 		Instant now = Instant.now();
-		assertThat(this.deliveries.claim(now, now.plus(Duration.ofMinutes(10)))).isPresent();
+		assertThat(this.deliveries.claim(DeliveryChannel.EMAIL, now, now.plus(Duration.ofMinutes(10)))).isPresent();
 
 		runAfter(Duration.ofMinutes(1));
 		assertThat(this.server.emails).isEmpty();
@@ -301,8 +302,9 @@ class EmailDeliveryTests {
 	/** Runs the job as if this much time had passed. */
 	private void runAfter(Duration time) {
 		Clock clock = Clock.fixed(Instant.now().plus(time), ZoneOffset.UTC);
-		new EmailDeliveryService(this.deliveries, this.preferences, this.unsubscribe, this.accounts, this.server,
-				new MailProperties("", 587, "", "", true, "", URI.create("http://localhost:5173")), clock)
+		new EmailDeliveryService(new DeliveryRunner(this.deliveries, this.preferences, clock), this.deliveries,
+				this.unsubscribe, this.accounts, this.server,
+				new MailProperties("", 587, "", "", true, "", URI.create("http://localhost:5173")))
 			.sendDue();
 	}
 

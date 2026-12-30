@@ -1,5 +1,7 @@
 package lk.agritech.connect.notifications.internal.repository;
 
+import java.util.List;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -25,6 +27,14 @@ public class PushSubscriptionQueries {
 			delete from push_subscriptions where endpoint = :endpoint and user_id = :userId
 			""";
 
+	private static final String FIND_ALL = """
+			select id, endpoint, p256dh, auth from push_subscriptions where user_id = :userId order by updated_at desc
+			""";
+
+	private static final String FORGET = """
+			delete from push_subscriptions where id = :id
+			""";
+
 	private final JdbcClient jdbc;
 
 	PushSubscriptionQueries(JdbcClient jdbc) {
@@ -47,6 +57,36 @@ public class PushSubscriptionQueries {
 
 	public void delete(long userId, String endpoint) {
 		this.jdbc.sql(DELETE).param("userId", userId).param("endpoint", endpoint).update();
+	}
+
+	public List<Browser> findAll(long userId) {
+		return this.jdbc.sql(FIND_ALL)
+			.param("userId", userId)
+			.query((row, number) -> new Browser(row.getLong("id"), row.getString("endpoint"), row.getString("p256dh"),
+					row.getString("auth")))
+			.list();
+	}
+
+	/** For a browser that its push service does not know any more. */
+	public void forget(long id) {
+		this.jdbc.sql(FORGET).param("id", id).update();
+	}
+
+	/**
+	 * Where to send a push message.
+	 *
+	 * @param endpoint a secret address: whoever has it can reach the browser
+	 * @param p256dh the public key of the browser
+	 * @param auth the secret of the browser
+	 */
+	public record Browser(long id, String endpoint, String p256dh, String auth) {
+
+		/** Never prints the address or the secret, for example in a log line. */
+		@Override
+		public String toString() {
+			return "Browser[id=" + this.id + "]";
+		}
+
 	}
 
 }
