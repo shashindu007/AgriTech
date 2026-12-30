@@ -163,3 +163,35 @@ groups:
         annotations:
           summary: "A background job failed in the last hour, also after its retries ({{ $labels.environment }})."
           runbook_url: https://github.com/shashindu007/AgriTech/blob/main/docs/runbook/monitoring.md#failed-background-jobs
+
+      - uid: agritech-database-backup
+        title: Database backup
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Above 0: no good backup for 26 hours (one night and 2 hours), or the last one failed
+              expr: >-
+                max by (environment) (agritech_backup_age_seconds{job="agritech-backend"} > bool 26 * 3600)
+                + max by (environment) (agritech_backup_failed{job="agritech-backend"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        # No numbers: the backend is down, and that has its own alert
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The nightly database backup failed or is missing ({{ $labels.environment }})."
+          runbook_url: https://github.com/shashindu007/AgriTech/blob/main/docs/runbook/monitoring.md#database-backup
