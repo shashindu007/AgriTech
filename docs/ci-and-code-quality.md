@@ -15,6 +15,10 @@ A PR can only be merged when the **CI result** check is green and one teammate h
 | Config scan  | always                             | Trivy: misconfigurations in the Dockerfiles |
 | CI result    | always                             | fails if any job above failed. This is the required status check |
 
+A second workflow, **Server rehearsal**, starts the staging and production Compose files on an ARM computer when a PR
+changes them ([infra/README.md](../infra/README.md#rehearsal-on-an-arm-computer)). It is not part of **CI result**, so
+look at it yourself before you merge.
+
 Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens weekly PRs for Maven, npm,
 Docker base images and GitHub Actions updates. Treat them like any other PR: review, wait for green CI,
 squash and merge. Merge security fixes quickly: the image scan fails CI once a fixed CRITICAL

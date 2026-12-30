@@ -9,6 +9,7 @@ files in this folder and a pull request, never by editing files by hand on the V
 | `caddy/`      | `Caddyfile` - HTTPS for the DuckDNS names, reverse proxy to the server    | Kalshan | Fri 23 Oct        |
 | `monitoring/` | Prometheus, Grafana dashboards/alerts, Loki, Alloy config                 | Gayash  | Thu 22 Oct - Mon 26 Oct |
 | `scripts/`    | `deploy.sh`, `backup.sh`, `restore.sh` (ATC-106)                          | Winuka  | Thu 22 Oct - Mon 26 Oct |
+| `scripts/check-server.sh` | Checks a running server ([below](#check-a-server))            | Kalshan | Wed 30 Dec        |
 
 Secrets never go in this folder. Use `.env.example` with fake values; real values live in GitHub
 environment secrets and the server `.env` file only.
@@ -105,6 +106,38 @@ docker compose -f infra/docker/compose.local.yaml --profile app up -d --build --
 The images are built from [backend/Dockerfile](../backend/Dockerfile) and
 [frontend/Dockerfile](../frontend/Dockerfile). Both run as a normal user (not root), and both base
 images exist for amd64 and arm64 (the Oracle Ampere server).
+
+## Check a server
+
+`scripts/check-server.sh` checks staging or production on the server itself. It only reads and changes nothing, so
+you can run it at any time:
+
+```bash
+infra/scripts/check-server.sh staging      # or production
+```
+
+It prints one `PASS` or `FAIL` line for each check and ends with `RESULT: OK` or `RESULT: FAILED` (exit code 1). It checks that:
+
+- the database, the cache and the backend are healthy, use ARM images and did not run out of memory
+- the database and the cache have no port outside Docker, and the backend is only open for Caddy
+- `/health` answers, and production hides the list of all endpoints
+- all migrations worked, and `agritech_app` cannot create tables or change the audit history
+
+It expects the files of the environment in `/opt/agritech/staging` or `/opt/agritech/production`
+(`compose.yaml` and `.env`). It does not check Caddy, HTTPS, the firewall, backups, email or Cloudflare R2.
+
+### Rehearsal on an ARM computer
+
+The workflow [Server rehearsal](../.github/workflows/server-rehearsal.yml) starts both Compose files on an ARM
+computer of GitHub, with an empty database and made-up passwords. It saves a farm as a made-up farmer, restarts
+everything like a deploy and like a reboot, and checks that the farm is still there. Then it runs the script above.
+
+- It runs on pull requests that change the server Compose files, the database start scripts, the backend
+  Dockerfile, `check-server.sh` or the workflow.
+- Before a release, start it by hand: **Actions > Server rehearsal > Run workflow**. Write the tag of the image,
+  for example `v1.0.0`, to try exactly what the server will pull. Without a tag it builds the image from the branch.
+- The run summary shows the checks, the start time and the memory. On 30 December 2026 the first start of production
+  took 22 seconds, and the backend used about 780 MB of its 2 GB.
 
 ## Backend image in GHCR (for the Ampere server)
 
