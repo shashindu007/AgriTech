@@ -79,6 +79,8 @@ class ProductApiTests {
 		this.jdbc.update("delete from files");
 		this.jdbc.update("delete from product_crop_suitability");
 		this.jdbc.update("delete from crops where name_en = 'Test Crop'");
+		this.jdbc.update("delete from input_order_items");
+		this.jdbc.update("delete from input_orders");
 		this.jdbc.update("delete from input_products");
 		this.jdbc.update("delete from verification_requests");
 		this.users.deleteAll();
@@ -270,6 +272,82 @@ class ProductApiTests {
 		assertRefused(
 				create(Map.of("photoIds", List.of(mine, photo(this.dealer), photo(this.dealer), photo(this.dealer)))),
 				"photoIds");
+	}
+
+	@Test
+	void thePriceAndStockOfAnApprovedProductChangeAtOnce() {
+		long productId = approved();
+
+		assertThat(stockAndPrice(productId, 0, 1750.25, 3, "LOW")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+				{"name": "Test Spade", "priceLkr": 1750.25, "stockQty": 3, "stockStatus": "LOW", "status": "ACTIVE",
+				 "version": 1}
+				""");
+		assertThat(reviewed(productId)).isTrue();
+	}
+
+	@Test
+	void aNewPriceSendsARefusedProductToTheReviewAgain() {
+		long productId = approved();
+		this.jdbc.update("update input_products set status = 'REJECTED'");
+
+		assertThat(stockAndPrice(productId, 0, 10, 3, "LOW")).bodyJson()
+			.extractingPath("$.status")
+			.isEqualTo("PENDING_REVIEW");
+		assertThat(reviewed(productId)).isFalse();
+	}
+
+	@Test
+	void aNewPriceDoesNotBringAHiddenProductBack() {
+		long productId = approved();
+		this.jdbc.update("update input_products set status = 'HIDDEN'");
+
+		assertThat(stockAndPrice(productId, 0, 10, 3, "LOW")).bodyJson().extractingPath("$.status").isEqualTo("HIDDEN");
+	}
+
+	@Test
+	void aNewPriceDoesNotChangeAnOrderThatWasPlaced() {
+		long productId = approved();
+		long order = this.jdbc.queryForObject(
+				"""
+						insert into input_orders (buyer_id, dealer_id, kind, total_lkr) values (?, ?, 'ORDER', 3001) returning id
+						""",
+				Long.class, this.users.farmer(), this.dealer);
+		this.jdbc.update("""
+				insert into input_order_items (order_id, product_id, quantity, unit_price_lkr) values (?, ?, 2, 1500.50)
+				""", order, productId);
+
+		assertThat(stockAndPrice(productId, 0, 9999, 0, "OUT")).hasStatusOk();
+
+		assertThat(get("/api/inputshop/orders/received/" + order, this.dealer)).bodyJson().isLenientlyEqualTo("""
+				{"order": {"totalLkr": 3001.00, "items": [{"quantity": 2, "unitPriceLkr": 1500.50}]}}
+				""");
+	}
+
+	@Test
+	void wrongPricesAndStocksAreRefused() {
+		long productId = approved();
+
+		assertRefused(stockAndPrice(productId, 0, 0, 3, "LOW"), "priceLkr");
+		assertRefused(stockAndPrice(productId, 0, 1.234, 3, "LOW"), "priceLkr");
+		assertRefused(stockAndPrice(productId, 0, 10, -1, "LOW"), "stockQty");
+		assertRefused(stockAndPrice(productId, 0, 10, 0, "IN_STOCK"), "stockQty");
+		assertRefused(stockAndPrice(productId, 0, 10, 3, "OUT"), "stockQty");
+		assertRefused(stockAndPrice(productId, 0, 10, 1_000_001, "IN_STOCK"), "stockQty");
+	}
+
+	@Test
+	void onlyTheVerifiedOwnerWithTheNewestVersionChangesThePrice() {
+		long productId = approved();
+		assertThat(stockAndPrice(productId, 0, 10, 3, "LOW")).hasStatusOk();
+
+		assertThat(stockAndPrice(productId, 0, 20, 3, "LOW")).hasStatus(HttpStatus.CONFLICT);
+		this.jdbc.update("update verification_requests set status = 'REMOVED'");
+		assertThat(stockAndPrice(productId, 1, 20, 3, "LOW")).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	private MvcTestResult stockAndPrice(long productId, int version, Number price, int quantity, String status) {
+		return send(HttpMethod.PUT, PRODUCTS + "/" + productId + "/stock-and-price", this.dealer, "DEALER",
+				Map.of("priceLkr", price, "stockQty", quantity, "stockStatus", status, "version", version));
 	}
 
 	private int checkedCrops() {

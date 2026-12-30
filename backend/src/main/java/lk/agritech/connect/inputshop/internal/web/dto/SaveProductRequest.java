@@ -47,11 +47,11 @@ public record SaveProductRequest(@NotNull(message = "Choose a category.") Intege
 
 	private static final String BAD_SIZE = "Enter a number above 0, with up to 3 decimals.";
 
-	private static final String BAD_PRICE = "Enter an amount above 0, with up to 2 decimals.";
+	static final String BAD_PRICE = "Enter an amount above 0, with up to 2 decimals.";
 
-	private static final int MAX_STOCK = 1_000_000;
+	static final int MAX_STOCK = 1_000_000;
 
-	private static final String BAD_STOCK = "Enter a whole number from 0 to 1,000,000.";
+	static final String BAD_STOCK = "Enter a whole number from 0 to 1,000,000.";
 
 	public SaveProductRequest {
 		name = (name != null) ? name.strip() : null;

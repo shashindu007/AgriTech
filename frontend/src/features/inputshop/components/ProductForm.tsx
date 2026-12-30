@@ -2,21 +2,21 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../../../api/client'
 import { FileUpload } from '../../../components/files'
 import { UnitSelect, useActiveUnits } from '../../../components/form'
 import { Alert, Button, Card, Input, Select, Textarea } from '../../../components/ui'
 import { nameIn } from '../../../lib/names'
 import { useProductCategories, useSaveProduct, type Product } from '../api/products'
+import { productProblem } from '../api/productProblem'
 import {
   MAX_BRAND,
   MAX_DESCRIPTION,
   MAX_NAME,
   productSchema,
-  STOCK_STATUSES,
   type ProductErrorKey,
   type ProductFormValues,
 } from '../schemas/productSchema'
+import { packagesOf, STOCK_STATUSES } from '../schemas/stockPriceSchema'
 import styles from './Products.module.css'
 
 type ProductFormProps = {
@@ -24,17 +24,6 @@ type ProductFormProps = {
   product?: Product
   onSaved: () => void
   onCancel: () => void
-}
-
-/** What a failed save means for the dealer: a key in products.json (problem.*). */
-function problemKey(error: unknown) {
-  if (error instanceof ApiError) {
-    if (error.status === 400) return 'checkFields'
-    if (error.status === 403) return 'notVerified'
-    if (error.status === 404) return 'notFound'
-    if (error.status === 409) return 'changed'
-  }
-  return 'saveFailed'
 }
 
 /** The form for a new or a changed product, in its card (ATC-078). */
@@ -92,7 +81,7 @@ export function ProductForm({ product, onSaved, onCancel }: Readonly<ProductForm
         packageUnitId: Number(values.packageUnitId),
         priceLkr: Number(values.priceLkr),
         stockStatus: values.stockStatus,
-        stockQty: values.stockStatus === 'OUT' ? 0 : Number(values.stockQty),
+        stockQty: packagesOf(values),
         photoIds,
         version,
       },
@@ -191,7 +180,7 @@ export function ProductForm({ product, onSaved, onCancel }: Readonly<ProductForm
           onUploadingChange={setUploading}
           max={3}
         />
-        {save.isError && <Alert tone="error">{t(`problem.${problemKey(save.error)}`)}</Alert>}
+        {save.isError && <Alert tone="error">{t(`problem.${productProblem(save.error)}`)}</Alert>}
         <div className={styles.buttons}>
           <Button type="submit" disabled={save.isPending || uploading}>
             {t(save.isPending ? 'form.saving' : 'form.save')}

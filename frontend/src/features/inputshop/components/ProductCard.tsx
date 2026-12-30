@@ -17,10 +17,11 @@ const STATUS_TONE = {
 type ProductCardProps = {
   product: Product
   onEdit: () => void
+  onStockAndPrice: () => void
 }
 
 /** One of the dealer's own products, with where it is in the review (ATC-078). */
-export function ProductCard({ product, onEdit }: Readonly<ProductCardProps>) {
+export function ProductCard({ product, onEdit, onStockAndPrice }: Readonly<ProductCardProps>) {
   const { t, i18n } = useTranslation('products')
   const status = product.status ?? 'PENDING_REVIEW'
   const name = product.name ?? ''
@@ -48,6 +49,9 @@ export function ProductCard({ product, onEdit }: Readonly<ProductCardProps>) {
         {[nameIn(product.category, i18n.language), product.brand].filter(Boolean).join(' · ')}
       </p>
       <p className={styles.text}>{t(`statusText.${status}`)}</p>
+      {status === 'ACTIVE' && product.stockStatus === 'OUT' && (
+        <p className={styles.text}>{t('card.unavailable')}</p>
+      )}
       {product.photoIds && product.photoIds.length > 0 && (
         <ul className={styles.photos}>
           {product.photoIds.map((fileId, index) => (
@@ -69,6 +73,13 @@ export function ProductCard({ product, onEdit }: Readonly<ProductCardProps>) {
       </Tile>
       <p className={styles.description}>{product.description}</p>
       <div className={styles.buttons}>
+        <Button
+          variant="secondary"
+          onClick={onStockAndPrice}
+          aria-label={t('card.stockPriceFor', { name })}
+        >
+          {t('card.stockPrice')}
+        </Button>
         <Button variant="secondary" onClick={onEdit} aria-label={t('card.editFor', { name })}>
           {t('card.edit')}
         </Button>

@@ -239,6 +239,69 @@ describe('My products (ATC-078)', () => {
     expect(sent).toEqual([])
   })
 
+  it('changes only the price and stock (ATC-079)', async () => {
+    showPage()
+    await click('Change the price and stock of Test Spade')
+    expect(await screen.findByText(/Orders you already received keep their price/)).toBeVisible()
+    expect(screen.queryByLabelText('Category')).not.toBeInTheDocument()
+    expect(await accessibilityProblems()).toEqual([])
+
+    await userEvent.clear(screen.getByLabelText('Price for one package (Rs)'))
+    await type('Price for one package (Rs)', '1750.25')
+    await choose('Stock', 'Low stock')
+    await userEvent.clear(screen.getByLabelText('Packages in stock'))
+    await type('Packages in stock', '3')
+    await click('Save price and stock')
+
+    expect(await screen.findByText('Your product is saved.')).toBeVisible()
+    expect(sent).toEqual([
+      {
+        method: 'PUT',
+        path: '/api/inputshop/products/1/stock-and-price',
+        body: { priceLkr: 1750.25, stockStatus: 'LOW', stockQty: 3, version: 3 },
+      },
+    ])
+  })
+
+  it('sends 0 packages when the product is out of stock, and says what that means', async () => {
+    showPage()
+    await click('Change the price and stock of Test Spade')
+    await choose('Stock', 'Out of stock')
+    expect(screen.getByText(/they cannot order it/)).toBeVisible()
+    await click('Save price and stock')
+
+    await waitFor(() => expect(sent[0]?.body).toMatchObject({ stockStatus: 'OUT', stockQty: 0 }))
+  })
+
+  it('does not send a wrong price or stock', async () => {
+    showPage()
+    await click('Change the price and stock of Test Spade')
+    await userEvent.clear(screen.getByLabelText('Price for one package (Rs)'))
+    await userEvent.clear(screen.getByLabelText('Packages in stock'))
+    await click('Save price and stock')
+
+    expect(await screen.findByText('Enter the price.')).toBeVisible()
+    expect(screen.getByText(/Enter a whole number from 1/)).toBeVisible()
+    expect(sent).toEqual([])
+  })
+
+  it('keeps the price form when the product changed in the meantime', async () => {
+    failing['/api/inputshop/products/1/stock-and-price'] = 409
+    showPage()
+    await click('Change the price and stock of Test Spade')
+    await click('Save price and stock')
+
+    expect(await screen.findByText(/changed in the meantime/)).toBeVisible()
+    expect(screen.getByLabelText('Price for one package (Rs)')).toHaveValue('1500')
+  })
+
+  it('says that farmers cannot order an approved product that is out of stock', async () => {
+    products = [{ ...spade, stockQty: 0, stockStatus: 'OUT' }]
+    showPage()
+
+    expect(await screen.findByText(/out of stock and cannot order it/)).toBeVisible()
+  })
+
   it('offers to load the lists of the form again', async () => {
     failing['/api/inputshop/product-categories'] = 500
     showPage()

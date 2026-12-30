@@ -7,20 +7,23 @@ import { isNoAccess } from '../../../lib/queryProblems'
 import { useMyProducts } from '../api/products'
 import { ProductCard } from '../components/ProductCard'
 import { ProductForm } from '../components/ProductForm'
+import { StockPriceForm } from '../components/StockPriceForm'
 import styles from '../components/Products.module.css'
 
 /**
- * My products (ATC-078): what the signed-in dealer sells. The server shows each dealer only their own
+ * My products (ATC-078, ATC-079): what the signed-in dealer sells. The server shows each dealer only their own
  * and checks this on every request. Only one form is open at a time.
  */
 export function MyProductsPage() {
   const { t } = useTranslation('products')
   const products = useMyProducts()
   const [editing, setEditing] = useState<number | 'new'>()
+  const [onlyStockAndPrice, setOnlyStockAndPrice] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
 
   const noAccess = isNoAccess(products.error)
-  const open = (what: number | 'new') => {
+  const open = (what: number | 'new', stockAndPrice = false) => {
+    setOnlyStockAndPrice(stockAndPrice)
     setJustSaved(false)
     setEditing(what)
   }
@@ -30,6 +33,7 @@ export function MyProductsPage() {
     close()
   }
 
+  const EditForm = onlyStockAndPrice ? StockPriceForm : ProductForm
   const addButton = (
     <Button withIcon onClick={() => open('new')}>
       {t('page.add')}
@@ -67,9 +71,13 @@ export function MyProductsPage() {
         {products.data.map((product) => (
           <FocusBox key={product.id} shown={editing === product.id}>
             {editing === product.id ? (
-              <ProductForm product={product} onSaved={saved} onCancel={close} />
+              <EditForm product={product} onSaved={saved} onCancel={close} />
             ) : (
-              <ProductCard product={product} onEdit={() => open(product.id ?? 0)} />
+              <ProductCard
+                product={product}
+                onEdit={() => open(product.id ?? 0)}
+                onStockAndPrice={() => open(product.id ?? 0, true)}
+              />
             )}
           </FocusBox>
         ))}

@@ -9,6 +9,7 @@ import lk.agritech.connect.inputshop.internal.service.ProductService;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductCategoryResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.SaveProductRequest;
+import lk.agritech.connect.inputshop.internal.web.dto.UpdateStockAndPriceRequest;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -63,6 +64,15 @@ class ProductController {
 	ProductResponse updateProduct(@PathVariable long id, @Valid @RequestBody SaveProductRequest request,
 			@AuthenticationPrincipal Jwt user) {
 		return this.service.update(id, userId(user), request);
+	}
+
+	@PutMapping("/products/{id}/stock-and-price")
+	@Operation(summary = "Change only the price and stock of a product",
+			description = "An approved product stays approved, and orders already placed keep their price. 404 when "
+					+ "it is not mine; 409 when it was changed in the meantime.")
+	ProductResponse updateStockAndPrice(@PathVariable long id, @Valid @RequestBody UpdateStockAndPriceRequest request,
+			@AuthenticationPrincipal Jwt user) {
+		return this.service.updateStockAndPrice(id, userId(user), request);
 	}
 
 	/** The subject of our access tokens is the user ID (AccessTokenIssuer). */

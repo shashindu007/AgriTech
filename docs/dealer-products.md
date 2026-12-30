@@ -1,4 +1,4 @@
-# Products of agro-dealers (ATC-078, ATC-080, ATC-084)
+# Products of agro-dealers (ATC-078, ATC-079, ATC-080, ATC-084)
 
 Module `inputshop`, owner Gayash. A dealer lists supplies on **My products** (`/my-products`). An administrator
 checks every product on **Dealer products** (`/admin/products`) before farmers see it.
@@ -9,6 +9,7 @@ checks every product on **Dealer products** (`/admin/products`) before farmers s
 | `GET /api/inputshop/products/mine` | dealer | the own products in every status, the newest first |
 | `POST /api/inputshop/products` | verified dealer | adds a product, always `PENDING_REVIEW` |
 | `PUT /api/inputshop/products/{id}` | verified dealer | changes an own product; needs the `version` the dealer saw |
+| `PUT /api/inputshop/products/{id}/stock-and-price` | verified dealer | changes only the price and stock (ATC-079); needs the `version` too |
 
 ## Rules
 
@@ -26,6 +27,9 @@ checks every product on **Dealer products** (`/admin/products`) before farmers s
   | `HIDDEN` | `HIDDEN` | `HIDDEN` |
 
 - **Stock:** the dealer chooses in stock, low or out. `OUT` always means 0 packages, also in the database.
+- **A new price or stock** counts at once for an approved product, without a new review. It does not change orders that
+  were placed: the price is copied into the order (`input_order_items.unit_price_lkr`).
+- **Out of stock:** farmers still find the product, marked as out of stock, but cannot order it (ATC-082).
 - **Package:** a unit of weight, volume or pieces, never an area. The price is for one package, in rupees.
 - **Photos:** at most 3, uploaded as `PRODUCT_PHOTO` ([uploads.md](uploads.md)).
 

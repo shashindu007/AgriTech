@@ -37,6 +37,13 @@
     "saving": "Saving…",
     "cancel": "Cancel"
   },
+  "stockPrice": {
+    "title": "Price and stock of {{name}}",
+    "intro": "Farmers see the new price and stock at once. Orders you already received keep their price.",
+    "introWaiting": "Farmers cannot see this product now. Orders you already received keep their price.",
+    "out": "Farmers still see the product as out of stock, but they cannot order it.",
+    "save": "Save price and stock"
+  },
   "stock": {
     "IN_STOCK": "In stock",
     "LOW": "Low stock",
@@ -61,7 +68,10 @@
     "stockWithCount": "{{stock}} ({{quantity}})",
     "photoAlt": "Photo {{number}} of {{name}}",
     "edit": "Change",
-    "editFor": "Change {{name}}"
+    "editFor": "Change {{name}}",
+    "stockPrice": "Price and stock",
+    "stockPriceFor": "Change the price and stock of {{name}}",
+    "unavailable": "Farmers see this product as out of stock and cannot order it."
   },
   "errors": {
     "categoryRequired": "Choose a category.",

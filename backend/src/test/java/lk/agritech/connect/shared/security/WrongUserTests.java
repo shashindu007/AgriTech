@@ -130,6 +130,8 @@ class WrongUserTests {
 		dealer("PUT /api/inputshop/products/{id}", "product",
 				"{'categoryId': 4, 'name': 'Changed', 'description': 'Test words.', 'packageSize': 1, 'packageUnitId': 9, "
 						+ "'priceLkr': 10, 'stockQty': 5, 'stockStatus': 'IN_STOCK', 'version': 0}");
+		dealer("PUT /api/inputshop/products/{id}/stock-and-price", "product",
+				"{'priceLkr': 10, 'stockQty': 5, 'stockStatus': 'IN_STOCK', 'version': 0}");
 		dealer("GET /api/inputshop/orders/received/{id}", "inputOrder", null);
 		dealer("POST /api/inputshop/orders/received/{id}/status", "inputOrder",
 				"{'seenStatus': 'NEW', 'status': 'CONFIRMED'}");

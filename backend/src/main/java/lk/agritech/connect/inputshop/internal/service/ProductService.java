@@ -11,6 +11,7 @@ import lk.agritech.connect.inputshop.internal.repository.ProductQueries;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductCategoryResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.SaveProductRequest;
+import lk.agritech.connect.inputshop.internal.web.dto.UpdateStockAndPriceRequest;
 import lk.agritech.connect.shared.error.ApiException;
 import lk.agritech.connect.shared.error.ConflictException;
 import lk.agritech.connect.shared.error.ErrorCode;
@@ -39,6 +40,9 @@ public class ProductService {
 
 	/** Nothing is sold in packages of an area. */
 	private static final String AREA_KIND = "AREA";
+
+	private static final InvalidField STOCK_DOES_NOT_FIT = new InvalidField("stockQty",
+			"Enter 0 only for a product that is out of stock.");
 
 	private final ProductQueries products;
 
@@ -92,14 +96,10 @@ public class ProductService {
 	@Transactional
 	public ProductResponse update(long productId, long dealerId, SaveProductRequest request) {
 		checkVerified(dealerId);
-		ProductResponse now = this.products.findForUpdate(productId, dealerId)
-			.orElseThrow(() -> new NotFoundException("Product"));
 		if (request.version() == null) {
 			throw invalid("version", "Send the version of the product.");
 		}
-		if (now.version() != request.version()) {
-			throw new ConflictException("This product was changed in the meantime. Look at it again, then try again.");
-		}
+		ProductResponse now = lock(productId, dealerId, request.version());
 		check(request, now);
 		boolean changed = detailsChanged(now, request);
 		this.products.update(productId, request, now.status().afterChange(changed));
@@ -109,6 +109,37 @@ public class ProductService {
 		}
 		savePhotos(productId, dealerId, request.photos());
 		return this.products.get(productId, dealerId);
+	}
+
+	/**
+	 * Changes only the price and the stock (ATC-079), so an approved product stays
+	 * approved. Orders that were placed keep their price: it was copied into the order.
+	 * @throws ApiException when the dealer is not verified now (403)
+	 * @throws NotFoundException when the product is not this dealer's (404)
+	 * @throws InvalidInputException when the number does not fit the stock status (400)
+	 * @throws ConflictException when it was changed in the meantime (409)
+	 */
+	@Transactional
+	public ProductResponse updateStockAndPrice(long productId, long dealerId, UpdateStockAndPriceRequest request) {
+		checkVerified(dealerId);
+		ProductResponse now = lock(productId, dealerId, request.version());
+		if (!request.stockStatus().fits(request.stockQty())) {
+			throw new InvalidInputException(List.of(STOCK_DOES_NOT_FIT));
+		}
+		this.products.updateStockAndPrice(productId, request, now.status().afterChange(false));
+		return this.products.get(productId, dealerId);
+	}
+
+	/**
+	 * The product as the dealer saw it. Nobody else can change it until this is saved.
+	 */
+	private ProductResponse lock(long productId, long dealerId, int seenVersion) {
+		ProductResponse now = this.products.findForUpdate(productId, dealerId)
+			.orElseThrow(() -> new NotFoundException("Product"));
+		if (now.version() != seenVersion) {
+			throw new ConflictException("This product was changed in the meantime. Look at it again, then try again.");
+		}
+		return now;
 	}
 
 	/** The role stays in a token for some minutes after the approval is taken back. */
@@ -132,7 +163,7 @@ public class ProductService {
 			errors.add(new InvalidField("packageSize", "Enter a whole number of pieces."));
 		}
 		if (!request.stockStatus().fits(request.stockQty())) {
-			errors.add(new InvalidField("stockQty", "Enter 0 only for a product that is out of stock."));
+			errors.add(STOCK_DOES_NOT_FIT);
 		}
 		if (!errors.isEmpty()) {
 			throw new InvalidInputException(errors);

@@ -7,6 +7,7 @@ import type { components } from '../../../api/generated/schema'
 export type Product = components['schemas']['ProductResponse']
 export type ProductCategory = components['schemas']['ProductCategoryResponse']
 export type ProductInput = components['schemas']['SaveProductRequest']
+export type StockAndPrice = components['schemas']['UpdateStockAndPriceRequest']
 
 const MINE = ['inputshop', 'products', 'mine'] as const
 
@@ -38,6 +39,17 @@ export function useSaveProduct(id: number | undefined) {
       id === undefined
         ? api.post<Product>('/api/inputshop/products', product)
         : api.put<Product>(`/api/inputshop/products/${String(id)}`, product),
+    // Also after an error: the product may have been changed on another phone
+    onSettled: () => queryClient.invalidateQueries({ queryKey: MINE }),
+  })
+}
+
+/** Saves only the price and stock (ATC-079). An approved product stays approved. */
+export function useSaveStockAndPrice(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (change: StockAndPrice) =>
+      api.put<Product>(`/api/inputshop/products/${String(id)}/stock-and-price`, change),
     // Also after an error: the product may have been changed on another phone
     onSettled: () => queryClient.invalidateQueries({ queryKey: MINE }),
   })

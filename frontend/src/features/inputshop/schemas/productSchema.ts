@@ -1,16 +1,18 @@
 // Form rules for a product (ATC-078). The server checks the same rules. Values are text, as the form
 // fields give them. Each message is a key in products.json (errors.*).
 import { z } from 'zod'
-import { isMoney } from '../../../lib/money'
 import { isQuantity } from '../../../lib/quantity'
+import {
+  STOCK_PROBLEM,
+  stockFits,
+  stockPriceFields,
+  type StockPriceErrorKey,
+} from './stockPriceSchema'
 
 /** The same limits as on the server (SaveProductRequest) */
 export const MAX_NAME = 120
 export const MAX_BRAND = 80
 export const MAX_DESCRIPTION = 2000
-const MAX_STOCK = 1_000_000
-
-export const STOCK_STATUSES = ['IN_STOCK', 'LOW', 'OUT'] as const
 
 export type ProductErrorKey =
   | 'categoryRequired'
@@ -21,14 +23,9 @@ export type ProductErrorKey =
   | 'sizeInvalid'
   | 'wholePieces'
   | 'unitRequired'
-  | 'priceRequired'
-  | 'priceInvalid'
-  | 'stockInvalid'
+  | StockPriceErrorKey
 
 const message = (key: ProductErrorKey) => ({ message: key })
-
-const isStock = (value: string) =>
-  /^\d{1,7}$/.test(value) && Number(value) > 0 && Number(value) <= MAX_STOCK
 
 /** @param countUnits ids of the units that are counted, such as pieces */
 export function productSchema(countUnits: readonly string[]) {
@@ -48,13 +45,7 @@ export function productSchema(countUnits: readonly string[]) {
         .min(1, message('sizeRequired'))
         .refine(isQuantity, message('sizeInvalid')),
       packageUnitId: z.string().min(1, message('unitRequired')),
-      priceLkr: z
-        .string()
-        .trim()
-        .min(1, message('priceRequired'))
-        .refine(isMoney, message('priceInvalid')),
-      stockStatus: z.enum(STOCK_STATUSES),
-      stockQty: z.string().trim(),
+      ...stockPriceFields,
     })
     .refine(
       (product) =>
@@ -63,10 +54,7 @@ export function productSchema(countUnits: readonly string[]) {
         Number.isInteger(Number(product.packageSize)),
       { ...message('wholePieces'), path: ['packageSize'] },
     )
-    .refine((product) => product.stockStatus === 'OUT' || isStock(product.stockQty), {
-      ...message('stockInvalid'),
-      path: ['stockQty'],
-    })
+    .refine(stockFits, STOCK_PROBLEM)
 }
 
 export type ProductFormValues = z.infer<ReturnType<typeof productSchema>>

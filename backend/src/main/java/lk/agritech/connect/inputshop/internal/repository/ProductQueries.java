@@ -15,6 +15,7 @@ import lk.agritech.connect.inputshop.internal.domain.StockStatus;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductCategoryResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.SaveProductRequest;
+import lk.agritech.connect.inputshop.internal.web.dto.UpdateStockAndPriceRequest;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -67,6 +68,16 @@ public class ProductQueries {
 			set category_id = :categoryId, name = :name, brand = :brand, description = :description,
 			    package_size = :packageSize, package_unit_id = :packageUnitId, price_lkr = :priceLkr,
 			    stock_qty = :stockQty, stock_status = :stockStatus, status = :status,
+			    reviewed_by = case when :status = 'PENDING_REVIEW' then null else reviewed_by end,
+			    reviewed_at = case when :status = 'PENDING_REVIEW' then null else reviewed_at end,
+			    version = version + 1, updated_at = now()
+			where id = :id
+			""";
+
+	/** The checked crops stay: they do not depend on the price or the stock. */
+	private static final String UPDATE_STOCK_AND_PRICE = """
+			update input_products
+			set price_lkr = :priceLkr, stock_qty = :stockQty, stock_status = :stockStatus, status = :status,
 			    reviewed_by = case when :status = 'PENDING_REVIEW' then null else reviewed_by end,
 			    reviewed_at = case when :status = 'PENDING_REVIEW' then null else reviewed_at end,
 			    version = version + 1, updated_at = now()
@@ -146,6 +157,17 @@ public class ProductQueries {
 
 	public void update(long productId, SaveProductRequest product, ProductStatus status) {
 		withDetails(this.jdbc.sql(UPDATE), product).param("id", productId).param("status", status.name()).update();
+	}
+
+	/** Changes only the price and the stock (ATC-079). */
+	public void updateStockAndPrice(long productId, UpdateStockAndPriceRequest request, ProductStatus status) {
+		this.jdbc.sql(UPDATE_STOCK_AND_PRICE)
+			.param("id", productId)
+			.param("priceLkr", request.priceLkr())
+			.param("stockQty", request.stockQty())
+			.param("stockStatus", request.stockStatus().name())
+			.param("status", status.name())
+			.update();
 	}
 
 	/** Products of all dealers that wait for a review, the longest waiting first. */
