@@ -6,22 +6,30 @@ import { Alert, Button, Card, PageHeader } from '../../../components/ui'
 import { isNoAccess } from '../../../lib/queryProblems'
 import { useSessionStore } from '../../../stores/session'
 import { usePreferences, useSavePreferences, type Preferences } from '../api/preferences'
+import { usePushKey } from '../api/push'
+import { PushDeviceCard } from '../components/PushDeviceCard'
 import { groupsFor, isAlwaysOn, type ChoiceType } from '../components/preferenceGroups'
 import styles from './NotificationSettingsPage.module.css'
 
-type Choices = Record<ChoiceType, { inApp: boolean; email: boolean }>
+type Choices = Record<ChoiceType, { inApp: boolean; email: boolean; push: boolean }>
 
 /**
- * What the user is told about in the app (ATC-086) and by email (ATC-087). News about their own
- * account is always in the app, because nobody may miss it.
+ * What the user is told about in the app (ATC-086), by email (ATC-087) and on their devices
+ * (ATC-088). News about their own account is always in the app, because nobody may miss it.
  */
 export function NotificationSettingsPage() {
   const { t } = useTranslation('notifications')
   const preferences = usePreferences()
+  const pushKey = usePushKey()
 
   const content = () => {
     if (preferences.data && !isNoAccess(preferences.error)) {
-      return <SettingsForm items={preferences.data.items ?? []} />
+      return (
+        <>
+          {pushKey && <PushDeviceCard serverKey={pushKey} />}
+          <SettingsForm items={preferences.data.items ?? []} withPush={pushKey !== null} />
+        </>
+      )
     }
     return preferences.isError ? (
       <Alert tone="error" title={t('settings.loadErrorTitle')}>
@@ -47,13 +55,20 @@ export function NotificationSettingsPage() {
   )
 }
 
-function SettingsForm({ items }: Readonly<{ items: NonNullable<Preferences['items']> }>) {
+function SettingsForm({
+  items,
+  withPush,
+}: Readonly<{
+  items: NonNullable<Preferences['items']>
+  /** Whether this server can send push messages */
+  withPush: boolean
+}>) {
   const { t } = useTranslation('notifications')
   const user = useSessionStore((state) => state.user)
   const save = useSavePreferences()
   const saved = (type: ChoiceType) => {
     const item = items.find((one) => one.type === type)
-    return { inApp: item?.inApp ?? true, email: item?.email ?? false }
+    return { inApp: item?.inApp ?? true, email: item?.email ?? false, push: item?.push ?? true }
   }
   const { control, register, handleSubmit, setValue, formState } = useForm<Choices>({
     values: {
@@ -74,7 +89,10 @@ function SettingsForm({ items }: Readonly<{ items: NonNullable<Preferences['item
     save.mutate({
       choices: groups
         .flatMap((group): readonly ChoiceType[] => group.types)
-        .map((type) => ({ type, ...choices[type] })),
+        .map((type) => {
+          const { push, ...shown } = choices[type]
+          return { type, ...shown, ...(withPush && { push }) }
+        }),
     }),
   )
 
@@ -85,6 +103,7 @@ function SettingsForm({ items }: Readonly<{ items: NonNullable<Preferences['item
           {user?.email ? t('settings.emailTo', { email: user.email }) : t('settings.emailCopy')}{' '}
           {t('settings.emailLimit')}
         </p>
+        {withPush && <p className={styles.text}>{t('settings.pushAbout')}</p>}
         {groups.map((group) => (
           <fieldset key={group.name} className={styles.group}>
             <legend>{t(`settings.group.${group.name}`)}</legend>
@@ -109,10 +128,11 @@ function SettingsForm({ items }: Readonly<{ items: NonNullable<Preferences['item
                         aria-labelledby={`name-${type} app-${type}`}
                         aria-describedby={`about-${type}`}
                         {...register(`${type}.inApp`, {
-                          // No email without the app: show it at once, not only after saving
+                          // Nothing else without the app: show it at once, not only after saving
                           onChange: (event: { target: { checked: boolean } }) => {
                             if (!event.target.checked) {
                               setValue(`${type}.email`, false, { shouldDirty: true })
+                              setValue(`${type}.push`, false, { shouldDirty: true })
                             }
                           },
                         })}
@@ -130,6 +150,18 @@ function SettingsForm({ items }: Readonly<{ items: NonNullable<Preferences['item
                     />
                     <span id={`email-${type}`}>{t('settings.email')}</span>
                   </label>
+                  {withPush && (
+                    <label className={styles.way}>
+                      <input
+                        type="checkbox"
+                        aria-labelledby={`name-${type} push-${type}`}
+                        aria-describedby={`about-${type}`}
+                        {...register(`${type}.push`)}
+                        disabled={!values[type]?.inApp}
+                      />
+                      <span id={`push-${type}`}>{t('settings.push')}</span>
+                    </label>
+                  )}
                 </div>
               </div>
             ))}

@@ -36,6 +36,13 @@
   color: var(--color-surface);
 }
 
+/* A round end would cut the first and last letter of a long Sinhala word */
+@media (max-width: 479px) {
+  .item {
+    border-radius: var(--radius-tile);
+  }
+}
+
 /* On PC the menu is in the header instead */
 @media (min-width: 1024px) {
   .bar {

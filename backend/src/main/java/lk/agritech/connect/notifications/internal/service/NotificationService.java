@@ -8,6 +8,7 @@ import lk.agritech.connect.notifications.NotificationsApi;
 import lk.agritech.connect.notifications.SendResult;
 import lk.agritech.connect.notifications.internal.repository.DeliveryQueries;
 import lk.agritech.connect.notifications.internal.repository.NotificationQueries;
+import lk.agritech.connect.notifications.internal.repository.PreferenceQueries.SavedChoice;
 import lk.agritech.connect.notifications.internal.web.dto.NotificationListResponse;
 import lk.agritech.connect.notifications.internal.web.dto.NotificationResponse;
 import lk.agritech.connect.notifications.internal.web.dto.UnreadCountResponse;
@@ -36,15 +37,19 @@ public class NotificationService implements NotificationsApi {
 	@Override
 	@Transactional(propagation = Propagation.MANDATORY)
 	public SendResult send(NewNotification notification) {
-		if (!this.preferences.wants(notification.userId(), notification.type())) {
+		SavedChoice choice = this.preferences.choice(notification.userId(), notification.type());
+		if (!choice.inApp()) {
 			return SendResult.SWITCHED_OFF;
 		}
 		Long id = this.notifications.insert(notification).orElse(null);
 		if (id == null) {
 			return SendResult.ALREADY_SENT;
 		}
-		if (this.preferences.wantsEmail(notification.userId(), notification.type())) {
+		if (choice.email()) {
 			this.deliveries.addEmail(id);
+		}
+		if (choice.push()) {
+			this.deliveries.addPush(id, notification.userId());
 		}
 		return SendResult.SENT;
 	}
@@ -52,7 +57,7 @@ public class NotificationService implements NotificationsApi {
 	@Override
 	@Transactional(readOnly = true)
 	public boolean isWanted(long userId, NotificationType type) {
-		return this.preferences.wants(userId, type);
+		return this.preferences.choice(userId, type).inApp();
 	}
 
 	/** One page of my notifications, the newest first. */

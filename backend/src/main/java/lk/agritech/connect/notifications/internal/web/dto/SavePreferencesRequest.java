@@ -18,9 +18,12 @@ public record SavePreferencesRequest(@NotEmpty(message = "Choose at least one ki
 
 	/**
 	 * @param email whether to send an email too; without it the saved choice stays
+	 * @param push whether to send it to the browsers of the user too; without it the
+	 * saved choice stays
 	 */
 	public record Choice(@NotNull(message = "Say which kind of notification.") NotificationType type,
-			@NotNull(message = "Choose yes or no.") Boolean inApp, @Schema(nullable = true) Boolean email) {
+			@NotNull(message = "Choose yes or no.") Boolean inApp, @Schema(nullable = true) Boolean email,
+			@Schema(nullable = true) Boolean push) {
 
 	}
 
