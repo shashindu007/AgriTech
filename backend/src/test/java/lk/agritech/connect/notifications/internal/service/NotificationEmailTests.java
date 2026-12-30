@@ -95,8 +95,8 @@ class NotificationEmailTests {
 
 	@Test
 	void bothLanguagesHaveTheSameLines() {
-		assertThat(NotificationEmail.words(Locale.of("si")).keySet())
-			.isEqualTo(NotificationEmail.words(Locale.ENGLISH).keySet());
+		assertThat(NotificationWords.lines(Locale.of("si")).keySet())
+			.isEqualTo(NotificationWords.lines(Locale.ENGLISH).keySet());
 	}
 
 	private static Email email(String language, NotificationType type, Map<String, String> params) {

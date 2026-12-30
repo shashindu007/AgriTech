@@ -85,6 +85,13 @@ public interface AccountsApi {
 	Optional<EmailRecipient> findEmailRecipient(long userId);
 
 	/**
+	 * The language for a push message to this user (ATC-088).
+	 * @return {@code EN}, {@code SI} or {@code TA}; empty for a suspended or deleted
+	 * account, which gets no news
+	 */
+	Optional<String> findNewsLanguage(long userId);
+
+	/**
 	 * What this user lets the people they trade with see (ATC-006), for example the other
 	 * side of an order. Everything is private until the user shares it, so call it only
 	 * for someone who really trades with this user.

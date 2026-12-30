@@ -32,7 +32,7 @@ class PreferenceController {
 	@GetMapping
 	@Operation(summary = "Which notifications I want",
 			description = "In the app everything is on until the user switches it off. Email is off until the user "
-					+ "switches it on.")
+					+ "switches it on. Push is on, and goes to the browsers that the user turned on.")
 	PreferencesResponse get(@AuthenticationPrincipal Jwt user) {
 		return this.service.get(userId(user));
 	}

@@ -7,13 +7,17 @@ A PR can only be merged when the **CI result** check is green and one teammate h
 
 | Job          | Runs when                          | Steps |
 |--------------|------------------------------------|-------|
-| Backend      | `backend/**` changed (always on `main` and version tags) | format check, compile, tests (Testcontainers), JaCoCo coverage + [coverage gate](#coverage-gate), SonarQube analysis + quality gate |
+| Backend      | `backend/**` or `infra/docker/**` changed (always on `main` and version tags) | format check, compile, tests (Testcontainers), JaCoCo coverage + [coverage gate](#coverage-gate), SonarQube analysis + quality gate |
 | Frontend     | `frontend/**` changed (always on `main` and version tags) | `npm ci`, lint, type check, tests + coverage, build, SonarQube analysis + quality gate |
 | Browser tests | `frontend/**`, `backend/**` or `infra/docker/**` changed (always on `main` and version tags) | starts the whole app in Docker and runs the farmer-to-sale journey in a real browser ([testing.md](testing.md#browser-tests)). After a failure, download the `browser-test-report` artifact |
 | Backend image | after Backend passed           | builds the `linux/arm64` image, checks that Java starts in it and scans it with Trivy ([Security scans](#security-scans)). Pushes it to GHCR only on `main` and version tags, and only after the scan passed ([Image and releases](#image-and-releases)) |
 | Secret scan  | always                             | gitleaks: the PR's commits (on PRs) or the whole history (on `main` and tags) |
 | Config scan  | always                             | Trivy: misconfigurations in the Dockerfiles |
 | CI result    | always                             | fails if any job above failed. This is the required status check |
+
+A second workflow, **Server rehearsal**, starts the staging and production Compose files on an ARM computer when a PR
+changes them ([infra/README.md](../infra/README.md#rehearsal-on-an-arm-computer)). It is not part of **CI result**, so
+look at it yourself before you merge.
 
 Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens weekly PRs for Maven, npm,
 Docker base images and GitHub Actions updates. Treat them like any other PR: review, wait for green CI,

@@ -39,6 +39,8 @@ class MonitoringEndpointsTests {
 		assertThat(response.statusCode()).isEqualTo(200);
 		assertThat(response.body()).contains("jvm_memory_used_bytes")
 			.contains("hikaricp_connections_active")
+			.contains("agritech_backup_age_seconds")
+			.contains("agritech_backup_failed")
 			.contains("application=\"agritech-connect\"");
 	}
 

@@ -1,5 +1,6 @@
-// Which notifications the signed-in user wants (ATC-086, ATC-087). In the app everything
-// is on until they switch it off; emails are off until they switch them on.
+// Which notifications the signed-in user wants (ATC-086, ATC-087, ATC-088). In the
+// app everything is on until they switch it off; emails are off until they switch them on. Push
+// messages go to the devices they turned on (./push.ts).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../api/client'
 import type { components } from '../../../api/generated/schema'

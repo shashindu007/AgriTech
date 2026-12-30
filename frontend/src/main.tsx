@@ -11,12 +11,14 @@ import './index.css'
 import { startI18n } from './i18n'
 import { App } from './app/App'
 import { onUserChange, refreshAccessToken } from './api/client'
+import { turnOffPushAtSignOut } from './app/pushAtSignOut'
 import { createQueryClient } from './app/queryClient'
 import { showStartProblem } from './app/startProblem'
 
 const queryClient = createQueryClient()
 // Another user signed in in another tab: nothing of the last user may stay on the screen
 onUserChange(() => queryClient.clear())
+turnOffPushAtSignOut()
 // The access token is only in memory, so after a reload the refresh cookie signs in again. Asked at
 // once, while the texts are on their way (ATC-104).
 void refreshAccessToken()
