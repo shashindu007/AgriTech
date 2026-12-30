@@ -122,8 +122,8 @@ push service, and forgetting the browser at sign-out.
 | `VERIFICATION_RESULT` | notifications, listens to `VerificationDecided` and `VerificationRemoved` of accounts | works |
 | `WEATHER_ALERT` | weather, `WeatherAlertJob`, every hour | works (ATC-038), see [weather.md](weather.md) |
 | `OFFER_UPDATE` | marketplace, `MarketplaceNotificationListener` | works (ATC-069) |
-| `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener` | works (ATC-070) |
-| `MODERATION` | admin, `ModerationNotifier` | works (ATC-092) |
+| `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener`; inputshop, `InputOrderNotificationListener` | works (ATC-070, ATC-083) |
+| `MODERATION` | admin, `ModerationNotifier`; inputshop, `ProductReviewService` | works (ATC-092, ATC-084) |
 | `GUIDANCE_REVIEW` | guidance, `GuidanceNotifier`, to the officer who wrote the advice | works (ATC-041) |
 | `PRICE_ALERT` | prices, `PriceAlertCheckService` ([price-alerts.md](price-alerts.md)) | works (ATC-052) |
 

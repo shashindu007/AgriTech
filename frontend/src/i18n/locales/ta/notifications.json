@@ -52,7 +52,7 @@
       },
       "ORDER_STATUS": {
         "name": "Orders",
-        "about": "When the other person sets a date, enters the quantity, or cancels."
+        "about": "When the status of an order changes, for example a date is set or it is cancelled."
       },
       "VERIFICATION_RESULT": {
         "name": "Your verification",
@@ -136,6 +136,14 @@
     "LISTING_SHOWN_AGAIN": {
       "title": "Your listing is not hidden any more",
       "text": "It is paused. Publish it again when you are ready."
+    },
+    "PRODUCT_APPROVED": {
+      "title": "An administrator approved your product",
+      "text": "Farmers can see it now."
+    },
+    "PRODUCT_REJECTED": {
+      "title": "Your product was not approved",
+      "text": "Correct it to send it for review again."
     }
   },
   "WEATHER_ALERT": {
@@ -202,6 +210,30 @@
       "CANCELLED": {
         "title": "An order was cancelled",
         "text": "The reason is in the history of the order."
+      },
+      "INPUT_ORDER_CONFIRMED": {
+        "title": "The dealer confirmed your order",
+        "text": "You get a message when it is ready."
+      },
+      "INPUT_ORDER_READY": {
+        "title": "Your farm supplies are ready",
+        "text": "You can collect them from the shop."
+      },
+      "INPUT_ORDER_COMPLETED": {
+        "title": "Your order of farm supplies is completed",
+        "text": "The dealer wrote that you have everything."
+      },
+      "INPUT_ORDER_CANCELLED": {
+        "title": "The dealer cancelled your order",
+        "text": "Ask the shop if you want to know more."
+      },
+      "INPUT_ENQUIRY_COMPLETED": {
+        "title": "A dealer answered your enquiry",
+        "text": "Call the shop if you still have a question."
+      },
+      "INPUT_ENQUIRY_CANCELLED": {
+        "title": "The dealer closed your enquiry",
+        "text": "Ask the shop if you want to know more."
       }
     }
   },

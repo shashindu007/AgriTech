@@ -4,6 +4,7 @@ import admin from './admin.json'
 import announcements from './announcements.json'
 import common from './common.json'
 import crops from './crops.json'
+import dealerOrders from './dealerOrders.json'
 import farms from './farms.json'
 import finance from './finance.json'
 import guidance from './guidance.json'
@@ -12,6 +13,7 @@ import marketplace from './marketplace.json'
 import notifications from './notifications.json'
 import priceAlerts from './priceAlerts.json'
 import prices from './prices.json'
+import products from './products.json'
 import reminders from './reminders.json'
 import timeline from './timeline.json'
 import weather from './weather.json'
@@ -23,6 +25,7 @@ export default {
   announcements,
   common,
   crops,
+  dealerOrders,
   farms,
   finance,
   guidance,
@@ -31,6 +34,7 @@ export default {
   notifications,
   priceAlerts,
   prices,
+  products,
   reminders,
   timeline,
   weather,

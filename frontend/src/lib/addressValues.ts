@@ -22,3 +22,17 @@ export function readDate(value: string | null): string | undefined {
     date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
   return real ? (value ?? undefined) : undefined
 }
+
+/** The page of the address counts from 1, the server from 0. Anything else is the first page. */
+export function readPage(value: string | null): number {
+  return value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) - 1 : 0
+}
+
+/** An empty value takes the name out of the address. */
+export function setOrDelete(params: URLSearchParams, name: string, value: string) {
+  if (value) {
+    params.set(name, value)
+  } else {
+    params.delete(name)
+  }
+}
