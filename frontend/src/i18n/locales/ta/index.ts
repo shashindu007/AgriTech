@@ -4,6 +4,7 @@ import admin from './admin.json'
 import announcements from './announcements.json'
 import common from './common.json'
 import crops from './crops.json'
+import dealerOrders from './dealerOrders.json'
 import farms from './farms.json'
 import finance from './finance.json'
 import guidance from './guidance.json'
@@ -24,6 +25,7 @@ export default {
   announcements,
   common,
   crops,
+  dealerOrders,
   farms,
   finance,
   guidance,

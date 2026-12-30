@@ -19,6 +19,10 @@ words and the place on the map. Everybody who is signed in sees it at `/shops/{d
 - Everything in `dealer_shops` is public. The registration number, the email address and the phone number of the
   application are never in an answer. The form asks for a phone number of its own.
 
+## Orders
+
+What a dealer does with the orders and enquiries of farmers is in [dealer-orders.md](dealer-orders.md) (ATC-083).
+
 ## For the next stories
 
 - A product (ATC-078) belongs to `users.id` of the dealer, the same ID as in `/shops/{dealerId}`.

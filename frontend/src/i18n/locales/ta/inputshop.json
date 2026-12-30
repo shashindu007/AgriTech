@@ -13,7 +13,8 @@
     "savedWaiting": "Your shop is saved. Farmers see it when your business is approved.",
     "edit": "Change my shop",
     "publicPage": "See it as farmers do",
-    "businessHint": "An administrator checked your business name and district, so you cannot change them here. Ask an administrator when they are wrong."
+    "businessHint": "An administrator checked your business name and district, so you cannot change them here. Ask an administrator when they are wrong.",
+    "openOrders": "Orders from farmers"
   },
   "form": {
     "newTitle": "Tell farmers about your shop",

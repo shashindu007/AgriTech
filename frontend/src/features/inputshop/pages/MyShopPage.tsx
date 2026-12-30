@@ -21,6 +21,9 @@ export function MyShopPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('page.title')} subtitle={t('page.intro')} />
+      <Link to="/shop/orders" className={styles.link}>
+        {t('page.openOrders')}
+      </Link>
       <OldDataNotice queries={[mine]} />
       {mine.data && <Shop {...mine.data} />}
       {!mine.data && mine.isError && (

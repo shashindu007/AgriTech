@@ -11,8 +11,8 @@ import lk.agritech.connect.shared.audit.AuditLog;
 import org.springframework.stereotype.Component;
 
 /**
- * The one place where the inputshop module records changes for the audit history
- * (ATC-084).
+ * Records decisions about products for the audit history (ATC-084). Orders are recorded
+ * by {@link InputOrderAuditListener}.
  */
 @Component
 class ProductAuditTrail {

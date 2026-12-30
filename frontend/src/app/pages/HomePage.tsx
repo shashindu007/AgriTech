@@ -115,6 +115,15 @@ export function HomePage() {
             link={t('home.openSupplies')}
           />
         )}
+        {/* The orders a dealer received are in no menu either */}
+        {hasAnyRole(user, SHOP_ROLES) && (
+          <LinkCard
+            title={t('home.dealerOrdersTitle')}
+            text={t('home.dealerOrdersText')}
+            to="/shop/orders"
+            link={t('home.openDealerOrders')}
+          />
+        )}
         {hasAnyRole(user, SHOP_ROLES) && (
           <LinkCard
             title={t('home.shopTitle')}

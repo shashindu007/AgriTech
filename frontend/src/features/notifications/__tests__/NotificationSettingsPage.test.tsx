@@ -71,7 +71,7 @@ describe('Notification settings (ATC-086)', () => {
     expect(await choice('Weather alerts')).not.toBeChecked()
     expect(await choice('Price alerts')).not.toBeChecked()
     expect(await choice('Offers')).not.toBeChecked()
-    expect(await choice('Orders')).toHaveAccessibleDescription(/other person sets a date/)
+    expect(await choice('Orders')).toHaveAccessibleDescription(/status of an order changes/)
     expect(await accessibilityProblems()).toEqual([])
   })
 

@@ -19,6 +19,7 @@
 | `dealer-products.md`    | Products of agro-dealers: permitted categories, statuses, review, verified crops, search for farmers |
 | `finance.md`            | Farm finance: expense totals from the `crop_cycle_summary` view, the finance endpoints |
 | `guidance.md`           | Farming guidance: who writes, reviews and publishes it, and the steps |
+| `dealer-orders.md`      | Orders and enquiries of farmers to agro-dealers: statuses, who sees what, messages, and what ATC-082 builds on |
 | `input-marketplace.md`   | Shops of input dealers: what is public, who sees it, and what the next stories build on |
 | `outside-services.md`   | What users see when weather, map, photos or email do not work, and how a page keeps old data |
 | `performance.md`        | Targets for speed, the last results, the load test, and how to find a slow query |
