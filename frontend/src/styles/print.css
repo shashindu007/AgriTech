@@ -1,0 +1,37 @@
+/* Paper (ATC-030). Every page prints without the menus: the layout, cards and tables have their own
+   rules in their *.module.css. .no-print is only on the screen, .print-only only on paper. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  :root {
+    --text-page-title: 26px;
+    --text-section: 18px;
+    --text-card-title: 17px;
+    --text-body: 14px;
+    --text-caption: 12px;
+  }
+
+  body {
+    background: none;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

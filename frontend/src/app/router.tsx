@@ -11,7 +11,7 @@ import {
   guidanceRoutes,
   officerGuidanceRoutes,
 } from '../features/guidance'
-import { dealerRoutes, shopRoutes } from '../features/inputshop'
+import { dealerRoutes, productRoutes, shopRoutes } from '../features/inputshop'
 import {
   buyerRoutes,
   marketplaceRoutes,
@@ -19,7 +19,7 @@ import {
   orderRoutes,
   sellerRoutes,
 } from '../features/marketplace'
-import { notificationsRoutes } from '../features/notifications'
+import { notificationsRoutes, unsubscribeRoutes } from '../features/notifications'
 import { adminPricesRoutes, priceAlertRoutes, pricesRoutes } from '../features/prices'
 import { adminWeatherRoutes, CropAlerts, TaskWeather, weatherRoutes } from '../features/weather'
 import {
@@ -97,7 +97,10 @@ export const routes: RouteObject[] = [
             element: <RequireRole roles={GUIDANCE_ROLES} />,
             children: [{ path: 'guidance', children: guidanceRoutes }],
           },
-          { element: <RequireRole roles={SHOP_ROLES} />, children: dealerRoutes },
+          {
+            element: <RequireRole roles={SHOP_ROLES} />,
+            children: [...dealerRoutes, ...productRoutes],
+          },
           {
             element: <RequireRole roles={OFFICER_ROLES} />,
             children: [{ path: 'guidance/mine', children: officerGuidanceRoutes }],
@@ -114,6 +117,7 @@ export const routes: RouteObject[] = [
             ],
           },
           ...accountsRoutes,
+          ...unsubscribeRoutes,
           {
             // Announcements (ATC-095) and shops (ATC-077) are for every signed-in user
             element: <RequireRole />,

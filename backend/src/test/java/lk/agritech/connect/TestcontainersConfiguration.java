@@ -25,6 +25,12 @@ import org.testcontainers.utility.MountableFile;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
+	/**
+	 * The image of the Compose files ({@code DatabaseImageTests} compares them), without
+	 * its tag: Testcontainers refuses a name with a tag and a digest.
+	 */
+	static final String DATABASE_IMAGE = "imresamu/postgis@sha256:a21c3eac018915b6797f9ab2729112762efd5976b3e69b83108bdb95f2fb571d";
+
 	public static final String MIGRATOR_USER = "agritech_migrator";
 
 	public static final String APP_USER = "agritech_app";
@@ -40,8 +46,7 @@ public class TestcontainersConfiguration {
 
 	@Bean
 	PostgreSQLContainer postgresContainer() {
-		return new PostgreSQLContainer(
-				DockerImageName.parse("postgis/postgis:17-3.5").asCompatibleSubstituteFor("postgres"))
+		return new PostgreSQLContainer(DockerImageName.parse(DATABASE_IMAGE).asCompatibleSubstituteFor("postgres"))
 			.withDatabaseName("agritech")
 			.withEnv("AGRITECH_MIGRATOR_PASSWORD", MIGRATOR_PASSWORD)
 			.withEnv("AGRITECH_APP_PASSWORD", APP_PASSWORD)

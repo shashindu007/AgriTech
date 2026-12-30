@@ -88,9 +88,9 @@ When the server arrives, switch things on in this order: 1. server setup, 2. sta
   - Run the whole app in Docker often: `docker compose -f infra/docker/compose.local.yaml --profile app up -d --build --wait`.
   - Sometimes reset the local database (`down -v`) so all Flyway migrations run from an empty database.
   - Keep 1-2 days free for the first real deploy; do not plan it for the last day.
-- **Must fix before the Ampere server:** `postgis/postgis:17-3.5` exists **only for amd64**, so PostgreSQL
-  will not start on ARM. Option: `imresamu/postgis:17-3.5` (amd64 + arm64) or our own image. Change it
-  everywhere at once: local Compose, server Compose files and the backend tests.
+- **Fixed on 30 Dec 2026:** `postgis/postgis:17-3.5` exists **only for amd64**, so PostgreSQL would not start
+  on ARM. We use `imresamu/postgis` now (amd64 + arm64), everywhere: local Compose, server Compose files and
+  the backend tests. How to update it: [infra/README.md](../../infra/README.md#the-database-image).
 - **If we use Plan B on E2.1.Micro (amd64):** CI must also build a `linux/amd64` backend image, and
   `.github/workflows/deploy.yml` must stop requiring `linux/arm64`. The app code does not change: Java
   and the website do not depend on the CPU type, only the images do.

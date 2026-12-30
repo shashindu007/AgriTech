@@ -26,6 +26,7 @@ import { PasswordField } from './PasswordField'
 import { ProfileFields } from './ProfileFields'
 import { buyerDetails, dealerDetails, officerDetails } from './profileValues'
 import { invalidFields } from './serverFields'
+import { isTooMany } from './tooMany'
 
 const FIELDS = [
   'fullName',
@@ -157,7 +158,11 @@ export function RegisterForm() {
           error={(name) => errorText(errors[name]?.message)}
         />
         {needsApproval(kind) && <Alert tone="warning">{t('register.approvalNeeded')}</Alert>}
-        {otherFailure && <Alert tone="error">{t('errors.saveFailed')}</Alert>}
+        {otherFailure && (
+          <Alert tone="error">
+            {t(isTooMany(register.error) ? 'errors.tooManyAttempts' : 'errors.saveFailed')}
+          </Alert>
+        )}
         <Button type="submit" withIcon fullWidth disabled={sending || !lists.data}>
           {sending ? t('register.sending') : t('register.submit')}
         </Button>

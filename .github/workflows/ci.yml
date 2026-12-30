@@ -54,6 +54,8 @@ jobs:
           filters: |
             backend:
               - 'backend/**'
+              # The tests use the init script and compare the database image
+              - 'infra/docker/**'
               - '.github/workflows/ci.yml'
               - '.trivyignore.yaml'
             frontend:

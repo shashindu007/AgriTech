@@ -1,0 +1,14 @@
+/* Push messages on this phone or computer (ATC-088) */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.text {
+  margin: 0;
+}
+
+.button {
+  align-self: flex-start;
+}

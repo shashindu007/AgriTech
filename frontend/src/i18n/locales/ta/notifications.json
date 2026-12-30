@@ -25,13 +25,14 @@
     "back": "Back to notifications",
     "link": "Notification settings",
     "title": "Notification settings",
-    "intro": "Choose what we tell you about in the app. Everything is on until you switch it off.",
+    "intro": "Choose what we tell you about, and where. In the app, everything is on until you switch it off. Emails are off until you switch them on.",
     "loadErrorTitle": "Your settings could not be loaded",
     "chooseTitle": "Tell me about",
     "group": {
       "farm": "My farm",
       "trade": "Buying and selling",
-      "advice": "My advice"
+      "advice": "My advice",
+      "account": "My account"
     },
     "type": {
       "CROP_REMINDER": {
@@ -71,8 +72,47 @@
     "saving": "Saving…",
     "saved": "Your choices are saved.",
     "notSaved": "Your choices were not saved. Check your internet connection and try again.",
-    "alwaysTitle": "Always on",
-    "alwaysText": "This news is about your own account, so you cannot switch it off."
+    "emailTo": "Emails go to {{email}}. An email is a copy of what is in the app, so it only comes when the app is on too.",
+    "emailCopy": "An email is a copy of what is in the app, so it only comes when the app is on too.",
+    "emailLimit": "There is a limit on emails for each day. After it, news comes only in the app.",
+    "pushAbout": "“On my devices” is every phone and computer where you turned messages on.",
+    "accountText": "You always see this news in the app, because it is about your own account.",
+    "inApp": "In the app",
+    "email": "By email",
+    "push": "On my devices",
+    "always": "Always in the app"
+  },
+  "push": {
+    "title": "Messages on this device",
+    "on": "On",
+    "about": "Get a message on this phone or computer, also when AgriTech Connect is closed. Anyone who sees your screen can read it. When you sign out, it is turned off.",
+    "turnOn": "Turn on for this device",
+    "turningOn": "Turning on…",
+    "turnOff": "Turn off for this device",
+    "turningOff": "Turning off…",
+    "turnedOn": "This device now gets messages. Choose below what they are about.",
+    "turnedOff": "This device gets no more messages.",
+    "noAnswer": "Your browser asked for permission, but got no answer. Tap the button again and choose “Allow”.",
+    "notTurnedOn": "Messages were not turned on. Check your internet connection and try again.",
+    "notTurnedOff": "Messages were not turned off. Try again.",
+    "blockedTitle": "Your browser blocks messages from AgriTech Connect",
+    "blockedText": "Open the settings of this website in your browser (the sign next to the address), allow notifications, and come back to this page.",
+    "homeScreenTitle": "First add AgriTech Connect to your home screen",
+    "homeScreenText": "On an iPhone or iPad, tap Share and then “Add to Home Screen”. Open AgriTech Connect from there and come back to this page.",
+    "unsupported": "This browser cannot show messages. Use a new version of Chrome, Edge, Firefox or Safari."
+  },
+  "unsubscribe": {
+    "title": "Stop emails",
+    "text": "After you stop them, you get no more emails about your farm work, offers, orders or account. You still see everything in the app.",
+    "stillText": "Emails about your password still come when you ask for them.",
+    "stop": "Stop all emails",
+    "stopping": "Stopping…",
+    "doneTitle": "You get no more emails about news",
+    "doneText": "You still see everything in the app. You can switch emails on again in the notification settings.",
+    "settings": "Open notification settings",
+    "invalidTitle": "This link does not work",
+    "invalidText": "Open the link in the email again. You can also switch off emails in the notification settings.",
+    "failed": "The emails were not stopped. Check your internet connection and try again."
   },
   "open": "Open it to see what changed.",
   "other": "There is news for you",

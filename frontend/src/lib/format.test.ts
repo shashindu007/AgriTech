@@ -3,6 +3,7 @@ import {
   daysAfter,
   daysSince,
   formatAmount,
+  formatFullDate,
   formatReportDate,
   formatRupees,
   formatUpdatedAt,
@@ -61,6 +62,13 @@ describe('formatUpdatedAt', () => {
 
   it('adds the year when the time is not from this year', () => {
     expect(formatUpdatedAt('2025-11-25T05:00:00Z', today)).toBe('Tue 25 Nov 2025, 10:30 am')
+  })
+})
+
+describe('formatFullDate', () => {
+  it('always has the year, because a paper is read later', () => {
+    expect(formatFullDate('2026-10-14')).toBe('14 Oct 2026')
+    expect(formatFullDate('')).toBe('')
   })
 })
 

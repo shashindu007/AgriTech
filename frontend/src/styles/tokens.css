@@ -71,7 +71,7 @@
   --text-menu: 12px; /* Only the phone menu: five Sinhala words side by side, each with an icon */
 }
 
-@media (min-width: 400px) {
+@media (min-width: 430px) {
   :root {
     --text-menu: 14px;
   }

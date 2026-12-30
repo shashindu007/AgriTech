@@ -1,5 +1,6 @@
 package lk.agritech.connect.shared.mail;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -13,6 +14,8 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.mail.javamail.MimeMessagePreparator;
 import org.springframework.util.StringUtils;
 
 /**
@@ -79,6 +82,26 @@ class SmtpEmailSender implements EmailSender, DisposableBean {
 				log.error("An email \"{}\" could not be sent: {}", email.subject(), ex.getClass().getSimpleName());
 			}
 		});
+	}
+
+	@Override
+	public void sendAndWait(Email email) {
+		try {
+			this.mail.send((MimeMessagePreparator) (message) -> {
+				MimeMessageHelper content = new MimeMessageHelper(message, StandardCharsets.UTF_8.name());
+				content.setFrom(this.from);
+				content.setTo(email.to());
+				content.setSubject(email.subject());
+				content.setText(email.text());
+				if (email.unsubscribeUrl() != null) {
+					message.setHeader("List-Unsubscribe", "<" + email.unsubscribeUrl() + ">");
+					message.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+				}
+			});
+		}
+		catch (MailException ex) {
+			throw new EmailNotSentException(ex.getClass().getSimpleName());
+		}
 	}
 
 	/** Lets the emails that are on their way finish when the app stops. */
