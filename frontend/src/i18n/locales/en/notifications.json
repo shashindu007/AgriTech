@@ -31,6 +31,7 @@
     "group": {
       "farm": "My farm",
       "trade": "Buying and selling",
+      "advice": "My advice",
       "account": "My account"
     },
     "type": {
@@ -53,6 +54,10 @@
       "ORDER_STATUS": {
         "name": "Orders",
         "about": "When the other person sets a date, enters the quantity, or cancels."
+      },
+      "GUIDANCE_REVIEW": {
+        "name": "Your advice",
+        "about": "When an administrator publishes your advice or sends it back."
       },
       "VERIFICATION_RESULT": {
         "name": "Your verification",

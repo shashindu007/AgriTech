@@ -77,6 +77,7 @@ function SettingsForm({
       PRICE_ALERT: saved('PRICE_ALERT'),
       OFFER_UPDATE: saved('OFFER_UPDATE'),
       ORDER_STATUS: saved('ORDER_STATUS'),
+      GUIDANCE_REVIEW: saved('GUIDANCE_REVIEW'),
       VERIFICATION_RESULT: saved('VERIFICATION_RESULT'),
       MODERATION: saved('MODERATION'),
     },
