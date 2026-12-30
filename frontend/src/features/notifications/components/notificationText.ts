@@ -34,6 +34,15 @@ const ORDER_NEWS = [
   'COMPLETED',
   'CANCELLED',
 ] as const
+/** A dealer changed an order of farm supplies or an enquiry (ATC-083) */
+const SUPPLY_NEWS = [
+  'INPUT_ORDER_CONFIRMED',
+  'INPUT_ORDER_READY',
+  'INPUT_ORDER_COMPLETED',
+  'INPUT_ORDER_CANCELLED',
+  'INPUT_ENQUIRY_COMPLETED',
+  'INPUT_ENQUIRY_CANCELLED',
+] as const
 
 /**
  * The text of a notification in the user's language, made from its type and params (ATC-085). A
@@ -80,6 +89,15 @@ export function notificationText(
       }
     }
     case 'ORDER_STATUS': {
+      const supplies = SUPPLY_NEWS.find((known) => known === params.result)
+      if (supplies) {
+        return {
+          title: t(`ORDER_STATUS.news.${supplies}.title`),
+          text: [params.dealer, params.reason ?? t(`ORDER_STATUS.news.${supplies}.text`)]
+            .filter(Boolean)
+            .join(' · '),
+        }
+      }
       const news = ORDER_NEWS.find((known) => known === params.result)
       if (!news) return { title: t('ORDER_STATUS.title'), text: t('open') }
       return {

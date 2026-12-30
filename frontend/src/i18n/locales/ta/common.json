@@ -115,7 +115,10 @@
     "openShop": "Open my shop",
     "suppliesTitle": "Farm supplies",
     "suppliesText": "Seeds, fertilizer and tools of verified dealers.",
-    "openSupplies": "Find farm supplies"
+    "openSupplies": "Find farm supplies",
+    "dealerOrdersTitle": "Orders from farmers",
+    "dealerOrdersText": "What farmers ordered from your shop.",
+    "openDealerOrders": "See the orders"
   },
   "verificationRules": {
     "title": "How we verify",

@@ -246,6 +246,7 @@ describe('Home page', () => {
     showHome('DEALER')
 
     expect(linkTo('Open my products')).toBe('/my-products')
+    expect(linkTo('See the orders')).toBe('/shop/orders')
     expect(linkTo('See announcements')).toBe('/announcements')
     expect(cardRequests()).toEqual([])
   })

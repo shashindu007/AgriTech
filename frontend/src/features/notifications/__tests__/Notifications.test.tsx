@@ -219,6 +219,17 @@ describe('Notifications page (ATC-085)', () => {
     ['ORDER_STATUS', { result: 'FINAL_QUANTITY' }, 'entered the final quantity'],
     ['ORDER_STATUS', { result: 'COMPLETED' }, 'The sale is completed'],
     ['ORDER_STATUS', { result: 'CANCELLED' }, 'An order was cancelled'],
+    [
+      'ORDER_STATUS',
+      { result: 'INPUT_ORDER_READY', dealer: 'Test Agro' },
+      'Test Agro · You can collect them from the shop.',
+    ],
+    [
+      'ORDER_STATUS',
+      { result: 'INPUT_ORDER_CANCELLED', dealer: 'Test Agro', reason: 'Test reason' },
+      'Test Agro · Test reason',
+    ],
+    ['ORDER_STATUS', { result: 'INPUT_ENQUIRY_COMPLETED' }, 'A dealer answered your enquiry'],
     ['GUIDANCE_REVIEW', { result: 'PUBLISHED', title: 'Test advice' }, 'Your advice is published'],
     [
       'GUIDANCE_REVIEW',

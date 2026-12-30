@@ -35,11 +35,11 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Nobody reaches the records of someone else (ATC-100, NFR-SEC-10). A farmer, a buyer and
- * an officer have one of everything. A stranger with the same roles calls every endpoint
- * with their IDs: the answer is 404, the same as for an ID that does not exist, and
- * nothing in the database changes. The owner then makes the same call, which proves that
- * the call itself was right.
+ * Nobody reaches the records of someone else (ATC-100, NFR-SEC-10). A farmer, a buyer, a
+ * dealer and an officer have one of everything. A stranger with the same roles calls
+ * every endpoint with their IDs: the answer is 404, the same as for an ID that does not
+ * exist, and nothing in the database changes. The owner then makes the same call, which
+ * proves that the call itself was right.
  * <p>
  * A new endpoint with an ID in its path needs a line in {@link #OWNED} or
  * {@link #NOBODYS}; until then a test fails. People, farms and crops are made up.
@@ -67,7 +67,7 @@ class WrongUserTests {
 			"crop_stage_changes", "farm_activities", "input_usages", "expenses", "harvests", "record_photos",
 			"farm_reminders", "farm_income", "guidance_articles", "produce_listings", "listing_photos", "offers",
 			"offer_revisions", "orders", "order_status_history", "price_alerts", "notifications", "files",
-			"weather_alerts");
+			"weather_alerts", "input_products", "input_orders");
 
 	private static final Map<String, Case> OWNED = new LinkedHashMap<>();
 
@@ -127,6 +127,13 @@ class WrongUserTests {
 		farmer("DELETE /api/prices/alerts/{id}", "priceAlert", null);
 		farmer("GET /api/weather/forecast/plots/{plotId}", "plot", null);
 
+		dealer("PUT /api/inputshop/products/{id}", "product",
+				"{'categoryId': 4, 'name': 'Changed', 'description': 'Test words.', 'packageSize': 1, 'packageUnitId': 9, "
+						+ "'priceLkr': 10, 'stockQty': 5, 'stockStatus': 'IN_STOCK', 'version': 0}");
+		dealer("GET /api/inputshop/orders/received/{id}", "inputOrder", null);
+		dealer("POST /api/inputshop/orders/received/{id}/status", "inputOrder",
+				"{'seenStatus': 'NEW', 'status': 'CONFIRMED'}");
+
 		officer("GET /api/guidance/articles/mine/{id}", null);
 		officer("PUT /api/guidance/articles/mine/{id}", "{'articleType': 'GUIDE', 'topic': 'IRRIGATION', "
 				+ "'language': 'EN', 'title': 'Changed', 'body': 'Test step.', 'officerAdvised': false}");
@@ -156,6 +163,8 @@ class WrongUserTests {
 
 	private long buyer;
 
+	private long dealer;
+
 	private long officer;
 
 	private long stranger;
@@ -172,6 +181,10 @@ class WrongUserTests {
 		OWNED.put(endpoint, new Case(endpoint, id, body, Owner.BUYER));
 	}
 
+	private static void dealer(String endpoint, String id, String body) {
+		OWNED.put(endpoint, new Case(endpoint, id, body, Owner.DEALER));
+	}
+
 	private static void officer(String endpoint, String body) {
 		OWNED.put(endpoint, new Case(endpoint, "advice", body, Owner.OFFICER));
 	}
@@ -186,6 +199,7 @@ class WrongUserTests {
 		deleteAll();
 		this.farmer = this.farms.farmer();
 		this.buyer = this.farms.farmer();
+		this.dealer = this.farms.farmer();
 		this.officer = this.farms.farmer();
 		this.stranger = this.farms.farmer();
 		this.beans = this.jdbc.queryForObject(
@@ -230,14 +244,16 @@ class WrongUserTests {
 				returning id
 				""", this.officer);
 		sell(cycle);
+		sellSupplies();
 	}
 
 	@AfterEach
 	void deleteAll() {
 		SaleIncomeTestData.deleteAll(this.jdbc);
-		for (String table : List.of("price_alerts", "guidance_articles", "weather_alerts", "notifications",
-				"farm_reminders", "order_status_history", "orders", "offer_revisions", "offers", "listing_photos",
-				"produce_listings", "record_photos", "files", "input_usages", "expenses", "farm_activities", "harvests",
+		for (String table : List.of("input_order_items", "input_orders", "input_products", "verification_requests",
+				"price_alerts", "guidance_articles", "weather_alerts", "notifications", "farm_reminders",
+				"order_status_history", "orders", "offer_revisions", "offers", "listing_photos", "produce_listings",
+				"record_photos", "files", "input_usages", "expenses", "farm_activities", "harvests",
 				"crop_stage_changes", "crop_cycles", "crops")) {
 			this.jdbc.update("delete from " + table);
 		}
@@ -330,7 +346,7 @@ class WrongUserTests {
 				.doesNotContain("Test Farm\"", "Test Field", "Test Beans", "Buy seeds");
 		}
 		for (String path : List.of("/api/marketplace/offers/mine", "/api/marketplace/orders",
-				"/api/notifications/notifications", "/api/guidance/articles/mine")) {
+				"/api/notifications/notifications", "/api/guidance/articles/mine", "/api/inputshop/orders/received")) {
 			assertThat(send("GET", path, null, this.stranger)).as(path)
 				.hasStatusOk()
 				.bodyJson()
@@ -351,6 +367,26 @@ class WrongUserTests {
 				                    total_amount_lkr, collection_date, status)
 				values (?, ?, ?, ?, 40, 5, 150.50, 6020, ?, 'READY_FOR_COLLECTION') returning id
 				""", offer(listing, "ACCEPTED"), listing, this.farmer, this.buyer, TODAY.plusDays(5));
+	}
+
+	/** The stranger is an approved dealer too, so only the wrong owner stops them. */
+	private void sellSupplies() {
+		for (long user : List.of(this.dealer, this.stranger)) {
+			this.jdbc.update("""
+					insert into verification_requests (user_id, role_id, status, decided_at)
+					values (?, 3, 'APPROVED', now())
+					""", user);
+		}
+		add("product", """
+				insert into input_products (dealer_id, category_id, name, description, package_size, package_unit_id,
+				                            price_lkr, stock_qty, stock_status, status)
+				values (?, 4, 'Test Spade', 'Test words.', 1, 9, 1500, 5, 'IN_STOCK', 'ACTIVE') returning id
+				""", this.dealer);
+		add("inputOrder",
+				"""
+						insert into input_orders (buyer_id, dealer_id, kind, total_lkr) values (?, ?, 'ORDER', 1500) returning id
+						""",
+				this.farmer, this.dealer);
 	}
 
 	private long offer(long listing, String status) {
@@ -389,6 +425,7 @@ class WrongUserTests {
 		return switch (test.owner()) {
 			case FARMER -> this.farmer;
 			case BUYER -> this.buyer;
+			case DEALER -> this.dealer;
 			case OFFICER -> this.officer;
 		};
 	}
@@ -403,7 +440,7 @@ class WrongUserTests {
 		var request = this.mvc.method(HttpMethod.valueOf(method))
 			.uri(fill(path))
 			.header(HttpHeaders.AUTHORIZATION,
-					"Bearer " + this.issuer.issue(userId, Set.of("FARMER", "BUYER", "OFFICER")).value());
+					"Bearer " + this.issuer.issue(userId, Set.of("FARMER", "BUYER", "DEALER", "OFFICER")).value());
 		if (body != null) {
 			request.contentType(MediaType.APPLICATION_JSON).content(fill(body).replace('\'', '"'));
 		}
@@ -426,7 +463,7 @@ class WrongUserTests {
 	/** Whose record it is. */
 	enum Owner {
 
-		FARMER, BUYER, OFFICER
+		FARMER, BUYER, DEALER, OFFICER
 
 	}
 

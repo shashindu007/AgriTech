@@ -115,7 +115,10 @@
     "openShop": "මගේ වෙළඳසැල විවෘත කරන්න",
     "suppliesTitle": "ගොවි සැපයුම්",
     "suppliesText": "සත්‍යාපිත වෙළෙන්දන්ගේ බීජ, පොහොර සහ මෙවලම්.",
-    "openSupplies": "ගොවි සැපයුම් සොයන්න"
+    "openSupplies": "ගොවි සැපයුම් සොයන්න",
+    "dealerOrdersTitle": "ගොවීන්ගේ ඇණවුම්",
+    "dealerOrdersText": "ගොවීන් ඔබේ වෙළඳසැලෙන් ඇණවුම් කළ දේ.",
+    "openDealerOrders": "ඇණවුම් බලන්න"
   },
   "verificationRules": {
     "title": "අපි සත්‍යාපනය කරන ආකාරය",

@@ -9,9 +9,17 @@ export const productRoutes: RouteObject[] = [
   },
 ]
 
-/** The dealer's own pages (ATC-077); app/router.tsx lets only dealers in. */
+/** The dealer's own pages (ATC-077), and the orders they received (ATC-083); app/router.tsx lets only dealers in. */
 export const dealerRoutes: RouteObject[] = [
   { path: 'shop', lazy: lazyPage(() => import('./pages/MyShopPage'), 'MyShopPage') },
+  {
+    path: 'shop/orders',
+    lazy: lazyPage(() => import('./pages/ReceivedOrdersPage'), 'ReceivedOrdersPage'),
+  },
+  {
+    path: 'shop/orders/:id',
+    lazy: lazyPage(() => import('./pages/ReceivedOrderPage'), 'ReceivedOrderPage'),
+  },
 ]
 
 /** Shops as farmers see them; for every signed-in user. */
