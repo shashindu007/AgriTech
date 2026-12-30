@@ -23,6 +23,8 @@ const MODERATION_NEWS = [
   'LISTING_HIDDEN',
   'LISTING_REMOVED',
   'LISTING_SHOWN_AGAIN',
+  'PRODUCT_APPROVED',
+  'PRODUCT_REJECTED',
 ] as const
 const GUIDANCE_NEWS = ['PUBLISHED', 'SENT_BACK'] as const
 const ORDER_NEWS = [
@@ -31,6 +33,17 @@ const ORDER_NEWS = [
   'FINAL_QUANTITY',
   'COMPLETED',
   'CANCELLED',
+] as const
+/** An order of farm supplies or an enquiry: news for the dealer (ATC-082) and the farmer (ATC-083) */
+const SUPPLY_NEWS = [
+  'INPUT_ORDER_RECEIVED',
+  'INPUT_ENQUIRY_RECEIVED',
+  'INPUT_ORDER_CONFIRMED',
+  'INPUT_ORDER_READY',
+  'INPUT_ORDER_COMPLETED',
+  'INPUT_ORDER_CANCELLED',
+  'INPUT_ENQUIRY_COMPLETED',
+  'INPUT_ENQUIRY_CANCELLED',
 ] as const
 
 /**
@@ -78,6 +91,18 @@ export function notificationText(
       }
     }
     case 'ORDER_STATUS': {
+      const supplies = SUPPLY_NEWS.find((known) => known === params.result)
+      if (supplies) {
+        return {
+          title: t(`ORDER_STATUS.news.${supplies}.title`),
+          text: [
+            params.dealer ?? params.product,
+            params.reason ?? t(`ORDER_STATUS.news.${supplies}.text`),
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        }
+      }
       const news = ORDER_NEWS.find((known) => known === params.result)
       if (!news) return { title: t('ORDER_STATUS.title'), text: t('open') }
       return {
@@ -90,7 +115,10 @@ export function notificationText(
       if (!news) return { title: t('other'), text: t('open') }
       return {
         title: t(`MODERATION.${news}.title`),
-        text: withCrop(params.reason ?? t(`MODERATION.${news}.text`)),
+        // About a listing or about a product of a dealer
+        text: [params.product, withCrop(params.reason ?? t(`MODERATION.${news}.text`))]
+          .filter(Boolean)
+          .join(' · '),
       }
     }
     case 'WEATHER_ALERT': {

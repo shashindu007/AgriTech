@@ -11,7 +11,13 @@ import {
   guidanceRoutes,
   officerGuidanceRoutes,
 } from '../features/guidance'
-import { dealerRoutes, shopRoutes } from '../features/inputshop'
+import {
+  dealerRoutes,
+  productRoutes,
+  shopRoutes,
+  supplyOrderRoutes,
+  supplyRoutes,
+} from '../features/inputshop'
 import {
   buyerRoutes,
   marketplaceRoutes,
@@ -33,6 +39,7 @@ import {
   PRICE_ROLES,
   SELL_ROLES,
   SHOP_ROLES,
+  SUPPLY_ROLES,
   WEATHER_ROLES,
 } from './navigation'
 import { FirstPageLoading } from './PageLoading'
@@ -97,7 +104,12 @@ export const routes: RouteObject[] = [
             element: <RequireRole roles={GUIDANCE_ROLES} />,
             children: [{ path: 'guidance', children: guidanceRoutes }],
           },
-          { element: <RequireRole roles={SHOP_ROLES} />, children: dealerRoutes },
+          {
+            element: <RequireRole roles={SHOP_ROLES} />,
+            children: [...dealerRoutes, ...productRoutes],
+          },
+          { element: <RequireRole roles={SUPPLY_ROLES} />, children: supplyRoutes },
+          { element: <RequireRole roles={FARM_ROLES} />, children: supplyOrderRoutes },
           {
             element: <RequireRole roles={OFFICER_ROLES} />,
             children: [{ path: 'guidance/mine', children: officerGuidanceRoutes }],

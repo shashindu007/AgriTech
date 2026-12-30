@@ -61,8 +61,14 @@ public enum ErrorCode {
 	 */
 	ORDER_CHANGED(HttpStatus.CONFLICT, "Order changed"),
 
-	/** A buyer who is also a farmer cannot make an offer on their own listing. */
+	/**
+	 * Nobody can buy from themselves: a buyer who is also the farmer of the listing, or a
+	 * farmer who is also the dealer of the product.
+	 */
 	OWN_LISTING(HttpStatus.CONFLICT, "Own listing"),
+
+	/** The dealer changed the price after the farmer saw it, so nothing is ordered. */
+	PRICE_CHANGED(HttpStatus.CONFLICT, "Price changed"),
 
 	/** The user already has an open report about the same listing or its seller. */
 	REPORT_EXISTS(HttpStatus.CONFLICT, "Report exists"),

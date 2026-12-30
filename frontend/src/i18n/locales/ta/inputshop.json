@@ -13,7 +13,8 @@
     "savedWaiting": "Your shop is saved. Farmers see it when your business is approved.",
     "edit": "Change my shop",
     "publicPage": "See it as farmers do",
-    "businessHint": "An administrator checked your business name and district, so you cannot change them here. Ask an administrator when they are wrong."
+    "businessHint": "An administrator checked your business name and district, so you cannot change them here. Ask an administrator when they are wrong.",
+    "openOrders": "Orders from farmers"
   },
   "form": {
     "newTitle": "Tell farmers about your shop",
@@ -65,5 +66,76 @@
     "locationIncomplete": "Enter both numbers, or remove the place.",
     "serverInvalid": "This was not accepted. Check it and try again.",
     "notSaved": "Your shop was not saved. Check your internet connection and try again."
+  },
+  "supplies": {
+    "title": "Farm supplies",
+    "intro": "Find seeds, fertilizer, tools and other supplies of verified dealers.",
+    "loading": "Loading supplies…",
+    "loadErrorTitle": "The supplies could not be loaded",
+    "results": "Farm supplies",
+    "found_one": "{{count}} product found",
+    "found_other": "{{count}} products found",
+    "emptyTitle": "There are no farm supplies yet",
+    "emptyText": "Products of dealers are shown here after an administrator approves them.",
+    "noMatchTitle": "No products match these filters",
+    "noMatchText": "Change a filter, or clear the filters to see more products.",
+    "noPageTitle": "There is nothing on this page",
+    "firstPage": "Go to the first page",
+    "package": "Package",
+    "price": "Price for one package",
+    "district": "District",
+    "suitable": "Suitable for (checked by an administrator): {{crops}}",
+    "soldBy": "Sold by",
+    "photoAlt": "Photo of {{name}}",
+    "stock": {
+      "IN_STOCK": "In stock",
+      "LOW": "Low stock",
+      "OUT": "Out of stock"
+    },
+    "pager": {
+      "label": "Pages of supplies",
+      "previous": "Previous",
+      "next": "Next",
+      "status": "Page {{page}} of {{total}}"
+    },
+    "open": "See the details",
+    "openFor": "See the details of {{name}}",
+    "myOrders": "My orders and questions"
+  },
+  "supply": {
+    "back": "Back to farm supplies",
+    "loading": "Loading the product…",
+    "about": "About the product",
+    "photoAlt": "Photo {{number}} of {{name}}",
+    "noShop": "This dealer has not added an address or phone number yet.",
+    "notFoundTitle": "This product is not available",
+    "notFoundText": "It is not sold here any more, or the link is wrong. Go back to farm supplies to see other products.",
+    "loadErrorTitle": "The product could not be loaded"
+  },
+  "safety": {
+    "title": "Before you buy or use it",
+    "text": "Whether this product suits your crop, and how to use it, must follow official recommendations and the product label. Read the label first. If you are not sure, ask an agricultural officer."
+  },
+  "filters": {
+    "button": "Filters",
+    "buttonCount": "Filters ({{count}})",
+    "label": "Filter the supplies",
+    "clear": "Clear filters",
+    "category": "Category",
+    "allCategories": "All categories",
+    "crop": "Suitable for crop",
+    "allCrops": "All products",
+    "cropHint": "Shows only products that an administrator checked for this crop.",
+    "district": "District of the dealer",
+    "allDistricts": "All districts",
+    "stock": "Availability",
+    "allStock": "All products",
+    "inStock": "Only what is in stock",
+    "minPrice": "Lowest price for one package (Rs)",
+    "maxPrice": "Highest price for one package (Rs)",
+    "priceInvalid": "Enter an amount above 0, with up to 2 decimals.",
+    "priceOrder": "The highest price is below the lowest price.",
+    "nothingNow": "Nothing available now",
+    "listError": "This list could not be loaded. Reload the page to try again."
   }
 }

@@ -16,8 +16,10 @@
 | `moderation.md`         | Reports of users, and how administrators warn, hide a listing or suspend an account  |
 | `audit.md`              | Audit history: how a module records a change, and which changes are recorded |
 | `crop-photos.md`       | Photos of crops, farm work and harvests: limits, endpoints, who sees them |
+| `dealer-products.md`    | Products of agro-dealers: permitted categories, statuses, review, verified crops, search for farmers |
 | `finance.md`            | Farm finance: expense totals from the `crop_cycle_summary` view, the finance endpoints |
 | `guidance.md`           | Farming guidance: who writes, reviews and publishes it, and the steps |
+| `dealer-orders.md`      | Orders and enquiries of farmers to agro-dealers: how farmers place them, statuses, who sees what, messages |
 | `input-marketplace.md`   | Shops of input dealers: what is public, who sees it, and what the next stories build on |
 | `outside-services.md`   | What users see when weather, map, photos or email do not work, and how a page keeps old data |
 | `performance.md`        | Targets for speed, the last results, the load test, and how to find a slow query |

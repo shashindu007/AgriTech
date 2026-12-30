@@ -70,7 +70,7 @@ describe('Who may see what (ATC-009)', () => {
   it.each([
     ['FARMER', ['Home', 'My farm', 'Market', 'Prices', 'Weather', 'Guidance']],
     ['BUYER', ['Home', 'Market', 'Prices']],
-    ['DEALER', ['Home', 'My shop']],
+    ['DEALER', ['Home', 'My shop', 'My products']],
     ['OFFICER', ['Home', 'Guidance']],
     ['ADMIN', ['Home', 'Market', 'Prices', 'Weather', 'Guidance', 'Admin']],
   ])('%s sees only the menus of that role', async (role, menu) => {
@@ -113,7 +113,13 @@ describe('Who may see what (ATC-009)', () => {
     ['/guidance', ['FARMER', 'OFFICER', 'ADMIN']],
     ['/guidance/mine', ['OFFICER']],
     ['/guidance/mine/new', ['OFFICER']],
+    ['/supplies', ['FARMER', 'ADMIN']],
+    ['/supplies/1', ['FARMER', 'ADMIN']],
+    ['/supplies/orders', ['FARMER']],
+    ['/supplies/orders/7', ['FARMER']],
     ['/shop', ['DEALER']],
+    ['/shop/orders', ['DEALER']],
+    ['/shop/orders/7', ['DEALER']],
     ['/shops/7', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/admin', ['ADMIN']],
     ['/admin/master-lists', ['ADMIN']],
@@ -124,6 +130,7 @@ describe('Who may see what (ATC-009)', () => {
     ['/admin/guidance/new', ['ADMIN']],
     ['/admin/announcements', ['ADMIN']],
     ['/admin/statistics', ['ADMIN']],
+    ['/my-products', ['DEALER']],
     ['/announcements', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/profile', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/notifications', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
@@ -269,6 +276,9 @@ describe('App layout and pages', () => {
     ['BUYER', '/market'],
     ['BUYER', '/market/terms'],
     ['DEALER', '/shop'],
+    ['DEALER', '/shop/orders'],
+    ['FARMER', '/supplies'],
+    ['FARMER', '/supplies/orders'],
     ['FARMER', '/prices'],
     ['FARMER', '/prices/alerts'],
     ['FARMER', '/guidance'],
@@ -279,6 +289,7 @@ describe('App layout and pages', () => {
     ['FARMER', '/farm/income'],
     ['FARMER', '/notifications'],
     ['DEALER', '/application'],
+    ['DEALER', '/my-products'],
   ])('has no accessibility mistakes (%s, %s)', async (role, path) => {
     signInAs(role)
     await renderAt(path)

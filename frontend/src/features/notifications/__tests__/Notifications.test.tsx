@@ -202,6 +202,16 @@ describe('Notifications page (ATC-085)', () => {
     ['MODERATION', { result: 'LISTING_HIDDEN' }, 'hid your listing'],
     ['MODERATION', { result: 'LISTING_REMOVED' }, 'removed your listing'],
     ['MODERATION', { result: 'LISTING_SHOWN_AGAIN' }, 'not hidden any more'],
+    [
+      'MODERATION',
+      { result: 'PRODUCT_APPROVED', product: 'Test Spade' },
+      'Test Spade · Farmers can',
+    ],
+    [
+      'MODERATION',
+      { result: 'PRODUCT_REJECTED', product: 'Test Spade', reason: 'Wrong photo' },
+      'Test Spade · Wrong photo',
+    ],
     ['ORDER_STATUS', {}, 'An order has a new status'],
     ['ORDER_STATUS', { result: 'SOMETHING_NEWER' }, 'An order has a new status'],
     ['ORDER_STATUS', { result: 'AWAITING_CONFIRMATION' }, 'suggested a collection date'],
@@ -209,6 +219,23 @@ describe('Notifications page (ATC-085)', () => {
     ['ORDER_STATUS', { result: 'FINAL_QUANTITY' }, 'entered the final quantity'],
     ['ORDER_STATUS', { result: 'COMPLETED' }, 'The sale is completed'],
     ['ORDER_STATUS', { result: 'CANCELLED' }, 'An order was cancelled'],
+    [
+      'ORDER_STATUS',
+      { result: 'INPUT_ORDER_READY', dealer: 'Test Agro' },
+      'Test Agro · You can collect them, or the dealer brings them.',
+    ],
+    [
+      'ORDER_STATUS',
+      { result: 'INPUT_ORDER_RECEIVED', product: 'Test Spade' },
+      'Test Spade · Open the order to answer the farmer.',
+    ],
+    ['ORDER_STATUS', { result: 'INPUT_ENQUIRY_RECEIVED' }, 'A farmer has a question'],
+    [
+      'ORDER_STATUS',
+      { result: 'INPUT_ORDER_CANCELLED', dealer: 'Test Agro', reason: 'Test reason' },
+      'Test Agro · Test reason',
+    ],
+    ['ORDER_STATUS', { result: 'INPUT_ENQUIRY_COMPLETED' }, 'A dealer answered your enquiry'],
     ['GUIDANCE_REVIEW', { result: 'PUBLISHED', title: 'Test advice' }, 'Your advice is published'],
     [
       'GUIDANCE_REVIEW',
