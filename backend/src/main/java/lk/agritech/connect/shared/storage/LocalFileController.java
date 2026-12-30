@@ -1,6 +1,7 @@
 package lk.agritech.connect.shared.storage;
 
 import io.swagger.v3.oas.annotations.Hidden;
+import jakarta.validation.constraints.Size;
 import lk.agritech.connect.shared.error.NotFoundException;
 
 import org.springframework.http.MediaType;
@@ -27,7 +28,7 @@ class LocalFileController {
 
 	@GetMapping(LocalFileStorage.CONTENT_PATH + "{key}")
 	ResponseEntity<byte[]> content(@PathVariable String key, @RequestParam long expires,
-			@RequestParam String signature) {
+			@RequestParam @Size(max = 100) String signature) {
 		if (this.storage instanceof LocalFileStorage local) {
 			return local.read(key, expires, signature)
 				.map((content) -> ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).body(content))

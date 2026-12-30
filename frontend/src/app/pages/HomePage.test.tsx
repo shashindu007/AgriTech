@@ -240,9 +240,10 @@ describe('Home page', () => {
     expect(cardRequests()).toEqual([])
   })
 
-  it('gives a dealer the announcements', () => {
+  it('gives a dealer the products and announcements', () => {
     showHome('DEALER')
 
+    expect(linkTo('Open my products')).toBe('/my-products')
     expect(linkTo('See announcements')).toBe('/announcements')
     expect(cardRequests()).toEqual([])
   })

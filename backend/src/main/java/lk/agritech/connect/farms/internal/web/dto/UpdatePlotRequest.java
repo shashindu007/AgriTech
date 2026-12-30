@@ -35,7 +35,8 @@ public record UpdatePlotRequest(
 				regexp = SaveFarmRequest.NO_CONTROL_CHARS, message = SaveFarmRequest.BAD_CHARS) String name,
 		@Schema(nullable = true) @Positive(message = AREA_NEEDED) @DecimalMax(value = MAX_AREA,
 				message = AREA_TOO_LARGE) @Digits(integer = 9, fraction = 3, message = DECIMALS) BigDecimal areaValue,
-		@NotBlank(message = UNIT_NEEDED) String areaUnitCode, @Schema(nullable = true) @Valid Measurements measurements,
+		@NotBlank(message = UNIT_NEEDED) @Size(max = UNIT_MAX, message = UNIT_NEEDED) String areaUnitCode,
+		@Schema(nullable = true) @Valid Measurements measurements,
 		@Schema(nullable = true) @Valid SaveLocation location, @Schema(nullable = true) PlotConditions conditions) {
 
 	static final String NAME_SIZE = "Enter a plot name with up to 100 characters.";
@@ -50,6 +51,9 @@ public record UpdatePlotRequest(
 	static final String DECIMALS = "Use at most 3 decimals for the area.";
 
 	public static final String UNIT_NEEDED = "Choose an area unit: acre, hectare, perch or square metre.";
+
+	/** As long as a unit code can be in the database. */
+	static final int UNIT_MAX = 20;
 
 	public UpdatePlotRequest {
 		name = (name != null) ? name.strip() : null;

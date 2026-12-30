@@ -16,6 +16,7 @@ import lk.agritech.connect.accounts.internal.web.dto.SignedInResponse;
 import lk.agritech.connect.accounts.internal.web.dto.UserResponse;
 import lk.agritech.connect.shared.error.ApiException;
 import lk.agritech.connect.shared.error.ErrorCode;
+import lk.agritech.connect.shared.limit.ClientPlace;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -45,12 +46,6 @@ class SessionController {
 	/** The browser sends the cookie only to refresh and sign-out. */
 	static final String COOKIE_PATH = "/api/accounts/auth";
 
-	/**
-	 * Set by the Cloudflare Pages Function. Someone who calls the server directly can
-	 * write anything in it, so it is used only for the tighter of the two attempt limits.
-	 */
-	static final String CLIENT_IP = "X-Client-Ip";
-
 	private final SignInService signIn;
 
 	private final SessionService sessions;
@@ -66,8 +61,7 @@ class SessionController {
 					+ "are one general 401 UNAUTHORIZED, whatever was wrong; too many attempts are a 429 "
 					+ "TOO_MANY_REQUESTS.")
 	ResponseEntity<SignedInResponse> signIn(@Valid @RequestBody SignInRequest request, HttpServletRequest http) {
-		String clientIp = http.getHeader(CLIENT_IP);
-		return answer(this.signIn.signIn(request, StringUtils.hasText(clientIp) ? clientIp : http.getRemoteAddr()));
+		return answer(this.signIn.signIn(request, ClientPlace.of(http)));
 	}
 
 	@PostMapping("/auth/refresh")

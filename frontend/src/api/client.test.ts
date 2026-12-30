@@ -104,6 +104,15 @@ describe('api client', () => {
     })
   })
 
+  it('stays signed in when the server only says "too many requests" (ATC-100)', async () => {
+    useSessionStore.getState().signIn('token-1', { id: 7, fullName: 'User A', roles: ['FARMER'] })
+    fetchMock.mockResolvedValueOnce(json(429, { code: 'TOO_MANY_REQUESTS' }))
+
+    await expect(refreshAccessToken()).resolves.toBe(false)
+
+    expect(useSessionStore.getState()).toMatchObject({ status: 'signedIn', user: { id: 7 } })
+  })
+
   it('does not repeat a request as another user who signed in in another tab', async () => {
     const forget = vi.fn()
     onUserChange(forget)
