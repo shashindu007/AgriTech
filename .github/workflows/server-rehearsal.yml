@@ -7,8 +7,6 @@
 name: Server rehearsal
 
 on:
-  push:
-    branches: [chore/arm-rehearsal]
   pull_request:
     branches: [main]
     paths:
