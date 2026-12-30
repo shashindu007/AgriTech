@@ -126,6 +126,7 @@ made the backup (it was still running when the dump was taken). That is expected
 1. Stop the backend: `cd /opt/agritech/production && BACKEND_TAG=x docker compose stop backend`.
 2. New server or empty volume: start only `postgres` so the init script creates the users.
 3. `restore.sh production <key> agritech --force`: replaces the live database (it refuses while the backend runs).
+   It drops the old database only after the backup is downloaded, its checksum is right and your key opens it. If one of these fails, nothing is dropped.
 4. Deploy the version that matches the backup's Flyway version (or newer):
    `deploy.sh production vX.Y.Z` (it comes with the deploy workflow). Check the app, then tell users what time the data is from.
 

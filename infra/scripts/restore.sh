@@ -13,6 +13,8 @@
 #                itself as an argument.
 #   --force      replace a target database that already has tables.
 #
+# An existing database is dropped only after the backup is downloaded, its sha256 is checked and the
+# private key has opened it. If any of these fails, the old database is still there.
 # The decrypted dump is streamed straight into pg_restore and never written to disk. pg_restore runs
 # in one transaction: the target ends up either complete or empty. Table owners are kept
 # (agritech_migrator owns the tables, agritech_app gets rows only), so the init script's roles must exist.
@@ -106,6 +108,7 @@ STARTED=$SECONDS
 roles="$(pg_sql postgres postgres <<<"select count(*) from pg_roles where rolname in ('agritech_migrator', 'agritech_app');")"
 [[ "$roles" == 2 ]] || die "roles agritech_migrator and agritech_app are missing: start postgres with the init script first (infra/docker/postgres/init)"
 
+REPLACE=false
 exists="$(pg_sql postgres postgres -v db="$TARGET" <<<"select count(*) from pg_database where datname = :'db';")"
 if [[ "$exists" == 1 ]]; then
 	tables="$(pg_sql postgres "$TARGET" <<<"select count(*) from pg_tables where schemaname = 'agritech';")"
@@ -117,12 +120,12 @@ if [[ "$exists" == 1 ]]; then
 		[[ -z "$(compose ps -q --status running backend 2>/dev/null || true)" ]] \
 			|| die "the backend is running: stop it first ($ENV_DIR: docker compose stop backend)"
 	fi
-	log "dropping existing database $TARGET"
-	pg_sql postgres postgres -v db="$TARGET" >/dev/null <<<'drop database :"db" with (force);'
+	REPLACE=true
 fi
 
 log "downloading $R2_BASE/$KEY"
-rclone copyto --retries 3 "$R2_BASE/$KEY" "$WORK/backup.dump.age"
+# A few quick tries: with no connection the restore stops in under a minute, nothing is dropped
+rclone copyto --retries 2 --low-level-retries 3 "$R2_BASE/$KEY" "$WORK/backup.dump.age"
 MANIFEST="{}"
 if rclone copyto "$R2_BASE/$KEY.json" "$WORK/manifest.json" 2>/dev/null; then
 	MANIFEST="$(cat "$WORK/manifest.json")"
@@ -149,6 +152,17 @@ elif [[ "$actual_sha" == "$expected_sha" ]]; then
 	check PASS "checksum: sha256 matches the manifest"
 else
 	die "the downloaded backup is damaged: sha256 $actual_sha, manifest says $expected_sha"
+fi
+
+# The key is tested before anything is dropped: age checks the whole file, and nothing is saved
+log "testing the private key on the backup"
+age -d -i "$IDENTITY" <"$WORK/backup.dump.age" >/dev/null 2>"$WORK/age.err" \
+	|| die "the backup cannot be decrypted with this key: $(head -n 1 "$WORK/age.err")"
+
+# Last step before the restore: from here on, the old database is gone
+if $REPLACE; then
+	log "dropping existing database $TARGET"
+	pg_sql postgres postgres -v db="$TARGET" >/dev/null <<<'drop database :"db" with (force);'
 fi
 
 log "creating database $TARGET"
