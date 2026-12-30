@@ -24,6 +24,7 @@ beforeEach(() => {
       { type: 'PRICE_ALERT', inApp: false, canSwitchOff: true, email: false, push: false },
       { type: 'OFFER_UPDATE', inApp: false, canSwitchOff: true, email: false, push: false },
       { type: 'ORDER_STATUS', inApp: true, canSwitchOff: true, email: true, push: true },
+      { type: 'GUIDANCE_REVIEW', inApp: true, canSwitchOff: true, email: true, push: true },
       { type: 'VERIFICATION_RESULT', inApp: true, canSwitchOff: false, email: false, push: true },
       { type: 'MODERATION', inApp: true, canSwitchOff: false, email: false, push: true },
     ],
@@ -48,7 +49,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function signIn(role: 'FARMER' | 'BUYER' | 'OFFICER') {
+function signIn(role: 'FARMER' | 'BUYER' | 'OFFICER' | 'ADMIN') {
   useSessionStore.getState().signIn('token-1', {
     id: 1,
     fullName: 'Test Person',
@@ -122,10 +123,37 @@ describe('Notification settings (ATC-086)', () => {
     expect(screen.queryByRole('checkbox', { name: /Farm work reminders/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: /Weather alerts/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: /Price alerts/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Your advice/ })).not.toBeInTheDocument()
+  })
+
+  it('lets an officer switch off news about their advice (ATC-041)', async () => {
+    signIn('OFFICER')
+    renderPage()
+
+    expect(await choice('Your advice')).toBeChecked()
+    expect(await choice('Your advice')).toHaveAccessibleDescription(/publishes your advice/)
+    expect(await email('Your advice')).toBeChecked()
+    // The two others are the emails about the account
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4)
+
+    await userEvent.click(await choice('Your advice'))
+    expect(await email('Your advice')).not.toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Save my choices' }))
+
+    expect(await screen.findByText('Your choices are saved.')).toBeVisible()
+    expect(saved).toEqual([
+      {
+        choices: [
+          { type: 'GUIDANCE_REVIEW', inApp: false, email: false },
+          { type: 'VERIFICATION_RESULT', inApp: true, email: false },
+          { type: 'MODERATION', inApp: true, email: false },
+        ],
+      },
+    ])
   })
 
   it('has only the email choice for news about the account', async () => {
-    signIn('OFFICER')
+    signIn('ADMIN')
     renderPage()
 
     expect(await email('Your verification')).not.toBeChecked()
