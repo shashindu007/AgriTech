@@ -19,6 +19,11 @@ export const adminRoutes: RouteObject[] = [
     path: 'listings',
     lazy: lazyPage(() => import('./pages/ModerationListingsPage'), 'ModerationListingsPage'),
   },
+  // Products of dealers that wait for a review (ATC-084)
+  {
+    path: 'products',
+    lazy: lazyPage(() => import('./pages/ProductReviewPage'), 'ProductReviewPage'),
+  },
   {
     path: 'master-lists',
     lazy: lazyPage(() => import('./pages/MasterListsPage'), 'MasterListsPage'),

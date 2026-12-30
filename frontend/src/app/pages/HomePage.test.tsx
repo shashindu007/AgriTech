@@ -208,6 +208,7 @@ describe('Home page', () => {
 
     expect(await main().findByRole('heading', { name: /weather alerts/i })).toBeInTheDocument()
     expect(linkTo('See the weather forecast')).toBe('/weather')
+    expect(linkTo('Find farm supplies')).toBe('/supplies')
     expect(linkTo('See announcements')).toBe('/announcements')
     expect(main().queryByRole('link', { name: 'Search the market' })).not.toBeInTheDocument()
   })
@@ -236,13 +237,16 @@ describe('Home page', () => {
     showHome('ADMIN')
 
     expect(linkTo('Open the admin pages')).toBe('/admin')
+    expect(linkTo('Find farm supplies')).toBe('/supplies')
     expect(linkTo('See the weather forecast')).toBe('/weather')
     expect(cardRequests()).toEqual([])
   })
 
-  it('gives a dealer the announcements', () => {
+  it('gives a dealer the products and announcements', () => {
     showHome('DEALER')
 
+    expect(linkTo('Open my products')).toBe('/my-products')
+    expect(linkTo('See the orders')).toBe('/shop/orders')
     expect(linkTo('See announcements')).toBe('/announcements')
     expect(cardRequests()).toEqual([])
   })

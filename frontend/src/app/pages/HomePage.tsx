@@ -14,6 +14,7 @@ import {
   OFFICER_ROLES,
   ORDER_ROLES,
   SHOP_ROLES,
+  SUPPLY_ROLES,
   WEATHER_ROLES,
 } from '../navigation'
 import styles from './HomePage.module.css'
@@ -105,6 +106,24 @@ export function HomePage() {
         )}
         {hasAnyRole(user, ORDER_ROLES) && <HomeOrders />}
         {(farmer || buyer) && <HomePrices />}
+        {/* Farm supplies are in no menu: the menus are as in the Final UI */}
+        {hasAnyRole(user, SUPPLY_ROLES) && (
+          <LinkCard
+            title={t('home.suppliesTitle')}
+            text={t('home.suppliesText')}
+            to="/supplies"
+            link={t('home.openSupplies')}
+          />
+        )}
+        {/* The orders a dealer received are in no menu either */}
+        {hasAnyRole(user, SHOP_ROLES) && (
+          <LinkCard
+            title={t('home.dealerOrdersTitle')}
+            text={t('home.dealerOrdersText')}
+            to="/shop/orders"
+            link={t('home.openDealerOrders')}
+          />
+        )}
         {hasAnyRole(user, SHOP_ROLES) && (
           <LinkCard
             title={t('home.shopTitle')}
@@ -127,6 +146,14 @@ export function HomePage() {
               link={t('home.openGuidance')}
             />
           </>
+        )}
+        {hasAnyRole(user, SHOP_ROLES) && (
+          <LinkCard
+            title={t('home.productsTitle')}
+            text={t('home.productsText')}
+            to="/my-products"
+            link={t('home.openProducts')}
+          />
         )}
         {hasAnyRole(user, ADMIN_ROLES) && (
           <LinkCard title={t('home.adminTitle')} to="/admin" link={t('home.openAdmin')} />

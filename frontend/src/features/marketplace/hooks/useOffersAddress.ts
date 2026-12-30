@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router'
-import { readPage } from './useMarketAddress'
+import { readPage } from '../../../lib/addressValues'
 
 /** In the order of the buttons */
 export const OFFER_STATUSES = ['PENDING', 'ACCEPTED', 'REJECTED', 'EXPIRED', 'WITHDRAWN'] as const
