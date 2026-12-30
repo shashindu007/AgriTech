@@ -6,10 +6,19 @@
 #
 # Before the first use: replace the two CHANGE-ME names with the real DuckDNS names.
 
+# A photo is at most 5 MB (docs/uploads.md). Nothing bigger than this reaches the app.
+(limits) {
+	request_body {
+		max_size 8MB
+	}
+}
+
 CHANGE-ME-staging.duckdns.org {
+	import limits
 	reverse_proxy 127.0.0.1:8081
 }
 
 CHANGE-ME.duckdns.org {
+	import limits
 	reverse_proxy 127.0.0.1:8080
 }

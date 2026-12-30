@@ -4,6 +4,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.bucket4j.distributed.proxy.ProxyManager;
 import io.lettuce.core.RedisConnectionException;
+import lk.agritech.connect.shared.limit.RateLimiter;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,7 +21,7 @@ class SignInLimiterTests {
 
 	private final AtomicInteger connections = new AtomicInteger();
 
-	private final SignInLimiter limiter = new SignInLimiter(this::valkeyIsDown);
+	private final SignInLimiter limiter = new SignInLimiter(new RateLimiter(this::valkeyIsDown));
 
 	@Test
 	void countsOnThisServerAndAsksValkeyOnlyOnce() {

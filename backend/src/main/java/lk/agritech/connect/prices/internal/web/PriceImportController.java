@@ -10,8 +10,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lk.agritech.connect.prices.internal.service.PriceImportService;
 import lk.agritech.connect.prices.internal.service.PriceImportStatusService;
+import lk.agritech.connect.prices.internal.web.dto.CreatePriceRequest;
 import lk.agritech.connect.prices.internal.web.dto.LatestPriceImportResponse;
 import lk.agritech.connect.prices.internal.web.dto.PriceImportProblemListResponse;
 import lk.agritech.connect.prices.internal.web.dto.PriceImportResponse;
@@ -78,7 +80,8 @@ class PriceImportController {
 	PriceImportResponse upload(@Parameter(
 			description = "The CSV file, saved as CSV UTF-8, at most 1 MB.") @RequestPart("file") MultipartFile file,
 			@Parameter(description = "Where the report comes from, for example HARTI.") @RequestParam @NotBlank(
-					message = "Choose a price source.") String sourceCode,
+					message = "Choose a price source.") @Size(max = CreatePriceRequest.NAME_MAX,
+							message = CreatePriceRequest.LONG_NAME) String sourceCode,
 			@Parameter(
 					description = "The date of the report, for example 2026-11-25. Not in the future.") @RequestParam @DateTimeFormat(
 							iso = DateTimeFormat.ISO.DATE) LocalDate reportDate,

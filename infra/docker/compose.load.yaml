@@ -28,5 +28,8 @@ services:
     mem_limit: 300m
 
   backend:
+    environment:
+      # All the made-up people sign in from one computer (docs/security.md, "Limits")
+      AGRITECH_LIMITS_SIGNIN_REQUESTS: "10000"
     cpuset: "0,1"
     mem_limit: 2g

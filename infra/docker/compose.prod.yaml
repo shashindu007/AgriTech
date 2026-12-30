@@ -60,6 +60,8 @@ services:
       VALKEY_PORT: "6379"
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env, at least 32 characters}
+      # The list of all endpoints is only for us (docs/security.md)
+      API_DOCS_ENABLED: "false"
       # Background jobs, such as the weather alerts (docs/weather.md)
       JOBS_ENABLED: "true"
       # Weather forecast (docs/weather.md). Set both in .env only for a paid Open-Meteo plan.

@@ -9,6 +9,7 @@ import { useChoosePassword } from '../api/passwordReset'
 import formStyles from '../components/AccountForm.module.css'
 import { PasswordField } from '../components/PasswordField'
 import { invalidFields } from '../components/serverFields'
+import { isTooMany } from '../components/tooMany'
 import {
   newPasswordSchema,
   type NewPasswordValues,
@@ -101,7 +102,9 @@ export function ResetPasswordPage() {
             {...field('repeatPassword')}
           />
           {choose.isError && !serverSaysInvalid && (
-            <Alert tone="error">{t('errors.passwordNotChanged')}</Alert>
+            <Alert tone="error">
+              {t(isTooMany(choose.error) ? 'errors.tooManyAttempts' : 'errors.passwordNotChanged')}
+            </Alert>
           )}
           <Button type="submit" withIcon fullWidth disabled={saving}>
             {saving ? t('passwordReset.saving') : t('passwordReset.save')}
