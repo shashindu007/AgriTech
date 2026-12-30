@@ -128,6 +128,14 @@ export function HomePage() {
             />
           </>
         )}
+        {hasAnyRole(user, SHOP_ROLES) && (
+          <LinkCard
+            title={t('home.productsTitle')}
+            text={t('home.productsText')}
+            to="/my-products"
+            link={t('home.openProducts')}
+          />
+        )}
         {hasAnyRole(user, ADMIN_ROLES) && (
           <LinkCard title={t('home.adminTitle')} to="/admin" link={t('home.openAdmin')} />
         )}
