@@ -26,8 +26,8 @@ into a screen or a Java class: read it from the API below.
 
 ATC-098 also names product categories and price types. Neither is managed here:
 
-- **Product categories** belong to input shop listings (Epic 10, Release 2). They come with the
-  `inputshop` module.
+- **Product categories** belong to input shop listings (Epic 10, Release 2). They are
+  a fixed list in the `inputshop` module ([dealer-products.md](dealer-products.md)).
 - **Price types** (`WHOLESALE`, `RETAIL`, `PRODUCER`) are a fixed list: the `PriceType` enum and
   a database check. The price rules depend on each value, so an administrator must not add or
   remove one.

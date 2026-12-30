@@ -72,7 +72,8 @@ public interface AccountsApi {
 	/**
 	 * Which of these users are verified in this role now. Only this says whether a badge
 	 * is shown.
-	 * @param role a role name, {@code FARMER} for a seller or {@code BUYER}
+	 * @param role a role name: {@code FARMER} for a seller, {@code BUYER} or
+	 * {@code DEALER}
 	 */
 	Set<Long> findVerified(Collection<Long> userIds, String role);
 

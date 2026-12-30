@@ -7,7 +7,7 @@ first time. Most of what they need is in the shared parts, so a new screen gets 
 
 **Text and colours**
 - Use `--text-body` (16px) and `--text-caption` (14px). Never make text smaller. Only the words in
-  the phone menu are 12px on a phone narrower than 400px (`--text-menu`): five Sinhala words do not fit otherwise.
+  the phone menu are 12px on a phone narrower than 430px (`--text-menu`): five Sinhala words do not fit otherwise.
 - Text has a contrast of at least 4.5 with its background. The border of a field has at least 3, from
   `--color-border-field`. `--color-border` is only for cards and lines.
 - Never show something with a colour alone. Add a word or a sign.

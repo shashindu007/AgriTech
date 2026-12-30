@@ -25,6 +25,7 @@
     "signIn": "Sign in",
     "weather": "Weather",
     "admin": "Admin",
+    "myProducts": "My products",
     "myShop": "My shop"
   },
   "error": {
@@ -106,6 +107,9 @@
     "openMyAdvice": "Open my advice",
     "adminTitle": "Admin",
     "openAdmin": "Open the admin pages",
+    "productsTitle": "My products",
+    "productsText": "The supplies you sell to farmers.",
+    "openProducts": "Open my products",
     "shopTitle": "My shop",
     "shopText": "What farmers see about your shop.",
     "openShop": "Open my shop"
