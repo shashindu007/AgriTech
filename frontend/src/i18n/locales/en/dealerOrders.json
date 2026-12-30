@@ -18,6 +18,7 @@
     "pageStatus": "Page {{page}} of {{total}}"
   },
   "status": {
+    "SENT": "Sent",
     "NEW": "Received",
     "CONFIRMED": "Confirmed",
     "READY": "Ready",
@@ -41,7 +42,12 @@
     "products": "Products",
     "line": "{{amount}} × {{size}} {{unit}} · {{price}} for one package",
     "total": "Total",
-    "message": "Message of the farmer"
+    "message": "Message of the farmer",
+    "asked": "{{size}} {{unit}} · {{price}} for one package",
+    "collection": "How to get it",
+    "PICKUP": "Collect from the shop",
+    "DELIVERY": "Delivery, if possible",
+    "myMessage": "Your message"
   },
   "farmer": {
     "title": "The farmer",
@@ -63,7 +69,7 @@
     },
     "READY": {
       "do": "It is ready",
-      "hint": "Choose this when the farmer can come and collect the supplies."
+      "hint": "Choose this when the farmer can collect the supplies, or when you can deliver them."
     },
     "COMPLETED": {
       "do": "The farmer has it",

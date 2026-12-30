@@ -1,0 +1,96 @@
+{
+  "choose": {
+    "title": "Do you want this product?",
+    "text": "Send an order to the dealer, or ask a question first.",
+    "out": "This product is out of stock, so you cannot order it now. You can ask the dealer when it is back.",
+    "ORDER": "Order it",
+    "ENQUIRY": "Ask the dealer"
+  },
+  "form": {
+    "title": {
+      "ORDER": "Order this product",
+      "ENQUIRY": "Ask the dealer"
+    },
+    "quantity": "How many packages?",
+    "price": "{{price}} for one package",
+    "collection": "How would you like to get it?",
+    "PICKUP": "I collect it from the shop",
+    "DELIVERY": "Please deliver it, if possible",
+    "message": {
+      "ORDER": "Message to the dealer (optional)",
+      "ENQUIRY": "Your question"
+    },
+    "messageHint": "The dealer answers outside the app. Write how to reach you, for example your phone number.",
+    "total": "Total: {{total}}",
+    "noPayment": "You do not pay in the app: you agree on the payment with the dealer.",
+    "shared": "The dealer sees this message, and the contact details you chose to share in your profile.",
+    "openProfile": "See what I share",
+    "send": {
+      "ORDER": "Send the order",
+      "ENQUIRY": "Send the question"
+    },
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "error": {
+      "quantity": "Enter a whole number of packages, 1 or more.",
+      "question": "Write your question.",
+      "tooLong": "Write at most {{max}} characters."
+    }
+  },
+  "problem": {
+    "checkFields": "This was not accepted. Check what you entered and try again.",
+    "noAccess": "Only farmers can order here. Sign in with the account of a farmer.",
+    "notFound": "This product is not available any more.",
+    "priceChanged": "The dealer changed the price, so nothing was sent. Look at the new price, then send it again.",
+    "ownProduct": "This is your own product, so you cannot order it.",
+    "notEnough": "The dealer does not have this many packages. Order fewer, or ask the dealer.",
+    "sendFailed": "It was not sent. Check your internet connection and try again."
+  },
+  "list": {
+    "back": "Back to farm supplies",
+    "title": "My orders of farm supplies",
+    "intro": "What you ordered or asked. You get a message about every new status.",
+    "loading": "Loading your orders…",
+    "emptyTitle": "You have no orders yet",
+    "emptyText": "Open a product in farm supplies to order it or to ask the dealer.",
+    "noPageTitle": "There is nothing on this page",
+    "firstPage": "Go to the first page",
+    "pages": "Pages of orders",
+    "previous": "Previous",
+    "next": "Next",
+    "pageStatus": "Page {{page}} of {{total}}"
+  },
+  "order": {
+    "back": "Back to my orders",
+    "loading": "Loading the order…",
+    "title": {
+      "ORDER": "Order {{id}}",
+      "ENQUIRY": "Enquiry {{id}}"
+    },
+    "about": {
+      "ORDER": "What you ordered",
+      "ENQUIRY": "What you asked"
+    },
+    "sent": {
+      "ORDER": "Your order is sent, and the dealer is told.",
+      "ENQUIRY": "Your question is sent, and the dealer is told."
+    },
+    "to": "To {{name}}",
+    "open": "Open it",
+    "openFor": "Open it: {{title}}"
+  },
+  "dealer": {
+    "title": "The dealer",
+    "call": "Call the shop if you want to change something or have a question.",
+    "noShop": "This dealer has not added an address or phone number yet. You get a message about every new status.",
+    "gone": "This dealer does not sell here any more.",
+    "openShop": "See the shop"
+  },
+  "error": {
+    "title": "Your orders could not be loaded",
+    "text": "Check your internet connection and try again.",
+    "retry": "Try again",
+    "notFoundTitle": "This order was not found",
+    "notFoundText": "It does not exist, or it is not yours. Go back to your orders."
+  }
+}

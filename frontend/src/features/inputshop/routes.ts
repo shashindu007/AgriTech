@@ -32,3 +32,15 @@ export const supplyRoutes: RouteObject[] = [
   { path: 'supplies', lazy: lazyPage(() => import('./pages/SuppliesPage'), 'SuppliesPage') },
   { path: 'supplies/:id', lazy: lazyPage(() => import('./pages/SupplyPage'), 'SupplyPage') },
 ]
+
+/** What a farmer ordered or asked (ATC-082); app/router.tsx lets only farmers in. */
+export const supplyOrderRoutes: RouteObject[] = [
+  {
+    path: 'supplies/orders',
+    lazy: lazyPage(() => import('./pages/PlacedOrdersPage'), 'PlacedOrdersPage'),
+  },
+  {
+    path: 'supplies/orders/:id',
+    lazy: lazyPage(() => import('./pages/PlacedOrderPage'), 'PlacedOrderPage'),
+  },
+]

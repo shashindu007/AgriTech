@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Dealers handle the orders they received (ATC-083): real tokens, the whole security
  * filter chain and a real database. All people, products and prices are made up. The
- * orders are written to the database here, because placing one is ATC-082.
+ * orders are written to the database here; PlacedOrderApiTests places them (ATC-082).
  */
 @IntegrationTest
 @AutoConfigureMockMvc
@@ -159,19 +159,7 @@ class ReceivedOrderApiTests {
 		assertThat(newsOf(this.dealer)).isEmpty();
 		assertThat(this.jdbc.queryForList("select distinct params ->> 'dealer' || ' ' || link from notifications",
 				String.class))
-			.containsExactly("Test Agro /supplies");
-	}
-
-	@Test
-	void theNewsLeadsToTheShopWhenTheDealerHasOne() {
-		this.jdbc.update(
-				"insert into dealer_shops (dealer_id, address, contact_phone) values (?, 'Test Road', '+94110000000')",
-				this.dealer);
-
-		change(order(this.dealer, "CONFIRMED"), "CONFIRMED", "READY", null);
-
-		assertThat(this.jdbc.queryForObject("select link from notifications", String.class))
-			.isEqualTo("/shops/" + this.dealer);
+			.containsExactly("Test Agro /supplies/orders/" + order);
 	}
 
 	@Test

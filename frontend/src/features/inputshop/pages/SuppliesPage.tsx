@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { OldDataNotice } from '../../../components/status/OldDataNotice'
 import { Alert, Button, Card, EmptyState, PageHeader, Pager } from '../../../components/ui'
 import { isNoAccess } from '../../../lib/queryProblems'
+import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { useSupplySearch } from '../api/supplies'
 import styles from '../components/Products.module.css'
 import { SupplyCard } from '../components/SupplyCard'
@@ -17,6 +19,10 @@ export function SuppliesPage() {
   const { t } = useTranslation('inputshop')
   const { filters, page, setPage, setFilter, clearFilters } = useSupplyAddress()
   const search = useSupplySearch(filters, page)
+  const isFarmer = hasAnyRole(
+    useSessionStore((session) => session.user),
+    ['FARMER'],
+  )
 
   const showPage = (next: number) => {
     setPage(next)
@@ -26,6 +32,11 @@ export function SuppliesPage() {
   return (
     <div className={styles.page}>
       <PageHeader title={t('supplies.title')} subtitle={t('supplies.intro')} />
+      {isFarmer && (
+        <Link to="/supplies/orders" className={styles.shopLink}>
+          {t('supplies.myOrders')}
+        </Link>
+      )}
       <Card>
         <SupplyFilterPanel filters={filters} onChange={setFilter} onClear={clearFilters} />
       </Card>

@@ -135,6 +135,7 @@ class WrongUserTests {
 		dealer("PUT /api/inputshop/products/{id}/stock-and-price", "product",
 				"{'priceLkr': 10, 'stockQty': 5, 'stockStatus': 'IN_STOCK', 'version': 0}");
 		dealer("GET /api/inputshop/orders/received/{id}", "inputOrder", null);
+		farmer("GET /api/inputshop/orders/mine/{id}", "inputOrder", null);
 		dealer("POST /api/inputshop/orders/received/{id}/status", "inputOrder",
 				"{'seenStatus': 'NEW', 'status': 'CONFIRMED'}");
 
@@ -350,7 +351,8 @@ class WrongUserTests {
 				.doesNotContain("Test Farm\"", "Test Field", "Test Beans", "Buy seeds");
 		}
 		for (String path : List.of("/api/marketplace/offers/mine", "/api/marketplace/orders",
-				"/api/notifications/notifications", "/api/guidance/articles/mine", "/api/inputshop/orders/received")) {
+				"/api/notifications/notifications", "/api/guidance/articles/mine", "/api/inputshop/orders/received",
+				"/api/inputshop/orders/mine")) {
 			assertThat(send("GET", path, null, this.stranger)).as(path)
 				.hasStatusOk()
 				.bodyJson()

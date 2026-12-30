@@ -8,13 +8,15 @@ import { Alert, Badge, Button, Card, PageHeader } from '../../../components/ui'
 import { readId } from '../../../lib/addressValues'
 import { nameIn } from '../../../lib/names'
 import { isNoAccess } from '../../../lib/queryProblems'
+import { hasAnyRole, useSessionStore } from '../../../stores/session'
 import { useSupply, type SupplyDetails } from '../api/supplies'
+import { OrderSupply } from '../components/OrderSupply'
 import styles from '../components/Products.module.css'
 import { SafetyNotice } from '../components/SafetyNotice'
 import { ShopCard } from '../components/ShopCard'
 import { StockBadge, SupplyFacts, SupplyKind } from '../components/SupplyFacts'
 
-/** One product with a safety notice and the shop that sells it (ATC-081). */
+/** One product with a safety notice and the shop that sells it (ATC-081). Farmers order it here (ATC-082). */
 export function SupplyPage() {
   const { t } = useTranslation('inputshop')
   // Set by the link in the search (SupplyCard); empty for a shared link
@@ -37,6 +39,11 @@ export function SupplyPage() {
 function Details({ id }: Readonly<{ id: number | undefined }>) {
   const { t } = useTranslation('inputshop')
   const found = useSupply(id)
+  // An administrator sees the product too, but orders nothing
+  const isFarmer = hasAnyRole(
+    useSessionStore((session) => session.user),
+    ['FARMER'],
+  )
   const { data, error } = found
 
   // Also after a reload: the dealer or an administrator can take a product away
@@ -84,6 +91,7 @@ function Details({ id }: Readonly<{ id: number | undefined }>) {
         <SupplyFacts product={product} />
         <p className={styles.description}>{product.description}</p>
       </Card>
+      {isFarmer && <OrderSupply key={product.id} product={product} />}
       <Seller details={data} />
     </>
   )

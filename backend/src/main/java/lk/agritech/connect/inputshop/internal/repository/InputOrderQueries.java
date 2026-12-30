@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import lk.agritech.connect.inputshop.internal.domain.CollectionPreference;
 import lk.agritech.connect.inputshop.internal.domain.InputOrder;
 import lk.agritech.connect.inputshop.internal.domain.InputOrderKind;
 import lk.agritech.connect.inputshop.internal.domain.InputOrderStatus;
@@ -28,7 +29,8 @@ import org.springframework.stereotype.Repository;
 public class InputOrderQueries {
 
 	private static final String SELECT = """
-			select o.id, o.dealer_id, o.buyer_id, o.kind, o.status, o.total_lkr, o.message, o.created_at
+			select o.id, o.dealer_id, o.buyer_id, o.kind, o.status, o.total_lkr, o.message, o.created_at,
+			       o.collection_preference
 			from input_orders o where o.dealer_id = :dealerId
 			""";
 
@@ -122,10 +124,13 @@ public class InputOrderQueries {
 			.optional();
 	}
 
-	private static OrderRow row(ResultSet row, int number) throws SQLException {
+	/** For every question that reads the columns of {@link #SELECT}. */
+	static OrderRow row(ResultSet row, int number) throws SQLException {
 		InputOrder order = new InputOrder(row.getLong("id"), row.getLong("dealer_id"), row.getLong("buyer_id"),
 				InputOrderKind.valueOf(row.getString("kind")), InputOrderStatus.valueOf(row.getString("status")));
-		return new OrderRow(order, row.getBigDecimal("total_lkr"), row.getString("message"),
+		String collection = row.getString("collection_preference");
+		return new OrderRow(order, row.getBigDecimal("total_lkr"),
+				(collection != null) ? CollectionPreference.valueOf(collection) : null, row.getString("message"),
 				row.getTimestamp("created_at").toInstant());
 	}
 
@@ -140,9 +145,11 @@ public class InputOrderQueries {
 	 * An order with what the farmer wrote.
 	 *
 	 * @param total may be null for an enquiry
+	 * @param collection null for an enquiry, and for an order from before ATC-082
 	 * @param message may be null for an order
 	 */
-	public record OrderRow(InputOrder order, BigDecimal total, String message, Instant createdAt) {
+	public record OrderRow(InputOrder order, BigDecimal total, CollectionPreference collection, String message,
+			Instant createdAt) {
 
 	}
 

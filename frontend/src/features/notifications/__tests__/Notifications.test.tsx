@@ -222,8 +222,14 @@ describe('Notifications page (ATC-085)', () => {
     [
       'ORDER_STATUS',
       { result: 'INPUT_ORDER_READY', dealer: 'Test Agro' },
-      'Test Agro · You can collect them from the shop.',
+      'Test Agro · You can collect them, or the dealer brings them.',
     ],
+    [
+      'ORDER_STATUS',
+      { result: 'INPUT_ORDER_RECEIVED', product: 'Test Spade' },
+      'Test Spade · Open the order to answer the farmer.',
+    ],
+    ['ORDER_STATUS', { result: 'INPUT_ENQUIRY_RECEIVED' }, 'A farmer has a question'],
     [
       'ORDER_STATUS',
       { result: 'INPUT_ORDER_CANCELLED', dealer: 'Test Agro', reason: 'Test reason' },

@@ -99,7 +99,8 @@
       "status": "Page {{page}} of {{total}}"
     },
     "open": "See the details",
-    "openFor": "See the details of {{name}}"
+    "openFor": "See the details of {{name}}",
+    "myOrders": "My orders and questions"
   },
   "supply": {
     "back": "Back to farm supplies",

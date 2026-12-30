@@ -14,15 +14,28 @@ const TONES = {
   CANCELLED: 'error',
 } as const satisfies Record<InputOrderStatus, string>
 
-export function ReceivedOrderBadge({ status = 'NEW' }: Readonly<Pick<ReceivedOrder, 'status'>>) {
+/** Whether the farmer who sent it looks at it, and not the dealer (ATC-082) */
+type Mine = { mine?: boolean }
+
+export function ReceivedOrderBadge({
+  status = 'NEW',
+  mine = false,
+}: Readonly<Pick<ReceivedOrder, 'status'> & Mine>) {
   const { t } = useTranslation('dealerOrders')
-  return <Badge tone={TONES[status]}>{t(`status.${status}`)}</Badge>
+  return (
+    <Badge tone={TONES[status]}>
+      {t(mine && status === 'NEW' ? 'status.SENT' : `status.${status}`)}
+    </Badge>
+  )
 }
 
 /** What the farmer ordered or asked, with the prices of that day. */
-export function ReceivedOrderFacts({ order }: Readonly<{ order: ReceivedOrder }>) {
+export function ReceivedOrderFacts({
+  order,
+  mine = false,
+}: Readonly<{ order: ReceivedOrder } & Mine>) {
   const { t, i18n } = useTranslation('dealerOrders')
-  const { items = [], totalLkr, message, createdAt } = order
+  const { items = [], totalLkr, collection, message, createdAt } = order
   return (
     <>
       {createdAt && (
@@ -34,7 +47,8 @@ export function ReceivedOrderFacts({ order }: Readonly<{ order: ReceivedOrder }>
             <li key={item.productId}>
               <strong>{item.name}</strong>
               <span>
-                {t('order.line', {
+                {/* An enquiry is about a product, not about a number of packages */}
+                {t(order.kind === 'ENQUIRY' ? 'order.asked' : 'order.line', {
                   amount: item.quantity,
                   size: formatQuantity(item.packageSize ?? 0),
                   unit: nameIn(item.packageUnit, i18n.language),
@@ -45,7 +59,7 @@ export function ReceivedOrderFacts({ order }: Readonly<{ order: ReceivedOrder }>
           ))}
         </ul>
       )}
-      {(message || typeof totalLkr === 'number') && (
+      {(message || collection || typeof totalLkr === 'number') && (
         <dl className={styles.facts}>
           {typeof totalLkr === 'number' && (
             <div>
@@ -53,9 +67,15 @@ export function ReceivedOrderFacts({ order }: Readonly<{ order: ReceivedOrder }>
               <dd>{formatRupees(totalLkr)}</dd>
             </div>
           )}
+          {collection && (
+            <div>
+              <dt>{t('order.collection')}</dt>
+              <dd>{t(`order.${collection}`)}</dd>
+            </div>
+          )}
           {message && (
             <div className={styles.wide}>
-              <dt>{t('order.message')}</dt>
+              <dt>{t(mine ? 'order.myMessage' : 'order.message')}</dt>
               <dd className={styles.description}>{message}</dd>
             </div>
           )}

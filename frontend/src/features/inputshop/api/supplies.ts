@@ -12,7 +12,8 @@ export type SupplyDetails = components['schemas']['ProductDetailsResponse']
 type SupplySearch = components['schemas']['ProductSearchResponse']
 
 const PATH = '/api/inputshop/products'
-const KEY = ['inputshop', 'supplies'] as const
+/** Every search and product that is on screen or kept */
+export const SUPPLIES_KEY = ['inputshop', 'supplies'] as const
 
 /** Links to photos work for 10 minutes, so an open page asks again before that. */
 const NEW_PHOTO_LINKS_MS = 8 * 60 * 1000
@@ -30,7 +31,7 @@ export function useSupplySearch(filters: SupplyFilters, page: number) {
   const question = params.toString()
   params.set('page', String(page))
   return useQuery({
-    queryKey: [...KEY, 'search', question, page],
+    queryKey: [...SUPPLIES_KEY, 'search', question, page],
     queryFn: ({ signal }) => api.get<SupplySearch>(`${PATH}?${params.toString()}`, signal),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[3] === question ? previous : undefined,
@@ -46,7 +47,7 @@ export function useSupplySearch(filters: SupplyFilters, page: number) {
  */
 export function useSupply(id: number | undefined) {
   return useQuery({
-    queryKey: [...KEY, 'one', id],
+    queryKey: [...SUPPLIES_KEY, 'one', id],
     queryFn: ({ signal }) => api.get<SupplyDetails>(`${PATH}/${String(id)}`, signal),
     enabled: id !== undefined,
     refetchInterval: NEW_PHOTO_LINKS_MS,
@@ -58,7 +59,7 @@ export function useSupply(id: number | undefined) {
 /** The categories, crops and districts that have a product now, for the filters. */
 export function useSupplyFilterOptions() {
   return useQuery({
-    queryKey: [...KEY, 'filter-options'],
+    queryKey: [...SUPPLIES_KEY, 'filter-options'],
     queryFn: ({ signal }) => api.get<SupplyFilterOptions>(`${PATH}/filter-options`, signal),
     networkMode: 'always',
     refetchOnReconnect: true,

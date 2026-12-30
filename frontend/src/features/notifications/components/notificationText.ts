@@ -34,8 +34,10 @@ const ORDER_NEWS = [
   'COMPLETED',
   'CANCELLED',
 ] as const
-/** A dealer changed an order of farm supplies or an enquiry (ATC-083) */
+/** An order of farm supplies or an enquiry: news for the dealer (ATC-082) and the farmer (ATC-083) */
 const SUPPLY_NEWS = [
+  'INPUT_ORDER_RECEIVED',
+  'INPUT_ENQUIRY_RECEIVED',
   'INPUT_ORDER_CONFIRMED',
   'INPUT_ORDER_READY',
   'INPUT_ORDER_COMPLETED',
@@ -93,7 +95,10 @@ export function notificationText(
       if (supplies) {
         return {
           title: t(`ORDER_STATUS.news.${supplies}.title`),
-          text: [params.dealer, params.reason ?? t(`ORDER_STATUS.news.${supplies}.text`)]
+          text: [
+            params.dealer ?? params.product,
+            params.reason ?? t(`ORDER_STATUS.news.${supplies}.text`),
+          ]
             .filter(Boolean)
             .join(' · '),
         }

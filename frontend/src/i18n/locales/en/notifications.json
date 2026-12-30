@@ -217,7 +217,7 @@
       },
       "INPUT_ORDER_READY": {
         "title": "Your farm supplies are ready",
-        "text": "You can collect them from the shop."
+        "text": "You can collect them, or the dealer brings them."
       },
       "INPUT_ORDER_COMPLETED": {
         "title": "Your order of farm supplies is completed",
@@ -234,6 +234,14 @@
       "INPUT_ENQUIRY_CANCELLED": {
         "title": "The dealer closed your enquiry",
         "text": "Ask the shop if you want to know more."
+      },
+      "INPUT_ORDER_RECEIVED": {
+        "title": "A farmer sent you an order",
+        "text": "Open the order to answer the farmer."
+      },
+      "INPUT_ENQUIRY_RECEIVED": {
+        "title": "A farmer has a question for you",
+        "text": "Open it to read the question."
       }
     }
   },

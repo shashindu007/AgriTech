@@ -5,8 +5,8 @@ import java.util.Map;
 
 import lk.agritech.connect.accounts.AccountsApi;
 import lk.agritech.connect.inputshop.internal.domain.InputOrder;
+import lk.agritech.connect.inputshop.internal.domain.InputOrderPlaced;
 import lk.agritech.connect.inputshop.internal.domain.InputOrderStatusChanged;
-import lk.agritech.connect.inputshop.internal.repository.DealerShopQueries;
 import lk.agritech.connect.notifications.NewNotification;
 import lk.agritech.connect.notifications.NotificationType;
 import lk.agritech.connect.notifications.NotificationsApi;
@@ -15,8 +15,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Tells the farmer about every new status of an order (ATC-083). It runs inside the
- * transaction of the change, so there is never news about a change that was undone.
+ * Tells the dealer about a new order (ATC-082) and the farmer about every new status
+ * (ATC-083). It runs inside the transaction of the change, so there is never news about a
+ * change that was undone.
  */
 @Component
 class InputOrderNotificationListener {
@@ -25,12 +26,19 @@ class InputOrderNotificationListener {
 
 	private final AccountsApi accounts;
 
-	private final DealerShopQueries shops;
-
-	InputOrderNotificationListener(NotificationsApi notifications, AccountsApi accounts, DealerShopQueries shops) {
+	InputOrderNotificationListener(NotificationsApi notifications, AccountsApi accounts) {
 		this.notifications = notifications;
 		this.accounts = accounts;
-		this.shops = shops;
+	}
+
+	@EventListener
+	void on(InputOrderPlaced event) {
+		InputOrder order = event.order();
+		// INPUT_ORDER_RECEIVED or INPUT_ENQUIRY_RECEIVED
+		Map<String, String> params = Map.of("result", "INPUT_" + order.kind() + "_RECEIVED", "product",
+				event.productName());
+		this.notifications.send(new NewNotification(order.dealerId(), NotificationType.ORDER_STATUS, params,
+				"/shop/orders/" + order.id(), "input-order:" + order.id() + ":NEW"));
 	}
 
 	@EventListener
@@ -46,15 +54,7 @@ class InputOrderNotificationListener {
 		}
 		// An order never comes back to an earlier status, so each one is news only once
 		this.notifications.send(new NewNotification(order.farmerId(), NotificationType.ORDER_STATUS, params,
-				page(order.dealerId()), "input-order:" + order.id() + ":" + event.status()));
-	}
-
-	/**
-	 * The shop says where to collect the supplies. The farmer has no page with these
-	 * orders yet: use that one here when it comes with ATC-082.
-	 */
-	private String page(long dealerId) {
-		return this.shops.find(dealerId).isPresent() ? "/shops/" + dealerId : "/supplies";
+				"/supplies/orders/" + order.id(), "input-order:" + order.id() + ":" + event.status()));
 	}
 
 }

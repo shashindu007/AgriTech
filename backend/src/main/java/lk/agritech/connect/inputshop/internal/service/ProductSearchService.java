@@ -80,16 +80,28 @@ public class ProductSearchService {
 	@Transactional(readOnly = true)
 	public ProductDetailsResponse find(long productId) {
 		Map<Long, ApprovedDealer> dealers = visibleDealers();
-		if (dealers.isEmpty()) {
-			throw notFound();
-		}
-		FoundProduct product = this.products.find(dealers.keySet(), productId)
-			.orElseThrow(ProductSearchService::notFound);
+		FoundProduct product = findVisible(productId, dealers);
 		List<Long> photoIds = this.products.photosOf(productId);
 		Map<Long, FileLink> links = this.files.links(photoIds);
 		List<String> photoUrls = photoIds.stream().map(links::get).filter(Objects::nonNull).map(FileLink::url).toList();
 		return new ProductDetailsResponse(toResponses(List.of(product), dealers).get(0), photoUrls,
 				product.hasShop() ? this.shops.find(product.dealerId()).shop() : null);
+	}
+
+	/**
+	 * A product that a farmer wants to order (ATC-082), with the same rule for what
+	 * farmers can see.
+	 * @throws NotFoundException when farmers cannot see it (404)
+	 */
+	FoundProduct findVisible(long productId) {
+		return findVisible(productId, visibleDealers());
+	}
+
+	private FoundProduct findVisible(long productId, Map<Long, ApprovedDealer> dealers) {
+		if (dealers.isEmpty()) {
+			throw notFound();
+		}
+		return this.products.find(dealers.keySet(), productId).orElseThrow(ProductSearchService::notFound);
 	}
 
 	/** What the filters can offer now. */
