@@ -68,8 +68,8 @@ Then:
 2. Open the security list of the subnet and add two ingress rules: source `0.0.0.0/0`, TCP, port **80** and port **443**. Port
    22 is there already. It stays open for everybody, because deploys come from changing addresses of GitHub.
 
-"Out of capacity": try again early in the morning. No server on 3 January means Plan B
-([ADR-008](../adr/0008-hosting.md#options-considered)).
+"Out of capacity": try again early in the morning. No server on 3 January means
+[Plan B](plan-b.md).
 
 **Check:** `ssh ubuntu@<ip>` works, and `uname -m` on the server says `aarch64`.
 

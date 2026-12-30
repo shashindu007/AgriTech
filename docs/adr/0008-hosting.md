@@ -77,6 +77,10 @@ When the server arrives, switch things on in this order: 1. server setup, 2. sta
 | Work Plan fallback: Neon + Upstash + Google Cloud Run | Already in the Work Plan (3.1) | Google Cloud needs a billing account with a card |
 | AWS / GCP / Azure free tiers | Well known | About 1 GB RAM; usually need a card; some are free for 12 months only |
 
+**Checked again on 30 Dec 2026:** with today's limits Neon stops after about 17 days a month, because our app never lets it rest.
+Two other ways need no card: a student credit at Azure, and *two* Micro servers. The comparison and a proposal for 3 January are in
+[runbook/plan-b.md](../runbook/plan-b.md). The team has not decided yet.
+
 ## Consequences
 - **Easier:** feature work is not blocked. Most DevOps files are written and tested before the server exists.
 - **Harder / risks of hosting late:**
