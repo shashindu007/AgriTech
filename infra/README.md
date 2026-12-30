@@ -51,6 +51,22 @@ extra `GRANT`: default privileges give `agritech_app` access to every table the 
 The init script only runs when the database volume is **empty** (the first `up`). After changing the
 script or the passwords in `.env`, reset with `down -v` and start again.
 
+### The database image
+Every Compose file and the backend tests use the same image: `imresamu/postgis:17-3.5.4-alpine3.23`
+(PostgreSQL 17, PostGIS 3.5). The official `postgis/postgis` has no version for ARM, and the Oracle server is
+ARM. This one is built by a PostGIS community member from the same files.
+
+- **The digest (`@sha256:...`) fixes the exact build**, because the tag gets new builds. Dependabot does not see
+  it, so update it by hand: read the digest on Docker Hub, then change the three Compose files and
+  `TestcontainersConfiguration` in one pull request. `DatabaseImageTests` fails when one is forgotten.
+- **PostgreSQL is 17.12 on ARM and 17.7 on a PC (amd64).** The builder updates ARM more often. Both read the same
+  data and SQL. Never put a real server on amd64 with this image: look for a newer build first.
+- **Your local database starts empty after this change (30 Dec 2026).** Alpine sorts text differently from the old
+  Debian image, so the new image has its own volume. The old one is not deleted. When you do not need it any
+  more: `docker volume rm agritech_postgres-data`.
+- **Names sort by letter code:** capital letters come before small ones. Use `order by lower(name)` for names that
+  users type.
+
 ### Add an extension
 The init script installs the extensions `postgis` and `pg_trgm` (produce search, ATC-057). A database
 that was made before 23 Dec 2026 has no `pg_trgm`, and the backend stops at startup with a message

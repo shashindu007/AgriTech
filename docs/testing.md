@@ -17,7 +17,8 @@ Write most tests as unit tests. Use the database only when the rule lives in the
 ## The two annotations
 
 Both live in `backend/src/test/java/lk/agritech/connect/` and start throw-away containers
-from `TestcontainersConfiguration`: PostGIS (`postgis/postgis:17-3.5`) and Valkey. The
+from `TestcontainersConfiguration`: PostGIS (the same image as on the server, see
+[infra/README.md](../infra/README.md#the-database-image)) and Valkey. The
 database has the same two users as production (`agritech_migrator` for Flyway,
 `agritech_app` for the application), so permission problems show up in tests.
 
