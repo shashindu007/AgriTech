@@ -1,0 +1,21 @@
+# One backup run of an environment: agritech-backup@production.service, agritech-backup@staging.service.
+# Started by agritech-backup@.timer. Install: docs/runbook/backup-restore.md, "Server setup".
+# A failed run shows as "failed" in `systemctl status` and the journal, and as FAILED in job_runs.
+[Unit]
+Description=AgriTech Connect database backup to R2 (%i)
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+ExecStart=/opt/agritech/scripts/backup.sh %i
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
