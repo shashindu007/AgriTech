@@ -101,7 +101,12 @@ public class ProductService {
 			throw new ConflictException("This product was changed in the meantime. Look at it again, then try again.");
 		}
 		check(request, now);
-		this.products.update(productId, request, now.status().afterChange(detailsChanged(now, request)));
+		boolean changed = detailsChanged(now, request);
+		this.products.update(productId, request, now.status().afterChange(changed));
+		if (changed) {
+			// The administrator checked the crops for the product as it was (ATC-080)
+			this.products.removeCrops(productId);
+		}
 		savePhotos(productId, dealerId, request.photos());
 		return this.products.get(productId, dealerId);
 	}

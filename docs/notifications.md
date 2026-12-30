@@ -153,7 +153,7 @@ it can never show an old version of the website.
 | `WEATHER_ALERT` | weather, `WeatherAlertJob`, every hour | works (ATC-038), see [weather.md](weather.md) |
 | `OFFER_UPDATE` | marketplace, `MarketplaceNotificationListener` | works (ATC-069) |
 | `ORDER_STATUS` | marketplace, `MarketplaceNotificationListener` | works (ATC-070) |
-| `MODERATION` | admin, `ModerationNotifier` | works (ATC-092) |
+| `MODERATION` | admin, `ModerationNotifier`; inputshop, `ProductReviewService` | works (ATC-092, ATC-084) |
 | `GUIDANCE_REVIEW` | guidance, `GuidanceNotifier`, to the officer who wrote the advice | works (ATC-041) |
 | `PRICE_ALERT` | prices, `PriceAlertCheckService` ([price-alerts.md](price-alerts.md)) | works (ATC-052) |
 

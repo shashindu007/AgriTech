@@ -202,6 +202,16 @@ describe('Notifications page (ATC-085)', () => {
     ['MODERATION', { result: 'LISTING_HIDDEN' }, 'hid your listing'],
     ['MODERATION', { result: 'LISTING_REMOVED' }, 'removed your listing'],
     ['MODERATION', { result: 'LISTING_SHOWN_AGAIN' }, 'not hidden any more'],
+    [
+      'MODERATION',
+      { result: 'PRODUCT_APPROVED', product: 'Test Spade' },
+      'Test Spade · Farmers can',
+    ],
+    [
+      'MODERATION',
+      { result: 'PRODUCT_REJECTED', product: 'Test Spade', reason: 'Wrong photo' },
+      'Test Spade · Wrong photo',
+    ],
     ['ORDER_STATUS', {}, 'An order has a new status'],
     ['ORDER_STATUS', { result: 'SOMETHING_NEWER' }, 'An order has a new status'],
     ['ORDER_STATUS', { result: 'AWAITING_CONFIRMATION' }, 'suggested a collection date'],

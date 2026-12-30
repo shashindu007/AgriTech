@@ -112,7 +112,10 @@
     "openProducts": "Open my products",
     "shopTitle": "My shop",
     "shopText": "What farmers see about your shop.",
-    "openShop": "Open my shop"
+    "openShop": "Open my shop",
+    "suppliesTitle": "Farm supplies",
+    "suppliesText": "Seeds, fertilizer and tools of verified dealers.",
+    "openSupplies": "Find farm supplies"
   },
   "verificationRules": {
     "title": "How we verify",

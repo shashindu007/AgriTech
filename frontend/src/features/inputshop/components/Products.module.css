@@ -1,4 +1,4 @@
-/* My products (ATC-078). Phone first: one column, and pairs of fields from 600px. */
+/* My products (ATC-078) and the search of farm supplies (ATC-080). Phone first: one column, and pairs of fields from 600px. */
 .page,
 .products,
 .card,
@@ -39,6 +39,27 @@
   margin: 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+/* Opens the shop of the dealer; easy to tap on a phone */
+.shopLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+.count {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .photos {

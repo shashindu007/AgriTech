@@ -7,6 +7,11 @@ import { EnlargeablePhotos } from './EnlargeablePhotos'
 import { ReasonForm } from './ReasonForm'
 import styles from './Verification.module.css'
 
+const QUICK_REASONS = {
+  reject: ['photo', 'number', 'missing'],
+  remove: ['untrue', 'abuse'],
+} as const
+
 const SRI_LANKA_OFFSET_MS = 5.5 * 60 * 60 * 1000
 
 type VerificationCardProps = {
@@ -117,8 +122,8 @@ export function VerificationCard({
             <Alert tone="warning">{t('verification.removeRoleHint')}</Alert>
           )}
           <ReasonForm
-            action={step}
-            name={name}
+            quickReasons={QUICK_REASONS[step].map((key) => t(`verification.quickReason.${key}`))}
+            submitLabel={t(`verification.${step}Yes`, { name })}
             saving={saving}
             onSubmit={(reason) => onDecide({ id, action: step, reason })}
             onCancel={() => setStep(null)}
