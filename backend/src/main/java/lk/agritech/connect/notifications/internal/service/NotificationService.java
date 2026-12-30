@@ -6,7 +6,9 @@ import lk.agritech.connect.notifications.NewNotification;
 import lk.agritech.connect.notifications.NotificationType;
 import lk.agritech.connect.notifications.NotificationsApi;
 import lk.agritech.connect.notifications.SendResult;
+import lk.agritech.connect.notifications.internal.repository.DeliveryQueries;
 import lk.agritech.connect.notifications.internal.repository.NotificationQueries;
+import lk.agritech.connect.notifications.internal.repository.PreferenceQueries.SavedChoice;
 import lk.agritech.connect.notifications.internal.web.dto.NotificationListResponse;
 import lk.agritech.connect.notifications.internal.web.dto.NotificationResponse;
 import lk.agritech.connect.notifications.internal.web.dto.UnreadCountResponse;
@@ -24,24 +26,38 @@ public class NotificationService implements NotificationsApi {
 
 	private final PreferenceService preferences;
 
-	NotificationService(NotificationQueries notifications, PreferenceService preferences) {
+	private final DeliveryQueries deliveries;
+
+	NotificationService(NotificationQueries notifications, PreferenceService preferences, DeliveryQueries deliveries) {
 		this.notifications = notifications;
+		this.deliveries = deliveries;
 		this.preferences = preferences;
 	}
 
 	@Override
 	@Transactional(propagation = Propagation.MANDATORY)
 	public SendResult send(NewNotification notification) {
-		if (!this.preferences.wants(notification.userId(), notification.type())) {
+		SavedChoice choice = this.preferences.choice(notification.userId(), notification.type());
+		if (!choice.inApp()) {
 			return SendResult.SWITCHED_OFF;
 		}
-		return this.notifications.insert(notification) ? SendResult.SENT : SendResult.ALREADY_SENT;
+		Long id = this.notifications.insert(notification).orElse(null);
+		if (id == null) {
+			return SendResult.ALREADY_SENT;
+		}
+		if (choice.email()) {
+			this.deliveries.addEmail(id);
+		}
+		if (choice.push()) {
+			this.deliveries.addPush(id, notification.userId());
+		}
+		return SendResult.SENT;
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public boolean isWanted(long userId, NotificationType type) {
-		return this.preferences.wants(userId, type);
+		return this.preferences.choice(userId, type).inApp();
 	}
 
 	/** One page of my notifications, the newest first. */

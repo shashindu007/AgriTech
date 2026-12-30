@@ -12,3 +12,11 @@ export const notificationsRoutes: RouteObject[] = [
     lazy: lazyPage(() => import('./pages/NotificationSettingsPage'), 'NotificationSettingsPage'),
   },
 ]
+
+/** The link in every email (ATC-087). It works without signing in. */
+export const unsubscribeRoutes: RouteObject[] = [
+  {
+    path: 'unsubscribe',
+    lazy: lazyPage(() => import('./pages/UnsubscribePage'), 'UnsubscribePage'),
+  },
+]

@@ -85,6 +85,24 @@ describe('Forgotten password (ATC-003)', () => {
     expect(await screen.findByText(/Your request could not be sent/)).toBeVisible()
   })
 
+  it.each([
+    ['/forgot-password', 'Send the link'],
+    [`/reset-password#token=${CODE}`, 'Save the new password'],
+  ])('says to wait after too many requests (ATC-100): %s', async (path, button) => {
+    fetchMock.mockResolvedValueOnce(answer(429, { status: 429, code: 'TOO_MANY_REQUESTS' }))
+    renderAt(path)
+
+    if (path === '/forgot-password') {
+      await userEvent.type(await screen.findByLabelText('Email address'), 'test@example.com')
+      await userEvent.click(screen.getByRole('button', { name: button }))
+    } else {
+      await chooseNewPassword()
+    }
+
+    expect(await screen.findByText(/Too many attempts\. Wait a few minutes/)).toBeVisible()
+    expect(screen.getByRole('button', { name: button })).toBeEnabled()
+  })
+
   it('takes the code out of the address and saves the new password with it', async () => {
     fetchMock.mockResolvedValueOnce(answer(204))
     const { router } = renderAt(`/reset-password#token=${CODE}`)

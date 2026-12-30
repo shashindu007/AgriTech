@@ -36,6 +36,7 @@ Oracle server (ADR-008). UptimeRobot checks wait for the HTTPS names (Caddy + Du
 | [Java memory almost full](#java-memory-almost-full) | More than 90 % of the Java heap used | 10 min | warning |
 | [Disk almost full](#disk-almost-full) | Less than 10 % of the disk free | 5 min | critical |
 | [Failed background jobs](#failed-background-jobs) | A job failed in the last hour, also after its retries | none | warning |
+| [Database backup](#database-backup) | The last backup failed, or there was no good one for 26 hours | 5 min | critical |
 
 ### Backend down
 
@@ -93,13 +94,32 @@ the retries failed too.
 | Job | Runs | When it fails |
 |-----|------|---------------|
 | `weather-alerts` ([docs/weather.md](../weather.md)) | Every hour | Farmers see older weather alerts |
+| `notification-emails` ([docs/notifications.md](../notifications.md)) | Every minute | News by email comes later |
+| `notification-push-messages` ([docs/notifications.md](../notifications.md)) | Every minute | Push messages come later |
 
 1. Read the error in Sentry or in Grafana -> Explore -> Loki. The weather job logs
    `Weather alerts of district ... could not be checked` with the reason.
 2. Did the next run work? Then there is nothing to repair: a run always checks everything again.
 3. It fails every time: fix it in a PR. Until then, `JOBS_ENABLED=false` stops **all** background jobs.
 
-Open-Meteo being down is not a failed job: the alerts stay as they are, and the next run tries again.
+Open-Meteo being down is not a failed job: the alerts stay as they are, and the next run tries again. It is
+the same for the email server and the push services: `notification_deliveries` says what did not go out.
+
+### Database backup
+
+The backup of last night failed, or no backup has worked for 26 hours. The website still works, but
+after a crash we would lose more data than planned. Repair it the same day.
+
+1. On the server, read why: `journalctl -u agritech-backup@production.service -n 50`. The same reason
+   is in the table `job_runs` ([backup-restore.md](backup-restore.md#is-the-last-backup-ok)).
+2. No run in the last night: `systemctl list-timers 'agritech-backup@*'` must show the next one. If it
+   does not, switch the timer on again ([server setup](backup-restore.md#server-setup-manual-once)).
+3. Usual reasons: the R2 key is no longer valid, or the disk is full.
+4. Repaired: `sudo systemctl start agritech-backup@production.service` makes a backup now. The alert
+   ends a few minutes after it worked.
+
+Where no backup ever ran, such as a laptop, this alert stays quiet. So check `list-timers` by hand
+after you set up a new server.
 
 ## Email setup (on the server)
 
@@ -121,7 +141,7 @@ To test it: Grafana -> Alerting -> Contact points -> `team-email` -> **Test**.
 
 1. Start the database, the backend and the monitoring stack as in
    [metrics.md, "Try it on your laptop"](../monitoring/metrics.md#try-it-on-your-laptop).
-2. Grafana -> Alerting -> Alert rules: the 4 rules are in the folder "AgriTech Connect", all **Normal**.
+2. Grafana -> Alerting -> Alert rules: all rules are in the folder "AgriTech Connect" and **Normal**.
    (On a laptop with less than 10 % free disk, "Disk almost full" fires after 5 minutes. That is
    correct: it measures the disk the backend runs on.)
 3. Stop the backend (Ctrl+C in its terminal). After about 1 minute "Backend down" is **Pending**,

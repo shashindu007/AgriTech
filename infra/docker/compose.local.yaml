@@ -11,8 +11,8 @@ name: agritech
 
 services:
   postgres:
-    # Same image as the Testcontainers tests (backend/src/test/.../TestcontainersConfiguration.java)
-    image: postgis/postgis:17-3.5
+    # The same image everywhere, for amd64 and arm64 (infra/README.md, "The database image")
+    image: imresamu/postgis:17-3.5.4-alpine3.23@sha256:a21c3eac018915b6797f9ab2729112762efd5976b3e69b83108bdb95f2fb571d
     restart: unless-stopped
     environment:
       POSTGRES_DB: agritech
@@ -25,7 +25,7 @@ services:
       # Host port from .env (POSTGRES_PORT): use 5433 if a Postgres installed on Windows already uses 5432
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-alpine-data:/var/lib/postgresql/data
       # Scripts here run only once: on the first start, when the data volume is empty
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
@@ -85,6 +85,9 @@ services:
       MAIL_PORT: "1025"
       MAIL_STARTTLS: "false"
       WEBSITE_URL: http://localhost:${WEB_PORT:-3000}
+      # Push messages (docs/adr/0009-web-push.md). Empty = no push
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       # Background jobs, such as the weather alerts (docs/weather.md)
       JOBS_ENABLED: ${JOBS_ENABLED:-true}
       # Uploaded photos (docs/uploads.md): a folder the app may write to, gone with the container
@@ -113,5 +116,7 @@ services:
       - "127.0.0.1:${WEB_PORT:-3000}:8080"
 
 volumes:
-  postgres-data:
+  # A new name for the Alpine image: never start it on the data of the old Debian image, because the two
+  # sort text differently and the indexes would be wrong
+  postgres-alpine-data:
   valkey-data:

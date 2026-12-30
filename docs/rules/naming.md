@@ -23,3 +23,7 @@
 
 Migration timestamps: use the time you create the file, so two people never pick the same version.
 See [README.md](README.md#open-decisions) row 7 for why this format is kept.
+
+Before you merge, your migration must be **newer than the newest one on `main`**. If a newer one was merged
+first, give yours a new time. Flyway only goes forward: a server that already ran the newer one refuses
+to start with an older one.

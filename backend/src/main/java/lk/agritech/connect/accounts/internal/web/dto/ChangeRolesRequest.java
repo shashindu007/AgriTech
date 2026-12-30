@@ -4,6 +4,7 @@ import java.util.Set;
 
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lk.agritech.connect.accounts.internal.domain.Role;
 
 /**
@@ -12,6 +13,7 @@ import lk.agritech.connect.accounts.internal.domain.Role;
  *
  * @param roles at least one role
  */
-public record ChangeRolesRequest(@NotEmpty(message = "Choose at least one role.") Set<@NotNull Role> roles) {
+public record ChangeRolesRequest(@NotEmpty(message = "Choose at least one role.") @Size(max = 5,
+		message = "Choose each role once.") Set<@NotNull Role> roles) {
 
 }

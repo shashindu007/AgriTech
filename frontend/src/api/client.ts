@@ -87,7 +87,8 @@ function refresh(): Promise<Refresh> {
     const session = useSessionStore.getState()
     try {
       const response = await fetch(REFRESH_URL, { method: 'POST', credentials: 'include' })
-      if (response.status >= 500) {
+      // Too many requests (429) is no answer either: the session is still there
+      if (response.status >= 500 || response.status === 429) {
         reportUnreachable()
         return 'unreachable'
       }
@@ -217,5 +218,5 @@ export const api = {
   upload: <T>(path: string, form: FormData) => request<T>(path, { method: 'POST', body: form }),
   put: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PUT', body }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body }),
-  delete: <T = void>(path: string) => request<T>(path, { method: 'DELETE' }),
+  delete: <T = void>(path: string, body?: unknown) => request<T>(path, { method: 'DELETE', body }),
 }
