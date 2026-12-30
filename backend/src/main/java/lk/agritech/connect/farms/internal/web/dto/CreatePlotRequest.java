@@ -36,7 +36,8 @@ public record CreatePlotRequest(@NotNull(message = "Choose the farm of the plot.
 		@Schema(nullable = true) @Positive(message = UpdatePlotRequest.AREA_NEEDED) @DecimalMax(
 				value = UpdatePlotRequest.MAX_AREA, message = UpdatePlotRequest.AREA_TOO_LARGE) @Digits(integer = 9,
 						fraction = 3, message = UpdatePlotRequest.DECIMALS) BigDecimal areaValue,
-		@NotBlank(message = UpdatePlotRequest.UNIT_NEEDED) String areaUnitCode,
+		@NotBlank(message = UpdatePlotRequest.UNIT_NEEDED) @Size(max = UpdatePlotRequest.UNIT_MAX,
+				message = UpdatePlotRequest.UNIT_NEEDED) String areaUnitCode,
 		@Schema(nullable = true) @Valid Measurements measurements,
 		@Schema(nullable = true) @Valid SaveLocation location, @Schema(nullable = true) PlotConditions conditions) {
 

@@ -119,6 +119,27 @@ class SecurityTests {
 	}
 
 	@Test
+	void everyAnswerHasTheSafetyHeaders() {
+		for (MvcTestResult result : List.of(this.mvc.get().uri(PROTECTED_PATH).exchange(),
+				this.mvc.get().uri("/health").exchange(), withToken(this.issuer.issue(1, Set.of("FARMER")).value()))) {
+			assertThat(result).headers()
+				.hasValue("Content-Security-Policy", SecurityConfig.CONTENT_POLICY)
+				.hasValue("Strict-Transport-Security", "max-age=31536000 ; includeSubDomains")
+				.hasValue("X-Content-Type-Options", "nosniff")
+				.hasValue("X-Frame-Options", "DENY")
+				.hasValue("Referrer-Policy", "no-referrer")
+				.hasValue("Permissions-Policy", SecurityConfig.PERMISSIONS_POLICY);
+		}
+	}
+
+	@Test
+	void theApiTestPageMayRunItsScripts() {
+		assertThat(this.mvc.get().uri("/swagger-ui/index.html").exchange()).hasStatusOk()
+			.headers()
+			.doesNotContainHeader("Content-Security-Policy");
+	}
+
+	@Test
 	void doesNotCreateASession() {
 		String token = this.issuer.issue(1, Set.of("FARMER")).value();
 

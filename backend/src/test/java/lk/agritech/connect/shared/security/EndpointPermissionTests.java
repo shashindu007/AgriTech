@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.security.ApiEndpoints.Endpoint;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -123,17 +124,7 @@ class EndpointPermissionTests {
 	}
 
 	private List<Endpoint> endpoints() {
-		List<Endpoint> endpoints = new ArrayList<>();
-		this.mappings.getHandlerMethods().forEach((mapping, handler) -> {
-			if (handler.getBeanType().getName().startsWith("lk.agritech.connect.")) {
-				mapping.getMethodsCondition()
-					.getMethods()
-					.forEach((method) -> mapping.getPatternValues()
-						.forEach((path) -> endpoints.add(new Endpoint(method.name(), path, handler))));
-			}
-		});
-		assertThat(endpoints).hasSizeGreaterThan(50);
-		return endpoints;
+		return ApiEndpoints.of(this.mappings);
 	}
 
 	private static Set<String> rolesFor(Endpoint endpoint) {
@@ -165,14 +156,6 @@ class EndpointPermissionTests {
 		PreAuthorize onMethod = AnnotatedElementUtils.findMergedAnnotation(handler.getMethod(), PreAuthorize.class);
 		return (onMethod != null) ? onMethod
 				: AnnotatedElementUtils.findMergedAnnotation(handler.getBeanType(), PreAuthorize.class);
-	}
-
-	private record Endpoint(String method, String path, HandlerMethod handler) {
-
-		String name() {
-			return this.method + " " + this.path;
-		}
-
 	}
 
 }

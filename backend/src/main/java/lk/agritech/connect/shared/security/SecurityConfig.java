@@ -1,5 +1,13 @@
 package lk.agritech.connect.shared.security;
 
+import java.util.Arrays;
+
+import lk.agritech.connect.shared.error.ApiProblem;
+import lk.agritech.connect.shared.error.ErrorCode;
+import lk.agritech.connect.shared.limit.LimitProperties;
+import lk.agritech.connect.shared.limit.RateLimiter;
+import lk.agritech.connect.shared.limit.RequestLimitFilter;
+
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -7,10 +15,20 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * Who may call what. Stateless: every request brings its own access token in
@@ -41,7 +59,22 @@ class SecurityConfig {
 	 */
 	static final String[] PUBLIC_GET = { "/api/accounts/register/form-options", "/api/shared/files/content/{key}" };
 
-	static final String[] PUBLIC_ANY = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/health", "/error" };
+	/**
+	 * The API description with its test page. Off in production (application.properties).
+	 */
+	private static final String[] API_DOCS = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html" };
+
+	static final String[] PUBLIC_ANY = { API_DOCS[0], API_DOCS[1], API_DOCS[2], "/health", "/error" };
+
+	/** The API sends data, never a page: a browser that opens an answer runs nothing. */
+	static final String CONTENT_POLICY = "default-src 'none'; frame-ancestors 'none'";
+
+	static final String PERMISSIONS_POLICY = "camera=(), geolocation=(), microphone=(), payment=()";
+
+	static final String TOO_MANY = "Too many requests. Wait a moment and try again.";
+
+	/** One year, as securityheaders.com asks for. */
+	private static final long HTTPS_ONLY_SECONDS = 31_536_000;
 
 	/**
 	 * S4502 (CSRF disabled) reviewed as safe: CSRF needs credentials the browser attaches
@@ -54,7 +87,7 @@ class SecurityConfig {
 	@Bean
 	@SuppressWarnings("java:S4502")
 	SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemAuthenticationEntryPoint entryPoint,
-			ProblemAccessDeniedHandler accessDeniedHandler) {
+			ProblemAccessDeniedHandler accessDeniedHandler, RateLimiter limiter, LimitProperties limits) {
 		http.sessionManagement((session) -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.csrf(AbstractHttpConfigurer::disable)
 			.httpBasic(AbstractHttpConfigurer::disable)
@@ -78,8 +111,33 @@ class SecurityConfig {
 				.authenticationEntryPoint(entryPoint)
 				.accessDeniedHandler(accessDeniedHandler))
 			.exceptionHandling((exceptions) -> exceptions.authenticationEntryPoint(entryPoint)
-				.accessDeniedHandler(accessDeniedHandler));
+				.accessDeniedHandler(accessDeniedHandler))
+			.headers(SecurityConfig::headers)
+			// Behind the access rules: a request without a needed token is a 401 first
+			.addFilterAfter(
+					new RequestLimitFilter(limiter, limits, (request, response) -> ProblemResponses.write(request,
+							response, ApiProblem.of(ErrorCode.TOO_MANY_REQUESTS, TOO_MANY))),
+					AuthorizationFilter.class);
 		return http.build();
+	}
+
+	/**
+	 * On top of the headers Spring Security sends by itself (nosniff, no frames, no
+	 * caching). HTTPS ends at Cloudflare and Caddy, so the server sees HTTP: the "HTTPS
+	 * only" header is sent always, and browsers ignore it on plain HTTP.
+	 */
+	private static void headers(HeadersConfigurer<HttpSecurity> headers) {
+		RequestMatcher docs = new OrRequestMatcher(Arrays.stream(API_DOCS)
+			.<RequestMatcher>map(PathPatternRequestMatcher.withDefaults()::matcher)
+			.toList());
+		headers
+			.httpStrictTransportSecurity(
+					(https) -> https.requestMatcher(AnyRequestMatcher.INSTANCE).maxAgeInSeconds(HTTPS_ONLY_SECONDS))
+			.referrerPolicy((referrer) -> referrer.policy(ReferrerPolicy.NO_REFERRER))
+			.permissionsPolicyHeader((permissions) -> permissions.policy(PERMISSIONS_POLICY))
+			// The test page needs its own scripts and styles
+			.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(new NegatedRequestMatcher(docs),
+					new ContentSecurityPolicyHeaderWriter(CONTENT_POLICY)));
 	}
 
 	/**

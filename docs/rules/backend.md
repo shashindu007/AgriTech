@@ -95,7 +95,9 @@ The Spring Modulith test fails the build when:
   after the reuse terms are confirmed.
 
 ## Security
-- Every endpoint checks the role and the owner on the server (ATC-009, ATC-100).
+- Every endpoint checks the role and the owner on the server (ATC-009, ATC-100). A new one needs a line in
+  `EndpointPermissionTests`, and in `WrongUserTests` when its path has an ID ([docs/security.md](../security.md)).
+- Every text in a request has a longest length (`@Size`); `InputValidationTests` looks for it.
 - A farmer sees and changes only their own farms, plots and crops.
 - Uploads: allowed types and sizes only; images are re-encoded (removes GPS data); private files have no public link (ATC-101).
 - Audit: offers, orders, price corrections, verifications, moderation and role changes write to `audit_logs`
