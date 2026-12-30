@@ -57,7 +57,7 @@ servers have about 1 GB. Ampere is an **ARM** computer, so our images are built 
 
 | Waits for the server | Owner |
 |----------------------|-------|
-| Server setup: deploy user, folders, scripts, GHCR login (`docs/runbook/deploy.md`) | Kalshan (with Winuka) |
+| Server setup: deploy user, folders, scripts, GHCR login ([runbook](../runbook/server-setup.md)) | Kalshan (with Winuka) |
 | DuckDNS names and HTTPS certificates (Caddy) | Kalshan |
 | Auto-deploy to staging, production deploy on a tag | Winuka |
 | Nightly backups on the server, restore drill with real R2 | Winuka |
@@ -65,7 +65,7 @@ servers have about 1 GB. Ampere is an **ARM** computer, so our images are built 
 
 When the server arrives, switch things on in this order: 1. server setup, 2. staging stack,
 3. Caddy + DuckDNS, 4. auto-deploy, 5. uptime checks + `/api`, 6. nightly backup timer,
-7. monitoring, 8. production stack.
+7. monitoring, 8. production stack. The commands are in [runbook/server-setup.md](../runbook/server-setup.md).
 
 ## Options considered
 | Option | Pros | Cons |
@@ -76,6 +76,10 @@ When the server arrives, switch things on in this order: 1. server setup, 2. sta
 | **Plan B (no card):** Neon (PostgreSQL + PostGIS) + Upstash (Redis) + E2.1.Micro for backend + Caddy | No card; database and cache are off the small VM, so 1 GB is enough for the backend | More accounts and services; free limits change, check them first; needs an amd64 backend image |
 | Work Plan fallback: Neon + Upstash + Google Cloud Run | Already in the Work Plan (3.1) | Google Cloud needs a billing account with a card |
 | AWS / GCP / Azure free tiers | Well known | About 1 GB RAM; usually need a card; some are free for 12 months only |
+
+**Checked again on 30 Dec 2026:** with today's limits Neon stops after about 17 days a month, because our app never lets it rest.
+Two other ways need no card: a student credit at Azure, and *two* Micro servers. The comparison and a proposal for 3 January are in
+[runbook/plan-b.md](../runbook/plan-b.md). The team has not decided yet.
 
 ## Consequences
 - **Easier:** feature work is not blocked. Most DevOps files are written and tested before the server exists.

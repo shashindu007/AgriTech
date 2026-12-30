@@ -77,7 +77,7 @@ Checked on 29 December 2026.
 | ✅ | Metrics only on the private port 9091; API description off in production | `SecurityTests`, `compose.prod.yaml` |
 | ✅ | No secrets in the repository; no known critical holes in libraries and images | CI: gitleaks, Trivy, Dependabot |
 | ⬜ | HTTPS only, tested on [securityheaders.com](https://securityheaders.com) | Needs the public address |
-| ⬜ | Server: firewall 80/443/SSH, SSH keys only, `.env` with 600, fail2ban | Needs the server ([ADR-008](adr/0008-hosting.md)) |
+| ⬜ | Server: firewall 80/443/SSH, SSH keys only, `.env` with 600, fail2ban | Needs the server. The commands are ready ([runbook](runbook/server-setup.md#3-make-the-server-safe)) |
 | ⬜ | The server answers only our Cloudflare function, so nobody can choose their own `X-Client-Ip` | Needs the server |
 | ⬜ | Test by someone outside the team | After the pilot |
 

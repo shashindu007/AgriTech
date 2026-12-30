@@ -8,7 +8,7 @@
 | `release-notes/`        | What is in a release, its settings and known limits                            |
 | `rules/`               | Team rules: backend, API, naming, frontend, UI design, Definition of Done      |
 | `monitoring/`          | How we watch the live system: error tracking (Sentry), metrics (Prometheus + Grafana), logs (Loki + Alloy) |
-| `runbook/`             | How to deploy, restart, read logs, restore a backup, rotate secrets (written Mon 26 Oct) |
+| `runbook/`             | [Set up the server](runbook/server-setup.md), restart, read logs, change secrets, who to call; [Plan B](runbook/plan-b.md) without the Ampere server; what to do when an [alert](runbook/monitoring.md) comes |
 | `ai-prompts.md`        | Shared AI prompt template (Work Plan 8.2)                                       |
 | `accessibility.md`      | Text size, contrast, keyboard, headings and error messages, and how they are checked |
 | `accounts.md`           | Sign-in, sessions, roles, who may open what, and how to make the first administrator |
