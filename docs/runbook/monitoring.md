@@ -44,9 +44,9 @@ The backend did not answer Prometheus for 2 minutes. Users probably see errors.
 
 1. Check the public health check: `curl https://<api-name>/health`. `{"status":"UP"}` means the
    backend works and only Prometheus cannot reach it (go to step 4).
-2. On the server, see if the container runs: `docker compose ps` in the environment's folder.
-   `Exited` or `Restarting`: read the last log lines with `docker compose logs --tail 100 backend`,
-   or in Grafana -> Explore -> Loki.
+2. On the server, see if the container runs: `docker ps -a`. `Exited` or `Restarting`: read the last
+   log lines with `docker logs --tail 100 agritech-production-backend-1`, or in Grafana -> Explore ->
+   Loki. More commands: [server-setup.md](server-setup.md#everyday-work).
 3. A deploy just ran? Roll back with the deploy script (`docs/runbook/deploy.md`, Winuka).
 4. Backend runs but Prometheus cannot reach it: Prometheus -> Status -> Targets shows the error.
    Usually the Docker network or the private port 9091.
@@ -70,8 +70,8 @@ the backend stops with `OutOfMemoryError`.
 1. Dashboard panel "Java memory (heap)": does "used" drop after a while (normal), or does it only
    grow (maybe a memory leak)?
 2. Look at the "Requests per second" panel: a sudden big load can explain it.
-3. Short-term fix: restart the backend container (`docker compose restart backend`). Users see
-   errors for about a minute.
+3. Short-term fix: restart the backend container (`docker restart agritech-production-backend-1`).
+   Users see errors for about a minute.
 4. If it comes back, tell the team: something keeps too much in memory, or `mem_limit` in the
    memory plan (Work Plan 3.3) is too small.
 
