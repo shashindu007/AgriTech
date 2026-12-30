@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import lk.agritech.connect.inputshop.internal.domain.ProductFilter;
@@ -42,7 +43,7 @@ public class ProductSearchQueries {
 
 	private static final String COUNT = "select count(*) from input_products p " + MATCHING;
 
-	private static final String PAGE = """
+	private static final String SELECT = """
 			select p.id, p.dealer_id, p.name, p.brand, p.description, p.package_size, p.price_lkr, p.stock_status,
 			       c.name_en as category_en, c.name_si as category_si, c.name_ta as category_ta,
 			       u.name_en as unit_en, u.name_si as unit_si, u.name_ta as unit_ta,
@@ -52,7 +53,15 @@ public class ProductSearchQueries {
 			from input_products p
 			    join product_categories c on c.id = p.category_id
 			    join units u on u.id = p.package_unit_id
-			""" + MATCHING + """
+			""";
+
+	private static final String FIND = SELECT + "where p.id = :id and" + VISIBLE;
+
+	private static final String PHOTOS = """
+			select file_id from product_photos where product_id = :id order by sort_order
+			""";
+
+	private static final String PAGE = SELECT + MATCHING + """
 			order by p.stock_status = 'OUT', p.reviewed_at desc nulls last, p.id desc
 			limit :size offset :offset
 			""";
@@ -100,6 +109,20 @@ public class ProductSearchQueries {
 			.param("offset", offset)
 			.query((row, number) -> found(row))
 			.list();
+	}
+
+	/** One product, when farmers can see it (ATC-081). */
+	public Optional<FoundProduct> find(Collection<Long> dealerIds, long productId) {
+		return this.jdbc.sql(FIND)
+			.param("dealerIds", dealerIds)
+			.param("id", productId)
+			.query((row, number) -> found(row))
+			.optional();
+	}
+
+	/** The files of all photos, in the order of the dealer. */
+	public List<Long> photosOf(long productId) {
+		return this.jdbc.sql(PHOTOS).param("id", productId).query(Long.class).list();
 	}
 
 	/** The checked crops by product ID. A product without them is left out. */

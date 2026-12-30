@@ -1,4 +1,4 @@
-// The search of farm supplies (ATC-080). Farmers and administrators may call it (the server checks).
+// The search of farm supplies (ATC-080) and one product of it (ATC-081). Farmers and administrators may call it (the server checks).
 // Types come from the backend's OpenAPI description (npm run generate:api), never written by hand.
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../../api/client'
@@ -8,6 +8,7 @@ import type { SupplyFilters } from '../hooks/useSupplyAddress'
 export type Supply = components['schemas']['FoundProductResponse']
 export type SupplyFilterOptions = components['schemas']['ProductFilterOptionsResponse']
 export type SupplyChoice = components['schemas']['ProductChoice']
+export type SupplyDetails = components['schemas']['ProductDetailsResponse']
 type SupplySearch = components['schemas']['ProductSearchResponse']
 
 const PATH = '/api/inputshop/products'
@@ -33,6 +34,21 @@ export function useSupplySearch(filters: SupplyFilters, page: number) {
     queryFn: ({ signal }) => api.get<SupplySearch>(`${PATH}?${params.toString()}`, signal),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[3] === question ? previous : undefined,
+    refetchInterval: NEW_PHOTO_LINKS_MS,
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  })
+}
+
+/**
+ * One product with all its photos and the shop.
+ * @param id undefined when the page address has no valid ID: then nothing is asked
+ */
+export function useSupply(id: number | undefined) {
+  return useQuery({
+    queryKey: [...KEY, 'one', id],
+    queryFn: ({ signal }) => api.get<SupplyDetails>(`${PATH}/${String(id)}`, signal),
+    enabled: id !== undefined,
     refetchInterval: NEW_PHOTO_LINKS_MS,
     networkMode: 'always',
     refetchOnReconnect: true,

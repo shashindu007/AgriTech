@@ -11,11 +11,13 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import lk.agritech.connect.inputshop.internal.domain.ProductFilter;
 import lk.agritech.connect.inputshop.internal.service.ProductSearchService;
+import lk.agritech.connect.inputshop.internal.web.dto.ProductDetailsResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductFilterOptionsResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductSearchResponse;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -66,6 +68,13 @@ class ProductSearchController {
 			description = "Only the ones that have at least one product farmers can see.")
 	ProductFilterOptionsResponse filterOptions() {
 		return this.service.filterOptions();
+	}
+
+	@GetMapping("/{id}")
+	@Operation(summary = "One product of a verified dealer",
+			description = "With all photos and the shop. 404 when farmers cannot see it.")
+	ProductDetailsResponse findProduct(@PathVariable long id) {
+		return this.service.find(id);
 	}
 
 }

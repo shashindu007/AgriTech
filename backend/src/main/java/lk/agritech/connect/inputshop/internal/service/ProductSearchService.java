@@ -15,9 +15,11 @@ import lk.agritech.connect.inputshop.internal.repository.ProductSearchQueries.Ch
 import lk.agritech.connect.inputshop.internal.repository.ProductSearchQueries.FoundProduct;
 import lk.agritech.connect.inputshop.internal.web.dto.FoundProductResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.FoundProductResponse.ProductDealer;
+import lk.agritech.connect.inputshop.internal.web.dto.ProductDetailsResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductFilterOptionsResponse;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductFilterOptionsResponse.ProductChoice;
 import lk.agritech.connect.inputshop.internal.web.dto.ProductSearchResponse;
+import lk.agritech.connect.shared.error.NotFoundException;
 import lk.agritech.connect.shared.masterdata.DistrictResponse;
 import lk.agritech.connect.shared.masterdata.MasterDataService;
 import lk.agritech.connect.shared.masterdata.TranslatedNames;
@@ -43,12 +45,15 @@ public class ProductSearchService {
 
 	private final FileService files;
 
+	private final DealerShopService shops;
+
 	ProductSearchService(ProductSearchQueries products, AccountsApi accounts, MasterDataService lists,
-			FileService files) {
+			FileService files, DealerShopService shops) {
 		this.products = products;
 		this.accounts = accounts;
 		this.lists = lists;
 		this.files = files;
+		this.shops = shops;
 	}
 
 	/** One page of the products that match every filter. */
@@ -65,6 +70,26 @@ public class ProductSearchService {
 		List<FoundProduct> found = this.products.findPage(dealers.keySet(), filter, size, (long) page * size);
 		return new ProductSearchResponse(toResponses(found, dealers), page, size, totalItems,
 				(int) ((totalItems + size - 1) / size));
+	}
+
+	/**
+	 * One product with all its photos and the shop of its dealer (ATC-081).
+	 * @throws NotFoundException when farmers cannot see it, also when it is not approved
+	 * (404)
+	 */
+	@Transactional(readOnly = true)
+	public ProductDetailsResponse find(long productId) {
+		Map<Long, ApprovedDealer> dealers = visibleDealers();
+		if (dealers.isEmpty()) {
+			throw notFound();
+		}
+		FoundProduct product = this.products.find(dealers.keySet(), productId)
+			.orElseThrow(ProductSearchService::notFound);
+		List<Long> photoIds = this.products.photosOf(productId);
+		Map<Long, FileLink> links = this.files.links(photoIds);
+		List<String> photoUrls = photoIds.stream().map(links::get).filter(Objects::nonNull).map(FileLink::url).toList();
+		return new ProductDetailsResponse(toResponses(List.of(product), dealers).get(0), photoUrls,
+				product.hasShop() ? this.shops.find(product.dealerId()).shop() : null);
 	}
 
 	/** What the filters can offer now. */
@@ -110,6 +135,10 @@ public class ProductSearchService {
 							districts.computeIfAbsent(dealer.districtId(), this.lists::districtNames),
 							product.hasShop()));
 		}).toList();
+	}
+
+	private static NotFoundException notFound() {
+		return new NotFoundException("Product");
 	}
 
 	private static List<ProductChoice> toChoices(List<Choice> rows) {

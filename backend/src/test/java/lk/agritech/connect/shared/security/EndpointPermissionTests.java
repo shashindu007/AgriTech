@@ -80,6 +80,8 @@ class EndpointPermissionTests {
 		RULES.put("/api/inputshop/product-categories", Set.of("DEALER"));
 		RULES.put("GET /api/inputshop/products", Set.of("FARMER", "ADMIN"));
 		RULES.put("/api/inputshop/products/filter-options", Set.of("FARMER", "ADMIN"));
+		RULES.put("GET /api/inputshop/products/mine", Set.of("DEALER"));
+		RULES.put("GET /api/inputshop/products/*", Set.of("FARMER", "ADMIN"));
 		RULES.put("/api/inputshop/products/**", Set.of("DEALER"));
 		RULES.put("/api/inputshop/dealer-profile", Set.of("DEALER"));
 		RULES.put("/api/inputshop/orders/received/**", Set.of("DEALER"));

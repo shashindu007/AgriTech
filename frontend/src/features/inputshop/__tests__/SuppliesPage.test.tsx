@@ -109,7 +109,20 @@ describe('SuppliesPage (ATC-080)', () => {
     const product = await card('Test Spade')
     expect(product.queryByText(/Suitable for/)).not.toBeInTheDocument()
     expect(product.getByText(/Test Tools/)).toBeInTheDocument()
-    expect(product.queryByRole('link')).not.toBeInTheDocument()
+    expect(product.queryByRole('link', { name: 'Test Tools' })).not.toBeInTheDocument()
+  })
+
+  it('opens a product, and the way back keeps the filters (ATC-081)', async () => {
+    const router = await openAt('/supplies?districtId=4')
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'See the details of Test Seeds' }),
+    )
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/supplies/1'))
+    expect(await screen.findByRole('link', { name: 'Back to farm supplies' })).toHaveAttribute(
+      'href',
+      '/supplies?districtId=4',
+    )
   })
 
   it('combines all filters, from the first page, and keeps them in the address', async () => {

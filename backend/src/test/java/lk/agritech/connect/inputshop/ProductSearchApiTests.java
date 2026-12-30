@@ -247,6 +247,64 @@ class ProductSearchApiTests {
 		assertThat(this.mvc.get().uri(PATH).exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
 	}
 
+	@Test
+	void theDetailsHaveTheProductItsPhotosAndTheShop() {
+		this.jdbc.update("""
+				insert into dealer_shops (dealer_id, address, contact_phone, opening_hours)
+				values (?, '12 Test Street', '+94110000000', 'Every day')
+				""", this.colomboDealer);
+		String second = photo(this.seeds, 1);
+		String first = photo(this.seeds, 0);
+
+		MvcTestResult result = get(PATH + "/" + this.seeds, "FARMER");
+
+		assertThat(result).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+				{"product": {
+				   "name": "Test Seeds", "description": "A made-up product.", "packageSize": 1,
+				   "packageUnit": {"nameEn": "Piece"}, "priceLkr": 250.00, "stockStatus": "IN_STOCK",
+				   "suitableCrops": [{"nameEn": "Test Crop Beans"}],
+				   "dealer": {"businessName": "Test Agro", "district": {"nameEn": "Colombo"}, "hasShop": true}},
+				 "shop": {"address": "12 Test Street", "phone": "+94110000000", "openingHours": "Every day"}}
+				""");
+		List<String> photos = JsonPath.read(body(result), "$.photoUrls");
+		assertThat(photos).hasSize(2);
+		assertThat(photos.get(0)).contains(first);
+		assertThat(photos.get(1)).contains(second);
+		assertThat(result).bodyText().doesNotContain("stockQty", "TEST-1", "@example.com");
+	}
+
+	@Test
+	void withoutPhotosAndAShopTheDetailsAreStillThere() {
+		assertThat(get(PATH + "/" + this.rake, "ADMIN")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+				{"product": {"name": "Test Rake", "stockStatus": "OUT"}, "photoUrls": [], "shop": null}
+				""");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "PENDING_REVIEW", "REJECTED", "HIDDEN" })
+	void aProductThatIsNotApprovedHasNoDetails(String status) {
+		this.jdbc.update("update input_products set status = ? where id = ?", status, this.seeds);
+
+		assertThat(get(PATH + "/" + this.seeds, "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void withoutTheApprovalOfTheDealerThereAreNoDetails() {
+		this.jdbc.update("update users set status = 'SUSPENDED' where id = ?", this.colomboDealer);
+		assertThat(get(PATH + "/" + this.seeds, "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
+
+		this.jdbc.update("update verification_requests set status = 'REMOVED'");
+		assertThat(get(PATH + "/" + this.rake, "FARMER")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void onlyFarmersAndAdministratorsSeeTheDetails() {
+		for (String role : List.of("BUYER", "DEALER", "OFFICER")) {
+			assertThat(get(PATH + "/" + this.seeds, role)).hasStatus(HttpStatus.FORBIDDEN);
+		}
+		assertThat(get(PATH + "/x", "FARMER")).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
 	private MvcTestResult search(String question) {
 		return get(PATH + question, "FARMER");
 	}

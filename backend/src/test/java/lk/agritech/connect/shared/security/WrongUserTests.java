@@ -59,6 +59,8 @@ class WrongUserTests {
 			"GET /api/marketplace/listings/{id}/offers/mine",
 			// The shop of an approved dealer, as farmers see it (ATC-077)
 			"GET /api/inputshop/dealers/{id}",
+			// An approved product, as every farmer sees it (ATC-081)
+			"GET /api/inputshop/products/{id}",
 			// Open with the signature in the link (FileApiTests)
 			"GET /api/shared/files/content/{key}");
 

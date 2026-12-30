@@ -1,4 +1,4 @@
-# Products of agro-dealers (ATC-078, ATC-079, ATC-080, ATC-084)
+# Products of agro-dealers (ATC-078 to ATC-081, ATC-084)
 
 Module `inputshop`, owner Gayash. A dealer lists supplies on **My products** (`/my-products`). An administrator
 checks every product on **Dealer products** (`/admin/products`) before farmers see it.
@@ -85,6 +85,12 @@ Page **Farm supplies** (`/supplies`), opened from Home. For farmers; administrat
 - The name of the dealer leads to `/shops/{dealerId}` only when the dealer has saved a shop.
 - The filters are in the page address, so a link can be shared.
 
-## For the next stories
+## Details of a product (ATC-081)
 
-- ATC-081 shows the same products as the search: use the same rule for what farmers can see. `dealer_id` is the user ID.
+Page `/supplies/{id}`, opened from the search. `GET /api/inputshop/products/{id}` is for farmers and administrators.
+
+- It has the same product as the search, plus links to all photos and the public details of the shop (`shop` is null
+  until the dealer saves one). The number of packages is not in the answer.
+- The same rule as the search says what farmers can see. Everything else is **404**, and the answer does not say why.
+- **Safety notice:** `SafetyNotice` is on every product, whatever its category: suitability and use must follow official
+  recommendations and the product label. The text is in `inputshop.json` (`safety`). Do not hide it behind a button.

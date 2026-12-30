@@ -97,7 +97,23 @@
       "previous": "Previous",
       "next": "Next",
       "status": "Page {{page}} of {{total}}"
-    }
+    },
+    "open": "See the details",
+    "openFor": "See the details of {{name}}"
+  },
+  "supply": {
+    "back": "Back to farm supplies",
+    "loading": "Loading the product…",
+    "about": "About the product",
+    "photoAlt": "Photo {{number}} of {{name}}",
+    "noShop": "This dealer has not added an address or phone number yet.",
+    "notFoundTitle": "This product is not available",
+    "notFoundText": "It is not sold here any more, or the link is wrong. Go back to farm supplies to see other products.",
+    "loadErrorTitle": "The product could not be loaded"
+  },
+  "safety": {
+    "title": "Before you buy or use it",
+    "text": "Whether this product suits your crop, and how to use it, must follow official recommendations and the product label. Read the label first. If you are not sure, ask an agricultural officer."
   },
   "filters": {
     "button": "Filters",
