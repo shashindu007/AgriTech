@@ -81,6 +81,10 @@ services:
       MAIL_FROM: ${MAIL_FROM:-no-reply@agritech.lk}
       # The public address of the staging website: every link in an email starts with it
       WEBSITE_URL: ${WEBSITE_URL:?set WEBSITE_URL in .env, the public address of the website}
+      # Push messages (docs/adr/0009-web-push.md). Its own pair for this environment, from the password
+      # manager. Empty = no push.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       # JSON log lines for Loki (docs/monitoring/logs.md)
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       # Error tracking (docs/monitoring/sentry.md). Empty DSN = Sentry off.

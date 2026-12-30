@@ -85,6 +85,9 @@ services:
       MAIL_PORT: "1025"
       MAIL_STARTTLS: "false"
       WEBSITE_URL: http://localhost:${WEB_PORT:-3000}
+      # Push messages (docs/adr/0009-web-push.md). Empty = no push
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       # Background jobs, such as the weather alerts (docs/weather.md)
       JOBS_ENABLED: ${JOBS_ENABLED:-true}
       # Uploaded photos (docs/uploads.md): a folder the app may write to, gone with the container

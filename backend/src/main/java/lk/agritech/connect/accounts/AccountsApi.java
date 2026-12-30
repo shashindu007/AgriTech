@@ -77,6 +77,13 @@ public interface AccountsApi {
 	Set<Long> findVerified(Collection<Long> userIds, String role);
 
 	/**
+	 * Where to send an email that this user asked for (ATC-087). Only for sending: never
+	 * show the address to other users.
+	 * @return empty for a suspended or deleted account, or one without an email address
+	 */
+	Optional<EmailRecipient> findEmailRecipient(long userId);
+
+	/**
 	 * What this user lets the people they trade with see (ATC-006), for example the other
 	 * side of an order. Everything is private until the user shares it, so call it only
 	 * for someone who really trades with this user.
