@@ -21,6 +21,11 @@ A new farmer and a new buyer without any records were checked too, for the pages
 For every size we looked for: a page wider than the screen, text that is cut off or wider than its box,
 anything to tap under 44 px, and content behind the bottom menu.
 
+**Wed 30 Dec 2026, again**, on the pages of Release 2 and the ones that changed since: costs, income and
+printed summary, notifications and their settings, audit history, statistics, price alerts, my shop, my
+products and product reviews. 360, 390, 768 and 1440 px, English and Sinhala, for every role, with and
+without records, against the real backend in the containers of the browser tests.
+
 ## Result
 
 No page is wider than the screen, and the bottom menu does not cover the end of a page.
@@ -35,6 +40,8 @@ No page is wider than the screen, and the bottom menu does not cover the end of 
 | Links under the sign-in, register and password forms, and "My application" on the profile, were 17 px high | 44 px (`AccountPages.module.css`) |
 | Links on pages with nothing to show yet were 17 px high | 44 px (`components/ui/EmptyState.module.css`) |
 | "Back" links and article titles on the admin guidance pages were 21 px high | 44 px (`AdminGuidance.module.css`) |
+| On 30 Dec: in Sinhala, the round end of the green pill in the bottom menu cut the first and last letter, on every phone up to 430 px wide | a less round pill on phones (`components/ui/BottomNav.module.css`) |
+| On 30 Dec: at 400 to 429 px, two words of the administrator's bottom menu broke into two lines | the larger menu text starts at 430 px (`--text-menu` in `styles/tokens.css`) |
 
 Left as they are:
 
