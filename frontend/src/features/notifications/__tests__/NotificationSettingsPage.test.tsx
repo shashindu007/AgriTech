@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,25 +13,28 @@ const URL = '/api/notifications/preferences'
 let preferences: Preferences
 let status: number
 let saveStatus: number
+let pushKey: string | null
 let saved: PreferenceChoices[]
 
 beforeEach(() => {
   preferences = {
     items: [
-      { type: 'CROP_REMINDER', inApp: true, canSwitchOff: true, email: false },
-      { type: 'WEATHER_ALERT', inApp: false, canSwitchOff: true, email: false },
-      { type: 'PRICE_ALERT', inApp: false, canSwitchOff: true, email: false },
-      { type: 'OFFER_UPDATE', inApp: false, canSwitchOff: true, email: false },
-      { type: 'ORDER_STATUS', inApp: true, canSwitchOff: true, email: true },
-      { type: 'VERIFICATION_RESULT', inApp: true, canSwitchOff: false, email: false },
-      { type: 'MODERATION', inApp: true, canSwitchOff: false, email: false },
+      { type: 'CROP_REMINDER', inApp: true, canSwitchOff: true, email: false, push: true },
+      { type: 'WEATHER_ALERT', inApp: false, canSwitchOff: true, email: false, push: false },
+      { type: 'PRICE_ALERT', inApp: false, canSwitchOff: true, email: false, push: false },
+      { type: 'OFFER_UPDATE', inApp: false, canSwitchOff: true, email: false, push: false },
+      { type: 'ORDER_STATUS', inApp: true, canSwitchOff: true, email: true, push: true },
+      { type: 'VERIFICATION_RESULT', inApp: true, canSwitchOff: false, email: false, push: true },
+      { type: 'MODERATION', inApp: true, canSwitchOff: false, email: false, push: true },
     ],
   }
   status = 200
   saveStatus = 200
+  pushKey = null
   saved = []
   signIn('FARMER')
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (path.endsWith('/push-key')) return Response.json({ publicKey: pushKey })
     if (path !== URL) return Response.json({ items: [] }, { status: 200 })
     if (init?.method !== 'PUT') return Response.json(preferences, { status })
     const body = JSON.parse(String(init.body)) as PreferenceChoices
@@ -68,6 +71,7 @@ function renderPage() {
 }
 
 const choice = (name: string) => screen.findByRole('checkbox', { name: `${name} In the app` })
+const push = (name: string) => screen.findByRole('checkbox', { name: `${name} On my devices` })
 const email = (name: string) => screen.findByRole('checkbox', { name: `${name} By email` })
 
 describe('Notification settings (ATC-086)', () => {
@@ -165,6 +169,31 @@ describe('Notification settings (ATC-086)', () => {
     expect(await screen.findByText('Your choices are saved.')).toBeVisible()
     expect(saved[0].choices).toContainEqual({ type: 'OFFER_UPDATE', inApp: true, email: true })
     expect(saved[0].choices).toContainEqual({ type: 'ORDER_STATUS', inApp: false, email: false })
+  })
+
+  it('has a choice for messages on devices only when the server can send them (ATC-088)', async () => {
+    renderPage()
+    await choice('Orders')
+    expect(screen.queryByRole('checkbox', { name: /On my devices/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Messages on this device')).not.toBeInTheDocument()
+    cleanup()
+
+    pushKey = 'test-key'
+    renderPage()
+    expect(await push('Orders')).toBeChecked()
+    expect(await push('Offers')).toBeDisabled()
+    expect(screen.getByRole('heading', { name: 'Messages on this device' })).toBeVisible()
+
+    await userEvent.click(await push('Farm work reminders'))
+    await userEvent.click(await choice('Orders'))
+    expect(await push('Orders')).not.toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Save my choices' }))
+
+    expect(await screen.findByText('Your choices are saved.')).toBeVisible()
+    expect(saved[0].choices.filter((one) => one.push).map((one) => one.type)).toEqual([
+      'VERIFICATION_RESULT',
+      'MODERATION',
+    ])
   })
 
   it('says so when the choices were not saved, and keeps them on the screen', async () => {

@@ -1,12 +1,10 @@
 package lk.agritech.connect.notifications.internal.service;
 
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.Signature;
-import java.util.Arrays;
-import java.util.Base64;
 
 import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.util.Base64URL;
 import lk.agritech.connect.notifications.internal.domain.PushRules;
@@ -38,23 +36,29 @@ public record PushProperties(@DefaultValue("") String publicKey, @DefaultValue("
 		return StringUtils.hasText(this.publicKey);
 	}
 
+	/** Both keys, to sign with. */
+	ECKey pair() {
+		return pair(this.publicKey, this.privateKey);
+	}
+
+	private static ECKey pair(String publicKey, String privateKey) {
+		return PushKeys.read(publicKey).d(new Base64URL(privateKey)).build();
+	}
+
 	/** Signs with one key and checks with the other. */
 	private static boolean isPair(String publicKey, String privateKey) {
 		if (!PushRules.isPublicKey(publicKey)) {
 			return false;
 		}
-		byte[] point = Base64.getUrlDecoder().decode(publicKey);
+		byte[] test = publicKey.getBytes(StandardCharsets.US_ASCII);
 		try {
-			ECKey pair = new ECKey.Builder(Curve.P_256, Base64URL.encode(Arrays.copyOfRange(point, 1, 33)),
-					Base64URL.encode(Arrays.copyOfRange(point, 33, point.length)))
-				.d(new Base64URL(privateKey))
-				.build();
+			ECKey pair = pair(publicKey, privateKey);
 			Signature signature = Signature.getInstance("SHA256withECDSA");
 			signature.initSign(pair.toECPrivateKey());
-			signature.update(point);
+			signature.update(test);
 			byte[] signed = signature.sign();
 			signature.initVerify(pair.toECPublicKey());
-			signature.update(point);
+			signature.update(test);
 			return signature.verify(signed);
 		}
 		catch (JOSEException | GeneralSecurityException | RuntimeException ex) {

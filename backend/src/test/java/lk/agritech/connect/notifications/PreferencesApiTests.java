@@ -145,6 +145,19 @@ class PreferencesApiTests {
 		assertThat(emailTypes()).isEmpty();
 	}
 
+	/** Nothing arrives before the user turns on a browser (ATC-088). */
+	@Test
+	void pushIsOnUntilTheUserSwitchesItOff() {
+		assertThat(get(this.me)).bodyJson().extractingPath("$.items[*].push").asArray().containsOnly(true);
+
+		put("{\"type\": \"OFFER_UPDATE\", \"inApp\": true, \"push\": false}," + choice("ORDER_STATUS", false));
+		assertThat(typesWithoutPush()).containsExactlyInAnyOrder("OFFER_UPDATE", "ORDER_STATUS");
+
+		// An older version of the website does not know about push, so the choice stays
+		put(emailChoice("OFFER_UPDATE", true, true) + "," + choice("ORDER_STATUS", true));
+		assertThat(typesWithoutPush()).containsExactly("OFFER_UPDATE");
+	}
+
 	@Test
 	void theLinkInAnEmailStopsAllEmailsWithoutSigningIn() {
 		put(emailChoice("OFFER_UPDATE", true, true) + "," + emailChoice("ORDER_STATUS", false, true));
@@ -221,6 +234,10 @@ class PreferencesApiTests {
 
 	private List<String> emailTypes() {
 		return JsonPath.read(content(get(this.me)), "$.items[?(@.email == true)].type");
+	}
+
+	private List<String> typesWithoutPush() {
+		return JsonPath.read(content(get(this.me)), "$.items[?(@.push == false)].type");
 	}
 
 	private static String content(MvcTestResult result) {

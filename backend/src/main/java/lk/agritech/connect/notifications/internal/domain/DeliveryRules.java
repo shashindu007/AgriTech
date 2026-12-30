@@ -4,7 +4,9 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
-/** When an email that did not go out is tried again (ATC-087). */
+/**
+ * When an email (ATC-087) or a push message (ATC-088) that did not go out is tried again.
+ */
 public final class DeliveryRules {
 
 	/** News that is older than this helps nobody, for example after a long break. */
