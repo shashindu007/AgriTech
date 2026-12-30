@@ -124,7 +124,7 @@ It prints one `PASS` or `FAIL` line for each check and ends with `RESULT: OK` or
 - all migrations worked, and `agritech_app` cannot create tables or change the audit history
 
 It expects the files of the environment in `/opt/agritech/staging` or `/opt/agritech/production`
-(`compose.yaml` and `.env`). It does not check Caddy, HTTPS, the firewall, backups, email or Cloudflare R2.
+(`compose.yaml` and `.env`), see [the runbook](../docs/runbook/server-setup.md). It does not check Caddy, HTTPS, the firewall, backups, email or Cloudflare R2.
 
 ### Rehearsal on an ARM computer
 
