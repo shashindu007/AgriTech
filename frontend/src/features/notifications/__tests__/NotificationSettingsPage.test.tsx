@@ -18,12 +18,13 @@ let saved: PreferenceChoices[]
 beforeEach(() => {
   preferences = {
     items: [
-      { type: 'CROP_REMINDER', inApp: true, canSwitchOff: true },
-      { type: 'WEATHER_ALERT', inApp: false, canSwitchOff: true },
-      { type: 'PRICE_ALERT', inApp: false, canSwitchOff: true },
-      { type: 'OFFER_UPDATE', inApp: false, canSwitchOff: true },
-      { type: 'ORDER_STATUS', inApp: true, canSwitchOff: true },
-      { type: 'MODERATION', inApp: true, canSwitchOff: false },
+      { type: 'CROP_REMINDER', inApp: true, canSwitchOff: true, email: false },
+      { type: 'WEATHER_ALERT', inApp: false, canSwitchOff: true, email: false },
+      { type: 'PRICE_ALERT', inApp: false, canSwitchOff: true, email: false },
+      { type: 'OFFER_UPDATE', inApp: false, canSwitchOff: true, email: false },
+      { type: 'ORDER_STATUS', inApp: true, canSwitchOff: true, email: true },
+      { type: 'VERIFICATION_RESULT', inApp: true, canSwitchOff: false, email: false },
+      { type: 'MODERATION', inApp: true, canSwitchOff: false, email: false },
     ],
   }
   status = 200
@@ -35,7 +36,7 @@ beforeEach(() => {
     if (init?.method !== 'PUT') return Response.json(preferences, { status })
     const body = JSON.parse(String(init.body)) as PreferenceChoices
     saved.push(body)
-    preferences = { items: body.choices }
+    preferences = { items: body.choices as Preferences['items'] }
     return Response.json(preferences, { status: saveStatus })
   })
 })
@@ -45,7 +46,12 @@ afterEach(() => {
 })
 
 function signIn(role: 'FARMER' | 'BUYER' | 'OFFICER') {
-  useSessionStore.getState().signIn('token-1', { id: 1, fullName: 'Test Person', roles: [role] })
+  useSessionStore.getState().signIn('token-1', {
+    id: 1,
+    fullName: 'Test Person',
+    email: 'test.person@example.com',
+    roles: [role],
+  })
 }
 
 function renderPage() {
@@ -61,7 +67,8 @@ function renderPage() {
   return router
 }
 
-const choice = (name: string) => screen.findByRole('checkbox', { name })
+const choice = (name: string) => screen.findByRole('checkbox', { name: `${name} In the app` })
+const email = (name: string) => screen.findByRole('checkbox', { name: `${name} By email` })
 
 describe('Notification settings (ATC-086)', () => {
   it('shows the saved choices, and says what each one is', async () => {
@@ -86,11 +93,13 @@ describe('Notification settings (ATC-086)', () => {
     expect(saved).toEqual([
       {
         choices: [
-          { type: 'CROP_REMINDER', inApp: false },
-          { type: 'WEATHER_ALERT', inApp: false },
-          { type: 'PRICE_ALERT', inApp: false },
-          { type: 'OFFER_UPDATE', inApp: true },
-          { type: 'ORDER_STATUS', inApp: true },
+          { type: 'CROP_REMINDER', inApp: false, email: false },
+          { type: 'WEATHER_ALERT', inApp: false, email: false },
+          { type: 'PRICE_ALERT', inApp: false, email: false },
+          { type: 'OFFER_UPDATE', inApp: true, email: false },
+          { type: 'ORDER_STATUS', inApp: true, email: true },
+          { type: 'VERIFICATION_RESULT', inApp: true, email: false },
+          { type: 'MODERATION', inApp: true, email: false },
         ],
       },
     ])
@@ -106,19 +115,56 @@ describe('Notification settings (ATC-086)', () => {
     renderPage()
 
     expect(await choice('Offers')).toBeVisible()
-    expect(screen.queryByRole('checkbox', { name: 'Farm work reminders' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Weather alerts' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Price alerts' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Farm work reminders/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Weather alerts/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Price alerts/ })).not.toBeInTheDocument()
   })
 
-  it('shows news about the account without a choice', async () => {
+  it('has only the email choice for news about the account', async () => {
     signIn('OFFICER')
     renderPage()
 
-    expect(await screen.findByText('Your verification')).toBeVisible()
-    expect(screen.getByText('Messages from an administrator')).toBeVisible()
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Save my choices' })).not.toBeInTheDocument()
+    expect(await email('Your verification')).not.toBeChecked()
+    expect(await email('Messages from an administrator')).toBeEnabled()
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    expect(screen.getAllByText('Always in the app')).toHaveLength(2)
+  })
+
+  it('sends emails only after the user switched them on, and says where to', async () => {
+    renderPage()
+
+    expect(await email('Farm work reminders')).not.toBeChecked()
+    expect(await email('Orders')).toBeChecked()
+    expect(screen.getByText(/Emails go to test\.person@example\.com/)).toBeVisible()
+    expect(screen.getByText(/There is a limit on emails for each day/)).toBeVisible()
+
+    await userEvent.click(await email('Farm work reminders'))
+    await userEvent.click(await email('Messages from an administrator'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save my choices' }))
+
+    expect(await screen.findByText('Your choices are saved.')).toBeVisible()
+    expect(saved[0].choices.filter((one) => one.email).map((one) => one.type)).toEqual([
+      'CROP_REMINDER',
+      'ORDER_STATUS',
+      'MODERATION',
+    ])
+  })
+
+  it('has no email for news that is off in the app', async () => {
+    renderPage()
+
+    expect(await email('Offers')).toBeDisabled()
+    await userEvent.click(await choice('Orders'))
+    expect(await email('Orders')).toBeDisabled()
+    expect(await email('Orders')).not.toBeChecked()
+
+    await userEvent.click(await choice('Offers'))
+    await userEvent.click(await email('Offers'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save my choices' }))
+
+    expect(await screen.findByText('Your choices are saved.')).toBeVisible()
+    expect(saved[0].choices).toContainEqual({ type: 'OFFER_UPDATE', inApp: true, email: true })
+    expect(saved[0].choices).toContainEqual({ type: 'ORDER_STATUS', inApp: false, email: false })
   })
 
   it('says so when the choices were not saved, and keeps them on the screen', async () => {

@@ -53,7 +53,7 @@ content type `application/problem+json`). It is built in `shared/error`.
 
 - `code` says what went wrong. The website uses it to pick the message in the user's language.
   Codes are listed in `shared/error/ErrorCode.java` and never change once used:
-  `VALIDATION_FAILED`, `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`,
+  `VALIDATION_FAILED`, `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `ACCOUNT_SUSPENDED`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`,
   `CONFLICT`, `CROP_FINISHED`, `PLOT_REMOVED`, `FILE_TOO_LARGE`, `FILE_TYPE_NOT_ALLOWED`,
   `FILE_UNREADABLE`, `OFFER_EXISTS`, `OFFER_CHANGED`, `OFFER_CLOSED`, `ORDER_CHANGED`, `OWN_LISTING`,
   `REPORT_EXISTS`, `TOO_MANY_REQUESTS`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
@@ -80,5 +80,8 @@ added, its handlers must build the same format with `ApiProblem.of(ErrorCode.UNA
 - The OpenAPI description is generated from the code by springdoc 3.x.
 - Frontend TypeScript types are generated from it into `frontend/src/api/generated/`.
   Never write or edit these types by hand. The build generates them again, so they are not committed.
-- Give every endpoint a short summary and the right tag (the module name), so the docs stay readable.
+- Give every endpoint a short summary of its own and the right tag (the module name), so the docs stay
+  readable. `OpenApiDocsTests` checks this.
+- The error format, and which endpoints need a sign-in, are added for you in
+  `shared/config/OpenApiConfig.java`. The second comes from `@PreAuthorize`.
 - Changing an API, its generated types and the screen that uses it happens in the same pull request.

@@ -1,11 +1,12 @@
 package lk.agritech.connect.accounts;
 
 import java.time.Duration;
-import java.util.Set;
 
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import lk.agritech.connect.IntegrationTest;
+import lk.agritech.connect.shared.limit.LimitCounts;
+import lk.agritech.connect.shared.limit.RateLimiter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,9 @@ class SignInApiTests {
 	@Autowired
 	private StringRedisTemplate redis;
 
+	@Autowired
+	private RateLimiter limiter;
+
 	@BeforeEach
 	void createTheFarmer() {
 		cleanUp();
@@ -61,8 +65,7 @@ class SignInApiTests {
 		this.jdbc.update("delete from farmer_profiles");
 		this.jdbc.update("delete from user_roles");
 		this.jdbc.update("delete from users");
-		Set<String> counts = this.redis.keys("accounts:sign-in:*");
-		this.redis.delete(counts);
+		LimitCounts.clear(this.limiter, this.redis, "sign-in");
 	}
 
 	@Test
@@ -135,7 +138,7 @@ class SignInApiTests {
 		assertWrongDetails(signIn("nobody@example.com", PASSWORD));
 		assertThat(signInFrom("203.0.113.7", EMAIL, PASSWORD)).hasStatusOk();
 		// The counts are in Valkey, without the email address
-		assertThat(this.redis.keys("accounts:sign-in:*")).isNotEmpty().noneMatch((key) -> key.contains("@"));
+		assertThat(this.redis.keys("limits:v1:sign-in*")).isNotEmpty().noneMatch((key) -> key.contains("@"));
 	}
 
 	@Test

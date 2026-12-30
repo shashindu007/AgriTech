@@ -2,11 +2,12 @@ package lk.agritech.connect.notifications.internal.service;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 import lk.agritech.connect.notifications.NotificationType;
 import lk.agritech.connect.notifications.internal.domain.PreferenceRules;
 import lk.agritech.connect.notifications.internal.repository.PreferenceQueries;
+import lk.agritech.connect.notifications.internal.repository.PreferenceQueries.SavedChoice;
 import lk.agritech.connect.notifications.internal.web.dto.PreferencesResponse;
 import lk.agritech.connect.notifications.internal.web.dto.PreferencesResponse.PreferenceResponse;
 import lk.agritech.connect.notifications.internal.web.dto.SavePreferencesRequest;
@@ -18,12 +19,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Which notifications a user wants (ATC-086). Everything is on until the user switches it
- * off. {@link NotificationService#send} asks here, so no other module has to know about
- * it.
+ * Which notifications a user wants (ATC-086). Everything is on in the app until the user
+ * switches it off, and off for email until the user switches it on (ATC-087).
+ * {@link NotificationService#send} asks here, so no other module has to know about it.
  */
 @Service
 public class PreferenceService {
+
+	/** On in the app, off for email. */
+	private static final SavedChoice NO_CHOICE = new SavedChoice(true, false);
 
 	private final PreferenceQueries preferences;
 
@@ -34,10 +38,12 @@ public class PreferenceService {
 	/** Every type, with the choice of this user. */
 	@Transactional(readOnly = true)
 	public PreferencesResponse get(long userId) {
-		Set<NotificationType> switchedOff = this.preferences.findSwitchedOff(userId);
+		Map<NotificationType, SavedChoice> saved = this.preferences.findAll(userId);
 		return new PreferencesResponse(Arrays.stream(NotificationType.values()).map((type) -> {
+			SavedChoice choice = saved.getOrDefault(type, NO_CHOICE);
 			boolean canSwitchOff = PreferenceRules.canSwitchOff(type);
-			return new PreferenceResponse(type, !canSwitchOff || !switchedOff.contains(type), canSwitchOff);
+			boolean inApp = !canSwitchOff || choice.inApp();
+			return new PreferenceResponse(type, inApp, canSwitchOff, inApp && choice.email());
 		}).toList());
 	}
 
@@ -58,14 +64,28 @@ public class PreferenceService {
 			throw new InvalidInputException(refused);
 		}
 		for (Choice choice : request.choices()) {
-			this.preferences.save(userId, choice.type(), choice.inApp());
+			this.preferences.save(userId, choice.type(), choice.inApp(), choice.email());
 		}
 		return get(userId);
 	}
 
 	/** Whether this user wants to be told about this type. */
 	boolean wants(long userId, NotificationType type) {
-		return !PreferenceRules.canSwitchOff(type) || !this.preferences.isSwitchedOff(userId, type);
+		return !PreferenceRules.canSwitchOff(type) || this.preferences.find(userId, type).orElse(NO_CHOICE).inApp();
+	}
+
+	/**
+	 * Whether this user also wants an email about this type (ATC-087). An email is a copy
+	 * of what is in the app, so there is none for a type that is off there.
+	 */
+	boolean wantsEmail(long userId, NotificationType type) {
+		SavedChoice choice = this.preferences.find(userId, type).orElse(NO_CHOICE);
+		return choice.email() && (choice.inApp() || !PreferenceRules.canSwitchOff(type));
+	}
+
+	/** Switches off every email of this user; the app stays as it is. */
+	void stopEmails(long userId) {
+		this.preferences.stopEmails(userId);
 	}
 
 }

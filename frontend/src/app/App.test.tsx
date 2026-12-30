@@ -70,7 +70,7 @@ describe('Who may see what (ATC-009)', () => {
   it.each([
     ['FARMER', ['Home', 'My farm', 'Market', 'Prices', 'Weather', 'Guidance']],
     ['BUYER', ['Home', 'Market', 'Prices']],
-    ['DEALER', ['Home', 'My shop']],
+    ['DEALER', ['Home', 'My shop', 'My products']],
     ['OFFICER', ['Home', 'Guidance']],
     ['ADMIN', ['Home', 'Market', 'Prices', 'Weather', 'Guidance', 'Admin']],
   ])('%s sees only the menus of that role', async (role, menu) => {
@@ -124,6 +124,7 @@ describe('Who may see what (ATC-009)', () => {
     ['/admin/guidance/new', ['ADMIN']],
     ['/admin/announcements', ['ADMIN']],
     ['/admin/statistics', ['ADMIN']],
+    ['/my-products', ['DEALER']],
     ['/announcements', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/profile', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
     ['/notifications', ['FARMER', 'BUYER', 'DEALER', 'OFFICER', 'ADMIN']],
@@ -279,6 +280,7 @@ describe('App layout and pages', () => {
     ['FARMER', '/farm/income'],
     ['FARMER', '/notifications'],
     ['DEALER', '/application'],
+    ['DEALER', '/my-products'],
   ])('has no accessibility mistakes (%s, %s)', async (role, path) => {
     signInAs(role)
     await renderAt(path)

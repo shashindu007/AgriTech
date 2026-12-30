@@ -6,6 +6,7 @@ import lk.agritech.connect.notifications.NewNotification;
 import lk.agritech.connect.notifications.NotificationType;
 import lk.agritech.connect.notifications.NotificationsApi;
 import lk.agritech.connect.notifications.SendResult;
+import lk.agritech.connect.notifications.internal.repository.DeliveryQueries;
 import lk.agritech.connect.notifications.internal.repository.NotificationQueries;
 import lk.agritech.connect.notifications.internal.web.dto.NotificationListResponse;
 import lk.agritech.connect.notifications.internal.web.dto.NotificationResponse;
@@ -24,8 +25,11 @@ public class NotificationService implements NotificationsApi {
 
 	private final PreferenceService preferences;
 
-	NotificationService(NotificationQueries notifications, PreferenceService preferences) {
+	private final DeliveryQueries deliveries;
+
+	NotificationService(NotificationQueries notifications, PreferenceService preferences, DeliveryQueries deliveries) {
 		this.notifications = notifications;
+		this.deliveries = deliveries;
 		this.preferences = preferences;
 	}
 
@@ -35,7 +39,14 @@ public class NotificationService implements NotificationsApi {
 		if (!this.preferences.wants(notification.userId(), notification.type())) {
 			return SendResult.SWITCHED_OFF;
 		}
-		return this.notifications.insert(notification) ? SendResult.SENT : SendResult.ALREADY_SENT;
+		Long id = this.notifications.insert(notification).orElse(null);
+		if (id == null) {
+			return SendResult.ALREADY_SENT;
+		}
+		if (this.preferences.wantsEmail(notification.userId(), notification.type())) {
+			this.deliveries.addEmail(id);
+		}
+		return SendResult.SENT;
 	}
 
 	@Override

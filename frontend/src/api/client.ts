@@ -87,7 +87,8 @@ function refresh(): Promise<Refresh> {
     const session = useSessionStore.getState()
     try {
       const response = await fetch(REFRESH_URL, { method: 'POST', credentials: 'include' })
-      if (response.status >= 500) {
+      // Too many requests (429) is no answer either: the session is still there
+      if (response.status >= 500 || response.status === 429) {
         reportUnreachable()
         return 'unreachable'
       }

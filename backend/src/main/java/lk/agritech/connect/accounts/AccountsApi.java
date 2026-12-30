@@ -72,9 +72,17 @@ public interface AccountsApi {
 	/**
 	 * Which of these users are verified in this role now. Only this says whether a badge
 	 * is shown.
-	 * @param role a role name, {@code FARMER} for a seller or {@code BUYER}
+	 * @param role a role name: {@code FARMER} for a seller, {@code BUYER} or
+	 * {@code DEALER}
 	 */
 	Set<Long> findVerified(Collection<Long> userIds, String role);
+
+	/**
+	 * Where to send an email that this user asked for (ATC-087). Only for sending: never
+	 * show the address to other users.
+	 * @return empty for a suspended or deleted account, or one without an email address
+	 */
+	Optional<EmailRecipient> findEmailRecipient(long userId);
 
 	/**
 	 * What this user lets the people they trade with see (ATC-006), for example the other

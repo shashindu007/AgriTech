@@ -1,0 +1,86 @@
+{
+  "page": {
+    "title": "My products",
+    "intro": "Seeds, fertilizer, tools and other supplies you sell to farmers.",
+    "add": "Add a product",
+    "loading": "Loading your products…",
+    "emptyTitle": "You have no products yet",
+    "emptyText": "Add your first product. An administrator checks it before farmers see it.",
+    "noAccessTitle": "This page is for agro-dealers",
+    "noAccessText": "Sign in with a dealer account to add products.",
+    "loadErrorTitle": "Your products could not be loaded",
+    "loadErrorText": "Check your internet connection and try again.",
+    "retry": "Try again",
+    "saved": "Your product is saved."
+  },
+  "form": {
+    "newTitle": "New product",
+    "editTitle": "Change the product",
+    "loading": "Loading the form…",
+    "listsError": "The categories or units could not be loaded. Check your internet connection and try again.",
+    "review": "An administrator checks the product before farmers see it.",
+    "reviewAgain": "You can change the price and stock at any time. After any other change, an administrator checks the product again before farmers see it.",
+    "category": "Category",
+    "choose": "Choose…",
+    "name": "Name of the product",
+    "brand": "Brand (optional)",
+    "packageSize": "Package size",
+    "packageSizeHint": "How much is in one package, for example 50.",
+    "packageUnit": "Unit of the package",
+    "price": "Price for one package (Rs)",
+    "stockStatus": "Stock",
+    "stockQty": "Packages in stock",
+    "description": "Description",
+    "descriptionHint": "Write only what is on the product label. At most 2000 characters.",
+    "photos": "Photos of the product (up to 3, optional)",
+    "save": "Save product",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "stock": {
+    "IN_STOCK": "In stock",
+    "LOW": "Low stock",
+    "OUT": "Out of stock"
+  },
+  "status": {
+    "PENDING_REVIEW": "Pending review",
+    "ACTIVE": "Approved",
+    "REJECTED": "Not approved",
+    "HIDDEN": "Hidden"
+  },
+  "statusText": {
+    "PENDING_REVIEW": "Farmers cannot see it yet. An administrator has to approve it.",
+    "ACTIVE": "An administrator approved this product.",
+    "REJECTED": "Farmers cannot see it. Change it to send it for review again.",
+    "HIDDEN": "An administrator hid this product, so farmers cannot see it."
+  },
+  "card": {
+    "package": "Package",
+    "price": "Price for one package",
+    "stock": "Stock",
+    "stockWithCount": "{{stock}} ({{quantity}})",
+    "photoAlt": "Photo {{number}} of {{name}}",
+    "edit": "Change",
+    "editFor": "Change {{name}}"
+  },
+  "errors": {
+    "categoryRequired": "Choose a category.",
+    "nameRequired": "Enter the name of the product.",
+    "tooLong": "This text is too long. Make it shorter.",
+    "descriptionRequired": "Write a few words about the product.",
+    "sizeRequired": "Enter the package size.",
+    "sizeInvalid": "Enter a number above 0, with up to 3 decimals.",
+    "wholePieces": "Enter a whole number of pieces.",
+    "unitRequired": "Choose the unit of the package.",
+    "priceRequired": "Enter the price.",
+    "priceInvalid": "Enter an amount above 0, with up to 2 decimals.",
+    "stockInvalid": "Enter a whole number from 1 to 1,000,000, or choose “Out of stock”."
+  },
+  "problem": {
+    "checkFields": "The product was not saved. Check the fields and photos and try again.",
+    "notVerified": "Only verified dealers can list products. Look at your application.",
+    "notFound": "This product is no longer there. Load the page again.",
+    "changed": "This product was changed in the meantime. Close the form, look at it again, then change it.",
+    "saveFailed": "The product could not be saved. Check your internet connection and try again."
+  }
+}

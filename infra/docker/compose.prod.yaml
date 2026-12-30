@@ -60,6 +60,8 @@ services:
       VALKEY_PORT: "6379"
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env, at least 32 characters}
+      # The list of all endpoints is only for us (docs/security.md)
+      API_DOCS_ENABLED: "false"
       # Background jobs, such as the weather alerts (docs/weather.md)
       JOBS_ENABLED: "true"
       # Weather forecast (docs/weather.md). Set both in .env only for a paid Open-Meteo plan.
@@ -81,6 +83,10 @@ services:
       MAIL_FROM: ${MAIL_FROM:-no-reply@agritech.lk}
       # The public address of the production website: every link in an email starts with it
       WEBSITE_URL: ${WEBSITE_URL:?set WEBSITE_URL in .env, the public address of the website}
+      # Push messages (docs/adr/0009-web-push.md). Its own pair for this environment, from the password
+      # manager. Empty = no push.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       # JSON log lines for Loki (docs/monitoring/logs.md)
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       # Error tracking (docs/monitoring/sentry.md). Empty DSN = Sentry off.

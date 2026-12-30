@@ -52,6 +52,7 @@ Optional<FileLink> link = this.files.link(photoId);
 - Listing photos (ATC-055): at most 3. Buyers get links only for a listing that is for sale.
 - Crop photos (ATC-023): only the farmer sees them, so the website shows them with `StoredPhoto`. See
   [crop-photos.md](crop-photos.md).
+- Product photos (ATC-078): at most 3, with `PRODUCT_PHOTO`. See [dealer-products.md](dealer-products.md).
 - Send the link in your response. Never save or log it.
 - `GET /api/shared/files/{id}` is only for the owner and administrators. A public page, such as the market, gets its
   links from its own module.
