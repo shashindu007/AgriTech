@@ -1,0 +1,186 @@
+# Rehearsal of the server (docs/adr/0008-hosting.md): starts the staging and the production Compose files
+# on an ARM computer, like the Oracle server, with made-up secrets and an empty database.
+#
+# Runs on pull requests that change the server files. By hand (Actions > Server rehearsal > Run workflow) it
+# can also try an image that CI pushed, for example a release: write its tag.
+# It never touches a real server, bucket, mailbox or weather service.
+name: Server rehearsal
+
+on:
+  push:
+    branches: [chore/arm-rehearsal]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infra/docker/compose.prod.yaml'
+      - 'infra/docker/compose.staging.yaml'
+      - 'infra/docker/postgres/**'
+      - 'infra/scripts/check-server.sh'
+      - 'backend/Dockerfile'
+      - '.github/workflows/server-rehearsal.yml'
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Tag of a pushed backend image (v1.0.0 or sha-1a2b3c4). Empty: build it from this branch.'
+        required: false
+        default: ''
+
+concurrency:
+  group: server-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/shashindu007/agritech-backend
+
+jobs:
+  rehearsal:
+    name: Rehearsal (${{ matrix.environment }})
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash # stops also when a command before a "|" fails
+    permissions:
+      contents: read
+      packages: read # only for an image that CI pushed
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - environment: staging
+            file: compose.staging.yaml
+            port: 8081
+          - environment: production
+            file: compose.prod.yaml
+            port: 8080
+    env:
+      ENVIRONMENT: ${{ matrix.environment }}
+      COMPOSE_PROJECT_DIR: /opt/agritech/${{ matrix.environment }}
+      BACKEND: http://127.0.0.1:${{ matrix.port }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The same folders as on the server
+      - name: Set up the server folders
+        env:
+          FILE: ${{ matrix.file }}
+          PORT: ${{ matrix.port }}
+        run: |
+          test "$(uname -m)" = aarch64
+          sudo install -d -m 755 /opt/agritech/postgres-init
+          sudo install -m 755 infra/docker/postgres/init/* /opt/agritech/postgres-init/
+          sudo install -d -o "$USER" -m 750 "$COMPOSE_PROJECT_DIR"
+          install -m 640 "infra/docker/$FILE" "$COMPOSE_PROJECT_DIR/compose.yaml"
+          # Every password is new and lives as long as this job. ".invalid" names never exist.
+          (umask 077 && cat > "$COMPOSE_PROJECT_DIR/.env") <<END
+          BACKEND_PORT=$PORT
+          POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          AGRITECH_MIGRATOR_PASSWORD=$(openssl rand -hex 24)
+          AGRITECH_APP_PASSWORD=$(openssl rand -hex 24)
+          VALKEY_PASSWORD=$(openssl rand -hex 24)
+          JWT_SECRET=$(openssl rand -hex 32)
+          FILES_R2_BUCKET=rehearsal
+          FILES_R2_ENDPOINT=https://r2.invalid
+          FILES_R2_ACCESS_KEY_ID=rehearsal
+          FILES_R2_SECRET_ACCESS_KEY=rehearsal
+          MAIL_HOST=mail.invalid
+          WEBSITE_URL=https://website.invalid
+          OPEN_METEO_URL=https://weather.invalid
+          END
+
+      - name: Log in to GHCR
+        if: inputs.image_tag != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Get the backend image
+        env:
+          TAG: ${{ inputs.image_tag }}
+        run: |
+          if [ -n "$TAG" ]; then
+            docker pull "$IMAGE:$TAG"
+          else
+            TAG=rehearsal
+            docker build -t "$IMAGE:$TAG" backend
+          fi
+          echo "BACKEND_TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Start everything with an empty database
+        working-directory: ${{ env.COMPOSE_PROJECT_DIR }}
+        run: |
+          docker compose pull postgres valkey
+          SECONDS=0
+          docker compose up -d --wait --wait-timeout 300
+          echo "START_SECONDS=$SECONDS" >> "$GITHUB_ENV"
+
+      - name: Check the server
+        run: infra/scripts/check-server.sh "$ENVIRONMENT"
+
+      - name: Use the app as a made-up farmer
+        run: |
+          PASSWORD="a1$(openssl rand -hex 12)"
+          echo "::add-mask::$PASSWORD"
+          echo "PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+          post() { curl -sS --fail-with-body -m 30 -H 'Content-Type: application/json' "$@"; }
+          post "$BACKEND/api/accounts/register" -o /dev/null -d "{\"fullName\": \"Test Farmer\",
+            \"email\": \"test.farmer@example.com\", \"password\": \"$PASSWORD\", \"districtId\": 4}"
+          TOKEN="$(post "$BACKEND/api/accounts/sign-in" \
+            -d "{\"email\": \"test.farmer@example.com\", \"password\": \"$PASSWORD\"}" | jq -r .accessToken)"
+          echo "::add-mask::$TOKEN"
+          post "$BACKEND/api/farms/farms" -o /dev/null -H "Authorization: Bearer $TOKEN" \
+            -d '{"name": "Test Farm", "districtId": 4}'
+          echo "The farmer signed in and saved a farm."
+
+      # A deploy makes new containers. A reboot stops Docker, and "restart: unless-stopped" must start all again.
+      - name: Restart like a deploy, then like a reboot
+        run: |
+          cd "$COMPOSE_PROJECT_DIR"
+          docker compose down
+          docker compose up -d --wait --wait-timeout 300
+          sudo systemctl restart docker
+          for _ in $(seq 60); do
+            if [ "$(curl -s -o /dev/null -m 5 -w '%{http_code}' "$BACKEND/health")" = 200 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::The app did not start by itself after Docker started again."
+          exit 1
+
+      - name: The data is still there
+        run: |
+          TOKEN="$(curl -sS --fail-with-body -m 30 -H 'Content-Type: application/json' "$BACKEND/api/accounts/sign-in" \
+            -d "{\"email\": \"test.farmer@example.com\", \"password\": \"$PASSWORD\"}" | jq -r .accessToken)"
+          echo "::add-mask::$TOKEN"
+          curl -sS --fail-with-body -m 30 -H "Authorization: Bearer $TOKEN" "$BACKEND/api/farms/farms" \
+            | jq -e 'any(.. | objects; .name? == "Test Farm")'
+
+      - name: Check the server again
+        run: |
+          # The health checks need a moment after the restart
+          docker compose --project-directory "$COMPOSE_PROJECT_DIR" up -d --wait --wait-timeout 120
+          infra/scripts/check-server.sh "$ENVIRONMENT" | tee "$RUNNER_TEMP/checks.txt"
+
+      - name: Show the result
+        if: always()
+        run: |
+          {
+            echo "### Server rehearsal: $ENVIRONMENT"
+            echo
+            echo "First start with an empty database: ${START_SECONDS:-not finished} seconds"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/checks.txt" 2>/dev/null || true
+            echo
+            docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}'
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Logs
+        if: failure()
+        working-directory: ${{ env.COMPOSE_PROJECT_DIR }}
+        run: docker compose logs --no-log-prefix --tail 150
