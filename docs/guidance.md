@@ -21,8 +21,8 @@ Farmers see only `PUBLISHED` articles.
 `DRAFT` → `IN_REVIEW` → `PUBLISHED` → `ARCHIVED`. "Send back" makes it a `DRAFT` again, with the reason.
 The source is needed before a draft is sent for review.
 
-The officer who wrote it gets a notification when it is published or sent back. Administrators get none:
-new advice is in Manage guidance, under "In review".
+The officer who wrote it gets a notification when it is published or sent back, and can switch this off in
+`/notifications/settings`. Administrators get none: new advice is in Manage guidance, under "In review".
 
 ## Endpoints
 
