@@ -9,6 +9,7 @@ import java.util.Set;
 
 import lk.agritech.connect.accounts.AccountsApi;
 import lk.agritech.connect.accounts.ApprovedDealer;
+import lk.agritech.connect.accounts.EmailRecipient;
 import lk.agritech.connect.accounts.SharedContact;
 import lk.agritech.connect.accounts.VerificationRequest;
 import lk.agritech.connect.accounts.events.VerificationDecided;
@@ -88,6 +89,14 @@ class VerificationService implements AccountsApi {
 	@Transactional(readOnly = true)
 	public List<VerificationRequest> findOpenVerifications(Collection<String> roles, int limit, long offset) {
 		return roles.isEmpty() ? List.of() : this.verifications.open(roles, limit, offset);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<EmailRecipient> findEmailRecipient(long userId) {
+		return this.users.findById(userId)
+			.filter((user) -> user.active() && user.email() != null)
+			.map((user) -> new EmailRecipient(user.email(), user.preferredLanguage()));
 	}
 
 	@Override
