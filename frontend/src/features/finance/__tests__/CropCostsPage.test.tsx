@@ -55,6 +55,8 @@ function json(status: number, body?: unknown): Response {
 let answer: () => Response
 
 beforeEach(() => {
+  // Dates show the year when it is not this year, so "today" is fixed
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T06:00:00Z') })
   answer = () => json(200, [beans, oldChilli])
   vi.stubGlobal('fetch', async (path: string) =>
     String(path) === '/api/finance/cycles' ? answer() : json(404, { status: 404 }),
@@ -62,6 +64,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   usePreferencesStore.getState().setLanguage('en')
 })

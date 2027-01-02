@@ -51,6 +51,8 @@ beforeAll(async () => {
 }, 30_000)
 
 beforeEach(() => {
+  // Dates show the year when it is not this year, so "today" is fixed
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T06:00:00Z') })
   trendMock = vi.fn()
   vi.stubGlobal('fetch', async (path: string) =>
     String(path).includes('/filter-options')
