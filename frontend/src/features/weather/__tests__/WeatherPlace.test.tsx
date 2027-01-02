@@ -34,6 +34,8 @@ let farmsMock: Mock
 const warningCalls: string[] = []
 
 beforeEach(() => {
+  // Dates show the year when it is not this year, so "today" is fixed
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-29T06:00:00Z') })
   plots = [plot(7, 1, 'Plot 1'), plot(8, 1, 'Plot 2'), plot(9, 2, 'Plot 1')]
   warningCalls.length = 0
   farmsMock = vi.fn(async () => json(200, farms))
@@ -53,6 +55,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   useSessionStore.getState().clear()
   vi.unstubAllGlobals()
 })

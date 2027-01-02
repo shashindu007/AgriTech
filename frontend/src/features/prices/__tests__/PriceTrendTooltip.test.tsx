@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TrendTooltip } from '../components/PriceTrendChart'
 import type { ChartPoint } from '../components/trendChartData'
 
@@ -25,6 +25,15 @@ function renderTooltip(active: boolean, chartPoint?: ChartPoint) {
     />,
   )
 }
+
+beforeEach(() => {
+  // Dates show the year when it is not this year, so "today" is fixed
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T06:00:00Z') })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('Price trend tooltip', () => {
   it('shows the date, the average and the range of the report', () => {
