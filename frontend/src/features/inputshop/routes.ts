@@ -18,3 +18,8 @@ export const dealerRoutes: RouteObject[] = [
 export const shopRoutes: RouteObject[] = [
   { path: 'shops/:dealerId', lazy: lazyPage(() => import('./pages/ShopPage'), 'ShopPage') },
 ]
+
+/** The search of farm supplies (ATC-080); app/router.tsx lets farmers and administrators in. */
+export const supplyRoutes: RouteObject[] = [
+  { path: 'supplies', lazy: lazyPage(() => import('./pages/SuppliesPage'), 'SuppliesPage') },
+]

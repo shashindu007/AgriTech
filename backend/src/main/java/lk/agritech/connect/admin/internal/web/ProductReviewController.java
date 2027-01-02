@@ -54,11 +54,12 @@ class ProductReviewController {
 	@PostMapping("/{id}/approve")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Approve a dealer product",
-			description = "Farmers may see it then, and the dealer is told. 404 when there is no such product; 409 "
-					+ "when it does not wait any more, the dealer changed it meanwhile, or it is my own.")
+			description = "Farmers may see it then, with the crops I checked, and the dealer is told. 404 when there "
+					+ "is no such product; 409 when it does not wait any more, the dealer changed it meanwhile, or it "
+					+ "is my own.")
 	void approve(@PathVariable long id, @Valid @RequestBody ApproveProductRequest request,
 			@AuthenticationPrincipal Jwt user) {
-		this.products.approve(id, request.version(), userId(user));
+		this.products.approve(id, request.version(), userId(user), request.verifiedCrops());
 	}
 
 	@PostMapping("/{id}/reject")

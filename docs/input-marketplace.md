@@ -22,5 +22,5 @@ words and the place on the map. Everybody who is signed in sees it at `/shops/{d
 ## For the next stories
 
 - A product (ATC-078) belongs to `users.id` of the dealer, the same ID as in `/shops/{dealerId}`.
-- A search result (ATC-079) shows only products of dealers that `findApprovedDealer` knows, and links to
-  `/shops/{dealerId}`.
+- The search of farm supplies (ATC-080) is in [dealer-products.md](dealer-products.md#search-for-farmers-atc-080). It shows
+  only products of dealers that `findApprovedDealers` knows, and links to `/shops/{dealerId}`.

@@ -1,4 +1,4 @@
-# Products of agro-dealers (ATC-078, ATC-084)
+# Products of agro-dealers (ATC-078, ATC-080, ATC-084)
 
 Module `inputshop`, owner Gayash. A dealer lists supplies on **My products** (`/my-products`). An administrator
 checks every product on **Dealer products** (`/admin/products`) before farmers see it.
@@ -34,7 +34,7 @@ checks every product on **Dealer products** (`/admin/products`) before farmers s
 | Endpoint | What |
 |----------|------|
 | `GET /api/admin/products?page=0` | waiting products, 10 per page, the longest waiting first |
-| `POST /api/admin/products/{id}/approve` | needs `version`; the product is `ACTIVE` then |
+| `POST /api/admin/products/{id}/approve` | needs `version`; the product is `ACTIVE` then. Can have `cropIds` and `cropSource` |
 | `POST /api/admin/products/{id}/reject` | needs `version` and `reason`; the product is `REJECTED` then |
 
 - The endpoints are in `admin`. The rules are in `inputshop` (`ProductReviewApi`), which does not check who is asking.
@@ -45,7 +45,42 @@ checks every product on **Dealer products** (`/admin/products`) before farmers s
 - A dealer who is not verified now has no business name on the page, and a warning is shown. The product can be decided
   anyway, because farmers see only products of verified dealers.
 
+## Which crops a product suits (ATC-080)
+
+Farmers see crops only when they were verified. The dealer cannot enter them.
+
+- The administrator chooses the crops in the approval, and writes where it is written (`cropSource`, for example
+  "label of the product"). Choosing none is allowed: then farmers see nothing about crops.
+- **400** when crops are sent without a source, or a crop is not in the list of active crops.
+- Table `product_crop_suitability`: one row for each crop, with the administrator and the source. The audit row
+  `PRODUCT_APPROVED` keeps `cropIds` and `cropSource`.
+- When the dealer changes anything except price or stock, the crops are taken away: they were checked for the product
+  as it was. The administrator chooses them again in the next review.
+
+## Search for farmers (ATC-080)
+
+Page **Farm supplies** (`/supplies`), opened from Home. For farmers; administrators can see it too.
+
+| Endpoint | What |
+|----------|------|
+| `GET /api/inputshop/products` | the products that match every filter, 20 per page |
+| `GET /api/inputshop/products/filter-options` | the categories, crops and districts that have a product now |
+
+| Filter | Meaning |
+|--------|---------|
+| `categoryId` | only this category |
+| `cropId` | only products an administrator checked for this crop |
+| `districtId` | the district of the dealer, as an administrator approved it |
+| `minPrice`, `maxPrice` | rupees for **one package**. Package sizes differ, so this does not compare prices per kilogram |
+| `inStock=true` | leaves out what is out of stock |
+
+- Only `ACTIVE` products of dealers who are verified and not suspended **now** (`AccountsApi.findApprovedDealers`, asked
+  at every search).
+- What is out of stock comes last, then the last approved product comes first.
+- The answer has the stock status, but not the number of packages. That is only for the dealer.
+- The name of the dealer leads to `/shops/{dealerId}` only when the dealer has saved a shop.
+- The filters are in the page address, so a link can be shared.
+
 ## For the next stories
 
-- ATC-080 and ATC-081 show only `ACTIVE` products of dealers who are verified now. `dealer_id` is the user ID.
-- `product_crop_suitability` (ER diagram) has no table yet. It comes with the search by crop (ATC-080).
+- ATC-081 shows the same products as the search: use the same rule for what farmers can see. `dealer_id` is the user ID.

@@ -105,4 +105,11 @@ public interface AccountsApi {
 	 */
 	Optional<ApprovedDealer> findApprovedDealer(long userId);
 
+	/**
+	 * The businesses of many dealers at once, for a search (ATC-080), with the same rules
+	 * as {@link #findApprovedDealer}.
+	 * @return by user ID; a user whose shop farmers may not see is left out
+	 */
+	Map<Long, ApprovedDealer> findApprovedDealers(Collection<Long> userIds);
+
 }

@@ -1,7 +1,9 @@
 package lk.agritech.connect.inputshop.internal.service;
 
+import java.util.HashMap;
 import java.util.Map;
 
+import lk.agritech.connect.inputshop.VerifiedCrops;
 import lk.agritech.connect.inputshop.internal.domain.ProductStatus;
 import lk.agritech.connect.shared.audit.AuditEntry;
 import lk.agritech.connect.shared.audit.AuditLog;
@@ -26,14 +28,24 @@ class ProductAuditTrail {
 		this.audit = audit;
 	}
 
-	/**
-	 * Records a decision of an administrator.
-	 * @param reason null for an approval
-	 */
-	void reviewed(long productId, ProductStatus decision, long adminId, String reason) {
-		String action = (decision == ProductStatus.ACTIVE) ? PRODUCT_APPROVED : PRODUCT_REJECTED;
+	/** Records an approval, with the crops that were checked (ATC-080). */
+	void approved(long productId, long adminId, VerifiedCrops crops) {
+		Map<String, Object> after = new HashMap<>();
+		after.put("status", ProductStatus.ACTIVE);
+		if (!crops.cropIds().isEmpty()) {
+			after.put("cropIds", crops.cropIds());
+			after.put("cropSource", crops.source());
+		}
+		record(PRODUCT_APPROVED, productId, adminId, null, after);
+	}
+
+	void rejected(long productId, long adminId, String reason) {
+		record(PRODUCT_REJECTED, productId, adminId, reason, Map.of("status", ProductStatus.REJECTED));
+	}
+
+	private void record(String action, long productId, long adminId, String reason, Map<String, ?> after) {
 		this.audit.record(new AuditEntry(adminId, action, "input_products", productId, reason,
-				Map.of("status", ProductStatus.PENDING_REVIEW), Map.of("status", decision)));
+				Map.of("status", ProductStatus.PENDING_REVIEW), after));
 	}
 
 }

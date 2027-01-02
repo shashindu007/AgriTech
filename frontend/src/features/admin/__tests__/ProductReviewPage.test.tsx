@@ -102,6 +102,41 @@ describe('ProductReviewPage', () => {
     expect(posts).toEqual([{ path: '/api/admin/products/7/approve', body: { version: 3 } }])
   })
 
+  it('sends the checked crops, but only with a source', async () => {
+    answers['/api/crops/crops'] = () =>
+      json(200, [
+        { id: 3, nameEn: 'Test beans' },
+        { id: 8, nameEn: 'Test tomato' },
+      ])
+    renderPage()
+
+    await click('Approve')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Test tomato' }))
+    await click('Yes, approve')
+    expect(await screen.findByText('Write where you checked this.')).toBeInTheDocument()
+    expect(posts).toHaveLength(0)
+
+    await userEvent.type(screen.getByLabelText('Where is this written?'), ' Test label ')
+    await click('Yes, approve')
+    expect(await screen.findByText('Test Spade is approved.')).toBeInTheDocument()
+    expect(posts).toEqual([
+      {
+        path: '/api/admin/products/7/approve',
+        body: { version: 3, cropIds: [8], cropSource: 'Test label' },
+      },
+    ])
+  })
+
+  it('can approve without crops when their list does not load', async () => {
+    answers['/api/crops/crops'] = () => json(500, { status: 500 })
+    renderPage()
+
+    await click('Approve')
+    expect(await screen.findByText(/You can approve without crops/)).toBeInTheDocument()
+    await click('Yes, approve')
+    expect(await screen.findByText('Test Spade is approved.')).toBeInTheDocument()
+  })
+
   it('needs a reason to reject, and offers common ones', async () => {
     renderPage()
 

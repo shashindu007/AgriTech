@@ -1,11 +1,17 @@
 package lk.agritech.connect.inputshop.internal.service;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+import lk.agritech.connect.crops.CropResponse;
+import lk.agritech.connect.crops.CropsApi;
 import lk.agritech.connect.inputshop.ProductReviewApi;
 import lk.agritech.connect.inputshop.ProductToReview;
+import lk.agritech.connect.inputshop.VerifiedCrops;
 import lk.agritech.connect.inputshop.internal.domain.ProductStatus;
 import lk.agritech.connect.inputshop.internal.repository.ProductQueries;
 import lk.agritech.connect.inputshop.internal.repository.ProductQueries.ReviewRow;
@@ -13,6 +19,8 @@ import lk.agritech.connect.notifications.NewNotification;
 import lk.agritech.connect.notifications.NotificationType;
 import lk.agritech.connect.notifications.NotificationsApi;
 import lk.agritech.connect.shared.error.ConflictException;
+import lk.agritech.connect.shared.error.InvalidField;
+import lk.agritech.connect.shared.error.InvalidInputException;
 import lk.agritech.connect.shared.error.NotFoundException;
 
 import org.springframework.stereotype.Service;
@@ -39,10 +47,14 @@ class ProductReviewService implements ProductReviewApi {
 
 	private final NotificationsApi notifications;
 
-	ProductReviewService(ProductQueries products, ProductAuditTrail audit, NotificationsApi notifications) {
+	private final CropsApi crops;
+
+	ProductReviewService(ProductQueries products, ProductAuditTrail audit, NotificationsApi notifications,
+			CropsApi crops) {
 		this.products = products;
 		this.audit = audit;
 		this.notifications = notifications;
+		this.crops = crops;
 	}
 
 	@Override
@@ -59,17 +71,26 @@ class ProductReviewService implements ProductReviewApi {
 
 	@Override
 	@Transactional
-	public void approve(long productId, int version, long adminId) {
-		decide(productId, version, ProductStatus.ACTIVE, adminId, null);
+	public void approve(long productId, int version, long adminId, VerifiedCrops crops) {
+		ReviewRow product = lockWaiting(productId, version, adminId);
+		check(crops);
+		this.products.review(productId, ProductStatus.ACTIVE, adminId);
+		this.products.replaceCrops(productId, crops, adminId);
+		this.audit.approved(productId, adminId, crops);
+		tellDealer(productId, product, ProductStatus.ACTIVE, null);
 	}
 
 	@Override
 	@Transactional
 	public void reject(long productId, int version, long adminId, String reason) {
-		decide(productId, version, ProductStatus.REJECTED, adminId, reason.strip());
+		ReviewRow product = lockWaiting(productId, version, adminId);
+		this.products.review(productId, ProductStatus.REJECTED, adminId);
+		this.audit.rejected(productId, adminId, reason.strip());
+		tellDealer(productId, product, ProductStatus.REJECTED, reason.strip());
 	}
 
-	private void decide(long productId, int version, ProductStatus decision, long adminId, String reason) {
+	/** The product, when this administrator may decide about it now. */
+	private ReviewRow lockWaiting(long productId, int version, long adminId) {
 		ReviewRow product = this.products.lockForReview(productId).orElseThrow(() -> new NotFoundException("Product"));
 		if (product.dealerId() == adminId) {
 			throw new ConflictException(OWN_PRODUCT);
@@ -80,9 +101,25 @@ class ProductReviewService implements ProductReviewApi {
 		if (product.version() != version) {
 			throw new ConflictException(CHANGED);
 		}
-		this.products.review(productId, decision, adminId);
-		this.audit.reviewed(productId, decision, adminId, reason);
-		tellDealer(productId, product, decision, reason);
+		return product;
+	}
+
+	private void check(VerifiedCrops crops) {
+		if (crops.cropIds().isEmpty()) {
+			return;
+		}
+		List<InvalidField> errors = new ArrayList<>();
+		Set<Integer> active = this.crops.listCrops(false).stream().map(CropResponse::id).collect(Collectors.toSet());
+		Set<Integer> chosen = Set.copyOf(crops.cropIds());
+		if (chosen.size() != crops.cropIds().size() || !active.containsAll(chosen)) {
+			errors.add(new InvalidField("cropIds", "Choose each crop once, from the list."));
+		}
+		if (crops.source() == null) {
+			errors.add(new InvalidField("cropSource", "Write where it says that the product suits these crops."));
+		}
+		if (!errors.isEmpty()) {
+			throw new InvalidInputException(errors);
+		}
 	}
 
 	private void tellDealer(long productId, ReviewRow product, ProductStatus decision, String reason) {

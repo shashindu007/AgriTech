@@ -573,6 +573,14 @@
       "approve": "{{name}} is approved.",
       "reject": "{{name}} is rejected."
     },
-    "stale": "This product changed or was decided already. The list is up to date now."
+    "stale": "This product changed or was decided already. The list is up to date now.",
+    "crops": {
+      "legend": "Which crops does it suit? (optional)",
+      "hint": "Choose only crops that you checked, for example on the label. Farmers see them and can filter by them. If you are not sure, choose none.",
+      "source": "Where is this written?",
+      "sourceHint": "For example: label of the product, or the website of the maker.",
+      "sourceRequired": "Write where you checked this.",
+      "loadError": "The list of crops could not be loaded. You can approve without crops, or reload the page."
+    }
   }
 }
